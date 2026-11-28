@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <title>Cine Sofá</title>
 <link rel="manifest" href="/manifest.json">
 <meta property="og:title" content="Cine Sofá - assista com os amigos">
@@ -113,13 +113,33 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;padding:.6em
 #bingo .c.on{background:var(--lamp);color:#fff}
 .cine aside,.cine .top{display:none}.cine #room{grid-template-columns:1fr}.cine .stage{max-height:82vh;margin:auto}
 @media (pointer:coarse){button,select,input{min-height:44px}#tabs button{padding:.7em 1.1em}#reacts button{padding:.4em .8em}.x{min-height:38px;min-width:38px}}
+#mtabs{display:none;flex:none;gap:4px;border-bottom:1px solid var(--line)}
+#mtabs button{background:transparent;color:var(--mute);border-radius:8px 8px 0 0;padding:.5em .9em;flex:1;position:relative;white-space:nowrap}
+#mtabs button.on{color:var(--ink);box-shadow:inset 0 -3px 0 var(--lamp)}
+#mtabs .dot::after{content:'';position:absolute;top:6px;right:10px;width:8px;height:8px;border-radius:50%;background:var(--lamp)}
+.pp+.pp::before{content:' · '}
 @media(max-width:860px){
-#room{display:flex;flex-direction:column;gap:10px;padding:10px}
+#room{display:flex;flex-direction:column;gap:8px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));height:100vh;height:var(--vh,100dvh);overflow:hidden}
 #room>section{display:contents}
-.stage{position:sticky;top:0;z-index:20;border-radius:12px}
-aside{position:static;height:auto;min-height:55vh}#log{max-height:45vh}
+.top{flex:none;margin:0;flex-wrap:nowrap;gap:6px}.top b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.top .lbl{display:none}
+.stage{flex:none;width:100%;max-height:42vh;max-height:42dvh;border-radius:12px}.stage video{object-fit:contain}
+#reacts{flex:none;margin:0;flex-wrap:nowrap;overflow-x:auto}#reacts button{flex:none}
+#mtabs{display:flex}
+#note,#brk{flex:none;margin:0}
+#panel{display:none;flex:1;min-height:0;overflow:auto}
+aside{display:none;flex:1;min-height:0;height:auto;position:static}
+#room[data-m=tools] #panel{display:block}
+#room[data-m=chat] aside,#room[data-m=people] aside{display:flex}
+#room[data-m=chat] #who,#room[data-m=people] #log,#room[data-m=people] #chat{display:none}
+#room[data-m=people] #who{flex:1;overflow:auto;border:0;font-size:1rem;color:var(--ink)}
+#room[data-m=people] .pp{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+#room[data-m=people] .pp+.pp::before{content:none}
 .tools button,.tools select{flex:1 1 45%}
+body.cine #mtabs,body.cine #panel,body.cine aside{display:none!important}
 #nav{flex-wrap:wrap}.search{order:3;max-width:none;flex-basis:100%;margin-left:0}}
+@media(max-width:900px) and (orientation:landscape) and (max-height:520px){
+#room{height:auto;overflow:visible}.stage{position:sticky;top:0;z-index:20;max-height:70vh;max-height:70dvh}
+#panel,aside{flex:none}aside{height:70vh}}
 </style>
 </head>
 <body>
@@ -154,8 +174,8 @@ aside{position:static;height:auto;min-height:55vh}#log{max-height:45vh}
     <div class="top">
       <b id="roomName"></b><span id="count"></span><span class="sp"></span>
       <button id="bFav" class="sec ic" title="Favoritar sala" aria-label="Favoritar sala"></button>
-      <button id="invite" class="sec"><i data-ic="link"></i> Copiar convite</button>
-      <button id="bLeave" class="sec"><i data-ic="out"></i> Sair</button>
+      <button id="invite" class="sec" aria-label="Copiar convite"><i data-ic="link"></i><span class="lbl"> Copiar convite</span></button>
+      <button id="bLeave" class="sec" aria-label="Sair da sala"><i data-ic="out"></i><span class="lbl"> Sair</span></button>
     </div>
     <div class="stage">
       <video id="v" controls playsinline class="hide"></video>
@@ -165,6 +185,14 @@ aside{position:static;height:auto;min-height:55vh}#log{max-height:45vh}
       <div id="ov"></div>
     </div>
     <div id="reacts"><button>😂</button><button>😱</button><button>❤️</button><button>👏</button><button>🔥</button><button class="sf" data-k="aplauso">🎉 Aplausos</button><button class="sf" data-k="suspense">😨 Suspense</button><button class="sf" data-k="sino">🔔 Sino</button><button id="bSfx" class="sec" title="Silenciar os sons que os outros tocam" aria-pressed="false">🔊 Sons</button></div>
+<div id="mtabs" role="tablist" aria-label="Painéis da sala">
+      <button role="tab" id="mtChat" data-m="chat" class="on" aria-selected="true">Chat <span id="unread" class="nx hide"></span></button>
+      <button role="tab" id="mtPeople" data-m="people" aria-selected="false">Pessoas</button>
+      <button role="tab" id="mtTools" data-m="tools" aria-selected="false">Controles</button>
+    </div>
+    <div id="note" class="note hide"></div>
+    <div id="brk" class="note hide"></div>
+    <div id="panel">
     <div id="tabs"><button data-g="assistir" class="on">Assistir</button><button data-g="sala">Sala</button><button data-g="votos">Votações</button><button data-g="tela">Tela</button></div>
     <div class="tools" data-g="assistir">
       <button id="bLink">Colar link (YouTube ou .mp4)</button>
@@ -198,14 +226,13 @@ aside{position:static;height:auto;min-height:55vh}#log{max-height:45vh}
       <button id="bOv" class="sec">Chat no vídeo</button>
       <button id="bTheme" class="sec">Mudar tema</button>
     </div>
-    <div id="note" class="note hide"></div>
     <div id="poll" class="note hide"></div>
     <div id="queue" class="note hide"></div>
-    <div id="brk" class="note hide"></div>
     <div id="quick" class="note hide"></div>
     <div id="bingo" class="note hide"></div>
     <div id="recap" class="note hide"></div>
-    <input id="file" type="file" accept="video/*" class="hide">
+    </div>
+                                                    <input id="file" type="file" accept="video/*" class="hide">
     <input id="castfile" type="file" accept="video/*" class="hide">
     <input id="srt" type="file" accept=".srt" class="hide">
   </section>
@@ -270,10 +297,10 @@ $('invite').onclick = () => navigator.clipboard.writeText(location.origin + '/?s
 
 function renderUsers() {
   const me = sock.id === hostId, n = Object.keys(users).length;
-  $('count').textContent = n + (n === 1 ? ' pessoa' : ' pessoas'); renderQueue(lastQ);
-  $('who').innerHTML = Object.entries(users).map(([id, nm]) => (id === hostId ? '👑 ' : '') + (vin.has(id) ? '🎙️ ' : '') + (lag.has(id) ? '⚠️ ' : '') + (meta[id] && meta[id].av ? esc(meta[id].av) + ' ' : '') + esc(nm) + (meta[id] && meta[id].acct ? ' <small title="Conta cadastrada">✓</small>' : '') +
+  $('count').textContent = n + (n === 1 ? ' pessoa' : ' pessoas'); $('mtPeople').textContent = 'Pessoas (' + n + ')'; renderQueue(lastQ);
+  $('who').innerHTML = Object.entries(users).map(([id, nm]) => '<span class="pp">' + (id === hostId ? '👑 ' : '') + (vin.has(id) ? '🎙️ ' : '') + (lag.has(id) ? '⚠️ ' : '') + (meta[id] && meta[id].av ? esc(meta[id].av) + ' ' : '') + esc(nm) + (meta[id] && meta[id].acct ? ' <small title="Conta cadastrada">✓</small>' : '') +
     (id !== sock.id ? ' <button class="x" data-m="' + esc(nm) + '" title="Silenciar no chat">' + (muted.has(nm) ? '🔈' : '🔇') + '</button>' : '') +
-    (me && id !== sock.id ? ' <button class="x" data-h="' + id + '" title="Passar anfitrião">👑</button> <button class="x" data-id="' + id + '" title="Remover da sala">✕</button>' : '')).join(' · ');
+    (me && id !== sock.id ? ' <button class="x" data-h="' + id + '" title="Passar anfitrião">👑</button> <button class="x" data-id="' + id + '" title="Remover da sala">✕</button>' : '') + '</span>').join('');
 }
 $('who').onclick = e => {
   const b = e.target.closest('.x'); if (!b) return;
@@ -320,6 +347,7 @@ function showMsg(m) {
   const my = $('name').value.trim(), hit = my && m.text.toLowerCase().includes('@' + my.toLowerCase());
   const h = '<b style="color:hsl(' + hue(m.name) + ' 75% var(--nl))">' + (m.av ? esc(m.av) + ' ' : '') + esc(m.name) + ':</b> ' + (hit ? '<mark>' + esc(m.text) + '</mark>' : esc(m.text));
   log(h);
+  if (isMob() && $('room').dataset.m !== 'chat') { unread++; $('unread').textContent = unread; $('unread').classList.remove('hide'); }
   if (hit && m.name !== my) { try { ding(); } catch (e) {} }
   if (ovOn) { const p = document.createElement('p'); p.innerHTML = h; $('ov').appendChild(p); setTimeout(() => p.remove(), 7000); }
 }
@@ -484,14 +512,14 @@ $('queue').onclick = e => {
   else if (d.qp) sock.emit('queue-play', d.qp);
   else if (d.qr) sock.emit('queue-remove', d.qr);
 };
-sock.on('queue', renderQueue);
+sock.on('queue', q => { renderQueue(q); if (q.length) ping(); });
 function renderPoll(p) {
   const el = $('poll'); if (!p.length) return el.classList.add('hide');
   el.classList.remove('hide');
   el.innerHTML = '<b>Votação do filme</b>' + p.map(o => '<div>' + esc(o.title) + ' <small>(' + esc(o.by) + ')</small> <button class="x" data-v="' + o.id + '">' + (o.voters.includes(sock.id) ? '✓ ' : '') + o.n + ' voto(s)</button></div>').join('') +
     (sock.id === hostId ? '<div><button class="x" id="pclr">Limpar votação</button></div>' : '');
 }
-sock.on('poll', renderPoll);
+sock.on('poll', p => { renderPoll(p); if (p.length) ping(); });
 $('poll').onclick = e => { const b = e.target.closest('[data-v]'); if (b) sock.emit('vote', b.dataset.v); if (e.target.id === 'pclr') sock.emit('poll-clear'); };
 $('bSug').onclick = () => { const t = (prompt('Qual filme você sugere?') || '').trim(); if (t) sock.emit('suggest', t); };
 $('bQAdd').onclick = () => {
@@ -585,7 +613,7 @@ function renderQuick(q) {
   if (sc.length) h += '<div><small>Placar: ' + sc.map(([n, p]) => esc(n) + ' ' + p).join(' · ') + '</small></div>';
   el.innerHTML = h;
 }
-sock.on('quick', renderQuick);
+sock.on('quick', q => { renderQuick(q); if (q) ping(); });
 $('quick').onclick = e => {
   const b = e.target.closest('.x'); if (!b) return;
   if (b.dataset.q !== undefined) sock.emit('quick-vote', +b.dataset.q);
@@ -892,6 +920,23 @@ async function showProfile(tab) {
   } catch (e) {}
   renderAcct(); if (AUTH.user) pullFavs();
 })();
+
+/* ---------- Celular: paineis Chat / Pessoas / Controles e altura com teclado ---------- */
+let unread = 0;
+const isMob = () => matchMedia('(max-width:860px)').matches;
+$('room').dataset.m = 'chat';
+function setM(m) {
+  $('room').dataset.m = m;
+  document.querySelectorAll('#mtabs button').forEach(b => { const on = b.dataset.m === m; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
+  if (m === 'chat') { unread = 0; $('unread').classList.add('hide'); $('log').scrollTop = $('log').scrollHeight; }
+  if (m === 'tools') $('mtTools').classList.remove('dot');
+}
+function ping() { if (isMob() && $('room').dataset.m !== 'tools') $('mtTools').classList.add('dot'); }
+$('mtabs').onclick = e => { const b = e.target.closest('button'); if (b) setM(b.dataset.m); };
+if (window.visualViewport) {
+  const setVh = () => document.documentElement.style.setProperty('--vh', visualViewport.height + 'px');
+  visualViewport.addEventListener('resize', setVh); setVh();
+}
 
 /* ---------- Transmitir arquivo (so o anfitriao precisa ter o filme) ---------- */
 let fileCast = false;
