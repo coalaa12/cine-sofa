@@ -140,6 +140,10 @@ body.cine #mtabs,body.cine #panel,body.cine aside{display:none!important}
 @media(max-width:900px) and (orientation:landscape) and (max-height:520px){
 #room{height:auto;overflow:visible}.stage{position:sticky;top:0;z-index:20;max-height:70vh;max-height:70dvh}
 #panel,aside{flex:none}aside{height:70vh}}
+.ph{width:1.4em;height:1.4em;border-radius:50%;object-fit:cover;vertical-align:-.35em;background:var(--line)}
+.phrow{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.phrow .ph{width:64px;height:64px;flex:none;vertical-align:baseline}
+.phrow span.ph{display:grid;place-items:center;font-size:2rem;border:1px solid var(--line)}
 </style>
 </head>
 <body>
@@ -284,7 +288,7 @@ function join() {
 sock.on('joined', ({ id, state, users: list, host, locked: lk, chat, queue, poll, quick: qk, voice }) => {
   joinedOnce = true; (voice || []).forEach(i => vin.add(i));
   hostId = host; locked = lk; $('log').innerHTML = ''; (chat || []).forEach(showMsg); renderQueue(queue || []); renderPoll(poll || []); renderQuick(qk);
-  users = {}; list.forEach(u => { users[u.id] = u.name; meta[u.id] = { av: u.av, acct: u.acct }; });
+  users = {}; list.forEach(u => { users[u.id] = u.name; meta[u.id] = { av: u.av, ph: u.ph, acct: u.acct }; });
   $('lobby').classList.add('hide'); $('room').classList.remove('hide');
   $('roomName').textContent = 'Sala ' + room; remember(room); syncFav();
   renderUsers(); applyLock();
@@ -298,7 +302,7 @@ $('invite').onclick = () => navigator.clipboard.writeText(location.origin + '/?s
 function renderUsers() {
   const me = sock.id === hostId, n = Object.keys(users).length;
   $('count').textContent = n + (n === 1 ? ' pessoa' : ' pessoas'); $('mtPeople').textContent = 'Pessoas (' + n + ')'; renderQueue(lastQ);
-  $('who').innerHTML = Object.entries(users).map(([id, nm]) => '<span class="pp">' + (id === hostId ? '👑 ' : '') + (vin.has(id) ? '🎙️ ' : '') + (lag.has(id) ? '⚠️ ' : '') + (meta[id] && meta[id].av ? esc(meta[id].av) + ' ' : '') + esc(nm) + (meta[id] && meta[id].acct ? ' <small title="Conta cadastrada">✓</small>' : '') +
+  $('who').innerHTML = Object.entries(users).map(([id, nm]) => '<span class="pp">' + (id === hostId ? '👑 ' : '') + (vin.has(id) ? '🎙️ ' : '') + (lag.has(id) ? '⚠️ ' : '') + ava(meta[id]) + esc(nm) + (meta[id] && meta[id].acct ? ' <small title="Conta cadastrada">✓</small>' : '') +
     (id !== sock.id ? ' <button class="x" data-m="' + esc(nm) + '" title="Silenciar no chat">' + (muted.has(nm) ? '🔈' : '🔇') + '</button>' : '') +
     (me && id !== sock.id ? ' <button class="x" data-h="' + id + '" title="Passar anfitrião">👑</button> <button class="x" data-id="' + id + '" title="Remover da sala">✕</button>' : '') + '</span>').join('');
 }
@@ -317,7 +321,7 @@ sock.on('disconnect', () => { if (joinedOnce) toast('Conexão perdida. Tentando 
 sock.on('share-denied', () => { toast('Outra pessoa já está transmitindo, ou os controles estão bloqueados.'); stopShare(); });
 sock.on('kicked', () => { alert('Você foi removido da sala.'); location.href = location.pathname; });
 sock.on('user-joined', u => {
-  users[u.id] = u.name; meta[u.id] = { av: u.av, acct: u.acct }; renderUsers(); log('<i>' + esc(u.name) + ' entrou</i>');
+  users[u.id] = u.name; meta[u.id] = { av: u.av, ph: u.ph, acct: u.acct }; renderUsers(); log('<i>' + esc(u.name) + ' entrou</i>');
   if (stream) call(u.id);
 });
 sock.on('user-left', id => {
@@ -345,7 +349,7 @@ function ding() {
 function showMsg(m) {
   if (muted.has(m.name)) return;
   const my = $('name').value.trim(), hit = my && m.text.toLowerCase().includes('@' + my.toLowerCase());
-  const h = '<b style="color:hsl(' + hue(m.name) + ' 75% var(--nl))">' + (m.av ? esc(m.av) + ' ' : '') + esc(m.name) + ':</b> ' + (hit ? '<mark>' + esc(m.text) + '</mark>' : esc(m.text));
+  const h = '<b style="color:hsl(' + hue(m.name) + ' 75% var(--nl))">' + ava(m) + esc(m.name) + ':</b> ' + (hit ? '<mark>' + esc(m.text) + '</mark>' : esc(m.text));
   log(h);
   if (isMob() && $('room').dataset.m !== 'chat') { unread++; $('unread').textContent = unread; $('unread').classList.remove('hide'); }
   if (hit && m.name !== my) { try { ding(); } catch (e) {} }
@@ -810,6 +814,29 @@ sock.on('connect', () => setConn('on'));
 sock.on('disconnect', () => setConn('off'));
 setTimeout(() => { if (!sock.connected) $('conn').textContent = 'Acordando o servidor… pode levar até 1 minuto'; }, 6000);
 
+/* ---------- Foto de perfil (aparece na frente do nome; sem foto vale o emoji) ---------- */
+const PH_OK = /^\/avatar\/[a-f0-9]{32}\.jpg$/;
+const ava = o => (o && o.ph && PH_OK.test(o.ph)) ? '<img class="ph" alt="" src="' + o.ph + '"> ' : (o && o.av ? esc(o.av) + ' ' : '');
+function phBlock(u) {
+  const has = u.photo && PH_OK.test(u.photo);
+  return '<div class="phrow">' + (has ? '<img class="ph" alt="Sua foto" src="' + u.photo + '">' : '<span class="ph">' + esc(u.avatar) + '</span>') +
+    '<div><button type="button" class="sec" id="phpick">' + (has ? 'Trocar foto' : 'Escolher foto') + '</button>' + (has ? ' <button type="button" class="sec" id="phdel">Remover foto</button>' : '') +
+    '<span class="small">A foto aparece na frente do seu nome. Sem foto, vale o emoji abaixo.</span></div>' +
+    '<input id="phfile" type="file" accept="image/*" class="hide"></div>';
+}
+async function fotoParaAvatar(file) { // corta um quadrado no centro e reduz para 128x128 (JPEG leve)
+  const img = new Image(), url = URL.createObjectURL(file);
+  try {
+    try { await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = url; }); }
+    catch (e) { throw new Error('Não consegui abrir essa imagem. Tente uma foto JPG ou PNG.'); }
+    const S = 128, c = document.createElement('canvas'), x = c.getContext('2d'), lado = Math.min(img.width, img.height);
+    c.width = c.height = S; x.fillStyle = '#fff'; x.fillRect(0, 0, S, S);
+    x.drawImage(img, (img.width - lado) / 2, (img.height - lado) / 2, lado, lado, 0, 0, S, S);
+    let q = .82, d; do { d = c.toDataURL('image/jpeg', q); q -= .15; } while (d.length > 30000 && q > .2);
+    return d;
+  } finally { URL.revokeObjectURL(url); }
+}
+
 /* ---------- Contas: cadastro, login, perfil, historico e favoritas ---------- */
 const AUTH = { on: false, user: null, avatars: [] };
 async function api(method, path, body) {
@@ -828,7 +855,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
 function renderAcct() {
   const el = $('acct'); el.classList.toggle('hide', !AUTH.on);
   if (!AUTH.on) return;
-  el.innerHTML = AUTH.user ? '<button class="sec" id="bProfile">' + esc(AUTH.user.avatar) + ' ' + esc(AUTH.user.username) + '</button>'
+  el.innerHTML = AUTH.user ? '<button class="sec" id="bProfile">' + ava({ ph: AUTH.user.photo, av: AUTH.user.avatar }) + esc(AUTH.user.username) + '</button>'
     : '<button class="sec" id="bLogin">Entrar</button><button id="bSignup">Criar conta</button>';
   $('name').readOnly = !!AUTH.user; if (AUTH.user) $('name').value = AUTH.user.username;
 }
@@ -865,11 +892,11 @@ async function pullFavs() {
 async function showProfile(tab) {
   let me; try { me = await api('GET', '/api/me'); } catch (e) { AUTH.user = null; renderAcct(); return showAuth('login'); }
   const u = me.user, st = me.stats, T = { perfil: 'Perfil', historico: 'Histórico', favoritas: 'Favoritas', conta: 'Conta' };
-  const head = '<h3>' + esc(u.avatar) + ' ' + esc(u.username) + '</h3><div class="mt">' + Object.keys(T).map(t => '<button class="sec' + (t === tab ? ' on' : '') + '" data-t="' + t + '">' + T[t] + '</button>').join('') + '</div>';
+  const head = '<h3>' + ava({ ph: u.photo, av: u.avatar }) + esc(u.username) + '</h3><div class="mt">' + Object.keys(T).map(t => '<button class="sec' + (t === tab ? ' on' : '') + '" data-t="' + t + '">' + T[t] + '</button>').join('') + '</div>';
   let body = '';
   if (tab === 'perfil') {
     body = '<div class="stats"><div><b>' + st.sessions + '</b>sessões</div><div><b>' + st.minutes + '</b>minutos</div><div><b>' + st.rooms + '</b>salas</div><div><b>' + st.messages + '</b>mensagens</div></div>' +
-      '<form id="pform"><div class="avs" role="radiogroup" aria-label="Avatar">' + AUTH.avatars.map((a, i) => '<button type="button" class="sec' + (i === u.avatarIdx ? ' on' : '') + '" data-av="' + i + '" role="radio" aria-checked="' + (i === u.avatarIdx) + '">' + esc(a) + '</button>').join('') + '</div>' +
+      phBlock(u) + '<form id="pform"><div class="avs" role="radiogroup" aria-label="Avatar">' + AUTH.avatars.map((a, i) => '<button type="button" class="sec' + (i === u.avatarIdx ? ' on' : '') + '" data-av="' + i + '" role="radio" aria-checked="' + (i === u.avatarIdx) + '">' + esc(a) + '</button>').join('') + '</div>' +
       '<label>Status<input name="status" maxlength="40" value="' + esc(u.status) + '" placeholder="ex.: maratonando séries"></label>' +
       '<label>Bio<textarea name="bio" rows="3" maxlength="160">' + esc(u.bio) + '</textarea></label><p class="err" id="merr"></p><button>Salvar perfil</button></form>';
   } else if (tab === 'historico') {
@@ -889,6 +916,16 @@ async function showProfile(tab) {
   modal(head + body);
   $('mbody').querySelectorAll('[data-t]').forEach(b => b.onclick = () => showProfile(b.dataset.t));
   if (tab === 'perfil') {
+    $('phpick').onclick = () => $('phfile').click();
+    const savePh = async photo => {
+      try { AUTH.user = (await api('PUT', '/api/me/photo', { photo })).user; renderAcct(); reconnect(); toast(photo ? 'Foto atualizada.' : 'Foto removida.'); showProfile('perfil'); }
+      catch (err) { $('merr').textContent = err.message; }
+    };
+    $('phfile').onchange = async e => {
+      const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+      try { savePh(await fotoParaAvatar(f)); } catch (err) { $('merr').textContent = err.message; }
+    };
+    if ($('phdel')) $('phdel').onclick = () => savePh('');
     let sel = u.avatarIdx;
     $('mbody').querySelectorAll('[data-av]').forEach(b => b.onclick = () => { sel = +b.dataset.av; $('mbody').querySelectorAll('[data-av]').forEach(x => x.classList.toggle('on', x === b)); });
     $('pform').onsubmit = async e => {
