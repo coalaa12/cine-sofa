@@ -69,7 +69,7 @@ function limitIp(ip, key, max, ms) {
 setInterval(() => ipHits.clear(), 10 * 60 * 1000).unref();
 const ipOf = s => String(s.handshake.headers['x-forwarded-for'] || s.handshake.address || '').split(',')[0].trim();
 const HEAVY = new Set(['signal', 'vsignal', 'ctl', 'lag']);
-const EXTRA = { suggest: [5, 60000], 'queue-add': [10, 60000], react: [15, 5000], sfx: [4, 10000], count: [2, 30000], break: [3, 60000], 'quick-new': [4, 60000], chat: [8, 10000], 'queue-vote': [20, 10000], 'queue-move': [20, 10000], 'queue-remove': [10, 10000], 'queue-play': [5, 10000] };
+const EXTRA = { suggest: [5, 60000], 'queue-add': [10, 60000], react: [15, 5000], sfx: [4, 10000], count: [2, 30000], break: [3, 60000], 'quick-new': [4, 60000], chat: [8, 10000], 'queue-vote': [20, 10000], 'queue-move': [20, 10000], 'queue-remove': [10, 10000], 'queue-play': [5, 10000], astat: [10, 10000] };
 
 /* ---------- validacao ---------- */
 const cleanName = n => String(n || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 24) || 'Visitante';
@@ -400,6 +400,10 @@ io.on('connection', s => {
   s.on('share-stop', () => {
     const r = rooms[s.room];
     if (r && r.sharer === s.id) { r.sharer = null; s.to(s.room).emit('share-stop'); }
+  });
+  s.on('astat', ok => { // quem assiste avisa quem transmite se o som esta chegando
+    const r = rooms[s.room]; if (!r || !r.sharer || r.sharer === s.id) return;
+    const t = io.sockets.sockets.get(r.sharer); if (t) t.emit('astat', { id: s.id, ok: !!ok });
   });
   s.on('signal', ({ to, data } = {}) => {
     const r = rooms[s.room], t = io.sockets.sockets.get(to);
