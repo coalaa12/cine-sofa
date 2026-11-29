@@ -9,6 +9,8 @@ const SCHEMA = [ // so cria o que nao existe; nunca apaga nada
   `CREATE TABLE IF NOT EXISTS users (id SERIAL PRIMARY KEY, username TEXT NOT NULL, username_lc TEXT NOT NULL UNIQUE, email TEXT NOT NULL UNIQUE,
     pass_hash TEXT NOT NULL, avatar TEXT NOT NULL DEFAULT '0', bio TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT '',
     msg_count INTEGER NOT NULL DEFAULT 0, created_at TIMESTAMPTZ NOT NULL DEFAULT now())`,
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS photo TEXT NOT NULL DEFAULT ''`,
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS photo_key TEXT NOT NULL DEFAULT ''`,
   `CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), expires_at TIMESTAMPTZ NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS favorites (user_id INTEGER NOT NULL REFERENCES users(id), room TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (user_id, room))`,
   `CREATE TABLE IF NOT EXISTS history (id SERIAL PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), room TEXT NOT NULL, joined_at TIMESTAMPTZ NOT NULL DEFAULT now(), left_at TIMESTAMPTZ)`,
@@ -86,10 +88,11 @@ function cleanSrc(src, allowFile) {
   return null;
 }
 
+const photoUrl = u => (u && u.photo_key) ? '/avatar/' + u.photo_key + '.jpg' : '';
 function users(room) {
   return [...(io.sockets.adapter.rooms.get(room) || [])].map(id => {
     const x = io.sockets.sockets.get(id);
-    return { id, name: x.name, av: x.user ? AVATARS[+x.user.avatar] || AVATARS[0] : '', acct: !!x.user };
+    return { id, name: x.name, av: x.user ? AVATARS[+x.user.avatar] || AVATARS[0] : '', ph: photoUrl(x.user), acct: !!x.user };
   });
 }
 const pub = r => ({ host: r.host, locked: r.locked });
@@ -103,7 +106,7 @@ const can = s => { const r = rooms[s.room]; return r && (!r.locked || r.host ===
   const ready = pool ? initDb(pool).then(() => { dbOk = true; }).catch(e => console.error('Banco de dados indisponivel:', e.message)) : Promise.resolve();
   const sha = t => crypto.createHash('sha256').update(t).digest('hex');
   const q = (t, p) => pool.query(t, p);
-  const pubUser = u => ({ id: u.id, username: u.username, avatar: AVATARS[+u.avatar] || AVATARS[0], avatarIdx: +u.avatar || 0, bio: u.bio, status: u.status });
+  const pubUser = u => ({ id: u.id, username: u.username, avatar: AVATARS[+u.avatar] || AVATARS[0], avatarIdx: +u.avatar || 0, bio: u.bio, status: u.status, photo: photoUrl(u) });
   async function userFromCookie(h) {
     const m = String(h || '').match(/(?:^|;\s*)cs_sid=([a-f0-9]{64})/);
     if (!m || !dbOk) return null;
@@ -138,7 +141,8 @@ const can = s => { const r = rooms[s.room]; return r && (!r.locked || r.host ===
   const ROOM = /^[a-z0-9_-]{1,30}$/;
 
   const api = express.Router();
-  api.use(express.json({ limit: '10kb' }));
+  const jsonSmall = express.json({ limit: '10kb' }), jsonPhoto = express.json({ limit: '40kb' });
+  api.use((req, res, next) => (req.path === '/me/photo' ? jsonPhoto : jsonSmall)(req, res, next));
   api.use((req, res, next) => { // protecao contra CSRF: cabecalho proprio + mesma origem
     if (req.method !== 'GET') {
       const o = req.get('origin'); let bad = req.get('x-cs') !== '1';
@@ -189,6 +193,16 @@ const can = s => { const r = rooms[s.room]; return r && (!r.locked || r.host ===
     const r = await q('UPDATE users SET bio = $1, status = $2, avatar = $3 WHERE id = $4 RETURNING *', [txt(b.bio, 160), txt(b.status, 40), String(av), req.user.id]);
     res.json({ user: pubUser(r.rows[0]) });
   }));
+  api.put('/me/photo', need, wrap(async (req, res) => { // foto de perfil: JPEG pequeno (o navegador reduz para 128x128)
+    if (!limitIp(req.ip, 'photo', 20, 600000)) return res.status(429).json({ error: 'Muitas trocas de foto. Tente mais tarde.' });
+    const p = String((req.body || {}).photo || '');
+    if (p) {
+      const m = /^data:image\/jpeg;base64,([A-Za-z0-9+\/=]+)$/.exec(p), b = m && Buffer.from(m[1], 'base64');
+      if (!b || p.length > 30000 || b.length < 100 || b[0] !== 0xff || b[1] !== 0xd8 || b[2] !== 0xff) return res.status(400).json({ error: 'Foto inválida. Use uma imagem JPG, PNG ou WebP.' });
+    }
+    const r = await q('UPDATE users SET photo = $1, photo_key = $2 WHERE id = $3 RETURNING *', [p, p ? crypto.randomBytes(16).toString('hex') : '', req.user.id]);
+    res.json({ user: pubUser(r.rows[0]) });
+  }));
   api.get('/me/favorites', need, wrap(async (req, res) => {
     res.json({ rooms: (await q('SELECT room FROM favorites WHERE user_id = $1 ORDER BY created_at DESC LIMIT 100', [req.user.id])).rows.map(x => x.room) });
   }));
@@ -210,7 +224,7 @@ const can = s => { const r = rooms[s.room]; return r && (!r.locked || r.host ===
     const u = req.user, fav = (await q('SELECT room, created_at FROM favorites WHERE user_id = $1', [u.id])).rows;
     const his = (await q('SELECT room, joined_at, left_at FROM history WHERE user_id = $1 ORDER BY joined_at DESC LIMIT 5000', [u.id])).rows;
     res.set('Content-Disposition', 'attachment; filename="cine-sofa-meus-dados.json"');
-    res.json({ conta: { usuario: u.username, email: u.email, avatar: AVATARS[+u.avatar] || AVATARS[0], bio: u.bio, status: u.status, mensagens_enviadas: u.msg_count, criada_em: u.created_at }, favoritas: fav, historico: his });
+    res.json({ conta: { usuario: u.username, email: u.email, avatar: AVATARS[+u.avatar] || AVATARS[0], bio: u.bio, status: u.status, foto_perfil: u.photo || null, mensagens_enviadas: u.msg_count, criada_em: u.created_at }, favoritas: fav, historico: his });
   }));
   api.delete('/me', need, wrap(async (req, res) => { // exclusao da conta (LGPD)
     if (!limitIp(req.ip, 'del', 5, 600000)) return res.status(429).json({ error: 'Muitas tentativas. Espere alguns minutos.' });
@@ -221,6 +235,15 @@ const can = s => { const r = rooms[s.room]; return r && (!r.locked || r.host ===
   }));
   api.use((err, req, res, next) => res.status(400).json({ error: 'Requisição inválida.' }));
   app.use('/api', api);
+  // a foto e entregue por um endereco com chave aleatoria (so quem esta na sala recebe o endereco) e fica em cache no navegador
+  app.get(/^\/avatar\/([a-f0-9]{32})\.jpg$/, wrap(async (req, res) => {
+    if (!limitIp(req.ip, 'avatar', 600, 60000)) return res.sendStatus(429);
+    await ready; if (!dbOk) return res.sendStatus(404);
+    const r = await q("SELECT photo FROM users WHERE photo_key = $1 AND photo_key <> ''", [req.params[0]]);
+    const m = r.rows[0] && /^data:image\/jpeg;base64,([A-Za-z0-9+\/=]+)$/.exec(r.rows[0].photo);
+    if (!m) return res.sendStatus(404);
+    res.set({ 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=31536000, immutable' }).send(Buffer.from(m[1], 'base64'));
+  }));
 
   io.use(async (socket, next) => {
     try { await ready; socket.user = await userFromCookie(socket.handshake.headers.cookie); } catch (e) {}
@@ -258,14 +281,14 @@ io.on('connection', s => {
     let state = r.state;
     if (state && state.playing) state = { ...state, time: state.time + (Date.now() - state.at) / 1000 };
     s.emit('joined', { id: s.id, state, users: users(room), host: r.host, locked: r.locked, chat: r.chat, queue: ql(r), poll: r.poll, quick: r.quick ? qv(r) : null, voice: [...r.voice] });
-    s.to(room).emit('user-joined', { id: s.id, name: s.name, av: s.user ? AVATARS[+s.user.avatar] || AVATARS[0] : '', acct: !!s.user });
+    s.to(room).emit('user-joined', { id: s.id, name: s.name, av: s.user ? AVATARS[+s.user.avatar] || AVATARS[0] : '', ph: photoUrl(s.user), acct: !!s.user });
     if (s.user && pool) pool.query('INSERT INTO history(user_id, room) VALUES($1, $2) RETURNING id', [s.user.id, room]).then(r => { s.hid = r.rows[0].id; }).catch(() => {});
   });
 
   s.on('chat', t => {
     const r = rooms[s.room]; t = String(t || '').trim().slice(0, 500);
     if (!r || !t) return;
-    const m = { name: s.name, text: t, av: s.user ? AVATARS[+s.user.avatar] || AVATARS[0] : '' };
+    const m = { name: s.name, text: t, av: s.user ? AVATARS[+s.user.avatar] || AVATARS[0] : '', ph: photoUrl(s.user) };
     if (s.user) s.msgs = (s.msgs || 0) + 1;
     r.chat.push(m); r.stats.msgs[s.name] = (r.stats.msgs[s.name] || 0) + 1; r.chat = r.chat.slice(-30);
     io.to(s.room).emit('chat', m);
