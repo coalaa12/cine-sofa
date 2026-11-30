@@ -11,6 +11,8 @@ const SCHEMA = [ // so cria o que nao existe; nunca apaga nada
     msg_count INTEGER NOT NULL DEFAULT 0, created_at TIMESTAMPTZ NOT NULL DEFAULT now())`,
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS photo TEXT NOT NULL DEFAULT ''`,
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS photo_key TEXT NOT NULL DEFAULT ''`,
+  `CREATE TABLE IF NOT EXISTS stickers (id SERIAL PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), key TEXT NOT NULL UNIQUE, mime TEXT NOT NULL, size INTEGER NOT NULL, data BYTEA NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now())`,
+  `CREATE INDEX IF NOT EXISTS stickers_user ON stickers (user_id)`,
   `CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), expires_at TIMESTAMPTZ NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS favorites (user_id INTEGER NOT NULL REFERENCES users(id), room TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (user_id, room))`,
   `CREATE TABLE IF NOT EXISTS history (id SERIAL PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), room TEXT NOT NULL, joined_at TIMESTAMPTZ NOT NULL DEFAULT now(), left_at TIMESTAMPTZ)`,
@@ -72,7 +74,7 @@ function limitIp(ip, key, max, ms) {
 setInterval(() => ipHits.clear(), 10 * 60 * 1000).unref();
 const ipOf = s => String(s.handshake.headers['x-forwarded-for'] || s.handshake.address || '').split(',')[0].trim();
 const HEAVY = new Set(['signal', 'vsignal', 'ctl', 'lag']);
-const EXTRA = { suggest: [5, 60000], 'queue-add': [10, 60000], react: [15, 5000], sfx: [4, 10000], count: [2, 30000], break: [3, 60000], 'quick-new': [4, 60000], chat: [8, 10000], 'queue-vote': [20, 10000], 'queue-move': [20, 10000], 'queue-remove': [10, 10000], 'queue-play': [5, 10000], astat: [10, 10000], 'msg-react': [20, 10000], 'msg-edit': [8, 10000], 'msg-del': [10, 10000], typing: [6, 10000] };
+const EXTRA = { suggest: [5, 60000], 'queue-add': [10, 60000], react: [15, 5000], sfx: [4, 10000], count: [2, 30000], break: [3, 60000], 'quick-new': [4, 60000], chat: [8, 10000], 'queue-vote': [20, 10000], 'queue-move': [20, 10000], 'queue-remove': [10, 10000], 'queue-play': [5, 10000], astat: [10, 10000], 'msg-react': [20, 10000], 'msg-edit': [8, 10000], 'msg-del': [10, 10000], typing: [6, 10000], sticker: [8, 10000] };
 
 /* ---------- validacao ---------- */
 const cleanName = n => String(n || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 24) || 'Visitante';
@@ -142,8 +144,8 @@ const can = s => { const r = rooms[s.room]; return r && (!r.locked || r.host ===
   const ROOM = /^[a-z0-9_-]{1,30}$/;
 
   const api = express.Router();
-  const jsonSmall = express.json({ limit: '10kb' }), jsonPhoto = express.json({ limit: '40kb' });
-  api.use((req, res, next) => (req.path === '/me/photo' ? jsonPhoto : jsonSmall)(req, res, next));
+  const jsonSmall = express.json({ limit: '10kb' }), jsonPhoto = express.json({ limit: '40kb' }), jsonSticker = express.json({ limit: '450kb' });
+  api.use((req, res, next) => (req.path === '/me/photo' ? jsonPhoto : req.path === '/me/stickers' ? jsonSticker : jsonSmall)(req, res, next));
   api.use((req, res, next) => { // protecao contra CSRF: cabecalho proprio + mesma origem
     if (req.method !== 'GET') {
       const o = req.get('origin'); let bad = req.get('x-cs') !== '1';
@@ -204,6 +206,30 @@ const can = s => { const r = rooms[s.room]; return r && (!r.locked || r.host ===
     const r = await q('UPDATE users SET photo = $1, photo_key = $2 WHERE id = $3 RETURNING *', [p, p ? crypto.randomBytes(16).toString('hex') : '', req.user.id]);
     res.json({ user: pubUser(r.rows[0]) });
   }));
+  const stk = r => ({ key: r.key, url: '/sticker/' + r.key, mime: r.mime, size: r.size });
+  api.get('/me/stickers', need, wrap(async (req, res) => {
+    const r = await q('SELECT key, mime, size FROM stickers WHERE user_id = $1 ORDER BY id DESC', [req.user.id]);
+    res.json({ stickers: r.rows.map(stk) });
+  }));
+  api.post('/me/stickers', need, wrap(async (req, res) => { // figurinha: GIF/PNG/JPEG/WebP ate 300 KB, maximo 30 por conta
+    if (!limitIp(req.ip, 'sticker', 30, 600000)) return res.status(429).json({ error: 'Muitas figurinhas de uma vez. Tente mais tarde.' });
+    const m = /^data:(image\/(?:gif|png|jpeg|webp));base64,([A-Za-z0-9+\/=]+)$/.exec(String((req.body || {}).data || ''));
+    const b = m && Buffer.from(m[2], 'base64');
+    const ok = b && b.length > 20 && b.length <= 307200 && (
+      (m[1] === 'image/gif' && b.toString('latin1', 0, 4) === 'GIF8') ||
+      (m[1] === 'image/png' && b[0] === 0x89 && b.toString('latin1', 1, 4) === 'PNG') ||
+      (m[1] === 'image/jpeg' && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) ||
+      (m[1] === 'image/webp' && b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP'));
+    if (!ok) return res.status(400).json({ error: 'Imagem inválida ou maior que 300 KB.' });
+    const n = await q('SELECT count(*)::int AS n FROM stickers WHERE user_id = $1', [req.user.id]);
+    if (n.rows[0].n >= 30) return res.status(400).json({ error: 'Você já tem 30 figurinhas. Apague alguma para adicionar outra.' });
+    const r = await q('INSERT INTO stickers (user_id, key, mime, size, data) VALUES ($1, $2, $3, $4, $5) RETURNING key, mime, size', [req.user.id, crypto.randomBytes(16).toString('hex'), m[1], b.length, b]);
+    res.json({ sticker: stk(r.rows[0]) });
+  }));
+  api.delete('/me/stickers/:key', need, wrap(async (req, res) => {
+    await q('DELETE FROM stickers WHERE key = $1 AND user_id = $2', [String(req.params.key).slice(0, 40), req.user.id]);
+    res.json({ ok: true });
+  }));
   api.get('/me/favorites', need, wrap(async (req, res) => {
     res.json({ rooms: (await q('SELECT room FROM favorites WHERE user_id = $1 ORDER BY created_at DESC LIMIT 100', [req.user.id])).rows.map(x => x.room) });
   }));
@@ -230,13 +256,20 @@ const can = s => { const r = rooms[s.room]; return r && (!r.locked || r.host ===
   api.delete('/me', need, wrap(async (req, res) => { // exclusao da conta (LGPD)
     if (!limitIp(req.ip, 'del', 5, 600000)) return res.status(429).json({ error: 'Muitas tentativas. Espere alguns minutos.' });
     if (!(await checkPw(String((req.body || {}).password || '').slice(0, 128), req.user.pass_hash))) return res.status(401).json({ error: 'Senha incorreta.' });
-    for (const t of ['sessions', 'favorites', 'history']) await q('DELETE FROM ' + t + ' WHERE user_id = $1', [req.user.id]);
+    for (const t of ['sessions', 'favorites', 'history', 'stickers']) await q('DELETE FROM ' + t + ' WHERE user_id = $1', [req.user.id]);
     await q('DELETE FROM users WHERE id = $1', [req.user.id]);
     clearCookie(res); res.json({ ok: true });
   }));
   api.use((err, req, res, next) => res.status(400).json({ error: 'Requisição inválida.' }));
   app.use('/api', api);
   // a foto e entregue por um endereco com chave aleatoria (so quem esta na sala recebe o endereco) e fica em cache no navegador
+  app.get(/^\/sticker\/([a-f0-9]{32})$/, wrap(async (req, res) => { // endereco com chave aleatoria, fica em cache no navegador
+    if (!limitIp(req.ip, 'stk', 600, 60000)) return res.sendStatus(429);
+    await ready; if (!dbOk) return res.sendStatus(404);
+    const r = await q('SELECT mime, data FROM stickers WHERE key = $1', [req.params[0]]);
+    if (!r.rows[0]) return res.sendStatus(404);
+    res.set({ 'Content-Type': r.rows[0].mime, 'Cache-Control': 'public, max-age=31536000, immutable' }).send(r.rows[0].data);
+  }));
   app.get(/^\/avatar\/([a-f0-9]{32})\.jpg$/, wrap(async (req, res) => {
     if (!limitIp(req.ip, 'avatar', 600, 60000)) return res.sendStatus(429);
     await ready; if (!dbOk) return res.sendStatus(404);
@@ -290,12 +323,23 @@ io.on('connection', s => {
     const r = rooms[s.room], o = (p && typeof p === 'object') ? p : { t: p }, t = String(o.t || '').trim().slice(0, 500);
     if (!r || !t) return;
     const q = o.reply && r.chat.find(x => x.id === String(o.reply));
-    const m = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t: Date.now(), reply: q ? { id: q.id, name: q.name, text: q.text.slice(0, 80) } : null, rx: {}, name: s.name, text: t, av: s.user ? AVATARS[+s.user.avatar] || AVATARS[0] : '', ph: photoUrl(s.user) };
+    const m = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t: Date.now(), reply: q ? { id: q.id, name: q.name, text: q.st ? '🖼️ Figurinha' : q.text.slice(0, 80) } : null, rx: {}, name: s.name, text: t, av: s.user ? AVATARS[+s.user.avatar] || AVATARS[0] : '', ph: photoUrl(s.user) };
     if (s.user) s.msgs = (s.msgs || 0) + 1;
     r.chat.push(m); r.stats.msgs[s.name] = (r.stats.msgs[s.name] || 0) + 1; r.chat = r.chat.slice(-50);
     io.to(s.room).emit('chat', m);
   });
 
+  s.on('sticker', async p => { // envia uma figurinha da propria conta
+    const r = rooms[s.room], key = String((p && p.key) || '');
+    if (!r || !s.user || !/^[a-f0-9]{32}$/.test(key)) return;
+    let ok; try { ok = await q('SELECT 1 FROM stickers WHERE key = $1 AND user_id = $2', [key, s.user.id]); } catch (e) { return; }
+    if (!ok.rows.length || !rooms[s.room]) return;
+    const rp = p.reply && r.chat.find(x => x.id === String(p.reply));
+    const m = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t: Date.now(), reply: rp ? { id: rp.id, name: rp.name, text: rp.st ? '🖼️ Figurinha' : rp.text.slice(0, 80) } : null, rx: {}, name: s.name, text: '', st: '/sticker/' + key, av: AVATARS[+s.user.avatar] || AVATARS[0], ph: photoUrl(s.user) };
+    s.msgs = (s.msgs || 0) + 1;
+    r.chat.push(m); r.stats.msgs[s.name] = (r.stats.msgs[s.name] || 0) + 1; r.chat = r.chat.slice(-50);
+    io.to(s.room).emit('chat', m);
+  });
   s.on('msg-react', p => { // reacao numa mensagem especifica (clicar de novo tira a reacao)
     const { id, e } = p || {}, r = rooms[s.room]; if (!r || !MSG_EMOJIS.includes(e)) return;
     const m = r.chat.find(x => x.id === String(id)); if (!m) return;
@@ -307,7 +351,7 @@ io.on('connection', s => {
   s.on('msg-edit', p => { // so o autor edita
     const { id, t } = p || {}, r = rooms[s.room]; if (!r) return;
     const m = r.chat.find(x => x.id === String(id)), txt = String(t || '').trim().slice(0, 500);
-    if (!m || !txt || m.name !== s.name) return;
+    if (!m || m.st || !txt || m.name !== s.name) return;
     m.text = txt; m.edited = true; io.to(s.room).emit('msg-edit', { id: m.id, text: txt });
   });
   s.on('msg-del', id => { // o autor ou o anfitriao apagam
