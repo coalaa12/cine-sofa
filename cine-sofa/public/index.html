@@ -242,6 +242,59 @@ body.cine #mtabs,body.cine #panel,body.cine aside{display:none!important}
 .phrow{display:flex;align-items:center;gap:14px;margin-bottom:14px}
 .phrow .ph{width:64px;height:64px;flex:none;vertical-align:baseline}
 .phrow span.ph{display:grid;place-items:center;font-size:2rem;border:1px solid var(--line)}
+
+/* ---- Animacoes de design (estilo streaming) ---- */
+:root{--ease:cubic-bezier(.2,.8,.2,1)}
+@keyframes riseIn{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+@keyframes popIn{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes slideMsg{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}
+@keyframes roomIn{from{opacity:0;transform:scale(1.015)}to{opacity:1;transform:none}}
+@keyframes drift{0%{transform:translate3d(-4%,-2%,0) scale(1)}50%{transform:translate3d(4%,3%,0) scale(1.12)}100%{transform:translate3d(-2%,5%,0) scale(1.05)}}
+@keyframes shimmer{to{background-position:200% 0}}
+@keyframes breathe{0%,100%{box-shadow:0 20px 60px color-mix(in srgb,var(--lamp) 14%,transparent)}50%{box-shadow:0 24px 90px color-mix(in srgb,var(--lamp) 34%,transparent)}}
+@keyframes lampGlow{0%,100%{filter:drop-shadow(0 0 0 transparent)}50%{filter:drop-shadow(0 0 8px var(--lamp))}}
+/* fundo da pagina inicial: luzes que flutuam devagar, como a sala escura de um cinema */
+#lobby{position:relative;isolation:isolate;overflow-x:clip}
+#lobby::before,#lobby::after{content:'';position:absolute;z-index:-1;pointer-events:none;border-radius:50%;filter:blur(70px);opacity:.5}
+#lobby::before{width:46vw;height:46vw;left:-10vw;top:-12vw;background:color-mix(in srgb,var(--lamp) 38%,transparent);animation:drift 18s ease-in-out infinite alternate}
+#lobby::after{width:38vw;height:38vw;right:-8vw;top:6vw;background:color-mix(in srgb,var(--blue) 34%,transparent);animation:drift 24s ease-in-out -8s infinite alternate-reverse}
+/* entrada escalonada */
+#nav{animation:riseIn .6s var(--ease) both}
+.hero h1{animation:riseIn .8s .1s var(--ease) both}
+.hero p{animation:riseIn .8s .22s var(--ease) both}
+.form{animation:riseIn .8s .34s var(--ease) both,breathe 6s 1.2s ease-in-out infinite}
+.rail{animation:riseIn .8s .5s var(--ease) both}
+.rail .rc{animation:popIn .5s var(--ease) both}
+.rail .rc:nth-child(2){animation-delay:.07s}.rail .rc:nth-child(3){animation-delay:.14s}.rail .rc:nth-child(4){animation-delay:.21s}.rail .rc:nth-child(n+5){animation-delay:.28s}
+.hero h1 span{background-size:200% 100%;background-image:linear-gradient(90deg,var(--hi),var(--blue),var(--hi));animation:shimmer 6s linear infinite}
+.logo svg{animation:lampGlow 3.5s ease-in-out infinite}
+/* botoes: brilho que varre no hover e "afundar" ao clicar */
+#enter,#create{position:relative;overflow:hidden}
+#enter::after{content:'';position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,#fff4 50%,transparent 65%);transform:translateX(-120%);transition:transform .7s var(--ease)}
+#enter:hover::after{transform:translateX(120%)}
+button{transition:transform .18s var(--ease),filter .18s,border-color .2s,background-color .2s,box-shadow .2s}
+button:active:not(:disabled){transform:translateY(0) scale(.97);filter:brightness(.95)}
+button.sec:hover{box-shadow:0 0 0 3px color-mix(in srgb,var(--lamp) 18%,transparent)}
+/* cartoes de salas: zoom e brilho como nos catalogos de streaming */
+.rc{transition:transform .3s var(--ease),border-color .2s,box-shadow .3s}
+.rc:hover{transform:translateY(-4px) scale(1.035);box-shadow:0 18px 40px #0009,0 0 0 1px color-mix(in srgb,var(--lamp) 60%,transparent)}
+input,select{transition:border-color .2s,box-shadow .25s}
+input:focus,select:focus{box-shadow:0 0 0 3px color-mix(in srgb,var(--lamp) 25%,transparent)}
+/* sala */
+#room:not(.hide){animation:roomIn .7s var(--ease) both}
+.stage{animation:breathe 7s ease-in-out infinite}
+aside{animation:riseIn .7s .15s var(--ease) both}
+.msg{animation:slideMsg .28s var(--ease) both}
+#reacts button{transition:transform .2s var(--ease),filter .2s}
+#reacts button:hover{transform:translateY(-3px) scale(1.12)}
+.mbox{animation:popIn .35s var(--ease) both}
+#toast{animation:popIn .3s var(--ease) both}
+#stpick,#rxpick{animation:popIn .2s var(--ease) both}
+#lightbox{animation:inFade .25s ease both}#lightbox img{animation:popIn .35s var(--ease) both}
+#mtabs button{transition:color .2s,box-shadow .25s}
+.pill.on{animation:lampGlow 3s ease-in-out infinite}
+@media (hover:none){.rc:hover{transform:none;box-shadow:none}}
+@media (prefers-reduced-motion:reduce){#lobby::before,#lobby::after{animation:none}.stage,.form,.hero h1 span,.logo svg,.pill.on{animation:none!important}}
 </style>
 </head>
 <body>
