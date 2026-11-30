@@ -43,7 +43,6 @@ const MAX_ROOMS = 300, MAX_USERS = 40, MAX_VOICE = 15;
 const MSG_EMOJIS = ['👍', '❤️', '😂', '😮', '😢', '🔥', '👏'];
 const EMOJIS = ['😂', '😱', '❤️', '👏', '🔥'];
 const SFX = ['aplauso', 'suspense', 'sino'];
-const INTROS = ['luz', 'chiado', 'cortina'];
 const INDEX = fs.readFileSync(__dirname + '/public/index.html', 'utf8');
 
 app.use((req, res, next) => {
@@ -75,7 +74,7 @@ function limitIp(ip, key, max, ms) {
 setInterval(() => ipHits.clear(), 10 * 60 * 1000).unref();
 const ipOf = s => String(s.handshake.headers['x-forwarded-for'] || s.handshake.address || '').split(',')[0].trim();
 const HEAVY = new Set(['signal', 'vsignal', 'ctl', 'lag']);
-const EXTRA = { suggest: [5, 60000], 'queue-add': [10, 60000], react: [15, 5000], sfx: [4, 10000], count: [2, 30000], break: [3, 60000], 'quick-new': [4, 60000], chat: [8, 10000], 'queue-vote': [20, 10000], 'queue-move': [20, 10000], 'queue-remove': [10, 10000], 'queue-play': [5, 10000], astat: [10, 10000], 'msg-react': [20, 10000], 'msg-edit': [8, 10000], 'msg-del': [10, 10000], typing: [6, 10000], sticker: [8, 10000], intro: [2, 20000] };
+const EXTRA = { suggest: [5, 60000], 'queue-add': [10, 60000], react: [15, 5000], sfx: [4, 10000], count: [2, 30000], break: [3, 60000], 'quick-new': [4, 60000], chat: [8, 10000], 'queue-vote': [20, 10000], 'queue-move': [20, 10000], 'queue-remove': [10, 10000], 'queue-play': [5, 10000], astat: [10, 10000], 'msg-react': [20, 10000], 'msg-edit': [8, 10000], 'msg-del': [10, 10000], typing: [6, 10000], sticker: [8, 10000] };
 
 /* ---------- fotos no chat (so em memoria, somem quando a sala fecha) ---------- */
 const PHOTO_MAX = 500 * 1024, PHOTO_PER_ROOM = 50, PHOTO_TOTAL = 150 * 1024 * 1024;
@@ -401,7 +400,6 @@ io.on('connection', s => {
     r.stats.react[e] = (r.stats.react[e] || 0) + 1; io.to(s.room).emit('react', e);
   });
   s.on('sfx', k => { if (s.room && SFX.includes(k)) io.to(s.room).emit('sfx', k); });
-  s.on('intro', k => { if (s.room && can(s) && INTROS.includes(k)) io.to(s.room).emit('intro', k); }); // vinheta de abertura para a sala toda
   s.on('count', () => { if (can(s)) io.to(s.room).emit('count'); });
   s.on('lag', on => s.room && s.to(s.room).emit('lag', { id: s.id, on: !!on }));
 
