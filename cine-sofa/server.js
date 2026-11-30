@@ -38,6 +38,7 @@ const server = http.createServer(app);
 const io = new Server(server, { maxHttpBufferSize: 1e5 });
 
 const MAX_ROOMS = 300, MAX_USERS = 40, MAX_VOICE = 15;
+const MSG_EMOJIS = ['👍', '❤️', '😂', '😮', '😢', '🔥', '👏'];
 const EMOJIS = ['😂', '😱', '❤️', '👏', '🔥'];
 const SFX = ['aplauso', 'suspense', 'sino'];
 const INDEX = fs.readFileSync(__dirname + '/public/index.html', 'utf8');
@@ -71,7 +72,7 @@ function limitIp(ip, key, max, ms) {
 setInterval(() => ipHits.clear(), 10 * 60 * 1000).unref();
 const ipOf = s => String(s.handshake.headers['x-forwarded-for'] || s.handshake.address || '').split(',')[0].trim();
 const HEAVY = new Set(['signal', 'vsignal', 'ctl', 'lag']);
-const EXTRA = { suggest: [5, 60000], 'queue-add': [10, 60000], react: [15, 5000], sfx: [4, 10000], count: [2, 30000], break: [3, 60000], 'quick-new': [4, 60000], chat: [8, 10000], 'queue-vote': [20, 10000], 'queue-move': [20, 10000], 'queue-remove': [10, 10000], 'queue-play': [5, 10000], astat: [10, 10000] };
+const EXTRA = { suggest: [5, 60000], 'queue-add': [10, 60000], react: [15, 5000], sfx: [4, 10000], count: [2, 30000], break: [3, 60000], 'quick-new': [4, 60000], chat: [8, 10000], 'queue-vote': [20, 10000], 'queue-move': [20, 10000], 'queue-remove': [10, 10000], 'queue-play': [5, 10000], astat: [10, 10000], 'msg-react': [20, 10000], 'msg-edit': [8, 10000], 'msg-del': [10, 10000], typing: [6, 10000] };
 
 /* ---------- validacao ---------- */
 const cleanName = n => String(n || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 24) || 'Visitante';
@@ -285,15 +286,36 @@ io.on('connection', s => {
     if (s.user && pool) pool.query('INSERT INTO history(user_id, room) VALUES($1, $2) RETURNING id', [s.user.id, room]).then(r => { s.hid = r.rows[0].id; }).catch(() => {});
   });
 
-  s.on('chat', t => {
-    const r = rooms[s.room]; t = String(t || '').trim().slice(0, 500);
+  s.on('chat', p => {
+    const r = rooms[s.room], o = (p && typeof p === 'object') ? p : { t: p }, t = String(o.t || '').trim().slice(0, 500);
     if (!r || !t) return;
-    const m = { name: s.name, text: t, av: s.user ? AVATARS[+s.user.avatar] || AVATARS[0] : '', ph: photoUrl(s.user) };
+    const q = o.reply && r.chat.find(x => x.id === String(o.reply));
+    const m = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t: Date.now(), reply: q ? { id: q.id, name: q.name, text: q.text.slice(0, 80) } : null, rx: {}, name: s.name, text: t, av: s.user ? AVATARS[+s.user.avatar] || AVATARS[0] : '', ph: photoUrl(s.user) };
     if (s.user) s.msgs = (s.msgs || 0) + 1;
-    r.chat.push(m); r.stats.msgs[s.name] = (r.stats.msgs[s.name] || 0) + 1; r.chat = r.chat.slice(-30);
+    r.chat.push(m); r.stats.msgs[s.name] = (r.stats.msgs[s.name] || 0) + 1; r.chat = r.chat.slice(-50);
     io.to(s.room).emit('chat', m);
   });
 
+  s.on('msg-react', p => { // reacao numa mensagem especifica (clicar de novo tira a reacao)
+    const { id, e } = p || {}, r = rooms[s.room]; if (!r || !MSG_EMOJIS.includes(e)) return;
+    const m = r.chat.find(x => x.id === String(id)); if (!m) return;
+    if (!m.rx[e]) { if (Object.keys(m.rx).length >= 8) return; m.rx[e] = []; }
+    const a = m.rx[e], i = a.indexOf(s.name); if (i < 0) a.push(s.name); else a.splice(i, 1);
+    if (!a.length) delete m.rx[e];
+    io.to(s.room).emit('msg-rx', { id: m.id, rx: m.rx });
+  });
+  s.on('msg-edit', p => { // so o autor edita
+    const { id, t } = p || {}, r = rooms[s.room]; if (!r) return;
+    const m = r.chat.find(x => x.id === String(id)), txt = String(t || '').trim().slice(0, 500);
+    if (!m || !txt || m.name !== s.name) return;
+    m.text = txt; m.edited = true; io.to(s.room).emit('msg-edit', { id: m.id, text: txt });
+  });
+  s.on('msg-del', id => { // o autor ou o anfitriao apagam
+    const r = rooms[s.room]; if (!r) return;
+    const m = r.chat.find(x => x.id === String(id)); if (!m || (m.name !== s.name && r.host !== s.id)) return;
+    r.chat = r.chat.filter(x => x !== m); io.to(s.room).emit('msg-del', m.id);
+  });
+  s.on('typing', () => { if (s.room && s.name) s.to(s.room).emit('typing', s.name); });
   s.on('react', e => {
     const r = rooms[s.room]; if (!r || !EMOJIS.includes(e)) return;
     r.stats.react[e] = (r.stats.react[e] || 0) + 1; io.to(s.room).emit('react', e);
