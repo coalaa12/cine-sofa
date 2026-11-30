@@ -77,7 +77,7 @@ const HEAVY = new Set(['signal', 'vsignal', 'ctl', 'lag']);
 const EXTRA = { suggest: [5, 60000], 'queue-add': [10, 60000], react: [15, 5000], sfx: [4, 10000], count: [2, 30000], break: [3, 60000], 'quick-new': [4, 60000], chat: [8, 10000], 'queue-vote': [20, 10000], 'queue-move': [20, 10000], 'queue-remove': [10, 10000], 'queue-play': [5, 10000], astat: [10, 10000], 'msg-react': [20, 10000], 'msg-edit': [8, 10000], 'msg-del': [10, 10000], typing: [6, 10000], sticker: [8, 10000] };
 
 /* ---------- fotos no chat (so em memoria, somem quando a sala fecha) ---------- */
-const PHOTO_MAX = 500 * 1024, PHOTO_PER_ROOM = 25, PHOTO_TOTAL = 150 * 1024 * 1024;
+const PHOTO_MAX = 500 * 1024, PHOTO_PER_ROOM = 50, PHOTO_TOTAL = 150 * 1024 * 1024;
 const gcPhotos = r => { // descarta fotos cujas mensagens ja sairam do chat
   if (!r.photos) return;
   const keep = new Set(r.chat.filter(m => m.im).map(m => m.im.split('/').pop()));
