@@ -76,6 +76,41 @@ const ipOf = s => String(s.handshake.headers['x-forwarded-for'] || s.handshake.a
 const HEAVY = new Set(['signal', 'vsignal', 'ctl', 'lag']);
 const EXTRA = { suggest: [5, 60000], 'queue-add': [10, 60000], react: [15, 5000], sfx: [4, 10000], count: [2, 30000], break: [3, 60000], 'quick-new': [4, 60000], chat: [8, 10000], 'queue-vote': [20, 10000], 'queue-move': [20, 10000], 'queue-remove': [10, 10000], 'queue-play': [5, 10000], astat: [10, 10000], 'msg-react': [20, 10000], 'msg-edit': [8, 10000], 'msg-del': [10, 10000], typing: [6, 10000], sticker: [8, 10000] };
 
+/* ---------- fotos no chat (so em memoria, somem quando a sala fecha) ---------- */
+const PHOTO_MAX = 500 * 1024, PHOTO_PER_ROOM = 25, PHOTO_TOTAL = 150 * 1024 * 1024;
+const gcPhotos = r => { // descarta fotos cujas mensagens ja sairam do chat
+  if (!r.photos) return;
+  const keep = new Set(r.chat.filter(m => m.im).map(m => m.im.split('/').pop()));
+  for (const k of r.photos.keys()) if (!keep.has(k)) r.photos.delete(k);
+};
+const photoBytes = () => { let n = 0; for (const r of Object.values(rooms)) if (r.photos) for (const b of r.photos.values()) n += b.length; return n; };
+app.post('/photo', express.raw({ type: 'image/jpeg', limit: PHOTO_MAX }), (req, res) => {
+  if (!limitIp(req.ip, 'photo', 12, 60000)) return res.status(429).json({ error: 'Muitas fotos de uma vez. Espere um pouco.' });
+  const s = io.sockets.sockets.get(String(req.get('x-sid') || '')), r = s && rooms[s.room], b = req.body;
+  if (!r || s.room !== String(req.get('x-room') || '')) return res.status(403).json({ error: 'Entre na sala para enviar fotos.' });
+  if (!Buffer.isBuffer(b) || b.length < 100 || b[0] !== 0xff || b[1] !== 0xd8 || b[2] !== 0xff) return res.status(400).json({ error: 'Envie uma imagem JPEG.' });
+  if (!limit(s, 'photo', 6, 60000)) return res.status(429).json({ error: 'Muitas fotos de uma vez. Espere um pouco.' });
+  r.photos = r.photos || new Map();
+  gcPhotos(r);
+  if (r.photos.size >= PHOTO_PER_ROOM || photoBytes() + b.length > PHOTO_TOTAL) return res.status(507).json({ error: 'Limite de fotos da sala atingido. Apague alguma foto antiga.' });
+  const key = crypto.randomBytes(16).toString('hex');
+  r.photos.set(key, b);
+  const rid = String(req.get('x-reply') || ''), rp = rid && r.chat.find(x => x.id === rid);
+  const m = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t: Date.now(), reply: rp ? { id: rp.id, name: rp.name, text: rp.st ? '🖼️ Figurinha' : rp.im ? '📷 Foto' : rp.text.slice(0, 80) } : null, rx: {}, name: s.name, text: '', im: '/photo/' + s.room + '/' + key, av: s.user ? AVATARS[+s.user.avatar] || AVATARS[0] : '', ph: photoUrl(s.user) };
+  if (s.user) s.msgs = (s.msgs || 0) + 1;
+  r.chat.push(m); r.stats.msgs[s.name] = (r.stats.msgs[s.name] || 0) + 1; r.chat = r.chat.slice(-50);
+  gcPhotos(r);
+  io.to(s.room).emit('chat', m);
+  res.json({ ok: true });
+});
+app.use((err, req, res, next) => req.path === '/photo' ? res.status(err.status === 413 ? 413 : 400).json({ error: err.status === 413 ? 'Foto grande demais.' : 'Foto inválida.' }) : next(err));
+app.get(/^\/photo\/([a-z0-9_-]{1,30})\/([a-f0-9]{32})$/, (req, res) => {
+  if (!limitIp(req.ip, 'photoget', 600, 60000)) return res.sendStatus(429);
+  const r = rooms[req.params[0]], b = r && r.photos && r.photos.get(req.params[1]);
+  if (!b) return res.sendStatus(404);
+  res.set({ 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=86400, immutable' }).send(b);
+});
+
 /* ---------- validacao ---------- */
 const cleanName = n => String(n || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 24) || 'Visitante';
 function uniqueName(room, n) {
@@ -323,7 +358,7 @@ io.on('connection', s => {
     const r = rooms[s.room], o = (p && typeof p === 'object') ? p : { t: p }, t = String(o.t || '').trim().slice(0, 500);
     if (!r || !t) return;
     const q = o.reply && r.chat.find(x => x.id === String(o.reply));
-    const m = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t: Date.now(), reply: q ? { id: q.id, name: q.name, text: q.st ? '🖼️ Figurinha' : q.text.slice(0, 80) } : null, rx: {}, name: s.name, text: t, av: s.user ? AVATARS[+s.user.avatar] || AVATARS[0] : '', ph: photoUrl(s.user) };
+    const m = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t: Date.now(), reply: q ? { id: q.id, name: q.name, text: q.st ? '🖼️ Figurinha' : q.im ? '📷 Foto' : q.text.slice(0, 80) } : null, rx: {}, name: s.name, text: t, av: s.user ? AVATARS[+s.user.avatar] || AVATARS[0] : '', ph: photoUrl(s.user) };
     if (s.user) s.msgs = (s.msgs || 0) + 1;
     r.chat.push(m); r.stats.msgs[s.name] = (r.stats.msgs[s.name] || 0) + 1; r.chat = r.chat.slice(-50);
     io.to(s.room).emit('chat', m);
@@ -335,7 +370,7 @@ io.on('connection', s => {
     let ok; try { ok = await q('SELECT 1 FROM stickers WHERE key = $1 AND user_id = $2', [key, s.user.id]); } catch (e) { return; }
     if (!ok.rows.length || !rooms[s.room]) return;
     const rp = p.reply && r.chat.find(x => x.id === String(p.reply));
-    const m = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t: Date.now(), reply: rp ? { id: rp.id, name: rp.name, text: rp.st ? '🖼️ Figurinha' : rp.text.slice(0, 80) } : null, rx: {}, name: s.name, text: '', st: '/sticker/' + key, av: AVATARS[+s.user.avatar] || AVATARS[0], ph: photoUrl(s.user) };
+    const m = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t: Date.now(), reply: rp ? { id: rp.id, name: rp.name, text: rp.st ? '🖼️ Figurinha' : rp.im ? '📷 Foto' : rp.text.slice(0, 80) } : null, rx: {}, name: s.name, text: '', st: '/sticker/' + key, av: AVATARS[+s.user.avatar] || AVATARS[0], ph: photoUrl(s.user) };
     s.msgs = (s.msgs || 0) + 1;
     r.chat.push(m); r.stats.msgs[s.name] = (r.stats.msgs[s.name] || 0) + 1; r.chat = r.chat.slice(-50);
     io.to(s.room).emit('chat', m);
@@ -351,13 +386,13 @@ io.on('connection', s => {
   s.on('msg-edit', p => { // so o autor edita
     const { id, t } = p || {}, r = rooms[s.room]; if (!r) return;
     const m = r.chat.find(x => x.id === String(id)), txt = String(t || '').trim().slice(0, 500);
-    if (!m || m.st || !txt || m.name !== s.name) return;
+    if (!m || m.st || m.im || !txt || m.name !== s.name) return;
     m.text = txt; m.edited = true; io.to(s.room).emit('msg-edit', { id: m.id, text: txt });
   });
   s.on('msg-del', id => { // o autor ou o anfitriao apagam
     const r = rooms[s.room]; if (!r) return;
     const m = r.chat.find(x => x.id === String(id)); if (!m || (m.name !== s.name && r.host !== s.id)) return;
-    r.chat = r.chat.filter(x => x !== m); io.to(s.room).emit('msg-del', m.id);
+    r.chat = r.chat.filter(x => x !== m); gcPhotos(r); io.to(s.room).emit('msg-del', m.id);
   });
   s.on('typing', () => { if (s.room && s.name) s.to(s.room).emit('typing', s.name); });
   s.on('react', e => {
