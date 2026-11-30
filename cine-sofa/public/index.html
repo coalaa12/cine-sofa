@@ -70,6 +70,16 @@ html.has-bg .form,html.has-bg .rc,html.has-bg .note{background:color-mix(in srgb
 #rxpick{position:fixed;z-index:70;display:flex;gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px}
 #rxpick button{background:transparent;font-size:1.3rem;padding:.2em .35em}
 #room[data-m=people] #typing,#room[data-m=people] #rbar{display:none}
+.stk{display:block;max-width:160px;max-height:160px;border-radius:10px;margin-top:2px}
+#bSticker{padding:.5em .7em;font-size:1.1rem}
+#stpick{position:fixed;z-index:70;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px;max-height:min(46vh,340px);overflow:auto;box-shadow:0 10px 40px #0008}
+.sthead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sthead button{min-height:0;padding:.3em .7em;font-size:.85rem}
+.stgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px;margin-top:10px}
+.stc{position:relative}
+.stb{width:100%;aspect-ratio:1;min-height:0;padding:4px;background:var(--card);border:1px solid var(--line);border-radius:10px}
+.stb img{max-width:100%;max-height:100%;object-fit:contain}
+.stx{position:absolute;top:-6px;right:-6px;min-height:0;padding:.1em .45em;border-radius:99px;background:var(--red);font-size:.75rem}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,"Segoe UI",system-ui,sans-serif}
 .hide{display:none!important}
@@ -300,11 +310,13 @@ body.cine #mtabs,body.cine #panel,body.cine aside{display:none!important}
     <div id="log" aria-live="polite"></div>
     <div id="typing" class="small" aria-live="polite"></div>
     <div id="rbar" class="hide"><span id="rtxt"></span><button type="button" class="ic" id="rcancel" aria-label="Cancelar">✕</button></div>
-    <form id="chat"><input id="msg" placeholder="Escreva uma mensagem" autocomplete="off"><button>Enviar</button></form>
+    <form id="chat"><input id="msg" placeholder="Escreva uma mensagem" autocomplete="off"><button type="button" class="sec" id="bSticker" title="Figurinhas e GIFs" aria-label="Figurinhas e GIFs">🖼️</button><button>Enviar</button></form>
   </aside>
 </div>
 
 <div id="toast" class="hide" role="status"></div>
+<div id="stpick" class="hide"></div>
+<input id="stfile" type="file" accept="image/gif,image/png,image/jpeg,image/webp" multiple class="hide">
 <div id="rxpick" class="hide" role="menu"></div>
 <div id="modal" class="hide"><div class="mbox" role="dialog" aria-modal="true"><button class="ic" id="mclose" aria-label="Fechar">✕</button><div id="mbody"></div></div></div>
 
@@ -410,6 +422,7 @@ function ding() {
   o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + .5);
 }
 /* ---- Chat estilo Discord: responder, reagir, editar, apagar, "digitando..." ---- */
+const stOk = s => /^\/sticker\/[a-f0-9]{32}$/.test(s || '');
 const myName = () => users[sock.id] || $('name').value.trim();
 const hhmm = t => t ? new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '';
 const rowById = id => [...$('log').querySelectorAll('.msg')].find(x => x.dataset.id === id);
@@ -422,13 +435,13 @@ function avBig(m) {
 const rxHtml = rx => Object.entries(rx || {}).map(([e, a]) => '<button type="button" class="rx' + (a.includes(myName()) ? ' on' : '') + '" data-e="' + esc(e) + '" title="' + esc(a.join(', ')) + '">' + esc(e) + ' ' + a.length + '</button>').join('');
 function msgHtml(m, grp, hit) {
   const mine = m.name === myName(), mod = mine || hostId === sock.id;
-  return '<div class="msg' + (grp ? '' : ' first') + (hit ? ' me' : '') + '" data-id="' + esc(m.id || '') + '" data-name="' + esc(m.name) + '" data-t="' + (+m.t || 0) + '" data-text="' + esc(m.text) + '">' +
+  return '<div class="msg' + (grp ? '' : ' first') + (hit ? ' me' : '') + '" data-id="' + esc(m.id || '') + '" data-name="' + esc(m.name) + '" data-t="' + (+m.t || 0) + '" data-text="' + esc(m.st ? '🖼️ Figurinha' : m.text) + '">' +
     '<div class="mav">' + (grp ? '' : avBig(m)) + '</div><div class="mbody">' +
     (grp ? '' : '<div class="mhead"><b style="' + nameCol(m.name) + '">' + esc(m.name) + '</b><time>' + hhmm(m.t) + '</time></div>') +
     (m.reply ? '<div class="rq" data-go="' + esc(m.reply.id) + '"><span>↩</span> <b style="' + nameCol(m.reply.name) + '">' + esc(m.reply.name) + '</b> ' + esc(m.reply.text) + '</div>' : '') +
-    '<div class="mtext">' + esc(m.text) + (m.edited ? ' <small>(editado)</small>' : '') + '</div><div class="mrx">' + rxHtml(m.rx) + '</div></div>' +
+    '<div class="mtext">' + (stOk(m.st) ? '<img class="stk" loading="lazy" alt="figurinha" src="' + m.st + '">' : esc(m.text) + (m.edited ? ' <small>(editado)</small>' : '')) + '</div><div class="mrx">' + rxHtml(m.rx) + '</div></div>' +
     '<div class="acts"><button type="button" data-a="rx" title="Reagir">😀</button><button type="button" data-a="re" title="Responder">↩</button>' +
-    (mine ? '<button type="button" data-a="ed" title="Editar">✏️</button>' : '') + (mod ? '<button type="button" data-a="del" title="Apagar">🗑️</button>' : '') + '</div></div>';
+    (mine && !m.st ? '<button type="button" data-a="ed" title="Editar">✏️</button>' : '') + (mod ? '<button type="button" data-a="del" title="Apagar">🗑️</button>' : '') + '</div></div>';
 }
 function showMsg(m) {
   if (muted.has(m.name)) return;
@@ -439,7 +452,7 @@ function showMsg(m) {
   clearTyper(m.name);
   if (isMob() && $('room').dataset.m !== 'chat') { unread++; $('unread').textContent = unread; $('unread').classList.remove('hide'); }
   if (hit && m.name !== my) { try { ding(); } catch (e) {} }
-  if (ovOn) { const p = document.createElement('p'); p.innerHTML = '<b style="' + nameCol(m.name) + '">' + ava(m) + esc(m.name) + ':</b> ' + esc(m.text); $('ov').appendChild(p); setTimeout(() => p.remove(), 7000); }
+  if (ovOn) { const p = document.createElement('p'); p.innerHTML = '<b style="' + nameCol(m.name) + '">' + ava(m) + esc(m.name) + ':</b> ' + esc(m.st ? '🖼️ figurinha' : m.text); $('ov').appendChild(p); setTimeout(() => p.remove(), 7000); }
 }
 sock.on('chat', showMsg);
 sock.on('msg-rx', ({ id, rx }) => { const r = rowById(id); if (r) r.querySelector('.mrx').innerHTML = rxHtml(rx); });
@@ -494,6 +507,69 @@ function drawTyping() {
 function clearTyper(nm) { if (typers.has(nm)) { clearTimeout(typers.get(nm)); typers.delete(nm); drawTyping(); } }
 sock.on('typing', nm => { if (muted.has(nm)) return; clearTimeout(typers.get(nm)); typers.set(nm, setTimeout(() => { typers.delete(nm); drawTyping(); }, 3500)); drawTyping(); });
 $('msg').addEventListener('input', () => { if ($('msg').value && Date.now() - lastTy > 2500) { lastTy = Date.now(); sock.emit('typing'); } });
+
+/* ---- Figurinhas e GIFs (cada conta guarda as suas) ---- */
+let STK = null, stEdit = false, stFor = '';
+const lerArquivo = f => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(new Error('Não consegui ler o arquivo.')); r.readAsDataURL(f); });
+async function prepararFigurinha(f) {
+  if (f.type === 'image/gif' || /\.gif$/i.test(f.name)) { // GIF animado vai como esta (maximo 300 KB)
+    if (f.size > 307200) throw new Error('Esse GIF tem ' + Math.round(f.size / 1024) + ' KB e o máximo é 300 KB. Reduza em ezgif.com e tente de novo.');
+    return (await lerArquivo(f)).replace(/^data:[^;]*;/, 'data:image/gif;');
+  }
+  const img = new Image(), url = URL.createObjectURL(f); // imagens paradas: reduz para 256px
+  try {
+    try { await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = url; }); }
+    catch (e) { throw new Error('Não consegui abrir essa imagem. Tente um GIF, PNG, JPG ou WebP.'); }
+    const k = Math.min(1, 256 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    let d = c.toDataURL('image/webp', .85); if (!d.startsWith('data:image/webp')) d = c.toDataURL('image/png');
+    if (d.length > 400000) throw new Error('Essa imagem ficou pesada demais. Tente outra.');
+    return d;
+  } finally { URL.revokeObjectURL(url); }
+}
+function drawStk() {
+  const p = $('stpick');
+  p.innerHTML = '<div class="sthead"><b>Suas figurinhas</b><span><button type="button" class="sec" id="stAdd">＋ Adicionar</button> <button type="button" class="sec" id="stEdit">' + (stEdit ? 'Pronto' : 'Apagar') + '</button></span></div>' +
+    (STK.length ? '<div class="stgrid">' + STK.map(x => '<div class="stc"><button type="button" class="stb" data-k="' + x.key + '"><img src="' + x.url + '" alt="figurinha" loading="lazy"></button>' +
+      (stEdit ? '<button type="button" class="stx" data-d="' + x.key + '" aria-label="Apagar figurinha">✕</button>' : '') + '</div>').join('') + '</div>'
+      : '<p class="small">Você ainda não tem figurinhas. Toque em Adicionar e escolha GIFs ou imagens (GIF até 300 KB, até 30 figurinhas).</p>');
+  $('stAdd').onclick = () => $('stfile').click();
+  $('stEdit').onclick = () => { stEdit = !stEdit; drawStk(); };
+}
+async function openStk() {
+  const p = $('stpick');
+  if (!p.classList.contains('hide')) return p.classList.add('hide');
+  if (!AUTH.user) return toast(AUTH.on ? 'Entre na sua conta para ter suas figurinhas.' : 'As figurinhas precisam das contas, que estão desligadas neste site.');
+  const r = $('chat').getBoundingClientRect();
+  Object.assign(p.style, { left: r.left + 'px', width: r.width + 'px', bottom: (innerHeight - r.top + 6) + 'px' });
+  p.classList.remove('hide');
+  if (!STK || stFor !== AUTH.user.username) {
+    stFor = AUTH.user.username; STK = null; stEdit = false; p.innerHTML = '<p class="small">Carregando…</p>';
+    try { STK = (await api('GET', '/api/me/stickers')).stickers; } catch (e) { STK = []; toast(e.message); }
+  }
+  drawStk();
+}
+$('bSticker').onclick = openStk;
+$('stpick').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.k) {
+    const reply = comp && comp.mode === 'reply' ? comp.id : undefined;
+    sock.emit('sticker', { key: b.dataset.k, reply }); cancelComp(); $('stpick').classList.add('hide');
+  } else if (b.dataset.d && confirm('Apagar esta figurinha?')) {
+    try { await api('DELETE', '/api/me/stickers/' + b.dataset.d); STK = STK.filter(x => x.key !== b.dataset.d); drawStk(); } catch (err) { toast(err.message); }
+  }
+});
+$('stfile').onchange = async e => {
+  const fs = [...e.target.files]; e.target.value = ''; let erro = '';
+  for (const f of fs) {
+    try { const r = await api('POST', '/api/me/stickers', { data: await prepararFigurinha(f) }); STK = [r.sticker, ...(STK || [])]; }
+    catch (err) { erro = err.message; }
+  }
+  if (STK && !$('stpick').classList.contains('hide')) drawStk();
+  if (erro) toast(erro);
+};
+addEventListener('pointerdown', e => { if (!e.target.closest('#stpick') && !e.target.closest('#bSticker')) $('stpick').classList.add('hide'); });
 
 /* ---------- Player sincronizado ---------- */
 let ytp = null, mode = 'v', ytTimer = null, lastT = 0;
