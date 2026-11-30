@@ -44,6 +44,32 @@ html.has-bg .form,html.has-bg .rc,html.has-bg .note{background:color-mix(in srgb
 .mbox .sw input[type=color]::-moz-color-swatch{border:0;border-radius:50%}
 .mbox input[type=range]{padding:0;border:0;background:none;accent-color:var(--lamp)}
 .aprow{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.msg{position:relative;display:flex;gap:10px;padding:2px 8px 2px 4px;border-radius:8px}
+.msg.first{margin-top:10px}.msg.first:first-child{margin-top:0}
+.msg:hover,.msg.sel{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.msg.me{background:color-mix(in srgb,var(--lamp) 14%,transparent);box-shadow:inset 3px 0 var(--lamp)}
+.msg.flash{animation:flash 1.6s}
+@keyframes flash{0%,60%{background:color-mix(in srgb,var(--lamp) 32%,transparent)}}
+.mav{flex:none;width:36px;height:36px;border-radius:50%;overflow:hidden;display:grid;place-items:center;font-size:1.3rem;background:var(--card)}
+.mav img{width:100%;height:100%;object-fit:cover}
+.mav span{width:100%;height:100%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:1rem}
+.mbody{min-width:0;flex:1}
+.mhead{display:flex;align-items:baseline;gap:8px}.mhead b{font-size:.95rem}.mhead time{color:var(--mute);font-size:.72rem}
+.mtext{overflow-wrap:anywhere;white-space:pre-wrap}.mtext small{color:var(--mute);font-size:.72rem}
+.rq{display:block;margin:2px 0;padding:2px 8px;border-left:3px solid var(--line);color:var(--mute);font-size:.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}.rq:hover{border-color:var(--lamp)}
+.mrx{display:flex;flex-wrap:wrap;gap:4px}.mrx:not(:empty){margin-top:4px}
+.mrx .rx{min-height:0;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:99px;padding:.05em .55em;font-size:.82rem;font-weight:500}
+.mrx .rx.on{border-color:var(--hi);background:color-mix(in srgb,var(--lamp) 22%,var(--card))}
+.acts{display:none;position:absolute;right:6px;top:-14px;gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:2px;z-index:3}
+.msg:hover .acts,.msg.sel .acts{display:flex}
+.acts button{min-height:0;background:transparent;color:var(--ink);padding:.15em .4em;font-size:1rem;border-radius:6px}
+@media (pointer:coarse){.acts button{padding:.35em .55em}}
+#typing{min-height:1.4em;padding:0 14px;margin:0}
+#rbar{display:flex;align-items:center;gap:8px;padding:6px 12px;border-top:1px solid var(--line);background:var(--card);font-size:.85rem;color:var(--mute)}
+#rbar span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#rxpick{position:fixed;z-index:70;display:flex;gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px}
+#rxpick button{background:transparent;font-size:1.3rem;padding:.2em .35em}
+#room[data-m=people] #typing,#room[data-m=people] #rbar{display:none}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,"Segoe UI",system-ui,sans-serif}
 .hide{display:none!important}
@@ -272,11 +298,14 @@ body.cine #mtabs,body.cine #panel,body.cine aside{display:none!important}
   <aside>
     <div id="who"></div>
     <div id="log" aria-live="polite"></div>
+    <div id="typing" class="small" aria-live="polite"></div>
+    <div id="rbar" class="hide"><span id="rtxt"></span><button type="button" class="ic" id="rcancel" aria-label="Cancelar">✕</button></div>
     <form id="chat"><input id="msg" placeholder="Escreva uma mensagem" autocomplete="off"><button>Enviar</button></form>
   </aside>
 </div>
 
 <div id="toast" class="hide" role="status"></div>
+<div id="rxpick" class="hide" role="menu"></div>
 <div id="modal" class="hide"><div class="mbox" role="dialog" aria-modal="true"><button class="ic" id="mclose" aria-label="Fechar">✕</button><div id="mbody"></div></div></div>
 
 <script src="/socket.io/socket.io.js"></script>
@@ -360,7 +389,12 @@ sock.on('user-left', id => {
 });
 
 /* ---------- Chat ---------- */
-$('chat').onsubmit = e => { e.preventDefault(); const t = $('msg').value.trim(); if (t) sock.emit('chat', t); $('msg').value = ''; };
+$('chat').onsubmit = e => {
+  e.preventDefault(); const t = $('msg').value.trim(); if (!t) return;
+  if (comp && comp.mode === 'edit') sock.emit('msg-edit', { id: comp.id, t });
+  else sock.emit('chat', comp && comp.mode === 'reply' ? { t, reply: comp.id } : { t });
+  $('msg').value = ''; setComp(null);
+};
 const hue = n => { let h = 0; for (const c of n) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
 let ovOn = false;
 let sfxOn = true; try { sfxOn = localStorage.getItem('cs-sfx') !== 'off'; } catch (e) {}
@@ -375,16 +409,91 @@ function ding() {
   o.frequency.value = 1200; g.gain.setValueAtTime(.2, t); g.gain.exponentialRampToValueAtTime(.001, t + .5);
   o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + .5);
 }
+/* ---- Chat estilo Discord: responder, reagir, editar, apagar, "digitando..." ---- */
+const myName = () => users[sock.id] || $('name').value.trim();
+const hhmm = t => t ? new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '';
+const rowById = id => [...$('log').querySelectorAll('.msg')].find(x => x.dataset.id === id);
+const nameCol = n => 'color:hsl(' + hue(n) + ' 75% var(--nl))';
+function avBig(m) {
+  if (m.ph && PH_OK.test(m.ph)) return '<img alt="" src="' + m.ph + '">';
+  if (m.av) return esc(m.av);
+  return '<span style="background:hsl(' + hue(m.name) + ' 55% 38%)">' + esc(m.name.trim().charAt(0).toUpperCase()) + '</span>';
+}
+const rxHtml = rx => Object.entries(rx || {}).map(([e, a]) => '<button type="button" class="rx' + (a.includes(myName()) ? ' on' : '') + '" data-e="' + esc(e) + '" title="' + esc(a.join(', ')) + '">' + esc(e) + ' ' + a.length + '</button>').join('');
+function msgHtml(m, grp, hit) {
+  const mine = m.name === myName(), mod = mine || hostId === sock.id;
+  return '<div class="msg' + (grp ? '' : ' first') + (hit ? ' me' : '') + '" data-id="' + esc(m.id || '') + '" data-name="' + esc(m.name) + '" data-t="' + (+m.t || 0) + '" data-text="' + esc(m.text) + '">' +
+    '<div class="mav">' + (grp ? '' : avBig(m)) + '</div><div class="mbody">' +
+    (grp ? '' : '<div class="mhead"><b style="' + nameCol(m.name) + '">' + esc(m.name) + '</b><time>' + hhmm(m.t) + '</time></div>') +
+    (m.reply ? '<div class="rq" data-go="' + esc(m.reply.id) + '"><span>↩</span> <b style="' + nameCol(m.reply.name) + '">' + esc(m.reply.name) + '</b> ' + esc(m.reply.text) + '</div>' : '') +
+    '<div class="mtext">' + esc(m.text) + (m.edited ? ' <small>(editado)</small>' : '') + '</div><div class="mrx">' + rxHtml(m.rx) + '</div></div>' +
+    '<div class="acts"><button type="button" data-a="rx" title="Reagir">😀</button><button type="button" data-a="re" title="Responder">↩</button>' +
+    (mine ? '<button type="button" data-a="ed" title="Editar">✏️</button>' : '') + (mod ? '<button type="button" data-a="del" title="Apagar">🗑️</button>' : '') + '</div></div>';
+}
 function showMsg(m) {
   if (muted.has(m.name)) return;
   const my = $('name').value.trim(), hit = my && m.text.toLowerCase().includes('@' + my.toLowerCase());
-  const h = '<b style="color:hsl(' + hue(m.name) + ' 75% var(--nl))">' + ava(m) + esc(m.name) + ':</b> ' + (hit ? '<mark>' + esc(m.text) + '</mark>' : esc(m.text));
-  log(h);
+  const l = $('log'), last = l.lastElementChild;
+  const grp = !!(last && last.classList.contains('msg') && last.dataset.name === m.name && !m.reply && m.t && m.t - (+last.dataset.t || 0) < 300000);
+  l.insertAdjacentHTML('beforeend', msgHtml(m, grp, hit)); l.scrollTop = l.scrollHeight;
+  clearTyper(m.name);
   if (isMob() && $('room').dataset.m !== 'chat') { unread++; $('unread').textContent = unread; $('unread').classList.remove('hide'); }
   if (hit && m.name !== my) { try { ding(); } catch (e) {} }
-  if (ovOn) { const p = document.createElement('p'); p.innerHTML = h; $('ov').appendChild(p); setTimeout(() => p.remove(), 7000); }
+  if (ovOn) { const p = document.createElement('p'); p.innerHTML = '<b style="' + nameCol(m.name) + '">' + ava(m) + esc(m.name) + ':</b> ' + esc(m.text); $('ov').appendChild(p); setTimeout(() => p.remove(), 7000); }
 }
 sock.on('chat', showMsg);
+sock.on('msg-rx', ({ id, rx }) => { const r = rowById(id); if (r) r.querySelector('.mrx').innerHTML = rxHtml(rx); });
+sock.on('msg-del', id => { const r = rowById(id); if (r) r.remove(); if (comp && comp.id === id) cancelComp(); });
+sock.on('msg-edit', ({ id, text }) => { const r = rowById(id); if (r) { r.dataset.text = text; r.querySelector('.mtext').innerHTML = esc(text) + ' <small>(editado)</small>'; } });
+
+let comp = null; // {mode:'reply'|'edit', id, name, text}
+function setComp(c) {
+  comp = c; $('rbar').classList.toggle('hide', !c);
+  if (c) { $('rtxt').innerHTML = c.mode === 'edit' ? '✏️ Editando mensagem' : '↩ Respondendo a <b>' + esc(c.name) + '</b>: ' + esc(c.text.slice(0, 70)); $('msg').focus(); }
+}
+function cancelComp() { if (comp && comp.mode === 'edit') $('msg').value = ''; setComp(null); }
+$('rcancel').onclick = cancelComp;
+$('msg').addEventListener('keydown', e => { if (e.key === 'Escape' && comp) cancelComp(); });
+
+function jump(id) {
+  const t = rowById(id); if (!t) return toast('Essa mensagem não está mais no chat.');
+  t.scrollIntoView({ block: 'center', behavior: 'smooth' }); t.classList.add('flash'); setTimeout(() => t.classList.remove('flash'), 1600);
+}
+const MSG_EMOJIS = ['👍', '❤️', '😂', '😮', '😢', '🔥', '👏'];
+function openPick(btn, id) {
+  const p = $('rxpick'); p.dataset.id = id;
+  p.innerHTML = MSG_EMOJIS.map(e => '<button type="button" data-e="' + e + '">' + e + '</button>').join('');
+  p.classList.remove('hide'); const r = btn.getBoundingClientRect();
+  p.style.top = Math.max(8, r.top - p.offsetHeight - 6) + 'px';
+  p.style.left = Math.max(8, Math.min(innerWidth - p.offsetWidth - 8, r.right - p.offsetWidth)) + 'px';
+}
+$('rxpick').onclick = e => { const b = e.target.closest('button'); if (b) { sock.emit('msg-react', { id: $('rxpick').dataset.id, e: b.dataset.e }); $('rxpick').classList.add('hide'); } };
+addEventListener('pointerdown', e => { if (!e.target.closest('#rxpick') && !e.target.closest('[data-a=rx]')) $('rxpick').classList.add('hide'); });
+$('log').addEventListener('click', e => {
+  const row = e.target.closest('.msg'); if (!row) return;
+  const id = row.dataset.id, rq = e.target.closest('.rq'), b = e.target.closest('button');
+  if (rq) return jump(rq.dataset.go);
+  if (b && b.classList.contains('rx')) return sock.emit('msg-react', { id, e: b.dataset.e });
+  if (b && b.dataset.a) {
+    const a = b.dataset.a;
+    if (a === 'rx') openPick(b, id);
+    else if (a === 're') setComp({ mode: 'reply', id, name: row.dataset.name, text: row.dataset.text });
+    else if (a === 'ed') { setComp({ mode: 'edit', id }); $('msg').value = row.dataset.text; $('msg').focus(); }
+    else if (a === 'del' && confirm('Apagar esta mensagem para todos?')) sock.emit('msg-del', id);
+    return;
+  }
+  const was = row.classList.contains('sel'); // toque numa mensagem mostra as acoes (celular)
+  $('log').querySelectorAll('.msg.sel').forEach(x => x.classList.remove('sel')); if (!was) row.classList.add('sel');
+});
+
+const typers = new Map(); let lastTy = 0;
+function drawTyping() {
+  const n = [...typers.keys()];
+  $('typing').textContent = !n.length ? '' : n.length === 1 ? n[0] + ' está digitando…' : n.length === 2 ? n[0] + ' e ' + n[1] + ' estão digitando…' : 'Várias pessoas estão digitando…';
+}
+function clearTyper(nm) { if (typers.has(nm)) { clearTimeout(typers.get(nm)); typers.delete(nm); drawTyping(); } }
+sock.on('typing', nm => { if (muted.has(nm)) return; clearTimeout(typers.get(nm)); typers.set(nm, setTimeout(() => { typers.delete(nm); drawTyping(); }, 3500)); drawTyping(); });
+$('msg').addEventListener('input', () => { if ($('msg').value && Date.now() - lastTy > 2500) { lastTy = Date.now(); sock.emit('typing'); } });
 
 /* ---------- Player sincronizado ---------- */
 let ytp = null, mode = 'v', ytTimer = null, lastT = 0;
