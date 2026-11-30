@@ -72,38 +72,7 @@ html.has-bg .form,html.has-bg .rc,html.has-bg .note{background:color-mix(in srgb
 #room[data-m=people] #typing,#room[data-m=people] #rbar{display:none}
 .stk{display:block;max-width:160px;max-height:160px;border-radius:10px;margin-top:2px}
 #bSticker,#bPhoto{padding:.5em .7em;font-size:1.1rem}
-/* ---- Vinhetas de abertura ---- */
-#intro{position:fixed;inset:0;z-index:80;background:#000;display:grid;place-items:center;overflow:hidden;animation:inFade .35s ease both}
-#intro.out{animation:inOut .6s ease both}
-@keyframes inFade{from{opacity:0}to{opacity:1}}@keyframes inOut{to{opacity:0}}
-#intro .mark{position:relative;z-index:3;font:800 clamp(2.2rem,9vw,5.5rem)/1 system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:var(--hi);text-shadow:0 0 28px color-mix(in srgb,var(--lamp) 70%,transparent);text-align:center;padding-left:.18em}
-#intro .sub{position:relative;z-index:3;margin-top:14px;font:500 clamp(.8rem,2.4vw,1.1rem) system-ui,sans-serif;letter-spacing:.5em;color:#fff9;text-transform:uppercase;text-align:center;padding-left:.5em}
-#intro .box{display:flex;flex-direction:column;align-items:center}
-#intro canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;z-index:2}
-/* luz: feixes verticais que varrem a tela e revelam o nome */
-#intro.luz .rays{position:absolute;inset:0;z-index:1;display:flex;justify-content:center;gap:2.2vw;transform:scaleY(0);transform-origin:50% 100%;animation:rayUp 1.4s .3s cubic-bezier(.2,.8,.2,1) forwards}
-#intro.luz .rays i{display:block;width:3.2vw;height:100%;background:linear-gradient(to top,transparent,var(--lamp),var(--hi) 55%,transparent);opacity:.75;filter:blur(2px);animation:rayPulse 1.6s ease-in-out infinite alternate}
-#intro.luz .rays i:nth-child(2n){animation-delay:.2s;opacity:.5}#intro.luz .rays i:nth-child(3n){animation-delay:.45s}
-@keyframes rayUp{to{transform:scaleY(1)}}@keyframes rayPulse{to{transform:scaleY(.82);opacity:.3}}
-#intro.luz .mark{opacity:0;transform:scale(1.35);animation:markIn 1.3s 1.5s cubic-bezier(.2,.8,.2,1) forwards}
-#intro.luz .sub{opacity:0;animation:markIn 1s 2.5s ease forwards}
-@keyframes markIn{to{opacity:1;transform:scale(1)}}
-/* chiado: estatica de TV que se desfaz e deixa o nome aparecer */
-#intro.chiado canvas{animation:noiseOut 1.8s 1.6s ease forwards}
-@keyframes noiseOut{to{opacity:0}}
-#intro.chiado .mark{opacity:0;filter:blur(10px);animation:blurIn 1.6s 1.7s ease forwards}
-#intro.chiado .sub{opacity:0;animation:markIn 1s 3s ease forwards}
-@keyframes blurIn{to{opacity:1;filter:blur(0)}}
-/* cortina: cortinas de teatro abrem e o refletor acende */
-#intro.cortina{background:radial-gradient(ellipse at 50% 40%,#20143f,#000 70%)}
-#intro.cortina .cl,#intro.cortina .cr{position:absolute;top:0;bottom:0;width:51%;z-index:4;background:repeating-linear-gradient(90deg,#7a1230 0 5vw,#4d0a1e 5vw 7vw,#8c1736 7vw 11vw);box-shadow:inset 0 -60px 80px #0008}
-#intro.cortina .cl{left:0;transform-origin:0 50%;animation:curL 1.8s 1.2s cubic-bezier(.7,0,.3,1) forwards}
-#intro.cortina .cr{right:0;transform-origin:100% 50%;animation:curR 1.8s 1.2s cubic-bezier(.7,0,.3,1) forwards}
-@keyframes curL{to{transform:translateX(-102%)}}@keyframes curR{to{transform:translateX(102%)}}
-#intro.cortina .spot{position:absolute;z-index:1;top:-10%;left:50%;width:70vw;height:120%;transform:translateX(-50%);background:conic-gradient(from 180deg at 50% 0,transparent 160deg,color-mix(in srgb,var(--hi) 35%,transparent) 180deg,transparent 200deg);opacity:0;animation:markIn 1.4s 2.4s ease forwards}
-#intro.cortina .mark{opacity:0;animation:markIn 1.2s 2.6s ease forwards}#intro.cortina .sub{opacity:0;animation:markIn 1s 3.4s ease forwards}
-@media (prefers-reduced-motion:reduce){#intro *{animation-duration:.01s!important;animation-delay:0s!important}}
-#bIntro{white-space:nowrap}#introSel{min-height:0}
+@keyframes inFade{from{opacity:0}to{opacity:1}}
 
 .pic{display:block;max-width:min(260px,100%);max-height:240px;border-radius:10px;margin-top:2px;cursor:zoom-in;background:var(--card)}
 #lightbox{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.88);display:grid;place-items:center;cursor:zoom-out}#lightbox img{max-width:96vw;max-height:94vh;border-radius:8px}
@@ -295,6 +264,17 @@ aside{animation:riseIn .7s .15s var(--ease) both}
 .pill.on{animation:lampGlow 3s ease-in-out infinite}
 @media (hover:none){.rc:hover{transform:none;box-shadow:none}}
 @media (prefers-reduced-motion:reduce){#lobby::before,#lobby::after{animation:none}.stage,.form,.hero h1 span,.logo svg,.pill.on{animation:none!important}}
+
+/* ---- Painel da sala organizado em grupos ---- */
+.tools{display:block}
+.tools .tg{margin:16px 0 6px;font-size:.72rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--mute)}
+.tools .tg:first-child{margin-top:12px}
+.tools .tr{display:flex;gap:8px;flex-wrap:wrap}
+.tools .tiles{display:grid;grid-template-columns:1fr 1fr}
+.tile{flex-direction:column;align-items:flex-start;justify-content:flex-start;text-align:left;gap:2px;padding:.75em .9em;border-radius:12px}
+.tile::after{content:attr(data-hint);font-weight:400;font-size:.76rem;opacity:.75;line-height:1.3}
+#tabs button{font-size:.92rem}
+@media(max-width:860px){.tile{min-height:76px}#tabs button{padding:.5em .65em;font-size:.86rem}}
 </style>
 </head>
 <body>
@@ -350,39 +330,68 @@ aside{animation:riseIn .7s .15s var(--ease) both}
     <div id="note" class="note hide"></div>
     <div id="brk" class="note hide"></div>
     <div id="panel">
-    <div id="tabs"><button data-g="assistir" class="on">Assistir</button><button data-g="sala">Sala</button><button data-g="votos">Votações</button><button data-g="tela">Tela</button></div>
+    <div id="tabs" role="tablist" aria-label="Ferramentas da sala"><button data-g="assistir" class="on">▶ Assistir</button><button data-g="sala">🎬 Sessão</button><button data-g="votos">🗳️ Diversão</button><button data-g="tela">🖥️ Tela</button></div>
     <div class="tools" data-g="assistir">
-      <button id="bLink">Colar link (YouTube ou .mp4)</button>
-      <button id="bFile" class="sec">Escolher arquivo do PC</button>
-      <button id="bCast" class="sec">Transmitir arquivo para todos</button>
-      <button id="bShare" class="sec">Compartilhar tela</button>
-      <button id="bQAdd" class="sec">Adicionar à fila</button>
-      <button id="bQNext" class="sec">Tocar o mais votado</button>
-      <button id="bSync" class="sec">Sincronizar todos comigo</button>
-      <button id="bSrt" class="sec">Legendas (.srt)</button>
-      <select id="qual" title="Qualidade da transmissão"><option value="auto">Qualidade: automática</option><option value="3000">Alta</option><option value="1500">Média</option><option value="800">Leve</option></select>
+      <h4 class="tg">Como vocês vão assistir?</h4>
+      <div class="tr tiles">
+        <button id="bLink" class="tile" data-hint="YouTube ou arquivo .mp4">🔗 Colar link</button>
+        <button id="bFile" class="sec tile" data-hint="Cada um escolhe o mesmo arquivo">💻 Arquivo do PC</button>
+        <button id="bCast" class="sec tile" data-hint="Só você precisa ter o filme">📡 Transmitir arquivo</button>
+        <button id="bShare" class="sec tile" data-hint="Mostra sua tela e o som">🖥️ Compartilhar tela</button>
+      </div>
+      <h4 class="tg">Fila de filmes</h4>
+      <div class="tr">
+        <button id="bQAdd" class="sec">➕ Adicionar à fila</button>
+        <button id="bQNext" class="sec">⏭ Tocar o mais votado</button>
+      </div>
+      <h4 class="tg">Ajustes do vídeo</h4>
+      <div class="tr">
+        <button id="bSync" class="sec">🔄 Sincronizar todos comigo</button>
+        <button id="bSrt" class="sec">💬 Legendas (.srt)</button>
+        <select id="qual" title="Qualidade da transmissão"><option value="auto">Qualidade: automática</option><option value="3000">Alta</option><option value="1500">Média</option><option value="800">Leve</option></select>
+      </div>
     </div>
     <div class="tools hide" data-g="sala">
-      <button id="bLock" class="sec hide">Só eu controlo</button>
-      <button id="bBreak" class="sec">Intervalo</button>
-      <button id="bSched" class="sec">Agendar sessão</button>
-      <button id="bIntro" class="sec" title="Toca uma vinheta de abertura para todos na sala">🎞️ Vinheta</button><select id="introSel" aria-label="Estilo da vinheta"><option value="luz">Luz</option><option value="chiado">Chiado de TV</option><option value="cortina">Cortina</option></select>
-      <button id="bCount" class="sec">Contagem para dar play</button>
-      <button id="bVoice" class="sec">Entrar no áudio</button>
-      <button id="bMic" class="sec hide">🎙️ Microfone: mutado</button>
-      <button id="bRecap" class="sec hide">Resumo da noite</button>
+      <h4 class="tg">Começar juntos</h4>
+      <div class="tr">
+        <button id="bCount" class="sec tile" data-hint="Para Netflix, Prime… todos dão play juntos">⏱ Contagem para dar play</button>
+        <button id="bSched" class="sec">📅 Agendar sessão</button>
+        <button id="bBreak" class="sec">☕ Intervalo</button>
+      </div>
+      <h4 class="tg">Conversa por voz</h4>
+      <div class="tr">
+        <button id="bVoice" class="sec">🎧 Entrar no áudio</button>
+        <button id="bMic" class="sec hide">🎙️ Microfone: mutado</button>
+      </div>
+      <h4 class="tg">Controle da sala</h4>
+      <div class="tr">
+        <button id="bLock" class="sec hide">Só eu controlo</button>
+        <button id="bRecap" class="sec hide">📋 Resumo da noite</button>
+      </div>
     </div>
     <div class="tools hide" data-g="votos">
-      <button id="bSug" class="sec">Sugerir filme</button>
-      <button id="bQuick" class="sec">Enquete rápida</button>
-      <button id="bBet" class="sec hide">Palpite</button>
-      <button id="bBingo" class="sec">Bingo de clichês</button>
+      <h4 class="tg">Escolham juntos</h4>
+      <div class="tr">
+        <button id="bSug" class="sec">🎬 Sugerir filme</button>
+        <button id="bQuick" class="sec">📊 Enquete rápida</button>
+      </div>
+      <h4 class="tg">Brincadeiras</h4>
+      <div class="tr">
+        <button id="bBet" class="sec hide">🎯 Palpite</button>
+        <button id="bBingo" class="sec">🎲 Bingo de clichês</button>
+      </div>
     </div>
     <div class="tools hide" data-g="tela">
-      <button id="bCine" class="sec">Modo cinema</button>
-      <button id="bFull" class="sec">Tela cheia</button>
-      <button id="bOv" class="sec">Chat no vídeo</button>
-      <button id="bTheme" class="sec">Aparência</button>
+      <h4 class="tg">Modo de exibição</h4>
+      <div class="tr">
+        <button id="bCine" class="sec">🍿 Modo cinema</button>
+        <button id="bFull" class="sec">⛶ Tela cheia</button>
+        <button id="bOv" class="sec">💭 Chat no vídeo</button>
+      </div>
+      <h4 class="tg">Visual</h4>
+      <div class="tr">
+        <button id="bTheme" class="sec">🎨 Aparência</button>
+      </div>
     </div>
     <div id="poll" class="note hide"></div>
     <div id="queue" class="note hide"></div>
@@ -985,7 +994,7 @@ $('bSfx').onclick = () => {
   toast(sfxOn ? 'Sons ligados.' : 'Sons dos outros silenciados só para você.');
 };
 
-$('bOv').onclick = () => { ovOn = !ovOn; $('bOv').textContent = ovOn ? 'Chat no vídeo: ligado' : 'Chat no vídeo'; if (!ovOn) $('ov').innerHTML = ''; };
+$('bOv').onclick = () => { ovOn = !ovOn; $('bOv').textContent = ovOn ? '💭 Chat no vídeo: ligado' : '💭 Chat no vídeo'; if (!ovOn) $('ov').innerHTML = ''; };
 $('bFull').onclick = () => { const st = document.querySelector('.stage'); if (st.requestFullscreen) st.requestFullscreen(); };
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
 
@@ -1122,14 +1131,14 @@ function leaveVoice() {
   if (!mic) return;
   Object.keys(vpeers).forEach(id => { vpeers[id].close(); delete vpeers[id]; const a = document.getElementById('va-' + id); if (a) a.remove(); });
   mic.getTracks().forEach(t => t.stop()); mic = null; vin.delete(sock.id);
-  sock.emit('voice-leave'); $('bMic').classList.add('hide'); $('bVoice').textContent = 'Entrar no áudio'; renderUsers();
+  sock.emit('voice-leave'); $('bMic').classList.add('hide'); $('bVoice').textContent = '🎧 Entrar no áudio'; renderUsers();
 }
 $('bVoice').onclick = async () => {
   if (mic) return leaveVoice();
   try { mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false }); }
   catch (e) { return toast('Não consegui acessar o microfone. Libere a permissão no navegador.'); }
   setMic(false); vin.add(sock.id); renderUsers();
-  $('bMic').classList.remove('hide'); $('bVoice').textContent = 'Sair do áudio';
+  $('bMic').classList.remove('hide'); $('bVoice').textContent = '🎧 Sair do áudio';
   sock.emit('voice-join'); toast(touch ? 'Use fones de ouvido. Toque em Microfone para falar.' : 'Use fones de ouvido. Segure a tecla V para falar.');
 };
 $('bMic').onclick = () => { if (mic) setMic(!mic.getAudioTracks()[0].enabled); };
@@ -1403,7 +1412,7 @@ $('castfile').onchange = e => {
     if (!fileCast || stream) return;
     stream = v.captureStream ? v.captureStream() : v.mozCaptureStream();
     sock.emit('share-start');
-    $('bCast').textContent = 'Parar transmissão';
+    $('bCast').textContent = '⏹ Parar transmissão';
     note('Transmitindo para ' + (Object.keys(users).length - 1) + ' pessoa(s). Pausar, avançar e voltar aqui vale para todos.');
     let rn = null; const again = () => Object.keys(users).forEach(id => id !== sock.id && call(id));
     stream.onaddtrack = () => { clearTimeout(rn); rn = setTimeout(again, 400); };
@@ -1413,60 +1422,6 @@ $('castfile').onchange = e => {
   }, { once: true });
 };
 
-
-/* ---------- Vinhetas de abertura (animacoes originais do Cine Sofa) ---------- */
-let introT = null;
-function introSound(kind) {
-  if (!sfxOn) return;
-  let a; try { a = sfxCtx(); } catch (e) { return; }
-  const t = a.currentTime, out = a.createGain(); out.gain.value = .55; out.connect(a.destination);
-  const tone = (type, f0, f1, at, dur, vol) => {
-    const o = a.createOscillator(), g = a.createGain(); o.type = type;
-    o.frequency.setValueAtTime(f0, t + at); if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + at + dur);
-    g.gain.setValueAtTime(.0001, t + at); g.gain.exponentialRampToValueAtTime(vol, t + at + .08); g.gain.exponentialRampToValueAtTime(.0001, t + at + dur);
-    o.connect(g); g.connect(out); o.start(t + at); o.stop(t + at + dur + .05);
-  };
-  if (kind === 'chiado') {
-    const b = a.createBuffer(1, a.sampleRate * 2, a.sampleRate), d = b.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    const n = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); n.buffer = b; n.loop = true;
-    f.type = 'bandpass'; f.frequency.value = 3000; f.Q.value = .5;
-    g.gain.setValueAtTime(.22, t); g.gain.linearRampToValueAtTime(.22, t + 1.5); g.gain.exponentialRampToValueAtTime(.0001, t + 3.2);
-    n.connect(f); f.connect(g); g.connect(out); n.start(t); n.stop(t + 3.3);
-    tone('sine', 110, 0, 1.6, 2.6, .5); tone('sine', 220, 0, 1.7, 2.4, .2); tone('triangle', 659, 0, 3.1, 1.6, .12);
-  } else if (kind === 'cortina') {
-    tone('sawtooth', 70, 110, 1.1, 1.9, .15); tone('sine', 523, 0, 2.5, 2.2, .18); tone('sine', 784, 0, 2.7, 2.2, .14); tone('sine', 1047, 0, 2.9, 2.2, .1);
-  } else { // luz: subida grave que termina num golpe
-    tone('sawtooth', 55, 220, 0, 1.6, .2); tone('sine', 40, 0, 1.5, 2.5, .7); tone('sine', 110, 0, 1.5, 2.2, .4);
-    tone('triangle', 440, 0, 1.6, 2.4, .12); tone('triangle', 660, 0, 1.7, 2.3, .09);
-  }
-}
-function introNoise(cv) {
-  const w = 160, h = 90; cv.width = w; cv.height = h;
-  const g = cv.getContext('2d'), im = g.createImageData(w, h), px = im.data; let on = true;
-  const frame = () => {
-    if (!on || !cv.isConnected) return;
-    for (let i = 0; i < px.length; i += 4) { const v = Math.random() * 255 | 0; px[i] = px[i + 1] = px[i + 2] = v; px[i + 3] = 255; }
-    g.putImageData(im, 0, 0); setTimeout(() => requestAnimationFrame(frame), 33);
-  };
-  frame(); return () => { on = false; };
-}
-function playIntro(kind) {
-  const old = $('intro'); if (old) { clearTimeout(introT); old.remove(); }
-  if (!['luz', 'chiado', 'cortina'].includes(kind)) return;
-  const el = document.createElement('div'); el.id = 'intro'; el.className = kind; el.setAttribute('role', 'presentation');
-  const mark = '<div class="box"><div class="mark">Cine Sofa</div><div class="sub">apresenta</div></div>';
-  el.innerHTML = kind === 'luz' ? '<div class="rays">' + '<i></i>'.repeat(9) + '</div>' + mark
-    : kind === 'chiado' ? '<canvas></canvas>' + mark
-    : '<div class="spot"></div><div class="cl"></div><div class="cr"></div>' + mark;
-  document.body.appendChild(el);
-  const stopNoise = kind === 'chiado' ? introNoise(el.querySelector('canvas')) : null;
-  try { introSound(kind); } catch (e) {}
-  const end = () => { clearTimeout(introT); if (stopNoise) stopNoise(); el.classList.add('out'); setTimeout(() => el.remove(), 650); };
-  el.onclick = end; introT = setTimeout(end, 5200);
-}
-$('bIntro').onclick = () => sock.emit('intro', $('introSel').value);
-sock.on('intro', playIntro);
 
 /* ---------- Contagem para quem usa Netflix, Prime etc. na própria conta ---------- */
 $('bCount').onclick = () => sock.emit('count');
@@ -1546,7 +1501,7 @@ $('bShare').onclick = async () => {
   catch (e) { return; }
   sock.emit('share-start');
   stream.getVideoTracks()[0].onended = stopShare;
-  $('bShare').textContent = 'Parar de compartilhar';
+  $('bShare').textContent = '⏹ Parar de compartilhar';
   note('Você está transmitindo para ' + (Object.keys(users).length - 1) + ' pessoa(s). Marque "Compartilhar áudio" na janela do navegador para o som chegar também. Netflix e similares costumam mostrar tela preta.');
   Object.keys(users).forEach(id => id !== sock.id && call(id));
 };
@@ -1554,8 +1509,8 @@ function stopShare() {
   if (!stream) return;
   stream.getTracks().forEach(t => t.stop()); stream = null;
   Object.values(peers).forEach(p => p.close()); peers = {};
-  fileCast = false; $('bCast').textContent = 'Transmitir arquivo para todos';
-  sock.emit('share-stop'); $('bShare').textContent = 'Compartilhar tela'; note('');
+  fileCast = false; $('bCast').textContent = '📡 Transmitir arquivo';
+  sock.emit('share-stop'); $('bShare').textContent = '🖥️ Compartilhar tela'; note('');
 }
 </script>
 </body>
