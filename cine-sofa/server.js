@@ -24,6 +24,7 @@ function titleFromUrl(u) {
   try { const n = decodeURIComponent(new URL(u).pathname.split('/').filter(Boolean).pop() || ''); return (n || new URL(u).host).replace(/[\u0000-\u001f]/g, ' ').slice(0, 100); }
   catch (e) { return 'Vídeo'; }
 }
+const YT_RE = /(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:[^\s&]*&)*v=|shorts\/|embed\/|live\/))([\w-]{11})/i;
 async function ytTitle(id) { // so consulta o endereco fixo do YouTube, com o codigo ja validado (11 caracteres)
   try {
     const r = await fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + id), { signal: AbortSignal.timeout(3000) });
@@ -74,7 +75,7 @@ function limitIp(ip, key, max, ms) {
 setInterval(() => ipHits.clear(), 10 * 60 * 1000).unref();
 const ipOf = s => String(s.handshake.headers['x-forwarded-for'] || s.handshake.address || '').split(',')[0].trim();
 const HEAVY = new Set(['signal', 'vsignal', 'ctl', 'lag']);
-const EXTRA = { suggest: [5, 60000], 'queue-add': [10, 60000], react: [15, 5000], sfx: [4, 10000], count: [2, 30000], break: [3, 60000], 'quick-new': [4, 60000], chat: [8, 10000], 'queue-vote': [20, 10000], 'queue-move': [20, 10000], 'queue-remove': [10, 10000], 'queue-play': [5, 10000], astat: [10, 10000], 'msg-react': [20, 10000], 'msg-edit': [8, 10000], 'msg-del': [10, 10000], typing: [6, 10000], sticker: [8, 10000] };
+const EXTRA = { suggest: [5, 60000], 'queue-add': [10, 60000], react: [15, 5000], sfx: [4, 10000], count: [2, 30000], break: [3, 60000], 'quick-new': [4, 60000], chat: [8, 10000], 'queue-vote': [20, 10000], 'queue-move': [20, 10000], 'queue-remove': [10, 10000], 'queue-play': [5, 10000], astat: [10, 10000], 'msg-react': [20, 10000], 'msg-edit': [8, 10000], 'msg-del': [10, 10000], typing: [6, 10000], sticker: [8, 10000], 'sync-to': [6, 10000], 'set-public': [4, 10000] };
 
 /* ---------- fotos no chat (so em memoria, somem quando a sala fecha) ---------- */
 const PHOTO_MAX = 500 * 1024, PHOTO_PER_ROOM = 50, PHOTO_TOTAL = 150 * 1024 * 1024;
@@ -96,19 +97,54 @@ app.post('/photo', express.raw({ type: 'image/jpeg', limit: PHOTO_MAX }), (req, 
   const key = crypto.randomBytes(16).toString('hex');
   r.photos.set(key, b);
   const rid = String(req.get('x-reply') || ''), rp = rid && r.chat.find(x => x.id === rid);
-  const m = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t: Date.now(), reply: rp ? { id: rp.id, name: rp.name, text: rp.st ? '🖼️ Figurinha' : rp.im ? '📷 Foto' : rp.text.slice(0, 80) } : null, rx: {}, name: s.name, text: '', im: '/photo/' + s.room + '/' + key, av: s.user ? AVATARS[+s.user.avatar] || AVATARS[0] : '', ph: photoUrl(s.user) };
+  let cap = ''; try { cap = decodeURIComponent(String(req.get('x-cap') || '')).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 200); } catch (e) {}
+  const m = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t: Date.now(), reply: rp ? { id: rp.id, name: rp.name, text: rp.st ? '🖼️ Figurinha' : rp.im ? '📷 Foto' : rp.text.slice(0, 80) } : null, rx: {}, name: s.name, text: cap, im: '/photo/' + s.room + '/' + key, av: s.user ? AVATARS[+s.user.avatar] || AVATARS[0] : '', ph: photoUrl(s.user) };
   if (s.user) s.msgs = (s.msgs || 0) + 1;
   r.chat.push(m); r.stats.msgs[s.name] = (r.stats.msgs[s.name] || 0) + 1; r.chat = r.chat.slice(-50);
   gcPhotos(r);
   io.to(s.room).emit('chat', m);
   res.json({ ok: true });
 });
-app.use((err, req, res, next) => req.path === '/photo' ? res.status(err.status === 413 ? 413 : 400).json({ error: err.status === 413 ? 'Foto grande demais.' : 'Foto inválida.' }) : next(err));
+app.use((err, req, res, next) => (req.path === '/photo' || req.path === '/subs') ? res.status(err.status === 413 ? 413 : 400).json({ error: err.status === 413 ? 'Arquivo grande demais.' : 'Arquivo inválido.' }) : next(err));
 app.get(/^\/photo\/([a-z0-9_-]{1,30})\/([a-f0-9]{32})$/, (req, res) => {
   if (!limitIp(req.ip, 'photoget', 600, 60000)) return res.sendStatus(429);
   const r = rooms[req.params[0]], b = r && r.photos && r.photos.get(req.params[1]);
   if (!b) return res.sendStatus(404);
   res.set({ 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=86400, immutable' }).send(b);
+});
+
+/* ---------- legendas para a sala toda (so em memoria) ---------- */
+const SUBS_MAX = 500 * 1024;
+app.post('/subs', express.text({ type: 'text/plain', limit: SUBS_MAX }), (req, res) => {
+  if (!limitIp(req.ip, 'subs', 8, 60000)) return res.status(429).json({ error: 'Muitas legendas de uma vez. Espere um pouco.' });
+  const s = io.sockets.sockets.get(String(req.get('x-sid') || '')), r = s && rooms[s.room], b = req.body;
+  if (!r || s.room !== String(req.get('x-room') || '')) return res.status(403).json({ error: 'Entre na sala para enviar legendas.' });
+  if (!can(s)) return res.status(403).json({ error: 'Os controles estão bloqueados pelo anfitrião.' });
+  if (typeof b !== 'string' || !b.startsWith('WEBVTT') || b.length < 20) return res.status(400).json({ error: 'Arquivo de legenda inválido.' });
+  let name = 'Legenda'; try { name = decodeURIComponent(String(req.get('x-name') || '')).replace(/[\u0000-\u001f<>]/g, '').slice(0, 60) || name; } catch (e) {}
+  r.subs = { name, key: crypto.randomBytes(16).toString('hex'), vtt: b };
+  io.to(s.room).emit('subs', { name, key: r.subs.key, by: s.name });
+  res.json({ ok: true });
+});
+app.get(/^\/subs\/([a-z0-9_-]{1,30})\/([a-f0-9]{32})$/, (req, res) => {
+  if (!limitIp(req.ip, 'subsget', 120, 60000)) return res.sendStatus(429);
+  const r = rooms[req.params[0]];
+  if (!r || !r.subs || r.subs.key !== req.params[1]) return res.sendStatus(404);
+  res.set({ 'Content-Type': 'text/vtt; charset=utf-8', 'Cache-Control': 'private, max-age=3600, immutable' }).send(r.subs.vtt);
+});
+
+/* ---------- salas publicas (o anfitriao liga) ---------- */
+app.get('/api/public-rooms', (req, res) => {
+  if (!limitIp(req.ip, 'pubrooms', 60, 60000)) return res.status(429).json({ rooms: [] });
+  const out = [];
+  for (const [code, r] of Object.entries(rooms)) {
+    if (!r.public) continue;
+    const src = r.state && r.state.src;
+    const title = !src ? '' : src.kind === 'yt' ? 'YouTube' : src.kind === 'file' ? src.name : titleFromUrl(src.url);
+    out.push({ code, n: (io.sockets.adapter.rooms.get(code) || new Set()).size, pw: !!r.pass, title });
+    if (out.length >= 30) break;
+  }
+  res.set('Cache-Control', 'no-store').json({ rooms: out.sort((a, b) => b.n - a.n) });
 });
 
 /* ---------- validacao ---------- */
@@ -133,7 +169,7 @@ function users(room) {
     return { id, name: x.name, av: x.user ? AVATARS[+x.user.avatar] || AVATARS[0] : '', ph: photoUrl(x.user), acct: !!x.user };
   });
 }
-const pub = r => ({ host: r.host, locked: r.locked });
+const pub = r => ({ host: r.host, locked: r.locked, pw: !!r.pass, public: !!r.public });
 const pl = r => r.poll.map(o => ({ id: o.id, title: o.title, by: o.by, n: o.voters.length, voters: o.voters }));
 const qv = r => ({ ...r.quick, counts: r.quick.opts.map((_, i) => Object.values(r.quick.votes).filter(v => v === i).length), score: r.score });
 const can = s => { const r = rooms[s.room]; return r && (!r.locked || r.host === s.id); };
@@ -335,6 +371,7 @@ io.on('connection', s => {
     if (!limitIp(ip, 'join', 30, 60000)) return s.emit('denied', 'limit');
     pass = String(pass || '').slice(0, 30);
     const ex = rooms[room];
+    if (ex && ex.banned && ex.banned.has(ip)) return s.emit('denied', 'ban');
     if (ex && ex.pass) {
       if (!limitIp(ip, 'pw:' + room, 8, 60000)) return s.emit('denied', 'limit');
       if (!crypto.timingSafeEqual(ex.pass, hash(pass))) return s.emit('denied');
@@ -349,7 +386,7 @@ io.on('connection', s => {
     });
     let state = r.state;
     if (state && state.playing) state = { ...state, time: state.time + (Date.now() - state.at) / 1000 };
-    s.emit('joined', { id: s.id, state, users: users(room), host: r.host, locked: r.locked, chat: r.chat, queue: ql(r), poll: r.poll, quick: r.quick ? qv(r) : null, voice: [...r.voice] });
+    s.emit('joined', { id: s.id, state, users: users(room), host: r.host, locked: r.locked, pw: !!r.pass, public: !!r.public, subs: r.subs ? { name: r.subs.name, key: r.subs.key } : null, chat: r.chat, queue: ql(r), poll: r.poll, quick: r.quick ? qv(r) : null, voice: [...r.voice] });
     s.to(room).emit('user-joined', { id: s.id, name: s.name, av: s.user ? AVATARS[+s.user.avatar] || AVATARS[0] : '', ph: photoUrl(s.user), acct: !!s.user });
     if (s.user && pool) pool.query('INSERT INTO history(user_id, room) VALUES($1, $2) RETURNING id', [s.user.id, room]).then(r => { s.hid = r.rows[0].id; }).catch(() => {});
   });
@@ -362,6 +399,8 @@ io.on('connection', s => {
     if (s.user) s.msgs = (s.msgs || 0) + 1;
     r.chat.push(m); r.stats.msgs[s.name] = (r.stats.msgs[s.name] || 0) + 1; r.chat = r.chat.slice(-50);
     io.to(s.room).emit('chat', m);
+    const yid = (t.match(YT_RE) || [])[1], rm = s.room;
+    if (yid) ytTitle(yid).then(title => { if (title && rooms[rm] === r && r.chat.includes(m)) { m.lt = title; io.to(rm).emit('msg-lt', { id: m.id, lt: title }); } });
   });
 
   s.on('sticker', async p => { // envia uma figurinha da propria conta
@@ -387,7 +426,7 @@ io.on('connection', s => {
     const { id, t } = p || {}, r = rooms[s.room]; if (!r) return;
     const m = r.chat.find(x => x.id === String(id)), txt = String(t || '').trim().slice(0, 500);
     if (!m || m.st || m.im || !txt || m.name !== s.name) return;
-    m.text = txt; m.edited = true; io.to(s.room).emit('msg-edit', { id: m.id, text: txt });
+    m.text = txt; m.edited = true; delete m.lt; io.to(s.room).emit('msg-edit', { id: m.id, text: txt });
   });
   s.on('msg-del', id => { // o autor ou o anfitriao apagam
     const r = rooms[s.room]; if (!r) return;
@@ -410,7 +449,18 @@ io.on('connection', s => {
   s.on('kick', id => {
     const r = rooms[s.room]; if (!r || r.host !== s.id || id === s.id) return;
     const t = io.sockets.sockets.get(id);
-    if (t && t.room === s.room) { t.emit('kicked'); t.disconnect(true); }
+    if (t && t.room === s.room) { r.banned = r.banned || new Set(); if (r.banned.size < 50) r.banned.add(ipOf(t)); t.emit('kicked'); t.disconnect(true); }
+  });
+  s.on('set-public', v => { // so o anfitriao decide se a sala aparece na lista da pagina inicial
+    const r = rooms[s.room]; if (!r || r.host !== s.id) return;
+    r.public = !!v; io.to(s.room).emit('host', pub(r));
+  });
+  s.on('sync-to', id => { // leva uma pessoa (ou a si mesmo) para o ponto atual do filme
+    const r = rooms[s.room], t = io.sockets.sockets.get(String(id));
+    if (!r || !r.state || !r.state.src || !t || t.room !== s.room) return;
+    if (t.id !== s.id && !can(s)) return;
+    const st = r.state, time = st.playing ? st.time + (Date.now() - st.at) / 1000 : st.time;
+    t.emit('ctl', { playing: !!st.playing, time, type: 'sync' });
   });
   s.on('make-host', id => {
     const r = rooms[s.room], t = io.sockets.sockets.get(id);
