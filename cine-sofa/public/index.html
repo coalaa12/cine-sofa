@@ -275,16 +275,36 @@ aside{animation:riseIn .7s .15s var(--ease) both}
 .tile::after{content:attr(data-hint);font-weight:400;font-size:.76rem;opacity:.75;line-height:1.3}
 #tabs button{font-size:.92rem}
 @media(max-width:860px){.tile{min-height:76px}#tabs button{padding:.5em .65em;font-size:.86rem}}
+
+/* ---- Melhorias: carregamento, convite, avisos, salas abertas ---- */
+#splash{position:fixed;inset:0;z-index:90;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:24px}
+#splash.out{opacity:0;pointer-events:none;transition:opacity .5s ease}
+#splash .sp-logo{display:flex;align-items:center;gap:12px;font-weight:800;font-size:clamp(1.6rem,6vw,2.4rem);letter-spacing:-.02em;animation:lampGlow 2.4s ease-in-out infinite}
+#splash .sp-logo svg{width:1.1em;height:1.1em;color:var(--lamp)}
+#splash .sp-bar{width:min(220px,60vw);height:3px;border-radius:3px;background:var(--line);overflow:hidden}
+#splash .sp-bar i{display:block;width:40%;height:100%;border-radius:3px;background:linear-gradient(90deg,var(--lamp),var(--hi));animation:spSlide 1.2s ease-in-out infinite}
+@keyframes spSlide{from{transform:translateX(-110%)}to{transform:translateX(280%)}}
+#splash p{margin:0;color:var(--mute);max-width:32ch}
+#offline{position:fixed;top:0;left:0;right:0;z-index:85;background:var(--red);color:#fff;text-align:center;padding:.55em 1em;font-weight:600;font-size:.9rem;animation:riseIn .3s var(--ease) both}
+.inv{margin:0;padding:.6em .9em;border-radius:12px;background:color-mix(in srgb,var(--lamp) 18%,var(--card));border:1px solid color-mix(in srgb,var(--lamp) 50%,var(--line));font-size:.95rem}
+.mtext a{color:var(--hi);text-decoration:underline;text-underline-offset:2px}
+.cap{margin-top:4px}
+.lt{display:inline-block;margin-top:4px;padding:2px 10px;border-radius:8px;background:var(--card);border:1px solid var(--line);border-left:3px solid var(--red);font-size:.82rem;color:var(--mute);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:top}
+.live-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#4ade80;margin-right:6px;animation:lampGlow 2s ease-in-out infinite}
 </style>
 </head>
 <body>
 <div id="bgphoto" aria-hidden="true"></div><div id="bgveil" aria-hidden="true"></div>
+
+<div id="splash" role="status"><div class="sp-logo"><i data-ic="film"></i> Cine Sofá</div><div class="sp-bar"><i></i></div><p id="spTxt">Conectando ao servidor…</p><button id="spRetry" class="sec hide">Tentar de novo</button></div>
+<div id="offline" class="hide" role="alert">📡 Sem conexão. Tentando reconectar…</div>
 
 <div id="lobby">
   <header id="nav">
     <div class="logo"><i data-ic="film"></i> Cine Sofá</div>
     <label class="search"><i data-ic="search"></i><input id="find" placeholder="Buscar nas suas salas" aria-label="Buscar nas suas salas"></label>
     <button id="bLook" class="sec" title="Cores e foto de fundo"><i data-ic="palette"></i> Aparência</button>
+    <button id="bInstall" class="sec hide" title="Instalar o Cine Sofá no aparelho">📲 Instalar app</button>
     <span id="conn" class="pill load">Conectando ao servidor…</span>
     <div id="acct" class="hide"></div>
   </header>
@@ -292,6 +312,7 @@ aside{animation:riseIn .7s .15s var(--ease) both}
     <h1>Cinema com os amigos,<br><span>cada um no seu sofá.</span></h1>
     <p>Vídeo sincronizado, chat, áudio e reações. Crie uma sala e mande o link.</p>
     <div class="form">
+      <p id="inv" class="inv hide"></p>
       <label>Seu nome<input id="name" maxlength="24" autocomplete="nickname"></label>
       <label>Código da sala<input id="code" maxlength="30" placeholder="ex.: noite-de-filme"></label>
       <label>Senha da sala (opcional)<input id="pass" maxlength="30" autocomplete="off"></label>
@@ -301,6 +322,7 @@ aside{animation:riseIn .7s .15s var(--ease) both}
       </div>
     </div>
   </section>
+  <section id="live" class="rail hide"><h2><span class="live-dot"></span> Salas abertas agora</h2><div class="cards"></div></section>
   <section id="favs" class="rail hide"><h2><i data-ic="star"></i> Favoritas</h2><div class="cards"></div></section>
   <section id="recent" class="rail hide"><h2>Salas recentes</h2><div class="cards"></div></section>
   <p id="homeEmpty" class="muted"></p>
@@ -347,7 +369,7 @@ aside{animation:riseIn .7s .15s var(--ease) both}
       <h4 class="tg">Ajustes do vídeo</h4>
       <div class="tr">
         <button id="bSync" class="sec">🔄 Sincronizar todos comigo</button>
-        <button id="bSrt" class="sec">💬 Legendas (.srt)</button>
+        <button id="bSrt" class="sec" title="A legenda vale para todos na sala">💬 Legenda para todos (.srt)</button>
         <select id="qual" title="Qualidade da transmissão"><option value="auto">Qualidade: automática</option><option value="3000">Alta</option><option value="1500">Média</option><option value="800">Leve</option></select>
       </div>
     </div>
@@ -366,6 +388,7 @@ aside{animation:riseIn .7s .15s var(--ease) both}
       <h4 class="tg">Controle da sala</h4>
       <div class="tr">
         <button id="bLock" class="sec hide">Só eu controlo</button>
+        <button id="bPublic" class="sec hide" title="Mostra o código da sala e o filme na página inicial, para qualquer pessoa entrar">🌐 Sala pública: desligada</button>
         <button id="bRecap" class="sec hide">📋 Resumo da noite</button>
       </div>
     </div>
@@ -401,7 +424,7 @@ aside{animation:riseIn .7s .15s var(--ease) both}
     </div>
                                                     <input id="file" type="file" accept="video/*" class="hide">
     <input id="castfile" type="file" accept="video/*" class="hide">
-    <input id="srt" type="file" accept=".srt" class="hide">
+    <input id="srt" type="file" accept=".srt,.vtt" class="hide">
   </section>
   <aside>
     <div id="who"></div>
@@ -426,6 +449,7 @@ const v = $('v'), scr = $('s');
 const lag = new Set(), muted = new Set(), vin = new Set(), meta = {};
 let lastQ = [];
 let joinedOnce = false, joinInfo = null;
+let isPublic = false, hasPw = false, loadingHist = false, tabUnread = 0;
 let hostId = null, locked = false, users = {}, peers = {}, stream = null, applying = false, wantFile = false, pendingCtl = null, room = '';
 
 function toast(t) {
@@ -439,7 +463,33 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 /* ---------- Entrada ---------- */
 const qs = new URLSearchParams(location.search);
 $('code').value = qs.get('sala') || '';
-$('name').value = localStorage.getItem('cs-name') || '';
+try { $('name').value = localStorage.getItem('cs-name') || ''; } catch (e) {}
+if (qs.get('sala')) { // chegou por um convite: avisa e leva direto ao campo que falta
+  $('inv').innerHTML = '🎟️ Você foi convidado para a sala <b>' + esc(qs.get('sala')) + '</b>. ' + ($('name').value ? 'Confira seu nome e entre.' : 'Digite seu nome e entre.');
+  $('inv').classList.remove('hide');
+  setTimeout(() => ($('name').value ? $('enter') : $('name')).focus(), 400);
+}
+
+/* ---------- Tela de carregamento (servidor acordando) ---------- */
+let spDone = false;
+function hideSplash() { if (spDone) return; spDone = true; $('splash').classList.add('out'); setTimeout(() => $('splash').classList.add('hide'), 550); }
+if (sock.connected) hideSplash();
+else {
+  sock.on('connect', hideSplash);
+  setTimeout(() => { if (!spDone) $('spTxt').textContent = 'O servidor está acordando… isso pode levar até 1 minuto.'; }, 4000);
+  setTimeout(() => { if (!spDone) { $('spTxt').textContent = 'Não consegui conectar. Verifique a internet.'; $('spRetry').classList.remove('hide'); } }, 40000);
+}
+$('spRetry').onclick = () => location.reload();
+
+/* ---------- Instalar como app ---------- */
+let instEv = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); instEv = e; $('bInstall').classList.remove('hide'); });
+addEventListener('appinstalled', () => $('bInstall').classList.add('hide'));
+if (/iphone|ipad|ipod/i.test(navigator.userAgent) && !(navigator.standalone || matchMedia('(display-mode: standalone)').matches)) $('bInstall').classList.remove('hide');
+$('bInstall').onclick = async () => {
+  if (instEv) { instEv.prompt(); try { await instEv.userChoice; } catch (e) {} instEv = null; $('bInstall').classList.add('hide'); }
+  else toast('No iPhone: toque em Compartilhar e depois em "Adicionar à Tela de Início".');
+};
 const slug = () => Math.random().toString(36).slice(2, 7);
 $('create').onclick = () => { $('code').value = slug(); join(); };
 $('enter').onclick = join;
@@ -453,24 +503,28 @@ function join() {
   joinInfo = { room: code, name, pass: $('pass').value }; sock.emit('join', joinInfo);
 }
 
-sock.on('joined', ({ id, state, users: list, host, locked: lk, chat, queue, poll, quick: qk, voice }) => {
+sock.on('joined', ({ id, state, users: list, host, locked: lk, pw, public: pub, subs, chat, queue, poll, quick: qk, voice }) => {
   joinedOnce = true; (voice || []).forEach(i => vin.add(i));
-  hostId = host; locked = lk; $('log').innerHTML = ''; (chat || []).forEach(showMsg); renderQueue(queue || []); renderPoll(poll || []); renderQuick(qk);
+  hostId = host; locked = lk; isPublic = !!pub; hasPw = !!pw; $('log').innerHTML = ''; loadingHist = true; (chat || []).forEach(showMsg); loadingHist = false; renderQueue(queue || []); renderPoll(poll || []); renderQuick(qk);
   users = {}; list.forEach(u => { users[u.id] = u.name; meta[u.id] = { av: u.av, ph: u.ph, acct: u.acct }; });
   $('lobby').classList.add('hide'); $('room').classList.remove('hide');
-  $('roomName').textContent = 'Sala ' + room; remember(room); syncFav();
+  $('roomName').textContent = 'Sala ' + room + (hasPw ? ' 🔒' : '');
+  $('roomName').title = hasPw ? 'Sala protegida por senha' : ''; remember(room); syncFav();
   renderUsers(); applyLock();
+  if (subs) loadSubs(subs, '');
   if (state && state.src) { pendingCtl = state; applySource(state.src); }
   if (stream) { sock.emit('share-start'); Object.keys(users).forEach(i => i !== sock.id && call(i)); }
   if (mic) { vin.add(sock.id); sock.emit('voice-join'); }
 });
-$('invite').onclick = () => navigator.clipboard.writeText(location.origin + '/?sala=' + encodeURIComponent(room))
-  .then(() => toast('Convite copiado. Mande para os amigos.'), () => toast('Copie o endereço da barra do navegador.'));
+$('invite').onclick = () => (navigator.share && matchMedia('(pointer:coarse)').matches
+  ? navigator.share({ title: 'Cine Sofá', text: 'Vem assistir comigo na sala ' + room, url: location.origin + '/?sala=' + encodeURIComponent(room) }).catch(() => {})
+  : navigator.clipboard.writeText(location.origin + '/?sala=' + encodeURIComponent(room))
+  .then(() => toast('Convite copiado. Mande para os amigos.'), () => toast('Copie o endereço da barra do navegador.')));
 
 function renderUsers() {
   const me = sock.id === hostId, n = Object.keys(users).length;
   $('count').textContent = n + (n === 1 ? ' pessoa' : ' pessoas'); $('mtPeople').textContent = 'Pessoas (' + n + ')'; renderQueue(lastQ);
-  $('who').innerHTML = Object.entries(users).map(([id, nm]) => '<span class="pp">' + (id === hostId ? '👑 ' : '') + (vin.has(id) ? '🎙️ ' : '') + (lag.has(id) ? '⚠️ ' : '') + ava(meta[id]) + esc(nm) + (meta[id] && meta[id].acct ? ' <small title="Conta cadastrada">✓</small>' : '') +
+  $('who').innerHTML = Object.entries(users).map(([id, nm]) => '<span class="pp">' + (id === hostId ? '👑 ' : '') + (vin.has(id) ? '🎙️ ' : '') + (lag.has(id) ? '⚠️ ' : '') + ava(meta[id]) + esc(nm) + (lag.has(id) && (me || id === sock.id) ? ' <button class="x" data-sy="' + id + '" title="Sincronizar com a sala">🔄</button>' : '') + (meta[id] && meta[id].acct ? ' <small title="Conta cadastrada">✓</small>' : '') +
     (id !== sock.id ? ' <button class="x" data-m="' + esc(nm) + '" title="Silenciar no chat">' + (muted.has(nm) ? '🔈' : '🔇') + '</button>' : '') +
     (me && id !== sock.id ? ' <button class="x" data-h="' + id + '" title="Passar anfitrião">👑</button> <button class="x" data-id="' + id + '" title="Remover da sala">✕</button>' : '') + '</span>').join('');
 }
@@ -478,14 +532,17 @@ $('who').onclick = e => {
   const b = e.target.closest('.x'); if (!b) return;
   if (b.dataset.m) { const nm = b.dataset.m; if (muted.has(nm)) muted.delete(nm); else muted.add(nm); renderUsers(); }
   else if (b.dataset.h) { if (confirm('Passar o anfitrião para esta pessoa?')) sock.emit('make-host', b.dataset.h); }
-  else if (b.dataset.id && confirm('Remover esta pessoa da sala?')) sock.emit('kick', b.dataset.id);
+  else if (b.dataset.sy) { sock.emit('sync-to', b.dataset.sy); toast('Sincronizando…'); }
+  else if (b.dataset.id && confirm('Remover esta pessoa e impedir que volte a esta sala?')) sock.emit('kick', b.dataset.id);
 };
-sock.on('denied', why => { toast(why === 'limit' ? 'Muitas tentativas. Espere um minuto.' : 'Senha incorreta para esta sala.'); if (why !== 'limit') $('pass').focus(); });
+sock.on('denied', why => { toast(why === 'limit' ? 'Muitas tentativas. Espere um minuto.' : why === 'ban' ? 'O anfitrião removeu você desta sala.' : 'Senha incorreta para esta sala.'); if (why !== 'limit' && why !== 'ban') $('pass').focus(); });
 sock.on('busy', () => toast('Esta sala (ou o servidor) está cheia no momento.'));
 sock.on('bad-room', () => toast('Use só letras, números, - e _ no código da sala.'));
 sock.on('error', () => toast('Calma! Muitas ações em pouco tempo.'));
-sock.on('connect', () => { if (joinedOnce && joinInfo) { sock.emit('join', joinInfo); toast('Reconectado à sala.'); } });
-sock.on('disconnect', () => { if (joinedOnce) toast('Conexão perdida. Tentando reconectar...'); });
+sock.on('connect', () => { $('offline').classList.add('hide'); if (joinedOnce && joinInfo) { sock.emit('join', joinInfo); toast('Reconectado à sala.'); } });
+sock.on('disconnect', () => { if (joinedOnce) $('offline').classList.remove('hide'); });
+addEventListener('offline', () => { if (joinedOnce) $('offline').classList.remove('hide'); });
+addEventListener('online', () => { if (sock.connected) $('offline').classList.add('hide'); });
 sock.on('share-denied', () => { toast('Outra pessoa já está transmitindo, ou os controles estão bloqueados.'); stopShare(); });
 sock.on('kicked', () => { alert('Você foi removido da sala.'); location.href = location.pathname; });
 sock.on('user-joined', u => {
@@ -521,6 +578,8 @@ function ding() {
 }
 /* ---- Chat estilo Discord: responder, reagir, editar, apagar, "digitando..." ---- */
 const stOk = s => /^\/sticker\/[a-f0-9]{32}$/.test(s || '');
+const linkify = h => h.replace(/\bhttps?:\/\/[^\s<]+/g, u => { const c = u.replace(/[.,;:!?)\]]+$/, ''); return '<a href="' + c + '" target="_blank" rel="noopener noreferrer nofollow">' + c + '</a>' + u.slice(c.length); });
+const ltHtml = m => m.lt ? '<div class="lt">▶ ' + esc(m.lt) + '</div>' : '';
 const imOk = s => /^\/photo\/[a-z0-9_-]{1,30}\/[a-f0-9]{32}$/.test(s || '');
 const myName = () => users[sock.id] || $('name').value.trim();
 const hhmm = t => t ? new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '';
@@ -538,7 +597,7 @@ function msgHtml(m, grp, hit) {
     '<div class="mav">' + (grp ? '' : avBig(m)) + '</div><div class="mbody">' +
     (grp ? '' : '<div class="mhead"><b style="' + nameCol(m.name) + '">' + esc(m.name) + '</b><time>' + hhmm(m.t) + '</time></div>') +
     (m.reply ? '<div class="rq" data-go="' + esc(m.reply.id) + '"><span>↩</span> <b style="' + nameCol(m.reply.name) + '">' + esc(m.reply.name) + '</b> ' + esc(m.reply.text) + '</div>' : '') +
-    '<div class="mtext">' + (stOk(m.st) ? '<img class="stk" loading="lazy" alt="figurinha" src="' + m.st + '">' : imOk(m.im) ? '<img class="pic" loading="lazy" alt="foto" src="' + m.im + '">' : esc(m.text) + (m.edited ? ' <small>(editado)</small>' : '')) + '</div><div class="mrx">' + rxHtml(m.rx) + '</div></div>' +
+    '<div class="mtext">' + (stOk(m.st) ? '<img class="stk" loading="lazy" alt="figurinha" src="' + m.st + '">' : imOk(m.im) ? '<img class="pic" loading="lazy" alt="foto" src="' + m.im + '">' + (m.text ? '<div class="cap">' + linkify(esc(m.text)) + '</div>' : '') : linkify(esc(m.text)) + (m.edited ? ' <small>(editado)</small>' : '')) + '</div>' + ltHtml(m) + '<div class="mrx">' + rxHtml(m.rx) + '</div></div>' +
     '<div class="acts"><button type="button" data-a="rx" title="Reagir">😀</button><button type="button" data-a="re" title="Responder">↩</button>' +
     (mine && !m.st && !m.im ? '<button type="button" data-a="ed" title="Editar">✏️</button>' : '') + (mod ? '<button type="button" data-a="del" title="Apagar">🗑️</button>' : '') + '</div></div>';
 }
@@ -551,12 +610,18 @@ function showMsg(m) {
   clearTyper(m.name);
   if (isMob() && $('room').dataset.m !== 'chat') { unread++; $('unread').textContent = unread; $('unread').classList.remove('hide'); }
   if (hit && m.name !== my) { try { ding(); } catch (e) {} }
+  if (!loadingHist && document.hidden && m.name !== myName()) { tabUnread++; setTabTitle(); if (!hit) { try { if (sfxOn) ding(); } catch (e) {} } }
   if (ovOn) { const p = document.createElement('p'); p.innerHTML = '<b style="' + nameCol(m.name) + '">' + ava(m) + esc(m.name) + ':</b> ' + esc(m.st ? '🖼️ figurinha' : m.im ? '📷 foto' : m.text); $('ov').appendChild(p); setTimeout(() => p.remove(), 7000); }
 }
+const baseTitle = document.title;
+function setTabTitle() { document.title = tabUnread ? '(' + tabUnread + ') ' + baseTitle : baseTitle; }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { tabUnread = 0; setTabTitle(); } });
+addEventListener('focus', () => { tabUnread = 0; setTabTitle(); });
 sock.on('chat', showMsg);
+sock.on('msg-lt', ({ id, lt }) => { const r = rowById(id); if (r && !r.querySelector('.lt')) r.querySelector('.mtext').insertAdjacentHTML('afterend', '<div class="lt">▶ ' + esc(lt) + '</div>'); });
 sock.on('msg-rx', ({ id, rx }) => { const r = rowById(id); if (r) r.querySelector('.mrx').innerHTML = rxHtml(rx); });
 sock.on('msg-del', id => { const r = rowById(id); if (r) r.remove(); if (comp && comp.id === id) cancelComp(); });
-sock.on('msg-edit', ({ id, text }) => { const r = rowById(id); if (r) { r.dataset.text = text; r.querySelector('.mtext').innerHTML = esc(text) + ' <small>(editado)</small>'; } });
+sock.on('msg-edit', ({ id, text }) => { const r = rowById(id); if (r) { r.dataset.text = text; r.querySelector('.mtext').innerHTML = linkify(esc(text)) + ' <small>(editado)</small>'; const l = r.querySelector('.lt'); if (l) l.remove(); } });
 
 let comp = null; // {mode:'reply'|'edit', id, name, text}
 function setComp(c) {
@@ -669,20 +734,25 @@ async function prepararFoto(f) {
   if (!blob || blob.size > 450 * 1024) throw new Error('Foto grande demais.');
   return blob;
 }
-async function enviarFoto(f) {
+async function enviarFoto(f, cap) {
   if (!joinInfo) return toast('Entre numa sala primeiro.');
   try {
     toast('Enviando foto…');
     const blob = await prepararFoto(f), reply = comp && comp.mode === 'reply' ? comp.id : '';
-    const r = await fetch('/photo', { method: 'POST', headers: { 'Content-Type': 'image/jpeg', 'x-sid': sock.id, 'x-room': joinInfo.room, 'x-reply': reply }, body: blob });
+    const r = await fetch('/photo', { method: 'POST', headers: { 'Content-Type': 'image/jpeg', 'x-sid': sock.id, 'x-room': joinInfo.room, 'x-reply': reply, 'x-cap': encodeURIComponent(cap || '') }, body: blob });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error || 'Não deu para enviar a foto.');
     cancelComp(); $('toast').classList.add('hide');
   } catch (err) { toast(err.message || 'Não deu para enviar a foto.'); }
 }
 $('bPhoto').onclick = () => $('photoFile').click();
-$('photoFile').onchange = async e => { const fs = [...e.target.files].slice(0, 4); e.target.value = ''; for (const f of fs) await enviarFoto(f); };
-$('msg').addEventListener('paste', e => { const f = [...(e.clipboardData ? e.clipboardData.files : [])].find(x => /^image\//.test(x.type)); if (f) { e.preventDefault(); enviarFoto(f); } });
+$('bPhoto').title = 'Enviar foto (o texto digitado vira a legenda)';
+async function enviarFotos(fs) { // o texto digitado vira a legenda da primeira foto
+  const cap = $('msg').value.trim().slice(0, 200); if (cap) $('msg').value = '';
+  for (const [i, f] of fs.slice(0, 4).entries()) await enviarFoto(f, i === 0 ? cap : '');
+}
+$('photoFile').onchange = async e => { const fs = [...e.target.files]; e.target.value = ''; await enviarFotos(fs); };
+$('msg').addEventListener('paste', e => { const fs = [...(e.clipboardData ? e.clipboardData.files : [])].filter(x => /^image\//.test(x.type)); if (fs.length) { e.preventDefault(); enviarFotos(fs); } });
 $('log').addEventListener('click', e => {
   const im = e.target.closest('img.pic'); if (!im) return;
   const lb = document.createElement('div'); lb.id = 'lightbox'; lb.innerHTML = '<img alt="foto" src="' + im.getAttribute('src') + '">';
@@ -816,8 +886,9 @@ function applyLock() {
   ['bLink', 'bFile', 'bCast', 'bShare', 'bQNext', 'bSync', 'bBreak', 'bSched'].forEach(i => $(i).disabled = lock);
   $('bLock').classList.toggle('hide', !me); $('bBet').classList.toggle('hide', !me); $('bRecap').classList.toggle('hide', !me);
   $('bLock').textContent = locked ? 'Liberar controles' : 'Só eu controlo';
+  $('bPublic').classList.toggle('hide', !me); $('bPublic').textContent = isPublic ? '🌐 Sala pública: ligada' : '🌐 Sala pública: desligada';
 }
-sock.on('host', h => { hostId = h.host; locked = h.locked; renderUsers(); applyLock(); renderQueue(lastQ); });
+sock.on('host', h => { hostId = h.host; locked = h.locked; isPublic = !!h.public; hasPw = !!h.pw; renderUsers(); applyLock(); renderQueue(lastQ); });
 $('bLock').onclick = () => sock.emit('lock', !locked);
 
 document.querySelectorAll('#reacts button:not(.sf):not(#bSfx)').forEach(b => b.onclick = () => sock.emit('react', b.textContent));
@@ -903,15 +974,31 @@ applyBg();
 $('bTheme').onclick = $('bLook').onclick = abrirAparencia;
 
 $('bSrt').onclick = () => $('srt').click();
-$('srt').onchange = async e => {
-  const f = e.target.files[0]; if (!f) return;
-  const t = await f.text();
-  const vtt = 'WEBVTT\n\n' + t.replace(/\r/g, '').replace(/(\d+:\d\d:\d\d),(\d{3})/g, '$1.$2');
+function applyVtt(vtt) {
   v.querySelectorAll('track').forEach(x => x.remove());
   const tr = document.createElement('track'); tr.kind = 'subtitles'; tr.label = 'Legenda'; tr.default = true;
   tr.src = URL.createObjectURL(new Blob([vtt], { type: 'text/vtt' })); v.appendChild(tr);
   setTimeout(() => { if (v.textTracks[0]) v.textTracks[0].mode = 'showing'; }, 200);
-  toast('Legenda carregada (só para você).'); e.target.value = '';
+}
+async function loadSubs(sb, by) { // baixa a legenda que a sala esta usando
+  try {
+    const r = await fetch('/subs/' + encodeURIComponent(room) + '/' + sb.key); if (!r.ok) return;
+    applyVtt(await r.text());
+    if (by) toast('Legenda "' + sb.name + '" enviada por ' + by + '.');
+  } catch (e) {}
+}
+sock.on('subs', sb => loadSubs(sb, sb.by));
+$('srt').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const buf = await f.arrayBuffer(); let t;
+  try { t = new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch (x) { t = new TextDecoder('windows-1252').decode(buf); } // legendas antigas em Latin-1
+  t = t.replace(/^\uFEFF/, '').replace(/\r/g, '');
+  const vtt = t.startsWith('WEBVTT') ? t : 'WEBVTT\n\n' + t.replace(/(\d+:\d\d:\d\d),(\d{3})/g, '$1.$2');
+  try {
+    const r = await fetch('/subs', { method: 'POST', headers: { 'Content-Type': 'text/plain', 'x-sid': sock.id, 'x-room': room, 'x-name': encodeURIComponent(f.name) }, body: vtt });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'Não deu para enviar a legenda.');
+  } catch (err) { applyVtt(vtt); toast((err.message || 'Falha ao enviar') + ' A legenda foi carregada só para você.'); }
 };
 
 /* ---------- Fila, votacao, sons, chat no video, app ---------- */
@@ -999,13 +1086,20 @@ $('bFull').onclick = () => { const st = document.querySelector('.stage'); if (st
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
 
 /* ---------- Sincronia, intervalo, enquetes, bingo, resumo ---------- */
+$('bPublic').onclick = () => sock.emit('set-public', !isPublic);
 $('bSync').onclick = () => {
   if (mode === 'v' && !v.src) return;
   const c = cur(); sock.emit('ctl', { playing: c.p, time: c.t, type: 'sync' }); toast('Sala sincronizada com você.');
 };
 v.addEventListener('waiting', () => sock.emit('lag', true));
 v.addEventListener('playing', () => sock.emit('lag', false));
-sock.on('lag', ({ id, on }) => { if (on) lag.add(id); else lag.delete(id); renderUsers(); });
+const lagT = {};
+sock.on('lag', ({ id, on }) => {
+  clearTimeout(lagT[id]);
+  if (on) { lag.add(id); lagT[id] = setTimeout(() => { if (lag.has(id) && users[id]) log('<i>⚠️ ' + esc(users[id]) + ' está com o vídeo travando' + (sock.id === hostId ? ' — use 🔄 na lista de pessoas para sincronizar' : '') + '</i>'); }, 6000); }
+  else lag.delete(id);
+  renderUsers();
+});
 
 let brkT = null;
 function countdown(secs, label) {
@@ -1201,6 +1295,15 @@ function renderHome() {
   $('homeEmpty').textContent = all.length ? 'Nenhuma sala encontrada para essa busca.' : 'As salas que você entrar aparecem aqui, só neste navegador.';
 }
 $('find').oninput = renderHome;
+async function loadLive() {
+  if (document.hidden || $('lobby').classList.contains('hide')) return;
+  try {
+    const j = await (await fetch('/api/public-rooms', { cache: 'no-store' })).json(), el = $('live');
+    el.classList.toggle('hide', !j.rooms.length);
+    el.querySelector('.cards').innerHTML = j.rooms.map(r => '<div class="rc"><div><b>' + esc(r.code) + (r.pw ? ' 🔒' : '') + '</b><small>' + r.n + (r.n === 1 ? ' pessoa' : ' pessoas') + (r.title ? ' · ' + esc(r.title) : '') + '</small></div><div class="rb"><button class="go" data-go="' + esc(r.code) + '">Entrar ' + ic('arrow') + '</button></div></div>').join('');
+  } catch (e) {}
+}
+loadLive(); setInterval(loadLive, 15000);
 $('lobby').addEventListener('click', e => {
   const b = e.target.closest('[data-go],[data-fav],[data-del]'); if (!b) return;
   const a = getRooms();
