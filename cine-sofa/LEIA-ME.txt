@@ -31,6 +31,11 @@ TRES FORMAS DE ASSISTIR
 
 YOUTUBE E OUTRAS PLATAFORMAS
 ----------------------------
+- Twitch: cole o link do canal (twitch.tv/nome), de um VOD (twitch.tv/videos/123) ou de um clipe.
+  VOD: play, pausa e avanco ficam sincronizados. Live: todos veem a transmissao ao vivo (pausa nao sincroniza).
+  Clipe: cada um da play no seu aparelho.
+- Kick: cole o link da live (kick.com/nome). So lives; o Kick nao permite controle sincronizado,
+  entao cada um da play no seu aparelho. VODs e clipes do Kick nao podem ser incorporados.
 - YouTube: clique em "Colar link (YouTube ou .mp4)" e cole o link do video.
   Play, pausa e avanco ficam sincronizados. Alguns videos bloqueiam a
   exibicao fora do YouTube e nao abrem.
@@ -79,6 +84,17 @@ CONVITE, ATRASOS E REMOCAO
 - Remover alguem (anfitriao) tambem impede essa pessoa de voltar a sala enquanto ela existir
   (o bloqueio e pelo IP; redes compartilhadas podem bloquear quem divide a conexao).
 - Sala com senha mostra um cadeado 🔒 ao lado do nome.
+
+JAM (MUSICA EM GRUPO)
+---------------------
+Aba "🎵 Jam" nas ferramentas da sala. Qualquer pessoa cola um link do YouTube ou YouTube Music e a
+musica entra na fila. Cada um clica em "Ouvir o Jam" e a musica toca no proprio aparelho, em sincronia
+com a sala (um mini player aparece no canto da tela; o volume e so seu).
+- Pular: o anfitriao pula direto; os outros votam e pula quando a maioria da sala concordar.
+- Tocar/pausar vale para todos (respeita "So eu controlo"). Quem adicionou ou o anfitriao remove da fila.
+- A busca por nome nao existe (o YouTube exige chave de API): cole o link da musica.
+- Videos privados ou que nao podem ser incorporados sao recusados na hora de adicionar.
+- O Jam e independente do filme: se os dois tocarem juntos, abaixe o volume de um deles.
 
 OUTRAS MELHORIAS
 ----------------

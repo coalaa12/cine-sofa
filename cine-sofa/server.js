@@ -19,7 +19,14 @@ const SCHEMA = [ // so cria o que nao existe; nunca apaga nada
 ];
 async function initDb(pool) { for (const sql of SCHEMA) await pool.query(sql); }
 
-const ql = r => r.queue.map(x => ({ qid: x.qid, kind: x.src.kind, id: x.src.id, url: x.src.url, title: x.title, by: x.by, byId: x.byId, voters: x.voters }));
+const ql = r => r.queue.map(x => ({ qid: x.qid, kind: x.src.kind, type: x.src.type, id: x.src.id, url: x.src.url, title: x.title, by: x.by, byId: x.byId, voters: x.voters }));
+function srcTitle(src) { // nome curto para fila e lista de salas
+  if (!src) return '';
+  if (src.kind === 'url') return titleFromUrl(src.url);
+  if (src.kind === 'twitch') return 'Twitch: ' + (src.type === 'channel' ? 'canal ' : src.type === 'video' ? 'VOD ' : 'clipe ') + src.id;
+  if (src.kind === 'kick') return 'Kick: ' + src.id;
+  return '';
+}
 function titleFromUrl(u) {
   try { const n = decodeURIComponent(new URL(u).pathname.split('/').filter(Boolean).pop() || ''); return (n || new URL(u).host).replace(/[\u0000-\u001f]/g, ' ').slice(0, 100); }
   catch (e) { return 'Vídeo'; }
@@ -75,7 +82,7 @@ function limitIp(ip, key, max, ms) {
 setInterval(() => ipHits.clear(), 10 * 60 * 1000).unref();
 const ipOf = s => String(s.handshake.headers['x-forwarded-for'] || s.handshake.address || '').split(',')[0].trim();
 const HEAVY = new Set(['signal', 'vsignal', 'ctl', 'lag']);
-const EXTRA = { suggest: [5, 60000], 'queue-add': [10, 60000], react: [15, 5000], sfx: [4, 10000], count: [2, 30000], break: [3, 60000], 'quick-new': [4, 60000], chat: [8, 10000], 'queue-vote': [20, 10000], 'queue-move': [20, 10000], 'queue-remove': [10, 10000], 'queue-play': [5, 10000], astat: [10, 10000], 'msg-react': [20, 10000], 'msg-edit': [8, 10000], 'msg-del': [10, 10000], typing: [6, 10000], sticker: [8, 10000], 'sync-to': [6, 10000], 'set-public': [4, 10000] };
+const EXTRA = { suggest: [5, 60000], 'queue-add': [10, 60000], react: [15, 5000], sfx: [4, 10000], count: [2, 30000], break: [3, 60000], 'quick-new': [4, 60000], chat: [8, 10000], 'queue-vote': [20, 10000], 'queue-move': [20, 10000], 'queue-remove': [10, 10000], 'queue-play': [5, 10000], astat: [10, 10000], 'msg-react': [20, 10000], 'msg-edit': [8, 10000], 'msg-del': [10, 10000], typing: [6, 10000], sticker: [8, 10000], 'sync-to': [6, 10000], 'set-public': [4, 10000], 'jam-add': [6, 30000], 'jam-remove': [20, 10000], 'jam-ended': [10, 10000], 'jam-skip': [10, 10000], 'jam-ctl': [20, 10000], 'jam-play': [10, 10000] };
 
 /* ---------- fotos no chat (so em memoria, somem quando a sala fecha) ---------- */
 const PHOTO_MAX = 500 * 1024, PHOTO_PER_ROOM = 50, PHOTO_TOTAL = 150 * 1024 * 1024;
@@ -140,7 +147,7 @@ app.get('/api/public-rooms', (req, res) => {
   for (const [code, r] of Object.entries(rooms)) {
     if (!r.public) continue;
     const src = r.state && r.state.src;
-    const title = !src ? '' : src.kind === 'yt' ? 'YouTube' : src.kind === 'file' ? src.name : titleFromUrl(src.url);
+    const title = !src ? '' : src.kind === 'yt' ? 'YouTube' : src.kind === 'file' ? src.name : srcTitle(src);
     out.push({ code, n: (io.sockets.adapter.rooms.get(code) || new Set()).size, pw: !!r.pass, title });
     if (out.length >= 30) break;
   }
@@ -157,6 +164,12 @@ function uniqueName(room, n) {
 function cleanSrc(src, allowFile) {
   if (!src || typeof src !== 'object') return null;
   if (src.kind === 'yt' && /^[\w-]{11}$/.test(String(src.id))) return { kind: 'yt', id: String(src.id) };
+  if (src.kind === 'twitch') { // live, VOD ou clipe da Twitch
+    const t = String(src.type || ''), id = String(src.id || '');
+    const re = t === 'channel' ? /^[A-Za-z0-9_]{3,25}$/ : t === 'video' ? /^\d{1,12}$/ : t === 'clip' ? /^[\w-]{3,100}$/ : null;
+    return re && re.test(id) ? { kind: 'twitch', type: t, id } : null;
+  }
+  if (src.kind === 'kick') { const id = String(src.id || ''); return /^[\w-]{3,30}$/.test(id) ? { kind: 'kick', id } : null; }
   if (src.kind === 'url') { const u = String(src.url || '').trim().slice(0, 500); return /^https?:\/\/\S+$/i.test(u) ? { kind: 'url', url: u } : null; }
   if (allowFile && src.kind === 'file') { const n = String(src.name || '').replace(/[\r\n]/g, ' ').slice(0, 120); return n ? { kind: 'file', name: n } : null; }
   return null;
@@ -173,6 +186,22 @@ const pub = r => ({ host: r.host, locked: r.locked, pw: !!r.pass, public: !!r.pu
 const pl = r => r.poll.map(o => ({ id: o.id, title: o.title, by: o.by, n: o.voters.length, voters: o.voters }));
 const qv = r => ({ ...r.quick, counts: r.quick.opts.map((_, i) => Object.values(r.quick.votes).filter(v => v === i).length), score: r.score });
 const can = s => { const r = rooms[s.room]; return r && (!r.locked || r.host === s.id); };
+
+/* ---------- Jam: fila de musicas da sala, tocando em sincronia (YouTube) ---------- */
+const JAM_MAX = 40;
+function jamView(r, room) {
+  const j = r && r.jam; if (!j) return { q: [], cur: null };
+  const c = j.cur, need = Math.max(1, Math.ceil(users(room).length / 2));
+  return {
+    q: j.q.map(x => ({ qid: x.qid, id: x.id, title: x.title, by: x.by, byId: x.byId })),
+    cur: c ? { qid: c.qid, id: c.id, title: c.title, by: c.by, playing: c.playing, pos: c.playing ? c.pos + (Date.now() - c.at) / 1000 : c.pos, skips: j.skips.size, need } : null,
+  };
+}
+const jamPush = room => { const r = rooms[room]; if (r) io.to(room).emit('jam', jamView(r, room)); };
+function jamNext(r) { // proxima musica da fila (ou silencio)
+  const j = r.jam, it = j.q.shift(); j.skips.clear();
+  j.cur = it ? { qid: it.qid, id: it.id, title: it.title, by: it.by, playing: true, pos: 0, at: Date.now() } : null;
+}
 
 
   /* ---------- contas (PostgreSQL). Sem banco configurado, o site segue so com visitantes ---------- */
@@ -386,7 +415,7 @@ io.on('connection', s => {
     });
     let state = r.state;
     if (state && state.playing) state = { ...state, time: state.time + (Date.now() - state.at) / 1000 };
-    s.emit('joined', { id: s.id, state, users: users(room), host: r.host, locked: r.locked, pw: !!r.pass, public: !!r.public, subs: r.subs ? { name: r.subs.name, key: r.subs.key } : null, chat: r.chat, queue: ql(r), poll: r.poll, quick: r.quick ? qv(r) : null, voice: [...r.voice] });
+    s.emit('joined', { id: s.id, state, users: users(room), host: r.host, locked: r.locked, pw: !!r.pass, public: !!r.public, subs: r.subs ? { name: r.subs.name, key: r.subs.key } : null, jam: jamView(r, room), chat: r.chat, queue: ql(r), poll: r.poll, quick: r.quick ? qv(r) : null, voice: [...r.voice] });
     s.to(room).emit('user-joined', { id: s.id, name: s.name, av: s.user ? AVATARS[+s.user.avatar] || AVATARS[0] : '', ph: photoUrl(s.user), acct: !!s.user });
     if (s.user && pool) pool.query('INSERT INTO history(user_id, room) VALUES($1, $2) RETURNING id', [s.user.id, room]).then(r => { s.hid = r.rows[0].id; }).catch(() => {});
   });
@@ -504,10 +533,49 @@ io.on('connection', s => {
     r.state = { src, playing: false, time: 0, at: Date.now() };
     r.stats.watched.push(src); io.to(s.room).emit('source', src); io.to(s.room).emit('queue', ql(r));
   };
+  s.on('jam-add', async id => {
+    const r = rooms[s.room], room = s.room; id = String((id && id.id) || id || '');
+    if (!r || !/^[\w-]{11}$/.test(id)) return;
+    r.jam = r.jam || { q: [], cur: null, skips: new Set() };
+    if (r.jam.q.length >= JAM_MAX) return s.emit('jam-err', 'A fila do Jam está cheia (' + JAM_MAX + ' músicas).');
+    const title = await ytTitle(id);
+    if (!title) return s.emit('jam-err', 'Não consegui validar esse link (vídeo privado, bloqueado ou fora do ar).');
+    if (rooms[room] !== r || r.jam.q.length >= JAM_MAX) return;
+    const it = { qid: Math.random().toString(36).slice(2, 9), id, title, by: s.name, byId: s.id };
+    if (!r.jam.cur) { r.jam.q.push(it); jamNext(r); } else r.jam.q.push(it);
+    jamPush(room);
+  });
+  s.on('jam-remove', qid => {
+    const r = rooms[s.room], j = r && r.jam; if (!j) return;
+    const it = j.q.find(x => x.qid === String(qid));
+    if (!it || (it.byId !== s.id && r.host !== s.id)) return;
+    j.q = j.q.filter(x => x !== it); jamPush(s.room);
+  });
+  s.on('jam-ended', p => { // a musica acabou (ou nao tocou): qualquer pessoa avisa; so a primeira conta
+    const r = rooms[s.room], j = r && r.jam; if (!j || !j.cur || !p || j.cur.qid !== String(p.qid)) return;
+    if (r.locked && r.host !== s.id) return; // com controles bloqueados, so o anfitriao avanca
+    if (!p.err && j.cur.playing && j.cur.pos + (Date.now() - j.cur.at) / 1000 < 5) return; // fim "cedo demais" nao vale
+    jamNext(r); jamPush(s.room);
+  });
+  s.on('jam-skip', qid => { // anfitriao pula direto; os outros votam (maioria da sala)
+    const r = rooms[s.room], j = r && r.jam; if (!j || !j.cur || j.cur.qid !== String(qid)) return;
+    if (r.host !== s.id) { j.skips.add(s.id); if (j.skips.size < Math.max(1, Math.ceil(users(s.room).length / 2))) return jamPush(s.room); }
+    jamNext(r); jamPush(s.room);
+  });
+  s.on('jam-ctl', p => { // tocar/pausar para todos
+    const r = rooms[s.room], j = r && r.jam; if (!j || !j.cur || !can(s) || !p || typeof p !== 'object') return;
+    j.cur.playing = !!p.playing; j.cur.pos = Math.max(0, Math.min(+p.pos || 0, 1e5)); j.cur.at = Date.now();
+    jamPush(s.room);
+  });
+  s.on('jam-play', qid => { // tocar agora uma musica da fila
+    const r = rooms[s.room], j = r && r.jam; if (!j || !can(s)) return;
+    const it = j.q.find(x => x.qid === String(qid)); if (!it) return;
+    j.q = j.q.filter(x => x !== it); j.q.unshift(it); jamNext(r); jamPush(s.room);
+  });
   s.on('queue-add', src => {
     const r = rooms[s.room]; src = cleanSrc(src, false);
     if (!r || !src || r.queue.length >= 20) return;
-    const it = { qid: Math.random().toString(36).slice(2, 9), src, title: src.kind === 'url' ? titleFromUrl(src.url) : '', by: s.name, byId: s.id, voters: [] };
+    const it = { qid: Math.random().toString(36).slice(2, 9), src, title: srcTitle(src), by: s.name, byId: s.id, voters: [] };
     r.queue.push(it); io.to(s.room).emit('queue', ql(r));
     if (src.kind === 'yt') ytTitle(src.id).then(t => { if (t && r.queue.includes(it)) { it.title = t; io.to(s.room).emit('queue', ql(r)); } });
   });
