@@ -51,6 +51,43 @@ A qualidade cai conforme entra mais gente, pois o SEU upload e dividido:
 Confira seu upload em fast.com ou speedtest.net: para 15 pessoas a
 qualidade basica pede uns 15 Mbps de envio.
 
+FOTOS NO CHAT
+-------------
+Clique no botao 📷 ao lado do campo de mensagem (ou cole imagens com Ctrl+V; ate 4 de uma vez).
+O texto que voce digitou antes vira a legenda da primeira foto.
+A foto e reduzida no seu navegador e aparece para todos; clique nela para ampliar.
+Nao precisa de conta. As fotos ficam so na memoria do servidor e somem quando a sala fecha
+ou a mensagem sai das ultimas 50 (ou e apagada). Limite: 50 fotos por sala.
+
+LEGENDA PARA TODOS
+------------------
+Em Assistir > "Legenda para todos", escolha um .srt ou .vtt. Ela aparece para a sala inteira,
+inclusive para quem entrar depois. Funciona com video por link e arquivo do PC (nao no YouTube).
+Se os controles estiverem bloqueados, so o anfitriao envia.
+
+SALAS ABERTAS (LISTA PUBLICA)
+-----------------------------
+O anfitriao liga em Sessao > Controle da sala > "Sala publica". A sala passa a aparecer na pagina
+inicial para todo mundo (codigo, quantidade de pessoas e o filme). Fica desligado por padrao.
+
+CONVITE, ATRASOS E REMOCAO
+--------------------------
+- "Copiar convite" gera um link ?sala=codigo. No celular abre a folha de compartilhar.
+  Quem abre o link ve "Voce foi convidado" e cai direto no campo que falta.
+- Quando alguem fica travando por mais de 6 segundos, o chat avisa e aparece um botao 🔄
+  na lista de pessoas (a propria pessoa ou o anfitriao) para sincronizar so ela.
+- Remover alguem (anfitriao) tambem impede essa pessoa de voltar a sala enquanto ela existir
+  (o bloqueio e pelo IP; redes compartilhadas podem bloquear quem divide a conexao).
+- Sala com senha mostra um cadeado 🔒 ao lado do nome.
+
+OUTRAS MELHORIAS
+----------------
+- Links no chat sao clicaveis; links do YouTube mostram o titulo do video.
+- Com a aba em segundo plano, o titulo mostra (n) mensagens novas e toca um aviso.
+- Tela de carregamento enquanto o servidor acorda (comum no plano gratuito do Render).
+- Faixa vermelha "Sem conexao" quando a internet cai; reconecta sozinho.
+- Botao "Instalar app" na pagina inicial (celular/PC). No iPhone: Compartilhar > Adicionar a Tela de Inicio.
+
 COLOCAR ONLINE PARA SEMPRE (Render)
 -----------------------------------
 1) Crie conta em github.com e um repositorio novo (privado serve).
