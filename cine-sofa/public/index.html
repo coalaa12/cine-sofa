@@ -130,6 +130,7 @@ select{width:auto}input:focus{border-color:var(--lamp)}
 .stage{position:relative;background:#000;border-radius:16px;overflow:hidden;aspect-ratio:16/9;display:grid;place-items:center;border:1px solid var(--line);box-shadow:0 20px 60px color-mix(in srgb,var(--lamp) 15%,transparent)}
 .stage video{width:100%;height:100%;background:#000}
 #ytbox{width:100%;height:100%}#ytbox iframe{width:100%;height:100%;border:0}
+#extbox{width:100%;height:100%}#extbox iframe{width:100%;height:100%;border:0}
 .empty{color:#9292A5;padding:24px;text-align:center}
 #reacts{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
 #reacts button{background:var(--card);border:1px solid var(--line);font-size:1.3rem;padding:.3em .6em;color:var(--ink)}
@@ -291,6 +292,29 @@ aside{animation:riseIn .7s .15s var(--ease) both}
 .cap{margin-top:4px}
 .lt{display:inline-block;margin-top:4px;padding:2px 10px;border-radius:8px;background:var(--card);border:1px solid var(--line);border-left:3px solid var(--red);font-size:.82rem;color:var(--mute);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:top}
 .live-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#4ade80;margin-right:6px;animation:lampGlow 2s ease-in-out infinite}
+
+/* ---- Jam (musica em grupo) ---- */
+.jamnow{display:flex;gap:12px;align-items:center;padding:10px;border-radius:14px;background:var(--card);border:1px solid var(--line);margin-top:12px}
+.jamnow img,.jq img{width:72px;aspect-ratio:16/9;object-fit:cover;border-radius:8px;background:var(--line);flex:none}
+.jamnow .t{min-width:0;flex:1}.jamnow b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jamnow small,.jq small{color:var(--mute)}
+.jamnow.on{border-color:var(--lamp);box-shadow:0 0 30px color-mix(in srgb,var(--lamp) 25%,transparent)}
+.eq{display:inline-flex;gap:2px;align-items:flex-end;height:12px;margin-right:6px}.eq i{width:3px;background:var(--lamp);border-radius:1px;animation:eq 1s ease-in-out infinite}
+.eq i:nth-child(2){animation-delay:.2s}.eq i:nth-child(3){animation-delay:.4s}
+@keyframes eq{0%,100%{height:3px}50%{height:12px}}
+.jam-add{display:flex;gap:8px;margin-top:6px;width:100%}.jam-add input{flex:1;min-width:0}
+#jamQ{display:flex;flex-direction:column;gap:6px;width:100%}
+.jq{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:10px;background:var(--card);border:1px solid var(--line)}
+.jq .t{min-width:0;flex:1}.jq b{display:block;font-size:.9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jq .x{min-height:0}
+#jamMini{position:fixed;left:12px;bottom:12px;z-index:40;width:220px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 40px #000a;overflow:hidden;animation:popIn .3s var(--ease) both}
+#jamMini .pl{aspect-ratio:16/9;background:#000}#jamMini .pl iframe{width:100%;height:100%;display:block}
+#jamMini .mb{display:flex;align-items:center;gap:6px;padding:6px 8px}
+#jamMini .mt{flex:1;min-width:0;font-size:.78rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#jamMini input[type=range]{width:100%;padding:0;border:0;background:none;accent-color:var(--lamp);min-height:0}
+#jamMini button{min-height:0;padding:.2em .5em}
+body.jamon #room>section{padding-bottom:210px}body.jamon #panel{padding-bottom:100px}
+@media(max-width:860px){#jamMini{width:150px;left:8px;bottom:calc(80px + env(safe-area-inset-bottom))}}
 </style>
 </head>
 <body>
@@ -340,6 +364,7 @@ aside{animation:riseIn .7s .15s var(--ease) both}
       <video id="v" controls playsinline class="hide"></video>
       <video id="s" autoplay playsinline controls class="hide"></video>
       <div id="ytbox" class="hide"><div id="ytdiv"></div></div>
+      <div id="extbox" class="hide"></div>
       <div id="empty" class="empty">Nenhum vídeo ainda. Cole um link, escolha um arquivo ou compartilhe a tela.</div>
       <div id="ov"></div>
     </div>
@@ -352,11 +377,11 @@ aside{animation:riseIn .7s .15s var(--ease) both}
     <div id="note" class="note hide"></div>
     <div id="brk" class="note hide"></div>
     <div id="panel">
-    <div id="tabs" role="tablist" aria-label="Ferramentas da sala"><button data-g="assistir" class="on">▶ Assistir</button><button data-g="sala">🎬 Sessão</button><button data-g="votos">🗳️ Diversão</button><button data-g="tela">🖥️ Tela</button></div>
+    <div id="tabs" role="tablist" aria-label="Ferramentas da sala"><button data-g="assistir" class="on">▶ Assistir</button><button data-g="sala">🎬 Sessão</button><button data-g="votos">🗳️ Diversão</button><button data-g="jam">🎵 Jam</button><button data-g="tela">🖥️ Tela</button></div>
     <div class="tools" data-g="assistir">
       <h4 class="tg">Como vocês vão assistir?</h4>
       <div class="tr tiles">
-        <button id="bLink" class="tile" data-hint="YouTube ou arquivo .mp4">🔗 Colar link</button>
+        <button id="bLink" class="tile" data-hint="YouTube, Twitch, Kick ou .mp4">🔗 Colar link</button>
         <button id="bFile" class="sec tile" data-hint="Cada um escolhe o mesmo arquivo">💻 Arquivo do PC</button>
         <button id="bCast" class="sec tile" data-hint="Só você precisa ter o filme">📡 Transmitir arquivo</button>
         <button id="bShare" class="sec tile" data-hint="Mostra sua tela e o som">🖥️ Compartilhar tela</button>
@@ -416,6 +441,19 @@ aside{animation:riseIn .7s .15s var(--ease) both}
         <button id="bTheme" class="sec">🎨 Aparência</button>
       </div>
     </div>
+    <div class="tools hide" data-g="jam">
+      <h4 class="tg">Tocando agora</h4>
+      <div id="jamNow" class="jamnow"></div>
+      <div class="tr" style="margin-top:8px">
+        <button id="bJamListen" class="tile" data-hint="Toca no seu aparelho, em sincronia com a sala">🎧 Ouvir o Jam</button>
+        <button id="bJamPlay" class="sec">⏯ Pausar para todos</button>
+        <button id="bJamSkip" class="sec">⏭ Pular música</button>
+      </div>
+      <h4 class="tg">Adicionar música</h4>
+      <div class="jam-add"><input id="jamUrl" placeholder="Cole o link do YouTube ou YouTube Music" autocomplete="off"><button id="jamAdd">➕ Adicionar</button></div>
+      <h4 class="tg">Fila do Jam</h4>
+      <div id="jamQ"></div>
+    </div>
     <div id="poll" class="note hide"></div>
     <div id="queue" class="note hide"></div>
     <div id="quick" class="note hide"></div>
@@ -435,6 +473,7 @@ aside{animation:riseIn .7s .15s var(--ease) both}
   </aside>
 </div>
 
+<div id="jamMini" class="hide"><div class="pl"><div id="jamdiv"></div></div><div class="mb"><span class="eq"><i></i><i></i><i></i></span><span class="mt" id="jamTitle">Jam</span><button class="sec" id="jamKick" title="Tocar neste aparelho">▶</button><button class="sec" id="jamClose" title="Parar de ouvir" aria-label="Parar de ouvir">✕</button></div><div class="mb"><span>🔊</span><input id="jamVol" type="range" min="0" max="100" value="70" aria-label="Volume do Jam"></div></div>
 <div id="toast" class="hide" role="status"></div>
 <div id="stpick" class="hide"></div>
 <input id="stfile" type="file" accept="image/gif,image/png,image/jpeg,image/webp" multiple class="hide">
@@ -503,7 +542,7 @@ function join() {
   joinInfo = { room: code, name, pass: $('pass').value }; sock.emit('join', joinInfo);
 }
 
-sock.on('joined', ({ id, state, users: list, host, locked: lk, pw, public: pub, subs, chat, queue, poll, quick: qk, voice }) => {
+sock.on('joined', ({ id, state, users: list, host, locked: lk, pw, public: pub, subs, jam: jm, chat, queue, poll, quick: qk, voice }) => {
   joinedOnce = true; (voice || []).forEach(i => vin.add(i));
   hostId = host; locked = lk; isPublic = !!pub; hasPw = !!pw; $('log').innerHTML = ''; loadingHist = true; (chat || []).forEach(showMsg); loadingHist = false; renderQueue(queue || []); renderPoll(poll || []); renderQuick(qk);
   users = {}; list.forEach(u => { users[u.id] = u.name; meta[u.id] = { av: u.av, ph: u.ph, acct: u.acct }; });
@@ -512,6 +551,7 @@ sock.on('joined', ({ id, state, users: list, host, locked: lk, pw, public: pub, 
   $('roomName').title = hasPw ? 'Sala protegida por senha' : ''; remember(room); syncFav();
   renderUsers(); applyLock();
   if (subs) loadSubs(subs, '');
+  if (jm) { jam = jm; renderJam(); }
   if (state && state.src) { pendingCtl = state; applySource(state.src); }
   if (stream) { sock.emit('share-start'); Object.keys(users).forEach(i => i !== sock.id && call(i)); }
   if (mic) { vin.add(sock.id); sock.emit('voice-join'); }
@@ -782,7 +822,7 @@ addEventListener('pointerdown', e => { if (!e.target.closest('#stpick') && !e.ta
 /* ---------- Player sincronizado ---------- */
 let ytp = null, mode = 'v', ytTimer = null, lastT = 0;
 function showPlayer() {
-  mode = 'v'; if (ytp && ytp.pauseVideo) ytp.pauseVideo();
+  mode = 'v'; stopExt(); if (ytp && ytp.pauseVideo) ytp.pauseVideo();
   $('ytbox').classList.add('hide'); v.classList.remove('hide'); scr.classList.add('hide'); $('empty').classList.add('hide');
 }
 function loadYtApi(cb) {
@@ -796,7 +836,7 @@ function loadYtApi(cb) {
 }
 const ytId = u => { const m = u.match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/); return m && m[1]; };
 function showYt(id) {
-  mode = 'yt'; v.pause(); v.classList.add('hide'); scr.classList.add('hide'); $('empty').classList.add('hide');
+  mode = 'yt'; stopExt(); v.pause(); v.classList.add('hide'); scr.classList.add('hide'); $('empty').classList.add('hide');
   $('ytbox').classList.remove('hide');
   loadYtApi(() => {
     if (ytp && ytp.cueVideoById) { ytp.cueVideoById(id); return; }
@@ -817,9 +857,76 @@ function showYt(id) {
   });
 }
 
+/* ---------- Twitch e Kick ---------- */
+let twp = null, twVod = false, twReady = false, lastExt = null;
+const TW_RES = new Set(['directory', 'videos', 'downloads', 'jobs', 'p', 'settings', 'subscriptions', 'turbo', 'wallet', 'search', 'friends', 'store', 'drops', 'inventory', 'prime', 'moderator', 'popout', 'embed', 'team', 'broadcast', 'login', 'signup']);
+const KICK_RES = new Set(['categories', 'browse', 'video', 'videos', 'clips', 'search', 'following', 'dashboard', 'settings', 'terms-of-service', 'privacy-policy', 'community-guidelines', 'help', 'login', 'signup']);
+function parseLink(u) { // reconhece YouTube, Twitch e Kick; devolve {kind...}, {error} ou null (link direto de video)
+  let x; try { x = new URL(/^https?:\/\//i.test(u) ? u : 'https://' + u); } catch (e) { return null; }
+  const h = x.hostname.toLowerCase().replace(/^(www|m)\./, ''), p = x.pathname.split('/').filter(Boolean);
+  if (h === 'twitch.tv') {
+    if (p[0] === 'videos' && /^\d{1,12}$/.test(p[1] || '')) return { kind: 'twitch', type: 'video', id: p[1] };
+    if (p[1] === 'clip' && /^[\w-]{3,100}$/.test(p[2] || '')) return { kind: 'twitch', type: 'clip', id: p[2] };
+    if (p.length === 1 && /^[A-Za-z0-9_]{3,25}$/.test(p[0]) && !TW_RES.has(p[0].toLowerCase())) return { kind: 'twitch', type: 'channel', id: p[0] };
+    return { error: 'Link da Twitch não reconhecido. Use o link do canal, de um VOD (twitch.tv/videos/...) ou de um clipe.' };
+  }
+  if (h === 'clips.twitch.tv' && /^[\w-]{3,100}$/.test(p[0] || '')) return { kind: 'twitch', type: 'clip', id: p[0] };
+  if (h === 'kick.com') {
+    if (p.length === 1 && /^[\w-]{3,30}$/.test(p[0]) && !KICK_RES.has(p[0].toLowerCase())) return { kind: 'kick', id: p[0] };
+    return { error: 'No Kick só dá para colar o link de uma live (kick.com/nome-do-canal). VODs e clipes não podem ser incorporados.' };
+  }
+  const id = ytId(u); return id ? { kind: 'yt', id } : null;
+}
+function loadTwApi(cb) {
+  if (window.Twitch && Twitch.Player) return cb();
+  if (!loadTwApi.q) {
+    loadTwApi.q = [];
+    const t = document.createElement('script'); t.src = 'https://player.twitch.tv/js/embed/v1.js';
+    t.onload = () => loadTwApi.q.forEach(f => f()); t.onerror = () => { loadTwApi.q = null; toast('Não consegui carregar o player da Twitch.'); };
+    document.head.appendChild(t);
+  }
+  loadTwApi.q.push(cb);
+}
+function stopExt() { try { if (twp && twp.pause) twp.pause(); } catch (e) {} twp = null; twReady = false; twVod = false; $('extbox').innerHTML = ''; $('extbox').classList.add('hide'); }
+function mkFrame(box, url) {
+  const f = document.createElement('iframe'); f.src = url; f.allow = 'autoplay; fullscreen'; f.allowFullscreen = true; f.setAttribute('scrolling', 'no'); box.appendChild(f);
+}
+function showExt(src) { // Twitch (live/VOD/clipe) e Kick (live)
+  lastExt = src; stopExt(); mode = 'ext'; v.pause(); v.classList.add('hide'); scr.classList.add('hide'); $('empty').classList.add('hide');
+  if (ytp && ytp.pauseVideo) ytp.pauseVideo(); $('ytbox').classList.add('hide');
+  const box = $('extbox'); box.classList.remove('hide');
+  if (src.kind === 'kick') {
+    mkFrame(box, 'https://player.kick.com/' + encodeURIComponent(src.id));
+    return note('📺 Live do Kick: cada pessoa dá play no próprio aparelho (o Kick não permite controle sincronizado).');
+  }
+  if (src.type === 'clip') {
+    mkFrame(box, 'https://clips.twitch.tv/embed?clip=' + encodeURIComponent(src.id) + '&parent=' + encodeURIComponent(location.hostname));
+    return note('🎞️ Clipe da Twitch: cada pessoa dá play no próprio aparelho (clipes não têm controle sincronizado).');
+  }
+  mode = 'tw'; twVod = src.type === 'video';
+  note(twVod ? '' : '📺 Live da Twitch: todos veem a transmissão ao vivo; pausar não é sincronizado.');
+  loadTwApi(() => {
+    if (lastExt !== src || mode !== 'tw') return;
+    box.innerHTML = ''; const d = document.createElement('div'); d.id = 'twdiv'; d.style.cssText = 'width:100%;height:100%'; box.appendChild(d);
+    const o = { width: '100%', height: '100%', parent: [location.hostname], autoplay: !twVod };
+    if (twVod) o.video = 'v' + src.id; else o.channel = src.id;
+    const pl = twp = new Twitch.Player('twdiv', o);
+    pl.addEventListener(Twitch.Player.READY, () => { twReady = true; if (pendingCtl && twVod) { applyCtl(pendingCtl); pendingCtl = null; } });
+    if (twVod) {
+      pl.addEventListener(Twitch.Player.PLAY, () => send('play'));
+      pl.addEventListener(Twitch.Player.PAUSE, () => send('pause'));
+      if (Twitch.Player.SEEK) pl.addEventListener(Twitch.Player.SEEK, () => send('seek'));
+      pl.addEventListener(Twitch.Player.ENDED, () => { if (sock.id === hostId) sock.emit('queue-next'); });
+    }
+  });
+}
+const noSync = () => mode === 'ext' || (mode === 'tw' && !(twVod && twReady));
+
 function applySource(src) {
   if (src.kind === 'yt') {
     note(''); showYt(src.id);
+  } else if (src.kind === 'twitch' || src.kind === 'kick') {
+    wantFile = false; note(''); showExt(src);
   } else if (src.kind === 'url') {
     note(''); v.src = src.url; showPlayer();
   } else {
@@ -831,11 +938,12 @@ function applySource(src) {
 sock.on('source', applySource);
 
 $('bLink').onclick = () => {
-  const url = (prompt('Cole o link do YouTube ou o link direto de um vídeo (.mp4, .webm):') || '').trim();
+  const url = (prompt('Cole o link do YouTube, da Twitch, do Kick ou o link direto de um vídeo (.mp4, .webm):') || '').trim();
   if (!url) return;
+  const src = parseLink(url);
+  if (src && src.error) return toast(src.error);
   wantFile = false; note('');
-  const id = ytId(url);
-  if (id) { showYt(id); sock.emit('source', { kind: 'yt', id }); return; }
+  if (src) { if (src.kind === 'yt') showYt(src.id); else showExt(src); sock.emit('source', src); return; }
   v.src = url; showPlayer();
   sock.emit('source', { kind: 'url', url });
 };
@@ -848,11 +956,12 @@ $('file').onchange = e => {
 };
 
 function cur() {
+  if (mode === 'tw' && twp && twVod && twReady) return { t: twp.getCurrentTime(), p: !twp.isPaused() };
   if (mode === 'yt' && ytp && ytp.getCurrentTime) return { t: ytp.getCurrentTime(), p: ytp.getPlayerState() === 1 };
   return { t: v.currentTime, p: !v.paused };
 }
 function send(type) {
-  if (applying || fileCast || (mode === 'v' && !v.src)) return;
+  if (applying || fileCast || (mode === 'v' && !v.src) || noSync()) return;
   const c = cur(); sock.emit('ctl', { playing: c.p, time: c.t, type });
 }
 v.onplay = () => send('play');
@@ -860,8 +969,12 @@ v.onpause = () => send('pause');
 v.onseeked = () => send('seek');
 
 function applyCtl(c) {
+  if (noSync()) return;
   applying = true;
-  if (mode === 'yt' && ytp && ytp.seekTo) {
+  if (mode === 'tw') {
+    if (Math.abs(twp.getCurrentTime() - c.time) > 1.5) twp.seek(c.time);
+    if (c.playing) twp.play(); else twp.pause();
+  } else if (mode === 'yt' && ytp && ytp.seekTo) {
     if (Math.abs(ytp.getCurrentTime() - c.time) > 1.2) ytp.seekTo(c.time, true);
     if (c.playing) ytp.playVideo(); else ytp.pauseVideo();
     lastT = c.time;
@@ -873,7 +986,8 @@ function applyCtl(c) {
   setTimeout(() => applying = false, 800);
 }
 sock.on('ctl', c => {
-  const ready = mode === 'yt' ? !!(ytp && ytp.seekTo) : v.readyState > 0;
+  if (mode === 'ext' || (mode === 'tw' && !twVod)) return;
+  const ready = mode === 'tw' ? twReady : mode === 'yt' ? !!(ytp && ytp.seekTo) : v.readyState > 0;
   if (ready) applyCtl(c); else pendingCtl = c;
 });
 v.onloadedmetadata = () => { if (pendingCtl) { applyCtl(pendingCtl); pendingCtl = null; } };
@@ -888,7 +1002,7 @@ function applyLock() {
   $('bLock').textContent = locked ? 'Liberar controles' : 'Só eu controlo';
   $('bPublic').classList.toggle('hide', !me); $('bPublic').textContent = isPublic ? '🌐 Sala pública: ligada' : '🌐 Sala pública: desligada';
 }
-sock.on('host', h => { hostId = h.host; locked = h.locked; isPublic = !!h.public; hasPw = !!h.pw; renderUsers(); applyLock(); renderQueue(lastQ); });
+sock.on('host', h => { hostId = h.host; locked = h.locked; try { renderJam(); } catch (e) {} isPublic = !!h.public; hasPw = !!h.pw; renderUsers(); applyLock(); renderQueue(lastQ); });
 $('bLock').onclick = () => sock.emit('lock', !locked);
 
 document.querySelectorAll('#reacts button:not(.sf):not(#bSfx)').forEach(b => b.onclick = () => sock.emit('react', b.textContent));
@@ -1002,14 +1116,14 @@ $('srt').onchange = async e => {
 };
 
 /* ---------- Fila, votacao, sons, chat no video, app ---------- */
-const srcName = x => x.kind === 'yt' ? 'YouTube: ' + x.id : x.kind === 'file' ? x.name : (x.url || '').split('/').pop().slice(0, 40);
+const srcName = x => x.kind === 'yt' ? 'YouTube: ' + x.id : x.kind === 'twitch' ? 'Twitch: ' + x.id : x.kind === 'kick' ? 'Kick: ' + x.id : x.kind === 'file' ? x.name : (x.url || '').split('/').pop().slice(0, 40);
 function renderQueue(q) {
   lastQ = q; const el = $('queue'); if (!q.length) return el.classList.add('hide');
   el.classList.remove('hide');
   const me = sock.id === hostId, ctl = !locked || me, votes = x => x.voters.filter(id => users[id]).length;
   let nxt = 0; q.forEach((x, i) => { if (votes(x) > votes(q[nxt])) nxt = i; });
   el.innerHTML = '<b>Fila (' + q.length + ')</b>' + q.map((x, i) => {
-    const t = x.title || (x.kind === 'yt' ? 'Vídeo do YouTube' : 'Vídeo'), mine = x.voters.includes(sock.id);
+    const t = x.title || (x.kind === 'yt' ? 'Vídeo do YouTube' : x.kind === 'twitch' ? 'Twitch: ' + x.id : x.kind === 'kick' ? 'Kick: ' + x.id : 'Vídeo'), mine = x.voters.includes(sock.id);
     return '<div class="qr"><span class="qt">' + (i === nxt ? '<span class="nx">próximo</span> ' : '') + esc(t) + '<small>por ' + esc(x.by) + '</small></span>' +
       '<button class="x' + (mine ? ' on' : '') + '" data-qv="' + x.qid + '" aria-pressed="' + mine + '" title="Votar para tocar em seguida">👍 ' + votes(x) + '</button>' +
       (ctl ? '<button class="x" data-qu="' + x.qid + '" aria-label="Subir"' + (i === 0 ? ' disabled' : '') + '>▲</button><button class="x" data-qd="' + x.qid + '" aria-label="Descer"' + (i === q.length - 1 ? ' disabled' : '') + '>▼</button><button class="x" data-qp="' + x.qid + '" aria-label="Tocar agora" title="Tocar agora">▶</button>' : '') +
@@ -1035,8 +1149,9 @@ sock.on('poll', p => { renderPoll(p); if (p.length) ping(); });
 $('poll').onclick = e => { const b = e.target.closest('[data-v]'); if (b) sock.emit('vote', b.dataset.v); if (e.target.id === 'pclr') sock.emit('poll-clear'); };
 $('bSug').onclick = () => { const t = (prompt('Qual filme você sugere?') || '').trim(); if (t) sock.emit('suggest', t); };
 $('bQAdd').onclick = () => {
-  const u = (prompt('Cole o link do YouTube ou de um vídeo (.mp4):') || '').trim(); if (!u) return;
-  const id = ytId(u); sock.emit('queue-add', id ? { kind: 'yt', id } : { kind: 'url', url: u });
+  const u = (prompt('Cole o link do YouTube, Twitch, Kick ou de um vídeo (.mp4):') || '').trim(); if (!u) return;
+  const src = parseLink(u); if (src && src.error) return toast(src.error);
+  sock.emit('queue-add', src || { kind: 'url', url: u });
 };
 $('bQNext').onclick = () => sock.emit('queue-next');
 v.onended = () => { if (sock.id === hostId) sock.emit('queue-next'); };
@@ -1087,8 +1202,89 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').cat
 
 /* ---------- Sincronia, intervalo, enquetes, bingo, resumo ---------- */
 $('bPublic').onclick = () => sock.emit('set-public', !isPublic);
+/* ---------- Jam: musica em grupo (YouTube sincronizado) ---------- */
+let jam = { q: [], cur: null }, jamOn = false, jamp = null, jamLoaded = '', jamSync = null;
+const jamImg = id => /^[\w-]{11}$/.test(id) ? 'https://i.ytimg.com/vi/' + id + '/mqdefault.jpg' : '';
+const canJam = () => !locked || sock.id === hostId;
+function renderJam() {
+  const c = jam.cur, now = $('jamNow');
+  now.classList.toggle('on', !!(c && c.playing));
+  now.innerHTML = c ? '<img alt="" src="' + jamImg(c.id) + '"><div class="t"><b>' + (c.playing ? '<span class="eq"><i></i><i></i><i></i></span>' : '⏸ ') + esc(c.title) + '</b><small>Adicionada por ' + esc(c.by) + (c.skips ? ' · pular: ' + c.skips + '/' + c.need : '') + '</small></div>'
+    : '<div class="t"><b>Nada tocando</b><small>Cole um link abaixo e adicione a primeira música.</small></div>';
+  $('jamQ').innerHTML = jam.q.length ? jam.q.map(x => '<div class="jq"><img alt="" loading="lazy" src="' + jamImg(x.id) + '"><div class="t"><b>' + esc(x.title) + '</b><small>' + esc(x.by) + '</small></div>' +
+    (canJam() ? '<button class="x" data-jp="' + esc(x.qid) + '" title="Tocar agora">▶</button>' : '') +
+    (x.byId === sock.id || sock.id === hostId ? '<button class="x" data-jr="' + esc(x.qid) + '" title="Remover">✕</button>' : '') + '</div>').join('') : '<small class="muted">A fila está vazia.</small>';
+  $('bJamPlay').textContent = c && !c.playing ? '▶ Tocar para todos' : '⏸ Pausar para todos';
+  $('bJamPlay').disabled = !c || !canJam(); $('bJamSkip').disabled = !c;
+  $('bJamListen').textContent = jamOn ? '🔇 Parar de ouvir' : '🎧 Ouvir o Jam';
+  $('jamTitle').textContent = c ? c.title : 'Jam';
+}
+function jamEnsure(cb) {
+  if (jamp) return cb();
+  loadYtApi(() => {
+    if (jamp) return cb();
+    jamp = new YT.Player('jamdiv', { width: '100%', height: '100%', playerVars: { playsinline: 1, controls: 0, disablekb: 1, rel: 0, modestbranding: 1 }, events: {
+      onReady: () => { jamp.setVolume(+$('jamVol').value); cb(); },
+      onStateChange: e => { if (e.data === 0 && jam.cur && jamLoaded === jam.cur.qid) sock.emit('jam-ended', { qid: jamLoaded }); },
+      onError: () => { if (jam.cur) { toast('Essa música não pode ser tocada aqui. Pulando…'); sock.emit('jam-ended', { qid: jam.cur.qid, err: true }); } },
+    } });
+  });
+}
+function jamApply() { // leva o player local para o ponto que a sala esta
+  const c = jam.cur;
+  if (!jamOn || !jamp || !jamp.loadVideoById) return;
+  if (!c) { try { jamp.stopVideo(); } catch (e) {} jamLoaded = ''; return; }
+  jamSync = { pos: c.pos, at: Date.now(), playing: c.playing };
+  if (jamLoaded !== c.qid) {
+    jamLoaded = c.qid;
+    if (c.playing) jamp.loadVideoById({ videoId: c.id, startSeconds: c.pos }); else jamp.cueVideoById({ videoId: c.id, startSeconds: c.pos });
+  } else if (c.playing) {
+    try { if (Math.abs(jamp.getCurrentTime() - c.pos) > 2) jamp.seekTo(c.pos, true); jamp.playVideo(); } catch (e) {}
+  } else { try { jamp.seekTo(c.pos, true); jamp.pauseVideo(); } catch (e) {} }
+}
+setInterval(() => { // corrige deriva e retoma se algo pausou o player
+  if (!jamOn || !jamp || !jamp.getPlayerState || !jam.cur || !jamSync || !jam.cur.playing || jamLoaded !== jam.cur.qid) return;
+  try {
+    const exp = jamSync.pos + (Date.now() - jamSync.at) / 1000, st = jamp.getPlayerState();
+    if (st === 2) jamp.playVideo();
+    else if (st === 1 && Math.abs(jamp.getCurrentTime() - exp) > 3) jamp.seekTo(exp, true);
+  } catch (e) {}
+}, 8000);
+function jamListen(on) {
+  jamOn = on; $('jamMini').classList.toggle('hide', !on); document.body.classList.toggle('jamon', on);
+  if (on) jamEnsure(() => { jamLoaded = ''; jamApply(); });
+  else if (jamp) { try { jamp.pauseVideo(); } catch (e) {} jamLoaded = ''; }
+  renderJam();
+}
+sock.on('jam', j => { jam = j; renderJam(); jamApply(); });
+sock.on('jam-err', m => toast(m));
+$('bJamListen').onclick = () => jamListen(!jamOn);
+$('jamClose').onclick = () => jamListen(false);
+$('jamKick').onclick = () => { if (jamp && jamp.playVideo) jamp.playVideo(); };
+$('jamVol').oninput = e => { if (jamp && jamp.setVolume) jamp.setVolume(+e.target.value); };
+$('bJamPlay').onclick = () => {
+  const c = jam.cur; if (!c) return;
+  const pos = c.playing && jamOn && jamp && jamp.getCurrentTime ? jamp.getCurrentTime() : c.pos;
+  sock.emit('jam-ctl', { playing: !c.playing, pos });
+};
+$('bJamSkip').onclick = () => { if (jam.cur) { sock.emit('jam-skip', jam.cur.qid); if (sock.id !== hostId) toast('Voto para pular registrado.'); } };
+function jamAdd() {
+  const id = ytId($('jamUrl').value.trim());
+  if (!id) return toast('Cole um link de vídeo do YouTube ou do YouTube Music.');
+  sock.emit('jam-add', { id }); $('jamUrl').value = '';
+  if (!jamOn) toast('Adicionada! Clique em "Ouvir o Jam" para tocar no seu aparelho.');
+}
+$('jamAdd').onclick = jamAdd;
+$('jamUrl').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); jamAdd(); } });
+$('jamQ').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.jp) sock.emit('jam-play', b.dataset.jp); else if (b.dataset.jr) sock.emit('jam-remove', b.dataset.jr);
+};
+renderJam();
+
 $('bSync').onclick = () => {
   if (mode === 'v' && !v.src) return;
+  if (noSync()) return toast('Este tipo de vídeo (live ou clipe) não tem tempo para sincronizar.');
   const c = cur(); sock.emit('ctl', { playing: c.p, time: c.t, type: 'sync' }); toast('Sala sincronizada com você.');
 };
 v.addEventListener('waiting', () => sock.emit('lag', true));
@@ -1113,7 +1309,7 @@ function countdown(secs, label) {
 }
 sock.on('break', ({ secs, label }) => {
   if (label === 'Intervalo') {
-    applying = true; if (mode === 'yt' && ytp && ytp.pauseVideo) ytp.pauseVideo(); else v.pause();
+    applying = true; if (mode === 'yt' && ytp && ytp.pauseVideo) ytp.pauseVideo(); else if (mode === 'tw' && twp && twVod && twReady) twp.pause(); else if (mode !== 'ext' && mode !== 'tw') v.pause();
     setTimeout(() => applying = false, 800);
   }
   countdown(secs, label);
@@ -1548,7 +1744,7 @@ function mk(id) {
   pc.onicecandidate = e => e.candidate && sock.emit('signal', { to: id, data: { ice: e.candidate } });
   pc.ontrack = e => {
     scr.srcObject = e.streams[0];
-    scr.classList.remove('hide'); v.classList.add('hide'); $('ytbox').classList.add('hide'); $('empty').classList.add('hide');
+    scr.classList.remove('hide'); v.classList.add('hide'); $('ytbox').classList.add('hide'); $('empty').classList.add('hide'); if (mode === 'tw' || mode === 'ext') stopExt();
     v.pause(); if (ytp && ytp.pauseVideo) ytp.pauseVideo();
     scr.muted = false; scr.volume = 1;
     clearTimeout(mk.t); mk.t = setTimeout(() => {
@@ -1594,6 +1790,7 @@ sock.on('signal', async ({ from, data }) => {
 sock.on('share-stop', () => {
   scr.srcObject = null; scr.classList.add('hide');
   if (mode === 'yt') $('ytbox').classList.remove('hide');
+  else if ((mode === 'tw' || mode === 'ext') && lastExt) showExt(lastExt);
   else if (v.src) v.classList.remove('hide'); else $('empty').classList.remove('hide');
 });
 
