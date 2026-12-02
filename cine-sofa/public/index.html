@@ -509,6 +509,12 @@ if (qs.get('sala')) { // chegou por um convite: avisa e leva direto ao campo que
   setTimeout(() => ($('name').value ? $('enter') : $('name')).focus(), 400);
 }
 
+
+/* ---------- Conexao (STUN/TURN) ---------- */
+let ICE = [{ urls: 'stun:stun.l.google.com:19302' }], HAS_RELAY = false;
+async function loadIce() { try { const j = await (await fetch('/api/ice', { cache: 'no-store' })).json(); if (Array.isArray(j.iceServers) && j.iceServers.length) { ICE = j.iceServers; HAS_RELAY = !!j.relay; } } catch (e) {} }
+loadIce(); setInterval(loadIce, 5 * 3600e3);
+
 /* ---------- Tela de carregamento (servidor acordando) ---------- */
 let spDone = false;
 function hideSplash() { if (spDone) return; spDone = true; $('splash').classList.add('out'); setTimeout(() => $('splash').classList.add('hide'), 550); }
@@ -1385,7 +1391,7 @@ function vdrop(id) {
   vin.delete(id); renderUsers();
 }
 function vmk(id) {
-  const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+  const pc = new RTCPeerConnection({ iceServers: ICE });
   pc.onicecandidate = e => e.candidate && sock.emit('vsignal', { to: id, data: { ice: e.candidate } });
   pc.ontrack = e => {
     let a = document.getElementById('va-' + id);
@@ -1443,7 +1449,7 @@ addEventListener('keyup', e => { if (e.key.toLowerCase() === 'v' && mic && !typi
 const touch = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 const canShare = !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia);
 const canCap = !!(HTMLMediaElement.prototype.captureStream || HTMLMediaElement.prototype.mozCaptureStream);
-if (touch || !canShare) $('bShare').classList.add('hide');
+if (touch || (!canShare && window.isSecureContext)) $('bShare').classList.add('hide'); // sem https o navegador esconde a API: o botao fica e explica
 if (touch || !canCap) $('bCast').classList.add('hide');
 if ($('bShare').classList.contains('hide') && $('bCast').classList.contains('hide')) $('qual').classList.add('hide');
 function checkAudio() {
@@ -1740,27 +1746,45 @@ async function setLocal(pc, d) {
   } catch (e) { await pc.setLocalDescription(d); }
 }
 function mk(id) {
-  const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+  const pc = new RTCPeerConnection({ iceServers: ICE });
   pc.onicecandidate = e => e.candidate && sock.emit('signal', { to: id, data: { ice: e.candidate } });
+  const stillDown = () => { const cp = peers[id]; if (!cp || cp.connectionState !== 'connected') failShare(); }; // olha sempre a conexao mais recente
+  const failShare = () => { // a imagem nao chegou: explica e oferece nova tentativa
+    mk.failed = true;
+    note('⚠️ A imagem não chegou: não consegui conectar com quem está transmitindo (a rede de um dos dois bloqueia a conexão direta). <button id="retry">Tentar de novo</button>' +
+      (HAS_RELAY ? '' : '<br><small>Para resolver de vez, o dono do site precisa ativar um servidor TURN (veja o LEIA-ME.txt).</small>'));
+    $('retry').onclick = () => { note('Tentando conectar de novo…'); sock.emit('signal', { to: id, data: { retry: true } }); clearTimeout(mk.w); mk.w = setTimeout(stillDown, 12000); };
+  };
+  pc.onconnectionstatechange = () => {
+    if (pc.connectionState === 'connected') { clearTimeout(mk.w); if (mk.failed) { mk.failed = false; note(''); } }
+    else if (pc.connectionState === 'failed') failShare();
+  };
   pc.ontrack = e => {
-    scr.srcObject = e.streams[0];
+    const st = e.streams[0]; if (!st) return;
+    clearTimeout(mk.w); mk.w = setTimeout(stillDown, 10000);
+    if (scr.srcObject !== st) scr.srcObject = st; // video e audio chegam em eventos separados: nao reiniciar o player
     scr.classList.remove('hide'); v.classList.add('hide'); $('ytbox').classList.add('hide'); $('empty').classList.add('hide'); if (mode === 'tw' || mode === 'ext') stopExt();
     v.pause(); if (ytp && ytp.pauseVideo) ytp.pauseVideo();
     scr.muted = false; scr.volume = 1;
     clearTimeout(mk.t); mk.t = setTimeout(() => {
-      const st = scr.srcObject;
-      if (st && !st.getAudioTracks().length) note('Chegou só a imagem, sem áudio. Avise quem está transmitindo.');
+      const cur = scr.srcObject;
+      if (cur && pc.connectionState === 'connected' && !cur.getAudioTracks().length) note('Chegou só a imagem, sem áudio. Avise quem está transmitindo.');
     }, 2500);
-    const pl = scr.play(); if (pl && pl.catch) pl.catch(() => {
-      note('O navegador bloqueou o som. <button id="unm">Ativar som</button>');
-      $('unm').onclick = () => { scr.muted = false; scr.play(); note(''); };
-    });
+    clearTimeout(mk.p); mk.p = setTimeout(() => { // um unico play(), depois que as faixas chegaram
+      const pl = scr.play();
+      if (pl && pl.catch) pl.catch(err => {
+        if (!err || err.name !== 'NotAllowedError') return; // so avisa quando o navegador realmente bloqueou o som
+        note('O navegador bloqueou o som. <button id="unm">Ativar som</button>');
+        $('unm').onclick = () => { scr.muted = false; scr.play().catch(() => {}); note(''); };
+      });
+    }, 150);
   };
   return pc;
 }
 async function call(id) {
   if (peers[id]) peers[id].close();
   const pc = peers[id] = mk(id);
+  pc.addEventListener('connectionstatechange', () => { if (pc.connectionState === 'failed') toast((users[id] || 'Alguém') + ' não conseguiu conectar na sua transmissão (problema de rede).'); });
   stream.getTracks().forEach(t => pc.addTrack(t, stream));
   const n = Object.keys(users).length;
   const q = $('qual').value, kbps = q === 'auto' ? (n <= 6 ? 3000 : n <= 11 ? 1500 : 800) : +q;
@@ -1783,6 +1807,8 @@ sock.on('signal', async ({ from, data }) => {
       const a = await pc.createAnswer(); await setLocal(pc, a);
       sock.emit('signal', { to: from, data: { sdp: pc.localDescription } });
     }
+  } else if (data.retry) {
+    if (stream && users[from]) call(from); // quem assiste pediu para tentar de novo
   } else if (data.ice && peers[from]) {
     try { await peers[from].addIceCandidate(data.ice); } catch (e) {}
   }
@@ -1796,12 +1822,13 @@ sock.on('share-stop', () => {
 
 $('bShare').onclick = async () => {
   if (stream) return stopShare();
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) return toast('Seu navegador não permite compartilhar a tela aqui.');
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) return toast(window.isSecureContext ? 'Seu navegador não permite compartilhar a tela aqui.' : 'Para compartilhar a tela, abra o site por um endereço https (Render ou o link público do cloudflared) ou por localhost.');
   try { stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: true }); }
   catch (e) { return; }
   sock.emit('share-start');
   stream.getVideoTracks()[0].onended = stopShare;
   $('bShare').textContent = '⏹ Parar de compartilhar';
+  if (!stream.getAudioTracks().length) toast('⚠️ Sem áudio: você não marcou "Compartilhar áudio". Pare e compartilhe de novo marcando a opção (compartilhar uma guia do navegador costuma funcionar melhor).');
   note('Você está transmitindo para ' + (Object.keys(users).length - 1) + ' pessoa(s). Marque "Compartilhar áudio" na janela do navegador para o som chegar também. Netflix e similares costumam mostrar tela preta.');
   Object.keys(users).forEach(id => id !== sock.id && call(id));
 };
