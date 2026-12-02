@@ -96,6 +96,31 @@ com a sala (um mini player aparece no canto da tela; o volume e so seu).
 - Videos privados ou que nao podem ser incorporados sao recusados na hora de adicionar.
 - O Jam e independente do filme: se os dois tocarem juntos, abaixe o volume de um deles.
 
+TELA COMPARTILHADA NAO APARECE? (servidor TURN)
+-----------------------------------------------
+Tela compartilhada, transmissao de arquivo e voz usam conexao direta entre os computadores (WebRTC).
+Em dados moveis, redes de empresa/escola e alguns provedores a conexao direta e bloqueada: quem
+assiste ve o circulo girando em 0:00. O site avisa ("A imagem nao chegou") e oferece "Tentar de novo",
+mas a solucao de verdade e um servidor TURN, que passa o video pelo meio do caminho.
+
+Opcao 1 - Cloudflare (gratis, ate 1000 GB):
+  1. No painel da Cloudflare, procure por Realtime > TURN e crie uma "TURN key".
+     (os nomes dos menus podem mudar; a conta e gratis e pode pedir um cartao para cobranca)
+  2. Copie o "Key ID" e o "API token" (e o segredo da chave).
+  3. No Render, em Environment, crie as variaveis:
+       CF_TURN_KEY_ID     = (o Key ID)
+       CF_TURN_API_TOKEN  = (o token/segredo da chave)
+  4. Salve; o Render reinicia o site. Pronto: o site gera credenciais temporarias sozinho.
+
+Opcao 2 - outro servidor TURN (o seu ou de outro servico):
+       TURN_URLS        = turn:servidor:3478,turns:servidor:5349
+       TURN_USERNAME    = usuario
+       TURN_CREDENTIAL  = senha
+
+Sem nenhuma variavel, o site usa so o servidor STUN publico do Google (funciona em redes simples).
+Dicas: no Chrome, compartilhar uma GUIA e marcar "Compartilhar audio da guia" da o melhor resultado;
+Netflix, Prime e Disney+ costumam sair pretos por protecao deles.
+
 OUTRAS MELHORIAS
 ----------------
 - Links no chat sao clicaveis; links do YouTube mostram o titulo do video.

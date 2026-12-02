@@ -120,6 +120,32 @@ app.get(/^\/photo\/([a-z0-9_-]{1,30})\/([a-f0-9]{32})$/, (req, res) => {
   res.set({ 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=86400, immutable' }).send(b);
 });
 
+/* ---------- servidores de conexao (STUN/TURN) para tela compartilhada e voz ---------- */
+const STUN_ONLY = [{ urls: 'stun:stun.l.google.com:19302' }];
+let iceCache = null;
+async function getIce() {
+  if (iceCache && iceCache.exp > Date.now()) return iceCache;
+  let v = STUN_ONLY, relay = false;
+  try {
+    const E = process.env;
+    if (E.CF_TURN_KEY_ID && E.CF_TURN_API_TOKEN) { // Cloudflare Realtime TURN (credenciais temporarias)
+      const r = await fetch('https://rtc.live.cloudflare.com/v1/turn/keys/' + encodeURIComponent(E.CF_TURN_KEY_ID) + '/credentials/generate-ice-servers', {
+        method: 'POST', headers: { Authorization: 'Bearer ' + E.CF_TURN_API_TOKEN, 'Content-Type': 'application/json' }, body: JSON.stringify({ ttl: 86400 }), signal: AbortSignal.timeout(4000),
+      });
+      const j = r.ok ? await r.json() : null;
+      if (j && Array.isArray(j.iceServers) && j.iceServers.length) { v = j.iceServers; relay = true; }
+    } else if (E.TURN_URLS) { // qualquer outro servidor TURN
+      v = STUN_ONLY.concat([{ urls: E.TURN_URLS.split(',').map(x => x.trim()).filter(Boolean), username: E.TURN_USERNAME || '', credential: E.TURN_CREDENTIAL || '' }]); relay = true;
+    }
+  } catch (e) {}
+  iceCache = { v, relay, exp: Date.now() + (relay ? 6 * 3600e3 : 60e3) };
+  return iceCache;
+}
+app.get('/api/ice', async (req, res) => {
+  if (!limitIp(req.ip, 'ice', 30, 60000)) return res.status(429).json({ iceServers: STUN_ONLY, relay: false });
+  const c = await getIce(); res.set('Cache-Control', 'no-store').json({ iceServers: c.v, relay: c.relay });
+});
+
 /* ---------- legendas para a sala toda (so em memoria) ---------- */
 const SUBS_MAX = 500 * 1024;
 app.post('/subs', express.text({ type: 'text/plain', limit: SUBS_MAX }), (req, res) => {
