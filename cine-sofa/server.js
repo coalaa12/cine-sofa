@@ -50,7 +50,7 @@ const io = new Server(server, { maxHttpBufferSize: 1e5 });
 const MAX_ROOMS = 300, MAX_USERS = 40, MAX_VOICE = 15;
 const MSG_EMOJIS = ['👍', '❤️', '😂', '😮', '😢', '🔥', '👏'];
 const EMOJIS = ['😂', '😱', '❤️', '👏', '🔥'];
-const SFX = ['aplauso', 'suspense', 'sino'];
+const SFX_RE = /^[a-z0-9_-]{1,24}$/; // o cliente so toca o que existe na lista dele; aqui so se valida o formato
 const INDEX = fs.readFileSync(__dirname + '/public/index.html', 'utf8');
 
 app.use((req, res, next) => {
@@ -134,6 +134,10 @@ async function getIce() {
       });
       const j = r.ok ? await r.json() : null;
       if (j && Array.isArray(j.iceServers) && j.iceServers.length) { v = j.iceServers; relay = true; }
+    } else if (E.METERED_APP && E.METERED_API_KEY) { // Metered / Open Relay (a lista de servidores vem pronta)
+      const r = await fetch('https://' + encodeURIComponent(E.METERED_APP) + '.metered.live/api/v1/turn/credentials?apiKey=' + encodeURIComponent(E.METERED_API_KEY), { signal: AbortSignal.timeout(4000) });
+      const j = r.ok ? await r.json() : null;
+      if (Array.isArray(j) && j.length) { v = j; relay = true; }
     } else if (E.TURN_URLS) { // qualquer outro servidor TURN
       v = STUN_ONLY.concat([{ urls: E.TURN_URLS.split(',').map(x => x.trim()).filter(Boolean), username: E.TURN_USERNAME || '', credential: E.TURN_CREDENTIAL || '' }]); relay = true;
     }
@@ -493,7 +497,7 @@ io.on('connection', s => {
     const r = rooms[s.room]; if (!r || !EMOJIS.includes(e)) return;
     r.stats.react[e] = (r.stats.react[e] || 0) + 1; io.to(s.room).emit('react', e);
   });
-  s.on('sfx', k => { if (s.room && SFX.includes(k)) io.to(s.room).emit('sfx', k); });
+  s.on('sfx', k => { if (s.room && typeof k === 'string' && SFX_RE.test(k)) io.to(s.room).emit('sfx', k); });
   s.on('count', () => { if (can(s)) io.to(s.room).emit('count'); });
   s.on('lag', on => s.room && s.to(s.room).emit('lag', { id: s.id, on: !!on }));
 

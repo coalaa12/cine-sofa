@@ -112,7 +112,15 @@ Opcao 1 - Cloudflare (gratis, ate 1000 GB):
        CF_TURN_API_TOKEN  = (o token/segredo da chave)
   4. Salve; o Render reinicia o site. Pronto: o site gera credenciais temporarias sozinho.
 
-Opcao 2 - outro servidor TURN (o seu ou de outro servico):
+Opcao 2 - Metered / Open Relay (gratis, sem cartao):
+  1. Crie uma conta em metered.ca (Open Relay) e crie um app; anote o nome do app e a API key.
+  2. No Render, crie as variaveis:
+       METERED_APP      = nome-do-app      (a parte antes de .metered.live)
+       METERED_API_KEY  = (a API key)
+  3. Salve. A franquia gratis e pequena (a pagina do Open Relay cita 20 GB/mes; a de precos cita 500 MB):
+     confira no seu painel quanto voce realmente tem.
+
+Opcao 3 - outro servidor TURN (o seu ou de outro servico):
        TURN_URLS        = turn:servidor:3478,turns:servidor:5349
        TURN_USERNAME    = usuario
        TURN_CREDENTIAL  = senha
@@ -157,3 +165,23 @@ O site agora mede o volume de verdade e avisa na tela. Se aparecer "Como corrigi
    codec AAC, mixdown Estereo; formato MP4. Depois usar esse arquivo em "Transmitir arquivo".
  - Com ffmpeg (para quem usa): ffmpeg -i entrada.mkv -map 0:v:0 -map 0:a:0 -vf scale=-2:1080 -c:v libx264 -crf 22 -c:a aac -ac 2 -b:a 160k saida.mp4
    (troque 0:a:0 por 0:a:1 para escolher a segunda faixa de audio)
+
+REFINOS DE ACABAMENTO (so no arquivo public/index.html)
+------------------------------------------------------
+ - Avisos (toast): agora ficam centralizados, saem suavemente e so ficam vermelhos quando e erro.
+ - Abas da sala: o sublinhado desliza ate a aba escolhida e o conteudo aparece com suavidade.
+ - Chat: se voce subiu para ler mensagens antigas, o chat nao te puxa de volta; aparece o botao
+   "N novas mensagens" para descer. Suas proprias mensagens sempre descem.
+ - Ao entrar numa sala, o chat ja abre no fim (antes abria no comeco do historico).
+ - "Fulano esta digitando" com pontinhos animados.
+ - Sala sem video: tela inicial com botao "Colar link".
+ - Reacoes sobem com mais fluidez, cada uma com tamanho e balanco proprios.
+ - Trocar a cor/tema agora faz transicao suave. Barras de rolagem e selecao usam a cor do tema.
+ - Janelas (modais) fecham com animacao. Atalho: tecla "/" leva direto para a caixa do chat.
+ - Desempenho: a luz que "respira" em volta do video so anima quando nao ha video tocando.
+
+SONS DAS REACOES (Aplausos, Suspense, Sino)
+------------------------------------------------------
+Para usar seus proprios sons, ponha arquivos .mp3 na pasta public/sons/ com os nomes
+aplauso.mp3, suspense.mp3 e sino.mp3. Sem o arquivo, o site usa o som original.
+Detalhes e como adicionar botoes novos: public/sons/LEIA-ME.txt
