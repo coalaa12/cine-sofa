@@ -1247,22 +1247,39 @@ v.onended = () => { if (sock.id === hostId) sock.emit('queue-next'); };
    Para ADICIONAR um botao: acrescente uma linha aqui (k = nome curto so com letras minusculas/numeros). */
 const SONS = [
   { k: 'aplauso', label: '🎉 Aplausos', file: 'sons/aplauso.mp3', max: 6 },
-  { k: 'suspense', label: '😨 Suspense', file: 'sons/suspense.mp3', max: 6 },
+  { k: 'suspense', label: '😨 Suspense', file: 'sons/suspense.mp3', max: 8 },
   { k: 'sino', label: '🔔 Sino', file: 'sons/sino.mp3', max: 4 },
+  // reacoes de emoji (sem botao proprio: tocam quando alguem aperta o emoji). Sem arquivo = so o emoji, sem som.
+  { k: 'risada', emoji: '😂', file: 'sons/risada.mp3', max: 3 },
+  { k: 'grito', emoji: '😱', file: 'sons/grito.mp3', max: 3 },
+  { k: 'coracao', emoji: '❤️', file: 'sons/coracao.mp3', max: 3 },
+  { k: 'palmas', emoji: '👏', file: 'sons/palmas.mp3', max: 6 },
+  { k: 'fogo', emoji: '🔥', file: 'sons/fogo.mp3', max: 3 },
 ];
-SONS.forEach(x => $('bSfx').insertAdjacentHTML('beforebegin', '<button class="sf" data-k="' + esc(x.k) + '">' + esc(x.label) + '</button>'));
+const EMO_GAP = 2500, emoLast = {}; // cada emoji toca no maximo 1 vez a cada 2,5 s (evita barulheira)
+SONS.filter(x => !x.emoji).forEach(x => $('bSfx').insertAdjacentHTML('beforebegin', '<button class="sf" data-k="' + esc(x.k) + '">' + esc(x.label) + '</button>'));
 document.querySelectorAll('#reacts .sf').forEach(b => b.onclick = () => sock.emit('sfx', b.dataset.k));
 const sfxMiss = new Set(); // arquivos que nao existem: nao tenta de novo
 function playSfx(k) {
   const x = SONS.find(i => i.k === k); if (!x) return;
   if (!x.file || sfxMiss.has(k)) return synth(k);
   const au = new Audio(x.file); au.volume = .8; let fell = false;
-  const stop = setTimeout(() => { try { au.pause(); } catch (e) {} }, (x.max || 6) * 1000);
+  const lim = (x.max || 6) * 1000;
+  const stop = setTimeout(() => { // som longo: baixa o volume aos poucos antes de cortar
+    const t0 = Date.now(), v0 = au.volume, iv = setInterval(() => { const f = 1 - (Date.now() - t0) / 600; if (f <= 0) { clearInterval(iv); try { au.pause(); } catch (e) {} } else au.volume = v0 * f; }, 40);
+  }, Math.max(0, lim - 600));
   const fallback = () => { if (fell) return; fell = true; sfxMiss.add(k); clearTimeout(stop); synth(k); }; // so uma vez, mesmo que erro e play() falhem juntos
   au.addEventListener('error', fallback, { once: true });
   const p = au.play(); if (p && p.catch) p.catch(e => { if (e && e.name !== 'NotAllowedError' && e.name !== 'AbortError') fallback(); });
 }
 sock.on('sfx', k => { if (sfxOn) playSfx(k); });
+const noVs = z => String(z).replace(/\uFE0F/g, '');
+sock.on('react', e => {
+  if (!sfxOn) return;
+  const x = SONS.find(i => i.emoji && noVs(i.emoji) === noVs(e)); if (!x) return;
+  const now = Date.now(); if (now - (emoLast[x.k] || 0) < EMO_GAP) return; emoLast[x.k] = now;
+  playSfx(x.k);
+});
 function synth(k) { // sons originais (gerados pelo proprio site) usados quando nao ha arquivo
   if (k !== 'aplauso' && k !== 'suspense' && k !== 'sino') return;
   let a; try { a = sfxCtx(); } catch (e) { return; }
