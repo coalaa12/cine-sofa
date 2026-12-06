@@ -1,0 +1,19 @@
+SONS DAS REACOES - como trocar
+==============================
+Coloque aqui, nesta pasta, arquivos de audio .mp3 com EXATAMENTE estes nomes:
+
+   aplauso.mp3     (botao "Aplausos")
+   suspense.mp3    (botao "Suspense")
+   sino.mp3        (botao "Sino")
+
+Pronto: o site passa a tocar o seu arquivo. Se um arquivo nao existir, o site usa o som
+original dele para aquele botao. Para voltar ao original, e so apagar o arquivo.
+
+Dicas
+ - Use sons curtos (ate 5 ou 6 segundos). O site corta o que passar do limite.
+ - Use sons livres de direitos (sites de efeitos sonoros gratuitos) ou gravados por voce.
+   Evite trechos de filmes e musicas protegidas.
+ - Depois de enviar o arquivo para o GitHub e o Render atualizar, aperte Ctrl+F5 no site.
+ - Para ADICIONAR um botao novo, e preciso editar a lista SONS no public/index.html
+   (procure por "SONS DAS REACOES"). Cada linha tem: k (nome), label (texto do botao),
+   file (arquivo) e max (segundos).
