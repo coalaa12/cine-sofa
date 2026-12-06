@@ -1,0 +1,1939 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<title>Cine Sofá</title>
+<link rel="manifest" href="/manifest.json">
+<meta property="og:title" content="Cine Sofá - assista com os amigos">
+<meta property="og:description" content="Entre na sala e veja o filme junto com a galera.">
+<meta property="og:image" content="__ORIGIN__/icon-512.png">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#09090F">
+<link rel="icon" href="/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{--bg:#09090F;--panel:#12121C;--card:#191927;--line:#2a2a40;--ink:#F8FAFC;--mute:#9292A5;--lamp:#8B5CF6;--blue:#5865F2;--hi:#B49CFB;--red:#b4233a;--nl:68%}
+html[data-theme=azul]{--bg:#070d1f;--panel:#0e1730;--card:#14203f;--line:#243461;--lamp:#3b82f6;--hi:#7fb0ff}
+html[data-theme=claro]{--bg:#f5f4fb;--panel:#fff;--card:#fff;--line:#ddd8ee;--ink:#17141f;--mute:#6a6580;--lamp:#6d3fe0;--hi:#5b34c2;--nl:36%}
+:root{--veil-c:color-mix(in srgb,var(--lamp) 9%,#15161b)}
+html[data-theme=claro]{--veil-c:color-mix(in srgb,var(--lamp) 7%,#eeeef2)}
+html[data-theme=carmim],html[data-theme=verde],html[data-theme=rosa],html[data-theme=laranja],html[data-theme=turquesa],html[data-theme=dourado],html[data-theme=grafite],html[data-theme=custom]{--bg:color-mix(in srgb,var(--lamp) 7%,#07070b);--panel:color-mix(in srgb,var(--lamp) 11%,#0b0b11);--card:color-mix(in srgb,var(--lamp) 16%,#101018);--line:color-mix(in srgb,var(--lamp) 26%,#1a1a24);--hi:color-mix(in srgb,var(--lamp) 55%,#fff);--blue:color-mix(in srgb,var(--lamp) 62%,#000)}
+html[data-theme=carmim]{--lamp:#e11d48}
+html[data-theme=verde]{--lamp:#16a34a}
+html[data-theme=rosa]{--lamp:#db2777}
+html[data-theme=laranja]{--lamp:#ea580c}
+html[data-theme=turquesa]{--lamp:#0d9488}
+html[data-theme=dourado]{--lamp:#d97706}
+html[data-theme=grafite]{--lamp:#64748b}
+#bgphoto,#bgveil{position:fixed;inset:0;z-index:-1;pointer-events:none;display:none}
+html.has-bg #bgphoto,html.has-bg #bgveil{display:block}
+#bgphoto{background:center/cover no-repeat;transform:scale(1.04);filter:blur(var(--bgblur,0px))}
+#bgveil{background:var(--veil-c);opacity:var(--bgveil,.78)}
+html.has-bg aside{background:color-mix(in srgb,var(--panel) 82%,transparent);backdrop-filter:blur(10px)}
+html.has-bg .form,html.has-bg .rc,html.has-bg .note{background:color-mix(in srgb,var(--card) 82%,transparent);backdrop-filter:blur(10px)}
+.mbox h4{margin:18px 0 4px}
+.mbox .sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px;margin:12px 0}
+.mbox .sw .swb,.mbox .sw .swc{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;margin:0;padding:.55em .3em;border-radius:12px;background:var(--card);color:var(--ink);border:2px solid var(--line);font-size:.72rem;font-weight:500;cursor:pointer}
+.mbox .sw .swb i{width:28px;height:28px;border-radius:50%;display:block;border:1px solid #fff3}
+.mbox .sw .on{border-color:var(--hi)}
+.mbox .sw input[type=color]{width:28px;height:28px;padding:0;margin:0;border:1px solid #fff3;border-radius:50%;background:none;cursor:pointer}
+.mbox .sw input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+.mbox .sw input[type=color]::-webkit-color-swatch{border:0;border-radius:50%}
+.mbox .sw input[type=color]::-moz-color-swatch{border:0;border-radius:50%}
+.mbox input[type=range]{padding:0;border:0;background:none;accent-color:var(--lamp)}
+.aprow{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.msg{position:relative;display:flex;gap:10px;padding:2px 8px 2px 4px;border-radius:8px}
+.msg.first{margin-top:10px}.msg.first:first-child{margin-top:0}
+.msg:hover,.msg.sel{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.msg.me{background:color-mix(in srgb,var(--lamp) 14%,transparent);box-shadow:inset 3px 0 var(--lamp)}
+.msg.flash{animation:flash 1.6s}
+@keyframes flash{0%,60%{background:color-mix(in srgb,var(--lamp) 32%,transparent)}}
+.mav{flex:none;width:36px;height:36px;border-radius:50%;overflow:hidden;display:grid;place-items:center;font-size:1.3rem;background:var(--card)}
+.mav img{width:100%;height:100%;object-fit:cover}
+.mav span{width:100%;height:100%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:1rem}
+.mbody{min-width:0;flex:1}
+.mhead{display:flex;align-items:baseline;gap:8px}.mhead b{font-size:.95rem}.mhead time{color:var(--mute);font-size:.72rem}
+.mtext{overflow-wrap:anywhere;white-space:pre-wrap}.mtext small{color:var(--mute);font-size:.72rem}
+.rq{display:block;margin:2px 0;padding:2px 8px;border-left:3px solid var(--line);color:var(--mute);font-size:.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}.rq:hover{border-color:var(--lamp)}
+.mrx{display:flex;flex-wrap:wrap;gap:4px}.mrx:not(:empty){margin-top:4px}
+.mrx .rx{min-height:0;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:99px;padding:.05em .55em;font-size:.82rem;font-weight:500}
+.mrx .rx.on{border-color:var(--hi);background:color-mix(in srgb,var(--lamp) 22%,var(--card))}
+.acts{display:none;position:absolute;right:6px;top:-14px;gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:2px;z-index:3}
+.msg:hover .acts,.msg.sel .acts{display:flex}
+.acts button{min-height:0;background:transparent;color:var(--ink);padding:.15em .4em;font-size:1rem;border-radius:6px}
+@media (pointer:coarse){.acts button{padding:.35em .55em}}
+#typing{min-height:1.4em;padding:0 14px;margin:0}
+#rbar{display:flex;align-items:center;gap:8px;padding:6px 12px;border-top:1px solid var(--line);background:var(--card);font-size:.85rem;color:var(--mute)}
+#rbar span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#rxpick{position:fixed;z-index:70;display:flex;gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px}
+#rxpick button{background:transparent;font-size:1.3rem;padding:.2em .35em}
+#room[data-m=people] #typing,#room[data-m=people] #rbar{display:none}
+.stk{display:block;max-width:160px;max-height:160px;border-radius:10px;margin-top:2px}
+#bSticker,#bPhoto{padding:.5em .7em;font-size:1.1rem}
+@keyframes inFade{from{opacity:0}to{opacity:1}}
+
+.pic{display:block;max-width:min(260px,100%);max-height:240px;border-radius:10px;margin-top:2px;cursor:zoom-in;background:var(--card)}
+#lightbox{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.88);display:grid;place-items:center;cursor:zoom-out}#lightbox img{max-width:96vw;max-height:94vh;border-radius:8px}
+#stpick{position:fixed;z-index:70;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px;max-height:min(46vh,340px);overflow:auto;box-shadow:0 10px 40px #0008}
+.sthead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sthead button{min-height:0;padding:.3em .7em;font-size:.85rem}
+.stgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px;margin-top:10px}
+.stc{position:relative}
+.stb{width:100%;aspect-ratio:1;min-height:0;padding:4px;background:var(--card);border:1px solid var(--line);border-radius:10px}
+.stb img{max-width:100%;max-height:100%;object-fit:contain}
+.stx{position:absolute;top:-6px;right:-6px;min-height:0;padding:.1em .45em;border-radius:99px;background:var(--red);font-size:.75rem}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,"Segoe UI",system-ui,sans-serif}
+.hide{display:none!important}
+i{display:inline-flex;font-style:normal}
+:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+button{font:inherit;color:#fff;background:linear-gradient(135deg,var(--lamp),var(--blue));border:0;border-radius:10px;padding:.6em 1.05em;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:transform .15s,filter .15s,border-color .15s}
+button:hover{filter:brightness(1.12);transform:translateY(-1px)}
+button.sec{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+button.sec:hover{border-color:var(--lamp)}
+button:disabled{opacity:.4;cursor:not-allowed;transform:none}
+input,select{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:.6em .8em;width:100%}
+select{width:auto}input:focus{border-color:var(--lamp)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation-duration:.01s!important}}
+/* ---- pagina inicial ---- */
+#lobby{min-height:100vh;background:radial-gradient(60% 50% at 15% 0,color-mix(in srgb,var(--lamp) 20%,transparent),transparent),radial-gradient(45% 45% at 90% 8%,color-mix(in srgb,var(--blue) 20%,transparent),transparent)}
+#nav{display:flex;align-items:center;gap:16px;padding:12px clamp(16px,4vw,48px);border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(10px);position:sticky;top:0;z-index:10}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.15rem}.logo svg{color:var(--lamp)}
+.search{flex:1;max-width:380px;margin-left:auto;display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:0 .7em;color:var(--mute)}
+.search input{border:0;background:transparent;padding:.55em 0}
+.pill{font-size:.8rem;padding:.25em .75em;border-radius:99px;background:var(--card);border:1px solid var(--line);color:var(--mute);white-space:nowrap}
+.pill.on{color:#4ade80}
+.pill.load{background:linear-gradient(90deg,var(--card) 25%,var(--line) 50%,var(--card) 75%);background-size:200% 100%;animation:sk 1.4s linear infinite}
+@keyframes sk{to{background-position:-200% 0}}
+.hero{padding:clamp(32px,8vw,88px) clamp(16px,4vw,48px) 28px;max-width:1100px;margin:auto}
+.hero h1{font-size:clamp(2.2rem,6vw,4rem);line-height:1.05;margin:0 0 .4em;letter-spacing:-.03em}
+.hero h1 span{background:linear-gradient(90deg,var(--hi),var(--blue));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{color:var(--mute);max-width:46ch;margin:0 0 1.5em;font-size:1.1rem}
+.form{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;max-width:560px;display:grid;gap:12px;box-shadow:0 20px 60px color-mix(in srgb,var(--lamp) 14%,transparent)}
+.form label{display:block;color:var(--mute);font-size:.85rem}.form label input{margin-top:4px}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1}
+.rail,.muted{max-width:1100px;margin:auto;padding:16px clamp(16px,4vw,48px)}
+.muted{color:var(--mute)}
+.rail h2{font-size:1.05rem;display:flex;align-items:center;gap:8px;margin:0 0 12px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.rc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:12px;transition:transform .2s,border-color .2s}
+.rc:hover{transform:translateY(-3px);border-color:var(--lamp)}
+.rc b{display:block;overflow-wrap:anywhere}.rc small{color:var(--mute)}
+.rb{display:flex;gap:6px;align-items:center}.rb .go{margin-left:auto}
+.ic{background:transparent;color:var(--ink);border:1px solid var(--line);padding:.4em;border-radius:8px}
+/* ---- sala ---- */
+#room{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;padding:16px;min-height:100vh;max-width:1500px;margin:auto}
+.top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.top b{font-weight:700;font-size:1.25rem}.top span{color:var(--mute)}.top .sp{flex:1}
+.stage{position:relative;background:#000;border-radius:16px;overflow:hidden;aspect-ratio:16/9;display:grid;place-items:center;border:1px solid var(--line);box-shadow:0 20px 60px color-mix(in srgb,var(--lamp) 15%,transparent)}
+.stage video{width:100%;height:100%;background:#000}
+#ytbox{width:100%;height:100%}#ytbox iframe{width:100%;height:100%;border:0}
+#extbox{width:100%;height:100%}#extbox iframe{width:100%;height:100%;border:0}
+.empty{color:#9292A5;padding:24px;text-align:center}
+#reacts{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+#reacts button{background:var(--card);border:1px solid var(--line);font-size:1.3rem;padding:.3em .6em;color:var(--ink)}
+#reacts button.sf{font-size:.9rem}
+#tabs{display:flex;gap:4px;margin-top:12px;border-bottom:1px solid var(--line);overflow-x:auto}
+#tabs button{background:transparent;color:var(--mute);border-radius:8px 8px 0 0;padding:.5em .9em;white-space:nowrap}
+#tabs button.on{color:var(--ink);box-shadow:inset 0 -3px 0 var(--lamp)}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.note{margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--lamp)}
+.note div,#quick div,#recap div{margin-top:6px}
+aside{background:var(--panel);border-radius:16px;display:flex;flex-direction:column;height:calc(100vh - 32px);border:1px solid var(--line);position:sticky;top:16px}
+#who{padding:12px 14px;border-bottom:1px solid var(--line);color:var(--mute);font-size:.9rem}
+#log{flex:1;overflow:auto;padding:12px 14px}
+#log p{margin:0 0 .6em;overflow-wrap:anywhere}#log i{color:var(--mute)}
+#log mark{background:var(--lamp);color:#fff;border-radius:4px;padding:0 .2em}
+#chat{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--red);color:#fff;padding:.6em 1em;border-radius:10px;z-index:50}
+#acct{display:flex;gap:8px;align-items:center}
+#modal{position:fixed;inset:0;background:#000a;display:grid;place-items:center;padding:16px;z-index:60}
+.mbox{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;width:min(520px,100%);max-height:90vh;overflow:auto}
+#mclose{position:absolute;top:10px;right:10px}
+.mbox h3{margin:0 40px 12px 0}.mbox label{display:block;color:var(--mute);font-size:.85rem;margin-bottom:10px}.mbox label input,.mbox textarea{margin-top:4px}
+textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:.6em .8em;width:100%;resize:vertical}
+.err{color:#ff8a9b;min-height:1.2em;margin:.4em 0}.small{color:var(--mute);font-size:.8rem;display:block;margin:6px 0}
+.avs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.avs button{font-size:1.3rem;padding:.2em .4em}
+.avs button.on{border-color:var(--lamp);box-shadow:0 0 0 2px var(--lamp)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 14px}
+.stats div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;font-size:.8rem;color:var(--mute);text-align:center}.stats b{display:block;font-size:1.3rem;color:var(--ink)}
+.mt{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.mt .sec.on{background:linear-gradient(135deg,var(--lamp),var(--blue));color:#fff;border-color:transparent}
+.hl{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.hl small{color:var(--mute)}
+button.danger{background:var(--red)}
+a.btn{display:inline-flex;align-items:center;justify-content:center;padding:.6em 1.05em;border-radius:10px;background:var(--card);border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600}
+.qr{display:flex;align-items:center;gap:6px;padding:8px 0;border-bottom:1px solid var(--line)}
+.qt{flex:1;min-width:0;overflow-wrap:anywhere}.qt small{display:block;color:var(--mute)}
+.nx{background:var(--lamp);color:#fff;border-radius:99px;padding:0 .55em;font-size:.7rem;font-weight:600}
+.x.on{border-color:var(--lamp);color:var(--hi)}
+.x{padding:0 .4em;background:transparent;border:1px solid var(--line);color:var(--ink);font-size:.8rem;border-radius:6px}
+.fl{position:absolute;bottom:6%;font-size:2.4rem;animation:up 2.6s ease-out forwards;pointer-events:none}
+@keyframes up{0%{opacity:0;transform:scale(.6)}12%{opacity:1;transform:scale(1.15)}100%{bottom:88%;opacity:0;transform:scale(1)}}
+@keyframes fade{0%,70%{opacity:1}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.fl{animation:fade 1.6s ease-out forwards!important;animation-duration:1.6s!important;bottom:40%}}
+#ov{position:absolute;left:10px;bottom:10px;max-width:65%;pointer-events:none;display:flex;flex-direction:column;gap:4px;text-align:left}
+#ov p{margin:0;background:#000c;color:#fff;padding:.2em .6em;border-radius:6px;font-size:.95rem}
+#brk{font-size:1.2rem;text-align:center}#brk b{font-size:2rem}
+#bingo .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+#bingo .c{background:var(--bg);border:1px solid var(--line);color:var(--ink);font-size:.8rem;padding:.5em;min-height:3.4em;font-weight:400}
+#bingo .c.on{background:var(--lamp);color:#fff}
+.cine aside,.cine .top{display:none}.cine #room{grid-template-columns:1fr}.cine .stage{max-height:82vh;margin:auto}
+@media (pointer:coarse){button,select,input{min-height:44px}#tabs button{padding:.7em 1.1em}#reacts button{padding:.4em .8em}.x{min-height:38px;min-width:38px}}
+#mtabs{display:none;flex:none;gap:4px;border-bottom:1px solid var(--line)}
+#mtabs button{background:transparent;color:var(--mute);border-radius:8px 8px 0 0;padding:.5em .9em;flex:1;position:relative;white-space:nowrap}
+#mtabs button.on{color:var(--ink);box-shadow:inset 0 -3px 0 var(--lamp)}
+#mtabs .dot::after{content:'';position:absolute;top:6px;right:10px;width:8px;height:8px;border-radius:50%;background:var(--lamp)}
+.pp+.pp::before{content:' · '}
+@media(max-width:860px){
+#room{display:flex;flex-direction:column;gap:8px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));height:100vh;height:var(--vh,100dvh);overflow:hidden}
+#room>section{display:contents}
+.top{flex:none;margin:0;flex-wrap:nowrap;gap:6px}.top b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.top .lbl{display:none}
+.stage{flex:none;width:100%;max-height:42vh;max-height:42dvh;border-radius:12px}.stage video{object-fit:contain}
+#reacts{flex:none;margin:0;flex-wrap:nowrap;overflow-x:auto}#reacts button{flex:none}
+#mtabs{display:flex}
+#note,#brk{flex:none;margin:0}
+#panel{display:none;flex:1;min-height:0;overflow:auto}
+aside{display:none;flex:1;min-height:0;height:auto;position:static}
+#room[data-m=tools] #panel{display:block}
+#room[data-m=chat] aside,#room[data-m=people] aside{display:flex}
+#room[data-m=chat] #who,#room[data-m=people] #log,#room[data-m=people] #chat{display:none}
+#room[data-m=people] #who{flex:1;overflow:auto;border:0;font-size:1rem;color:var(--ink)}
+#room[data-m=people] .pp{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+#room[data-m=people] .pp+.pp::before{content:none}
+.tools button,.tools select{flex:1 1 45%}
+body.cine #mtabs,body.cine #panel,body.cine aside{display:none!important}
+#nav{flex-wrap:wrap}.search{order:3;max-width:none;flex-basis:100%;margin-left:0}}
+@media(max-width:900px) and (orientation:landscape) and (max-height:520px){
+#room{height:auto;overflow:visible}.stage{position:sticky;top:0;z-index:20;max-height:70vh;max-height:70dvh}
+#panel,aside{flex:none}aside{height:70vh}}
+.ph{width:1.4em;height:1.4em;border-radius:50%;object-fit:cover;vertical-align:-.35em;background:var(--line)}
+.phrow{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.phrow .ph{width:64px;height:64px;flex:none;vertical-align:baseline}
+.phrow span.ph{display:grid;place-items:center;font-size:2rem;border:1px solid var(--line)}
+
+/* ---- Animacoes de design (estilo streaming) ---- */
+:root{--ease:cubic-bezier(.2,.8,.2,1)}
+@keyframes riseIn{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+@keyframes popIn{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes slideMsg{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}
+@keyframes roomIn{from{opacity:0;transform:scale(1.015)}to{opacity:1;transform:none}}
+@keyframes drift{0%{transform:translate3d(-4%,-2%,0) scale(1)}50%{transform:translate3d(4%,3%,0) scale(1.12)}100%{transform:translate3d(-2%,5%,0) scale(1.05)}}
+@keyframes shimmer{to{background-position:200% 0}}
+@keyframes breathe{0%,100%{box-shadow:0 20px 60px color-mix(in srgb,var(--lamp) 14%,transparent)}50%{box-shadow:0 24px 90px color-mix(in srgb,var(--lamp) 34%,transparent)}}
+@keyframes lampGlow{0%,100%{filter:drop-shadow(0 0 0 transparent)}50%{filter:drop-shadow(0 0 8px var(--lamp))}}
+/* fundo da pagina inicial: luzes que flutuam devagar, como a sala escura de um cinema */
+#lobby{position:relative;isolation:isolate;overflow-x:clip}
+#lobby::before,#lobby::after{content:'';position:absolute;z-index:-1;pointer-events:none;border-radius:50%;filter:blur(70px);opacity:.5}
+#lobby::before{width:46vw;height:46vw;left:-10vw;top:-12vw;background:color-mix(in srgb,var(--lamp) 38%,transparent);animation:drift 18s ease-in-out infinite alternate}
+#lobby::after{width:38vw;height:38vw;right:-8vw;top:6vw;background:color-mix(in srgb,var(--blue) 34%,transparent);animation:drift 24s ease-in-out -8s infinite alternate-reverse}
+/* entrada escalonada */
+#nav{animation:riseIn .6s var(--ease) both}
+.hero h1{animation:riseIn .8s .1s var(--ease) both}
+.hero p{animation:riseIn .8s .22s var(--ease) both}
+.form{animation:riseIn .8s .34s var(--ease) both,breathe 6s 1.2s ease-in-out infinite}
+.rail{animation:riseIn .8s .5s var(--ease) both}
+.rail .rc{animation:popIn .5s var(--ease) both}
+.rail .rc:nth-child(2){animation-delay:.07s}.rail .rc:nth-child(3){animation-delay:.14s}.rail .rc:nth-child(4){animation-delay:.21s}.rail .rc:nth-child(n+5){animation-delay:.28s}
+.hero h1 span{background-size:200% 100%;background-image:linear-gradient(90deg,var(--hi),var(--blue),var(--hi));animation:shimmer 6s linear infinite}
+.logo svg{animation:lampGlow 3.5s ease-in-out infinite}
+/* botoes: brilho que varre no hover e "afundar" ao clicar */
+#enter,#create{position:relative;overflow:hidden}
+#enter::after{content:'';position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,#fff4 50%,transparent 65%);transform:translateX(-120%);transition:transform .7s var(--ease)}
+#enter:hover::after{transform:translateX(120%)}
+button{transition:transform .18s var(--ease),filter .18s,border-color .2s,background-color .2s,box-shadow .2s}
+button:active:not(:disabled){transform:translateY(0) scale(.97);filter:brightness(.95)}
+button.sec:hover{box-shadow:0 0 0 3px color-mix(in srgb,var(--lamp) 18%,transparent)}
+/* cartoes de salas: zoom e brilho como nos catalogos de streaming */
+.rc{transition:transform .3s var(--ease),border-color .2s,box-shadow .3s}
+.rc:hover{transform:translateY(-4px) scale(1.035);box-shadow:0 18px 40px #0009,0 0 0 1px color-mix(in srgb,var(--lamp) 60%,transparent)}
+input,select{transition:border-color .2s,box-shadow .25s}
+input:focus,select:focus{box-shadow:0 0 0 3px color-mix(in srgb,var(--lamp) 25%,transparent)}
+/* sala */
+#room:not(.hide){animation:roomIn .7s var(--ease) both}
+.stage{animation:breathe 7s ease-in-out infinite}
+aside{animation:riseIn .7s .15s var(--ease) both}
+.msg{animation:slideMsg .28s var(--ease) both}
+#reacts button{transition:transform .2s var(--ease),filter .2s}
+#reacts button:hover{transform:translateY(-3px) scale(1.12)}
+.mbox{animation:popIn .35s var(--ease) both}
+#toast{animation:popIn .3s var(--ease) both}
+#stpick,#rxpick{animation:popIn .2s var(--ease) both}
+#lightbox{animation:inFade .25s ease both}#lightbox img{animation:popIn .35s var(--ease) both}
+#mtabs button{transition:color .2s,box-shadow .25s}
+.pill.on{animation:lampGlow 3s ease-in-out infinite}
+@media (hover:none){.rc:hover{transform:none;box-shadow:none}}
+@media (prefers-reduced-motion:reduce){#lobby::before,#lobby::after{animation:none}.stage,.form,.hero h1 span,.logo svg,.pill.on{animation:none!important}}
+
+/* ---- Painel da sala organizado em grupos ---- */
+.tools{display:block}
+.tools .tg{margin:16px 0 6px;font-size:.72rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--mute)}
+.tools .tg:first-child{margin-top:12px}
+.tools .tr{display:flex;gap:8px;flex-wrap:wrap}
+.tools .tiles{display:grid;grid-template-columns:1fr 1fr}
+.tile{flex-direction:column;align-items:flex-start;justify-content:flex-start;text-align:left;gap:2px;padding:.75em .9em;border-radius:12px}
+.tile::after{content:attr(data-hint);font-weight:400;font-size:.76rem;opacity:.75;line-height:1.3}
+#tabs button{font-size:.92rem}
+@media(max-width:860px){.tile{min-height:76px}#tabs button{padding:.5em .65em;font-size:.86rem}}
+
+/* ---- Melhorias: carregamento, convite, avisos, salas abertas ---- */
+#splash{position:fixed;inset:0;z-index:90;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:24px}
+#splash.out{opacity:0;pointer-events:none;transition:opacity .5s ease}
+#splash .sp-logo{display:flex;align-items:center;gap:12px;font-weight:800;font-size:clamp(1.6rem,6vw,2.4rem);letter-spacing:-.02em;animation:lampGlow 2.4s ease-in-out infinite}
+#splash .sp-logo svg{width:1.1em;height:1.1em;color:var(--lamp)}
+#splash .sp-bar{width:min(220px,60vw);height:3px;border-radius:3px;background:var(--line);overflow:hidden}
+#splash .sp-bar i{display:block;width:40%;height:100%;border-radius:3px;background:linear-gradient(90deg,var(--lamp),var(--hi));animation:spSlide 1.2s ease-in-out infinite}
+@keyframes spSlide{from{transform:translateX(-110%)}to{transform:translateX(280%)}}
+#splash p{margin:0;color:var(--mute);max-width:32ch}
+#offline{position:fixed;top:0;left:0;right:0;z-index:85;background:var(--red);color:#fff;text-align:center;padding:.55em 1em;font-weight:600;font-size:.9rem;animation:riseIn .3s var(--ease) both}
+.inv{margin:0;padding:.6em .9em;border-radius:12px;background:color-mix(in srgb,var(--lamp) 18%,var(--card));border:1px solid color-mix(in srgb,var(--lamp) 50%,var(--line));font-size:.95rem}
+.mtext a{color:var(--hi);text-decoration:underline;text-underline-offset:2px}
+.cap{margin-top:4px}
+.lt{display:inline-block;margin-top:4px;padding:2px 10px;border-radius:8px;background:var(--card);border:1px solid var(--line);border-left:3px solid var(--red);font-size:.82rem;color:var(--mute);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:top}
+.live-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#4ade80;margin-right:6px;animation:lampGlow 2s ease-in-out infinite}
+
+/* ---- Jam (musica em grupo) ---- */
+.jamnow{display:flex;gap:12px;align-items:center;padding:10px;border-radius:14px;background:var(--card);border:1px solid var(--line);margin-top:12px}
+.jamnow img,.jq img{width:72px;aspect-ratio:16/9;object-fit:cover;border-radius:8px;background:var(--line);flex:none}
+.jamnow .t{min-width:0;flex:1}.jamnow b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jamnow small,.jq small{color:var(--mute)}
+.jamnow.on{border-color:var(--lamp);box-shadow:0 0 30px color-mix(in srgb,var(--lamp) 25%,transparent)}
+.eq{display:inline-flex;gap:2px;align-items:flex-end;height:12px;margin-right:6px}.eq i{width:3px;background:var(--lamp);border-radius:1px;animation:eq 1s ease-in-out infinite}
+.eq i:nth-child(2){animation-delay:.2s}.eq i:nth-child(3){animation-delay:.4s}
+@keyframes eq{0%,100%{height:3px}50%{height:12px}}
+.jam-add{display:flex;gap:8px;margin-top:6px;width:100%}.jam-add input{flex:1;min-width:0}
+#jamQ{display:flex;flex-direction:column;gap:6px;width:100%}
+.jq{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:10px;background:var(--card);border:1px solid var(--line)}
+.jq .t{min-width:0;flex:1}.jq b{display:block;font-size:.9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jq .x{min-height:0}
+#jamMini{position:fixed;left:12px;bottom:12px;z-index:40;width:220px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 40px #000a;overflow:hidden;animation:popIn .3s var(--ease) both}
+#jamMini .pl{aspect-ratio:16/9;background:#000}#jamMini .pl iframe{width:100%;height:100%;display:block}
+#jamMini .mb{display:flex;align-items:center;gap:6px;padding:6px 8px}
+#jamMini .mt{flex:1;min-width:0;font-size:.78rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#jamMini input[type=range]{width:100%;padding:0;border:0;background:none;accent-color:var(--lamp);min-height:0}
+#jamMini button{min-height:0;padding:.2em .5em}
+body.jamon #room>section{padding-bottom:210px}body.jamon #panel{padding-bottom:100px}
+@media(max-width:860px){#jamMini{width:150px;left:8px;bottom:calc(80px + env(safe-area-inset-bottom))}}
+
+/* ---- Refinos v2: acabamento, avisos, abas, chat, estado vazio ---- */
+html{color-scheme:dark;-webkit-tap-highlight-color:transparent}
+html[data-theme=claro]{color-scheme:light}
+::selection{background:color-mix(in srgb,var(--lamp) 55%,transparent);color:#fff}
+*{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:var(--line);border-radius:10px;border:2px solid transparent;background-clip:content-box}
+::-webkit-scrollbar-thumb:hover{background:var(--lamp);background-clip:content-box}
+.hero h1{text-wrap:balance}
+/* troca de tema: as cores deslizam em vez de pular */
+html.tt,html.tt *{transition:background-color .45s,color .45s,border-color .45s,box-shadow .45s!important}
+/* avisos (toast): centralizado de verdade, neutro por padrao, vermelho so para erro, sai suavemente */
+#toast{left:0;right:0;margin-inline:auto;width:max-content;max-width:min(92vw,520px);transform:none;background:var(--panel);color:var(--ink);border:1px solid color-mix(in srgb,var(--lamp) 45%,var(--line));box-shadow:0 14px 44px #000a;animation:toastIn .35s var(--ease) both;text-align:center}
+#toast.err{background:var(--red);border-color:transparent;color:#fff}
+#toast.bye{animation:toastOut .26s ease forwards}
+@keyframes toastIn{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes toastOut{to{opacity:0;transform:translateY(8px)}}
+/* abas: o sublinhado desliza ate a aba escolhida e o conteudo aparece suave */
+#tabs{position:relative}
+#tabs button.on{box-shadow:none}
+#tabs::after{content:'';position:absolute;left:0;bottom:0;height:3px;width:var(--iw,0);transform:translateX(var(--ix,0));background:linear-gradient(90deg,var(--lamp),var(--hi));border-radius:3px;transition:transform .38s var(--ease),width .38s var(--ease);pointer-events:none}
+.tools:not(.hide){animation:popIn .32s var(--ease) both}
+.note:not(.hide){animation:popIn .3s var(--ease) both}
+/* chat: mensagens antigas aparecem paradas; botao para voltar as novas; "digitando" com pontinhos */
+.msg.old{animation:none}
+aside{position:sticky}
+#jump{position:absolute;left:50%;bottom:78px;transform:translateX(-50%);z-index:5;padding:.4em .9em;font-size:.82rem;border-radius:99px;box-shadow:0 8px 24px #0009;animation:jumpIn .3s var(--ease) both}
+#jump:hover{transform:translateX(-50%) translateY(-1px)}
+#jump:active:not(:disabled){transform:translateX(-50%) scale(.97)}
+@keyframes jumpIn{from{opacity:0;margin-bottom:-10px}to{opacity:1;margin-bottom:0}}
+.td{display:inline-flex;gap:3px;margin-right:6px;vertical-align:middle}
+.td i{width:5px;height:5px;border-radius:50%;background:var(--mute);animation:tdb 1.2s ease-in-out infinite}
+.td i:nth-child(2){animation-delay:.15s}.td i:nth-child(3){animation-delay:.3s}
+@keyframes tdb{0%,60%,100%{transform:none;opacity:.45}30%{transform:translateY(-4px);opacity:1}}
+#count{display:inline-block}
+#count.bump{animation:bump .45s var(--ease)}
+@keyframes bump{40%{transform:scale(1.25);color:var(--hi)}}
+/* reacoes: sobem por transform (mais fluido), cada uma com tamanho e balanco proprios */
+.fl{animation:floatUp 2.6s ease-out forwards;will-change:transform,opacity}
+@keyframes floatUp{0%{opacity:0;transform:translate(0,0) scale(.6)}12%{opacity:1;transform:translate(0,-10px) scale(1.15)}65%{opacity:1}100%{opacity:0;transform:translate(var(--sway,0),calc(var(--rise,300px) * -1)) scale(1)}}
+/* palco: so "respira" quando esta vazio (com video tocando, animar sombra pesa) */
+.stage{animation:none}
+.stage:has(#empty:not(.hide)){animation:breathe 7s ease-in-out infinite;background:radial-gradient(60% 70% at 50% 38%,color-mix(in srgb,var(--lamp) 18%,#000),#000)}
+.empty{display:flex;flex-direction:column;align-items:center;gap:6px;max-width:34ch;line-height:1.35}
+.empty b{color:var(--ink);font-size:1.2rem}
+.empty .eIc{width:68px;height:68px;border-radius:50%;display:grid;place-items:center;color:var(--lamp);background:color-mix(in srgb,var(--lamp) 14%,transparent);margin-bottom:4px;animation:lampGlow 3s ease-in-out infinite,floaty 5s ease-in-out infinite}
+.empty .eIc svg{width:30px;height:30px}
+.empty button{margin-top:10px}
+@keyframes floaty{50%{transform:translateY(-6px)}}
+/* janelas */
+#modal,#lightbox{backdrop-filter:blur(6px)}
+#modal{animation:inFade .2s ease both}
+#modal.out{animation:outFade .18s ease forwards}
+@keyframes outFade{to{opacity:0}}
+@media(max-width:860px){aside{position:relative}#jump{bottom:70px}.empty{gap:2px;padding:10px}.empty .eIc{width:46px;height:46px;margin-bottom:2px}.empty .eIc svg{width:22px;height:22px}.empty b{font-size:1.05rem}.empty span{font-size:.84rem}.empty button{margin-top:6px;padding:.4em .9em}}
+@media (prefers-reduced-motion:reduce){.tools,.note,#toast,#jump,.td i,.empty .eIc,#count{animation:none!important}#tabs::after{transition:none}}
+</style>
+</head>
+<body>
+<div id="bgphoto" aria-hidden="true"></div><div id="bgveil" aria-hidden="true"></div>
+
+<div id="splash" role="status"><div class="sp-logo"><i data-ic="film"></i> Cine Sofá</div><div class="sp-bar"><i></i></div><p id="spTxt">Conectando ao servidor…</p><button id="spRetry" class="sec hide">Tentar de novo</button></div>
+<div id="offline" class="hide" role="alert">📡 Sem conexão. Tentando reconectar…</div>
+
+<div id="lobby">
+  <header id="nav">
+    <div class="logo"><i data-ic="film"></i> Cine Sofá</div>
+    <label class="search"><i data-ic="search"></i><input id="find" placeholder="Buscar nas suas salas" aria-label="Buscar nas suas salas"></label>
+    <button id="bLook" class="sec" title="Cores e foto de fundo"><i data-ic="palette"></i> Aparência</button>
+    <button id="bInstall" class="sec hide" title="Instalar o Cine Sofá no aparelho">📲 Instalar app</button>
+    <span id="conn" class="pill load">Conectando ao servidor…</span>
+    <div id="acct" class="hide"></div>
+  </header>
+  <section class="hero">
+    <h1>Cinema com os amigos,<br><span>cada um no seu sofá.</span></h1>
+    <p>Vídeo sincronizado, chat, áudio e reações. Crie uma sala e mande o link.</p>
+    <div class="form">
+      <p id="inv" class="inv hide"></p>
+      <label>Seu nome<input id="name" maxlength="24" autocomplete="nickname"></label>
+      <label>Código da sala<input id="code" maxlength="30" placeholder="ex.: noite-de-filme"></label>
+      <label>Senha da sala (opcional)<input id="pass" maxlength="30" autocomplete="off"></label>
+      <div class="row">
+        <button id="enter"><i data-ic="arrow"></i> Entrar na sala</button>
+        <button id="create" class="sec"><i data-ic="plus"></i> Criar sala nova</button>
+      </div>
+    </div>
+  </section>
+  <section id="live" class="rail hide"><h2><span class="live-dot"></span> Salas abertas agora</h2><div class="cards"></div></section>
+  <section id="favs" class="rail hide"><h2><i data-ic="star"></i> Favoritas</h2><div class="cards"></div></section>
+  <section id="recent" class="rail hide"><h2>Salas recentes</h2><div class="cards"></div></section>
+  <p id="homeEmpty" class="muted"></p>
+</div>
+
+<div id="room" class="hide">
+  <section>
+    <div class="top">
+      <b id="roomName"></b><span id="count"></span><span class="sp"></span>
+      <button id="bFav" class="sec ic" title="Favoritar sala" aria-label="Favoritar sala"></button>
+      <button id="invite" class="sec" aria-label="Copiar convite"><i data-ic="link"></i><span class="lbl"> Copiar convite</span></button>
+      <button id="bLeave" class="sec" aria-label="Sair da sala"><i data-ic="out"></i><span class="lbl"> Sair</span></button>
+    </div>
+    <div class="stage">
+      <video id="v" controls playsinline class="hide"></video>
+      <video id="s" autoplay playsinline controls class="hide"></video>
+      <div id="ytbox" class="hide"><div id="ytdiv"></div></div>
+      <div id="extbox" class="hide"></div>
+      <div id="empty" class="empty"><div class="eIc"><i data-ic="film"></i></div><b>Nenhum vídeo ainda</b><span>Cole um link, escolha um arquivo ou compartilhe a tela.</span><button id="eLink">🔗 Colar link</button></div>
+      <div id="ov"></div>
+    </div>
+    <div id="reacts"><button>😂</button><button>😱</button><button>❤️</button><button>👏</button><button>🔥</button><button class="sf" data-k="aplauso">🎉 Aplausos</button><button class="sf" data-k="suspense">😨 Suspense</button><button class="sf" data-k="sino">🔔 Sino</button><button id="bSfx" class="sec" title="Silenciar os sons que os outros tocam" aria-pressed="false">🔊 Sons</button></div>
+<div id="mtabs" role="tablist" aria-label="Painéis da sala">
+      <button role="tab" id="mtChat" data-m="chat" class="on" aria-selected="true">Chat <span id="unread" class="nx hide"></span></button>
+      <button role="tab" id="mtPeople" data-m="people" aria-selected="false">Pessoas</button>
+      <button role="tab" id="mtTools" data-m="tools" aria-selected="false">Controles</button>
+    </div>
+    <div id="note" class="note hide"></div>
+    <div id="brk" class="note hide"></div>
+    <div id="panel">
+    <div id="tabs" role="tablist" aria-label="Ferramentas da sala"><button data-g="assistir" class="on">▶ Assistir</button><button data-g="sala">🎬 Sessão</button><button data-g="votos">🗳️ Diversão</button><button data-g="jam">🎵 Jam</button><button data-g="tela">🖥️ Tela</button></div>
+    <div class="tools" data-g="assistir">
+      <h4 class="tg">Como vocês vão assistir?</h4>
+      <div class="tr tiles">
+        <button id="bLink" class="tile" data-hint="YouTube, Twitch, Kick ou .mp4">🔗 Colar link</button>
+        <button id="bFile" class="sec tile" data-hint="Cada um escolhe o mesmo arquivo">💻 Arquivo do PC</button>
+        <button id="bCast" class="sec tile" data-hint="Só você precisa ter o filme">📡 Transmitir arquivo</button>
+        <button id="bShare" class="sec tile" data-hint="Mostra sua tela e o som">🖥️ Compartilhar tela</button>
+      </div>
+      <h4 class="tg">Fila de filmes</h4>
+      <div class="tr">
+        <button id="bQAdd" class="sec">➕ Adicionar à fila</button>
+        <button id="bQNext" class="sec">⏭ Tocar o mais votado</button>
+      </div>
+      <h4 class="tg">Ajustes do vídeo</h4>
+      <div class="tr">
+        <button id="bSync" class="sec">🔄 Sincronizar todos comigo</button>
+        <button id="bSrt" class="sec" title="A legenda vale para todos na sala">💬 Legenda para todos (.srt)</button>
+        <select id="qual" title="Qualidade da transmissão"><option value="auto">Qualidade: automática</option><option value="3000">Alta</option><option value="1500">Média</option><option value="800">Leve</option></select>
+      </div>
+    </div>
+    <div class="tools hide" data-g="sala">
+      <h4 class="tg">Começar juntos</h4>
+      <div class="tr">
+        <button id="bCount" class="sec tile" data-hint="Para Netflix, Prime… todos dão play juntos">⏱ Contagem para dar play</button>
+        <button id="bSched" class="sec">📅 Agendar sessão</button>
+        <button id="bBreak" class="sec">☕ Intervalo</button>
+      </div>
+      <h4 class="tg">Conversa por voz</h4>
+      <div class="tr">
+        <button id="bVoice" class="sec">🎧 Entrar no áudio</button>
+        <button id="bMic" class="sec hide">🎙️ Microfone: mutado</button>
+      </div>
+      <h4 class="tg">Controle da sala</h4>
+      <div class="tr">
+        <button id="bLock" class="sec hide">Só eu controlo</button>
+        <button id="bPublic" class="sec hide" title="Mostra o código da sala e o filme na página inicial, para qualquer pessoa entrar">🌐 Sala pública: desligada</button>
+        <button id="bRecap" class="sec hide">📋 Resumo da noite</button>
+      </div>
+    </div>
+    <div class="tools hide" data-g="votos">
+      <h4 class="tg">Escolham juntos</h4>
+      <div class="tr">
+        <button id="bSug" class="sec">🎬 Sugerir filme</button>
+        <button id="bQuick" class="sec">📊 Enquete rápida</button>
+      </div>
+      <h4 class="tg">Brincadeiras</h4>
+      <div class="tr">
+        <button id="bBet" class="sec hide">🎯 Palpite</button>
+        <button id="bBingo" class="sec">🎲 Bingo de clichês</button>
+      </div>
+    </div>
+    <div class="tools hide" data-g="tela">
+      <h4 class="tg">Modo de exibição</h4>
+      <div class="tr">
+        <button id="bCine" class="sec">🍿 Modo cinema</button>
+        <button id="bFull" class="sec">⛶ Tela cheia</button>
+        <button id="bOv" class="sec">💭 Chat no vídeo</button>
+      </div>
+      <h4 class="tg">Visual</h4>
+      <div class="tr">
+        <button id="bTheme" class="sec">🎨 Aparência</button>
+      </div>
+    </div>
+    <div class="tools hide" data-g="jam">
+      <h4 class="tg">Tocando agora</h4>
+      <div id="jamNow" class="jamnow"></div>
+      <div class="tr" style="margin-top:8px">
+        <button id="bJamListen" class="tile" data-hint="Toca no seu aparelho, em sincronia com a sala">🎧 Ouvir o Jam</button>
+        <button id="bJamPlay" class="sec">⏯ Pausar para todos</button>
+        <button id="bJamSkip" class="sec">⏭ Pular música</button>
+      </div>
+      <h4 class="tg">Adicionar música</h4>
+      <div class="jam-add"><input id="jamUrl" placeholder="Cole o link do YouTube ou YouTube Music" autocomplete="off"><button id="jamAdd">➕ Adicionar</button></div>
+      <h4 class="tg">Fila do Jam</h4>
+      <div id="jamQ"></div>
+    </div>
+    <div id="poll" class="note hide"></div>
+    <div id="queue" class="note hide"></div>
+    <div id="quick" class="note hide"></div>
+    <div id="bingo" class="note hide"></div>
+    <div id="recap" class="note hide"></div>
+    </div>
+                                                    <input id="file" type="file" accept="video/*" class="hide">
+    <input id="castfile" type="file" accept="video/*" class="hide">
+    <input id="srt" type="file" accept=".srt,.vtt" class="hide">
+  </section>
+  <aside>
+    <div id="who"></div>
+    <div id="log" aria-live="polite"></div><button id="jump" class="hide" type="button">↓ Novas mensagens</button>
+    <div id="typing" class="small" aria-live="polite"></div>
+    <div id="rbar" class="hide"><span id="rtxt"></span><button type="button" class="ic" id="rcancel" aria-label="Cancelar">✕</button></div>
+    <form id="chat"><input id="msg" placeholder="Escreva uma mensagem" autocomplete="off"><button type="button" class="sec" id="bPhoto" title="Enviar foto" aria-label="Enviar foto">📷</button><input type="file" id="photoFile" accept="image/*" class="hide"><button type="button" class="sec" id="bSticker" title="Figurinhas e GIFs" aria-label="Figurinhas e GIFs">🖼️</button><button>Enviar</button></form>
+  </aside>
+</div>
+
+<div id="jamMini" class="hide"><div class="pl"><div id="jamdiv"></div></div><div class="mb"><span class="eq"><i></i><i></i><i></i></span><span class="mt" id="jamTitle">Jam</span><button class="sec" id="jamKick" title="Tocar neste aparelho">▶</button><button class="sec" id="jamClose" title="Parar de ouvir" aria-label="Parar de ouvir">✕</button></div><div class="mb"><span>🔊</span><input id="jamVol" type="range" min="0" max="100" value="70" aria-label="Volume do Jam"></div></div>
+<div id="toast" class="hide" role="status"></div>
+<div id="stpick" class="hide"></div>
+<input id="stfile" type="file" accept="image/gif,image/png,image/jpeg,image/webp" multiple class="hide">
+<div id="rxpick" class="hide" role="menu"></div>
+<div id="modal" class="hide"><div class="mbox" role="dialog" aria-modal="true"><button class="ic" id="mclose" aria-label="Fechar">✕</button><div id="mbody"></div></div></div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const sock = io();
+const v = $('v'), scr = $('s');
+const lag = new Set(), muted = new Set(), vin = new Set(), meta = {};
+let lastQ = [];
+let joinedOnce = false, joinInfo = null;
+let isPublic = false, hasPw = false, loadingHist = false, tabUnread = 0;
+let hostId = null, locked = false, users = {}, peers = {}, stream = null, applying = false, wantFile = false, pendingCtl = null, room = '';
+
+const ERR_RE = /n[ãa]o |erro|falh|sem conex|sem [aá]udio|bloque|negad|inv[áa]lid|cheia|limite|muito |expir|desconect|proibid|banid|incorret/i;
+function toast(t) {
+  const e = $('toast'); clearTimeout(toast.t); clearTimeout(toast.h);
+  e.textContent = t; e.classList.remove('hide', 'bye'); e.classList.toggle('err', ERR_RE.test(t));
+  e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; // reinicia a entrada
+  toast.t = setTimeout(() => { e.classList.add('bye'); toast.h = setTimeout(() => e.classList.add('hide'), 270); }, 3500);
+}
+function note(html) { const n = $('note'); if (!html) return n.classList.add('hide'); n.innerHTML = html; n.classList.remove('hide'); }
+function log(html) { const l = $('log'); l.insertAdjacentHTML('beforeend', '<p>' + html + '</p>'); l.scrollTop = l.scrollHeight; }
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+/* ---------- Entrada ---------- */
+const qs = new URLSearchParams(location.search);
+$('code').value = qs.get('sala') || '';
+try { $('name').value = localStorage.getItem('cs-name') || ''; } catch (e) {}
+if (qs.get('sala')) { // chegou por um convite: avisa e leva direto ao campo que falta
+  $('inv').innerHTML = '🎟️ Você foi convidado para a sala <b>' + esc(qs.get('sala')) + '</b>. ' + ($('name').value ? 'Confira seu nome e entre.' : 'Digite seu nome e entre.');
+  $('inv').classList.remove('hide');
+  setTimeout(() => ($('name').value ? $('enter') : $('name')).focus(), 400);
+}
+
+
+/* ---------- Conexao (STUN/TURN) ---------- */
+let ICE = [{ urls: 'stun:stun.l.google.com:19302' }], HAS_RELAY = false;
+async function loadIce() { try { const j = await (await fetch('/api/ice', { cache: 'no-store' })).json(); if (Array.isArray(j.iceServers) && j.iceServers.length) { ICE = j.iceServers; HAS_RELAY = !!j.relay; } } catch (e) {} }
+loadIce(); setInterval(loadIce, 5 * 3600e3);
+
+/* ---------- Tela de carregamento (servidor acordando) ---------- */
+let spDone = false;
+function hideSplash() { if (spDone) return; spDone = true; $('splash').classList.add('out'); setTimeout(() => $('splash').classList.add('hide'), 550); }
+if (sock.connected) hideSplash();
+else {
+  sock.on('connect', hideSplash);
+  setTimeout(() => { if (!spDone) $('spTxt').textContent = 'O servidor está acordando… isso pode levar até 1 minuto.'; }, 4000);
+  setTimeout(() => { if (!spDone) { $('spTxt').textContent = 'Não consegui conectar. Verifique a internet.'; $('spRetry').classList.remove('hide'); } }, 40000);
+}
+$('spRetry').onclick = () => location.reload();
+
+/* ---------- Instalar como app ---------- */
+let instEv = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); instEv = e; $('bInstall').classList.remove('hide'); });
+addEventListener('appinstalled', () => $('bInstall').classList.add('hide'));
+if (/iphone|ipad|ipod/i.test(navigator.userAgent) && !(navigator.standalone || matchMedia('(display-mode: standalone)').matches)) $('bInstall').classList.remove('hide');
+$('bInstall').onclick = async () => {
+  if (instEv) { instEv.prompt(); try { await instEv.userChoice; } catch (e) {} instEv = null; $('bInstall').classList.add('hide'); }
+  else toast('No iPhone: toque em Compartilhar e depois em "Adicionar à Tela de Início".');
+};
+const slug = () => Math.random().toString(36).slice(2, 7);
+$('create').onclick = () => { $('code').value = slug(); join(); };
+$('enter').onclick = join;
+function join() {
+  const name = $('name').value.trim(), code = $('code').value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30);
+  if (!name) { $('name').focus(); return toast('Digite seu nome'); }
+  if (!code) { $('code').focus(); return toast('Digite o código da sala'); }
+  try { localStorage.setItem('cs-name', name); } catch (e) {}
+  room = code;
+  history.replaceState(null, '', '?sala=' + encodeURIComponent(code));
+  joinInfo = { room: code, name, pass: $('pass').value }; sock.emit('join', joinInfo);
+}
+
+sock.on('joined', ({ id, state, users: list, host, locked: lk, pw, public: pub, subs, jam: jm, chat, queue, poll, quick: qk, voice }) => {
+  joinedOnce = true; (voice || []).forEach(i => vin.add(i));
+  hostId = host; locked = lk; isPublic = !!pub; hasPw = !!pw; $('log').innerHTML = ''; atBottom = true; newBelow = 0; $('jump').classList.add('hide'); loadingHist = true; (chat || []).forEach(showMsg); loadingHist = false; renderQueue(queue || []); renderPoll(poll || []); renderQuick(qk);
+  users = {}; list.forEach(u => { users[u.id] = u.name; meta[u.id] = { av: u.av, ph: u.ph, acct: u.acct }; });
+  $('lobby').classList.add('hide'); $('room').classList.remove('hide'); requestAnimationFrame(inkTabs);
+  { const toEnd = () => { const l = $('log'); l.scrollTop = l.scrollHeight; atBottom = true; }; toEnd(); requestAnimationFrame(toEnd); setTimeout(toEnd, 250); } // o historico foi montado com a sala escondida: vai para o fim agora que ela apareceu
+  $('roomName').textContent = 'Sala ' + room + (hasPw ? ' 🔒' : '');
+  $('roomName').title = hasPw ? 'Sala protegida por senha' : ''; remember(room); syncFav();
+  renderUsers(); applyLock();
+  if (subs) loadSubs(subs, '');
+  if (jm) { jam = jm; renderJam(); }
+  if (state && state.src) { pendingCtl = state; applySource(state.src); }
+  if (stream) { sock.emit('share-start'); Object.keys(users).forEach(i => i !== sock.id && call(i)); }
+  if (mic) { vin.add(sock.id); sock.emit('voice-join'); }
+});
+$('invite').onclick = () => (navigator.share && matchMedia('(pointer:coarse)').matches
+  ? navigator.share({ title: 'Cine Sofá', text: 'Vem assistir comigo na sala ' + room, url: location.origin + '/?sala=' + encodeURIComponent(room) }).catch(() => {})
+  : navigator.clipboard.writeText(location.origin + '/?sala=' + encodeURIComponent(room))
+  .then(() => toast('Convite copiado. Mande para os amigos.'), () => toast('Copie o endereço da barra do navegador.')));
+
+function renderUsers() {
+  const me = sock.id === hostId, n = Object.keys(users).length;
+  { const c = $('count'), t = n + (n === 1 ? ' pessoa' : ' pessoas'); if (c.textContent !== t) { const first = !c.textContent; c.textContent = t; if (!first) { c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); } } }
+  $('mtPeople').textContent = 'Pessoas (' + n + ')'; renderQueue(lastQ);
+  $('who').innerHTML = Object.entries(users).map(([id, nm]) => '<span class="pp">' + (id === hostId ? '👑 ' : '') + (vin.has(id) ? '🎙️ ' : '') + (lag.has(id) ? '⚠️ ' : '') + ava(meta[id]) + esc(nm) + (lag.has(id) && (me || id === sock.id) ? ' <button class="x" data-sy="' + id + '" title="Sincronizar com a sala">🔄</button>' : '') + (meta[id] && meta[id].acct ? ' <small title="Conta cadastrada">✓</small>' : '') +
+    (id !== sock.id ? ' <button class="x" data-m="' + esc(nm) + '" title="Silenciar no chat">' + (muted.has(nm) ? '🔈' : '🔇') + '</button>' : '') +
+    (me && id !== sock.id ? ' <button class="x" data-h="' + id + '" title="Passar anfitrião">👑</button> <button class="x" data-id="' + id + '" title="Remover da sala">✕</button>' : '') + '</span>').join('');
+}
+$('who').onclick = e => {
+  const b = e.target.closest('.x'); if (!b) return;
+  if (b.dataset.m) { const nm = b.dataset.m; if (muted.has(nm)) muted.delete(nm); else muted.add(nm); renderUsers(); }
+  else if (b.dataset.h) { if (confirm('Passar o anfitrião para esta pessoa?')) sock.emit('make-host', b.dataset.h); }
+  else if (b.dataset.sy) { sock.emit('sync-to', b.dataset.sy); toast('Sincronizando…'); }
+  else if (b.dataset.id && confirm('Remover esta pessoa e impedir que volte a esta sala?')) sock.emit('kick', b.dataset.id);
+};
+sock.on('denied', why => { toast(why === 'limit' ? 'Muitas tentativas. Espere um minuto.' : why === 'ban' ? 'O anfitrião removeu você desta sala.' : 'Senha incorreta para esta sala.'); if (why !== 'limit' && why !== 'ban') $('pass').focus(); });
+sock.on('busy', () => toast('Esta sala (ou o servidor) está cheia no momento.'));
+sock.on('bad-room', () => toast('Use só letras, números, - e _ no código da sala.'));
+sock.on('error', () => toast('Calma! Muitas ações em pouco tempo.'));
+sock.on('connect', () => { $('offline').classList.add('hide'); if (joinedOnce && joinInfo) { sock.emit('join', joinInfo); toast('Reconectado à sala.'); } });
+sock.on('disconnect', () => { if (joinedOnce) $('offline').classList.remove('hide'); });
+addEventListener('offline', () => { if (joinedOnce) $('offline').classList.remove('hide'); });
+addEventListener('online', () => { if (sock.connected) $('offline').classList.add('hide'); });
+sock.on('share-denied', () => { toast('Outra pessoa já está transmitindo, ou os controles estão bloqueados.'); stopShare(); });
+sock.on('kicked', () => { alert('Você foi removido da sala.'); location.href = location.pathname; });
+sock.on('user-joined', u => {
+  users[u.id] = u.name; meta[u.id] = { av: u.av, ph: u.ph, acct: u.acct }; renderUsers(); log('<i>' + esc(u.name) + ' entrou</i>');
+  if (stream) call(u.id);
+});
+sock.on('user-left', id => {
+  log('<i>' + esc(users[id] || 'Alguém') + ' saiu</i>'); delete users[id]; renderUsers();
+  if (peers[id]) { peers[id].close(); delete peers[id]; }
+  vdrop(id);
+});
+
+/* ---------- Chat ---------- */
+$('chat').onsubmit = e => {
+  e.preventDefault(); const t = $('msg').value.trim(); if (!t) return;
+  if (comp && comp.mode === 'edit') sock.emit('msg-edit', { id: comp.id, t });
+  else sock.emit('chat', comp && comp.mode === 'reply' ? { t, reply: comp.id } : { t });
+  $('msg').value = ''; setComp(null);
+};
+const hue = n => { let h = 0; for (const c of n) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
+let ovOn = false;
+let sfxOn = true; try { sfxOn = localStorage.getItem('cs-sfx') !== 'off'; } catch (e) {}
+const sfxCtx = () => {
+  const a = sfx.c || (sfx.c = new (window.AudioContext || window.webkitAudioContext)());
+  if (a.state === 'suspended') { const r = a.resume(); if (r && r.catch) r.catch(() => {}); }
+  return a;
+};
+['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, () => { try { sfxCtx(); } catch (e) {} }, { once: true }));
+function ding() {
+  const a = sfxCtx(), t = a.currentTime, o = a.createOscillator(), g = a.createGain();
+  o.frequency.value = 1200; g.gain.setValueAtTime(.2, t); g.gain.exponentialRampToValueAtTime(.001, t + .5);
+  o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + .5);
+}
+/* ---- Chat estilo Discord: responder, reagir, editar, apagar, "digitando..." ---- */
+const stOk = s => /^\/sticker\/[a-f0-9]{32}$/.test(s || '');
+const linkify = h => h.replace(/\bhttps?:\/\/[^\s<]+/g, u => { const c = u.replace(/[.,;:!?)\]]+$/, ''); return '<a href="' + c + '" target="_blank" rel="noopener noreferrer nofollow">' + c + '</a>' + u.slice(c.length); });
+const ltHtml = m => m.lt ? '<div class="lt">▶ ' + esc(m.lt) + '</div>' : '';
+const imOk = s => /^\/photo\/[a-z0-9_-]{1,30}\/[a-f0-9]{32}$/.test(s || '');
+const myName = () => users[sock.id] || $('name').value.trim();
+const hhmm = t => t ? new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '';
+const rowById = id => [...$('log').querySelectorAll('.msg')].find(x => x.dataset.id === id);
+const nameCol = n => 'color:hsl(' + hue(n) + ' 75% var(--nl))';
+function avBig(m) {
+  if (m.ph && PH_OK.test(m.ph)) return '<img alt="" src="' + m.ph + '">';
+  if (m.av) return esc(m.av);
+  return '<span style="background:hsl(' + hue(m.name) + ' 55% 38%)">' + esc(m.name.trim().charAt(0).toUpperCase()) + '</span>';
+}
+const rxHtml = rx => Object.entries(rx || {}).map(([e, a]) => '<button type="button" class="rx' + (a.includes(myName()) ? ' on' : '') + '" data-e="' + esc(e) + '" title="' + esc(a.join(', ')) + '">' + esc(e) + ' ' + a.length + '</button>').join('');
+function msgHtml(m, grp, hit) {
+  const mine = m.name === myName(), mod = mine || hostId === sock.id;
+  return '<div class="msg' + (grp ? '' : ' first') + (hit ? ' me' : '') + '" data-id="' + esc(m.id || '') + '" data-name="' + esc(m.name) + '" data-t="' + (+m.t || 0) + '" data-text="' + esc(m.st ? '🖼️ Figurinha' : m.im ? '📷 Foto' : m.text) + '">' +
+    '<div class="mav">' + (grp ? '' : avBig(m)) + '</div><div class="mbody">' +
+    (grp ? '' : '<div class="mhead"><b style="' + nameCol(m.name) + '">' + esc(m.name) + '</b><time>' + hhmm(m.t) + '</time></div>') +
+    (m.reply ? '<div class="rq" data-go="' + esc(m.reply.id) + '"><span>↩</span> <b style="' + nameCol(m.reply.name) + '">' + esc(m.reply.name) + '</b> ' + esc(m.reply.text) + '</div>' : '') +
+    '<div class="mtext">' + (stOk(m.st) ? '<img class="stk" loading="lazy" alt="figurinha" src="' + m.st + '">' : imOk(m.im) ? '<img class="pic" loading="lazy" alt="foto" src="' + m.im + '">' + (m.text ? '<div class="cap">' + linkify(esc(m.text)) + '</div>' : '') : linkify(esc(m.text)) + (m.edited ? ' <small>(editado)</small>' : '')) + '</div>' + ltHtml(m) + '<div class="mrx">' + rxHtml(m.rx) + '</div></div>' +
+    '<div class="acts"><button type="button" data-a="rx" title="Reagir">😀</button><button type="button" data-a="re" title="Responder">↩</button>' +
+    (mine && !m.st && !m.im ? '<button type="button" data-a="ed" title="Editar">✏️</button>' : '') + (mod ? '<button type="button" data-a="del" title="Apagar">🗑️</button>' : '') + '</div></div>';
+}
+let atBottom = true, newBelow = 0;
+$('log').addEventListener('scroll', () => {
+  const l = $('log'); atBottom = l.scrollHeight - l.scrollTop - l.clientHeight < 140;
+  if (atBottom) { newBelow = 0; $('jump').classList.add('hide'); }
+});
+$('log').addEventListener('load', () => { if (atBottom) $('log').scrollTop = $('log').scrollHeight; }, true); // foto carregando nao empurra para cima
+$('jump').onclick = () => { const l = $('log'); l.scrollTo({ top: l.scrollHeight, behavior: 'smooth' }); };
+function showMsg(m) {
+  if (muted.has(m.name)) return;
+  const my = $('name').value.trim(), hit = my && m.text.toLowerCase().includes('@' + my.toLowerCase());
+  const l = $('log'), last = l.lastElementChild;
+  const stick = loadingHist || atBottom || m.name === my || m.name === myName();
+  const grp = !!(last && last.classList.contains('msg') && last.dataset.name === m.name && !m.reply && m.t && m.t - (+last.dataset.t || 0) < 300000);
+  l.insertAdjacentHTML('beforeend', msgHtml(m, grp, hit));
+  if (loadingHist) l.lastElementChild.classList.add('old');
+  if (stick) { l.scrollTop = l.scrollHeight; atBottom = true; }
+  else { newBelow++; $('jump').textContent = '↓ ' + (newBelow === 1 ? '1 nova mensagem' : newBelow + ' novas mensagens'); $('jump').classList.remove('hide'); }
+  clearTyper(m.name);
+  if (isMob() && $('room').dataset.m !== 'chat') { unread++; $('unread').textContent = unread; $('unread').classList.remove('hide'); }
+  if (hit && m.name !== my) { try { ding(); } catch (e) {} }
+  if (!loadingHist && document.hidden && m.name !== myName()) { tabUnread++; setTabTitle(); if (!hit) { try { if (sfxOn) ding(); } catch (e) {} } }
+  if (ovOn) { const p = document.createElement('p'); p.innerHTML = '<b style="' + nameCol(m.name) + '">' + ava(m) + esc(m.name) + ':</b> ' + esc(m.st ? '🖼️ figurinha' : m.im ? '📷 foto' : m.text); $('ov').appendChild(p); setTimeout(() => p.remove(), 7000); }
+}
+const baseTitle = document.title;
+function setTabTitle() { document.title = tabUnread ? '(' + tabUnread + ') ' + baseTitle : baseTitle; }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { tabUnread = 0; setTabTitle(); } });
+addEventListener('focus', () => { tabUnread = 0; setTabTitle(); });
+sock.on('chat', showMsg);
+sock.on('msg-lt', ({ id, lt }) => { const r = rowById(id); if (r && !r.querySelector('.lt')) r.querySelector('.mtext').insertAdjacentHTML('afterend', '<div class="lt">▶ ' + esc(lt) + '</div>'); });
+sock.on('msg-rx', ({ id, rx }) => { const r = rowById(id); if (r) r.querySelector('.mrx').innerHTML = rxHtml(rx); });
+sock.on('msg-del', id => { const r = rowById(id); if (r) r.remove(); if (comp && comp.id === id) cancelComp(); });
+sock.on('msg-edit', ({ id, text }) => { const r = rowById(id); if (r) { r.dataset.text = text; r.querySelector('.mtext').innerHTML = linkify(esc(text)) + ' <small>(editado)</small>'; const l = r.querySelector('.lt'); if (l) l.remove(); } });
+
+let comp = null; // {mode:'reply'|'edit', id, name, text}
+function setComp(c) {
+  comp = c; $('rbar').classList.toggle('hide', !c);
+  if (c) { $('rtxt').innerHTML = c.mode === 'edit' ? '✏️ Editando mensagem' : '↩ Respondendo a <b>' + esc(c.name) + '</b>: ' + esc(c.text.slice(0, 70)); $('msg').focus(); }
+}
+function cancelComp() { if (comp && comp.mode === 'edit') $('msg').value = ''; setComp(null); }
+$('rcancel').onclick = cancelComp;
+$('msg').addEventListener('keydown', e => { if (e.key === 'Escape' && comp) cancelComp(); });
+
+function jump(id) {
+  const t = rowById(id); if (!t) return toast('Essa mensagem não está mais no chat.');
+  t.scrollIntoView({ block: 'center', behavior: 'smooth' }); t.classList.add('flash'); setTimeout(() => t.classList.remove('flash'), 1600);
+}
+const MSG_EMOJIS = ['👍', '❤️', '😂', '😮', '😢', '🔥', '👏'];
+function openPick(btn, id) {
+  const p = $('rxpick'); p.dataset.id = id;
+  p.innerHTML = MSG_EMOJIS.map(e => '<button type="button" data-e="' + e + '">' + e + '</button>').join('');
+  p.classList.remove('hide'); const r = btn.getBoundingClientRect();
+  p.style.top = Math.max(8, r.top - p.offsetHeight - 6) + 'px';
+  p.style.left = Math.max(8, Math.min(innerWidth - p.offsetWidth - 8, r.right - p.offsetWidth)) + 'px';
+}
+$('rxpick').onclick = e => { const b = e.target.closest('button'); if (b) { sock.emit('msg-react', { id: $('rxpick').dataset.id, e: b.dataset.e }); $('rxpick').classList.add('hide'); } };
+addEventListener('pointerdown', e => { if (!e.target.closest('#rxpick') && !e.target.closest('[data-a=rx]')) $('rxpick').classList.add('hide'); });
+$('log').addEventListener('click', e => {
+  const row = e.target.closest('.msg'); if (!row) return;
+  const id = row.dataset.id, rq = e.target.closest('.rq'), b = e.target.closest('button');
+  if (rq) return jump(rq.dataset.go);
+  if (b && b.classList.contains('rx')) return sock.emit('msg-react', { id, e: b.dataset.e });
+  if (b && b.dataset.a) {
+    const a = b.dataset.a;
+    if (a === 'rx') openPick(b, id);
+    else if (a === 're') setComp({ mode: 'reply', id, name: row.dataset.name, text: row.dataset.text });
+    else if (a === 'ed') { setComp({ mode: 'edit', id }); $('msg').value = row.dataset.text; $('msg').focus(); }
+    else if (a === 'del' && confirm('Apagar esta mensagem para todos?')) sock.emit('msg-del', id);
+    return;
+  }
+  const was = row.classList.contains('sel'); // toque numa mensagem mostra as acoes (celular)
+  $('log').querySelectorAll('.msg.sel').forEach(x => x.classList.remove('sel')); if (!was) row.classList.add('sel');
+});
+
+const typers = new Map(); let lastTy = 0;
+function drawTyping() {
+  const n = [...typers.keys()];
+  const t = !n.length ? '' : n.length === 1 ? esc(n[0]) + ' está digitando' : n.length === 2 ? esc(n[0]) + ' e ' + esc(n[1]) + ' estão digitando' : 'Várias pessoas estão digitando';
+  $('typing').innerHTML = t ? '<span class="td"><i></i><i></i><i></i></span>' + t : '';
+}
+function clearTyper(nm) { if (typers.has(nm)) { clearTimeout(typers.get(nm)); typers.delete(nm); drawTyping(); } }
+sock.on('typing', nm => { if (muted.has(nm)) return; clearTimeout(typers.get(nm)); typers.set(nm, setTimeout(() => { typers.delete(nm); drawTyping(); }, 3500)); drawTyping(); });
+$('msg').addEventListener('input', () => { if ($('msg').value && Date.now() - lastTy > 2500) { lastTy = Date.now(); sock.emit('typing'); } });
+
+/* ---- Figurinhas e GIFs (cada conta guarda as suas) ---- */
+let STK = null, stEdit = false, stFor = '';
+const lerArquivo = f => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(new Error('Não consegui ler o arquivo.')); r.readAsDataURL(f); });
+async function prepararFigurinha(f) {
+  if (f.type === 'image/gif' || /\.gif$/i.test(f.name)) { // GIF animado vai como esta (maximo 300 KB)
+    if (f.size > 307200) throw new Error('Esse GIF tem ' + Math.round(f.size / 1024) + ' KB e o máximo é 300 KB. Reduza em ezgif.com e tente de novo.');
+    return (await lerArquivo(f)).replace(/^data:[^;]*;/, 'data:image/gif;');
+  }
+  const img = new Image(), url = URL.createObjectURL(f); // imagens paradas: reduz para 256px
+  try {
+    try { await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = url; }); }
+    catch (e) { throw new Error('Não consegui abrir essa imagem. Tente um GIF, PNG, JPG ou WebP.'); }
+    const k = Math.min(1, 256 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    let d = c.toDataURL('image/webp', .85); if (!d.startsWith('data:image/webp')) d = c.toDataURL('image/png');
+    if (d.length > 400000) throw new Error('Essa imagem ficou pesada demais. Tente outra.');
+    return d;
+  } finally { URL.revokeObjectURL(url); }
+}
+function drawStk() {
+  const p = $('stpick');
+  p.innerHTML = '<div class="sthead"><b>Suas figurinhas</b><span><button type="button" class="sec" id="stAdd">＋ Adicionar</button> <button type="button" class="sec" id="stEdit">' + (stEdit ? 'Pronto' : 'Apagar') + '</button></span></div>' +
+    (STK.length ? '<div class="stgrid">' + STK.map(x => '<div class="stc"><button type="button" class="stb" data-k="' + x.key + '"><img src="' + x.url + '" alt="figurinha" loading="lazy"></button>' +
+      (stEdit ? '<button type="button" class="stx" data-d="' + x.key + '" aria-label="Apagar figurinha">✕</button>' : '') + '</div>').join('') + '</div>'
+      : '<p class="small">Você ainda não tem figurinhas. Toque em Adicionar e escolha GIFs ou imagens (GIF até 300 KB, até 30 figurinhas).</p>');
+  $('stAdd').onclick = () => $('stfile').click();
+  $('stEdit').onclick = () => { stEdit = !stEdit; drawStk(); };
+}
+async function openStk() {
+  const p = $('stpick');
+  if (!p.classList.contains('hide')) return p.classList.add('hide');
+  if (!AUTH.user) return toast(AUTH.on ? 'Entre na sua conta para ter suas figurinhas.' : 'As figurinhas precisam das contas, que estão desligadas neste site.');
+  const r = $('chat').getBoundingClientRect();
+  Object.assign(p.style, { left: r.left + 'px', width: r.width + 'px', bottom: (innerHeight - r.top + 6) + 'px' });
+  p.classList.remove('hide');
+  if (!STK || stFor !== AUTH.user.username) {
+    stFor = AUTH.user.username; STK = null; stEdit = false; p.innerHTML = '<p class="small">Carregando…</p>';
+    try { STK = (await api('GET', '/api/me/stickers')).stickers; } catch (e) { STK = []; toast(e.message); }
+  }
+  drawStk();
+}
+$('bSticker').onclick = openStk;
+
+/* ---- Fotos no chat: reduz no navegador e envia para a sala ---- */
+async function prepararFoto(f) {
+  if (!/^image\//.test(f.type)) throw new Error('Escolha uma imagem.');
+  const bmp = await createImageBitmap(f).catch(() => null);
+  if (!bmp) throw new Error('Não consegui abrir esta imagem.');
+  let lado = 1280, q = 0.82, blob;
+  for (let i = 0; i < 6; i++) {
+    const k = Math.min(1, lado / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(bmp.width * k)); c.height = Math.max(1, Math.round(bmp.height * k));
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height);
+    blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', q));
+    if (blob && blob.size <= 450 * 1024) break;
+    lado = Math.round(lado * 0.8); q = Math.max(0.6, q - 0.06);
+  }
+  if (bmp.close) bmp.close();
+  if (!blob || blob.size > 450 * 1024) throw new Error('Foto grande demais.');
+  return blob;
+}
+async function enviarFoto(f, cap) {
+  if (!joinInfo) return toast('Entre numa sala primeiro.');
+  try {
+    toast('Enviando foto…');
+    const blob = await prepararFoto(f), reply = comp && comp.mode === 'reply' ? comp.id : '';
+    const r = await fetch('/photo', { method: 'POST', headers: { 'Content-Type': 'image/jpeg', 'x-sid': sock.id, 'x-room': joinInfo.room, 'x-reply': reply, 'x-cap': encodeURIComponent(cap || '') }, body: blob });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'Não deu para enviar a foto.');
+    cancelComp(); $('toast').classList.add('hide');
+  } catch (err) { toast(err.message || 'Não deu para enviar a foto.'); }
+}
+$('bPhoto').onclick = () => $('photoFile').click();
+$('bPhoto').title = 'Enviar foto (o texto digitado vira a legenda)';
+async function enviarFotos(fs) { // o texto digitado vira a legenda da primeira foto
+  const cap = $('msg').value.trim().slice(0, 200); if (cap) $('msg').value = '';
+  for (const [i, f] of fs.slice(0, 4).entries()) await enviarFoto(f, i === 0 ? cap : '');
+}
+$('photoFile').onchange = async e => { const fs = [...e.target.files]; e.target.value = ''; await enviarFotos(fs); };
+$('msg').addEventListener('paste', e => { const fs = [...(e.clipboardData ? e.clipboardData.files : [])].filter(x => /^image\//.test(x.type)); if (fs.length) { e.preventDefault(); enviarFotos(fs); } });
+$('log').addEventListener('click', e => {
+  const im = e.target.closest('img.pic'); if (!im) return;
+  const lb = document.createElement('div'); lb.id = 'lightbox'; lb.innerHTML = '<img alt="foto" src="' + im.getAttribute('src') + '">';
+  lb.onclick = () => lb.remove(); document.body.appendChild(lb);
+});
+addEventListener('keydown', e => { if (e.key === 'Escape') { const lb = $('lightbox'); if (lb) lb.remove(); } });
+$('stpick').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.k) {
+    const reply = comp && comp.mode === 'reply' ? comp.id : undefined;
+    sock.emit('sticker', { key: b.dataset.k, reply }); cancelComp(); $('stpick').classList.add('hide');
+  } else if (b.dataset.d && confirm('Apagar esta figurinha?')) {
+    try { await api('DELETE', '/api/me/stickers/' + b.dataset.d); STK = STK.filter(x => x.key !== b.dataset.d); drawStk(); } catch (err) { toast(err.message); }
+  }
+});
+$('stfile').onchange = async e => {
+  const fs = [...e.target.files]; e.target.value = ''; let erro = '';
+  for (const f of fs) {
+    try { const r = await api('POST', '/api/me/stickers', { data: await prepararFigurinha(f) }); STK = [r.sticker, ...(STK || [])]; }
+    catch (err) { erro = err.message; }
+  }
+  if (STK && !$('stpick').classList.contains('hide')) drawStk();
+  if (erro) toast(erro);
+};
+addEventListener('pointerdown', e => { if (!e.target.closest('#stpick') && !e.target.closest('#bSticker')) $('stpick').classList.add('hide'); });
+
+/* ---------- Player sincronizado ---------- */
+let ytp = null, mode = 'v', ytTimer = null, lastT = 0;
+function showPlayer() {
+  mode = 'v'; stopExt(); if (ytp && ytp.pauseVideo) ytp.pauseVideo();
+  $('ytbox').classList.add('hide'); v.classList.remove('hide'); scr.classList.add('hide'); $('empty').classList.add('hide');
+}
+function loadYtApi(cb) {
+  if (window.YT && YT.Player) return cb();
+  if (!loadYtApi.q) {
+    loadYtApi.q = [];
+    const t = document.createElement('script'); t.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(t);
+    window.onYouTubeIframeAPIReady = () => loadYtApi.q.forEach(f => f());
+  }
+  loadYtApi.q.push(cb);
+}
+const ytId = u => { const m = u.match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/); return m && m[1]; };
+function showYt(id) {
+  mode = 'yt'; stopExt(); v.pause(); v.classList.add('hide'); scr.classList.add('hide'); $('empty').classList.add('hide');
+  $('ytbox').classList.remove('hide');
+  loadYtApi(() => {
+    if (ytp && ytp.cueVideoById) { ytp.cueVideoById(id); return; }
+    ytp = new YT.Player('ytdiv', {
+      videoId: id, playerVars: { playsinline: 1, rel: 0 },
+      events: {
+        onReady: () => { if (pendingCtl) { applyCtl(pendingCtl); pendingCtl = null; } },
+        onStateChange: e => { if (e.data === 1) send('play'); else if (e.data === 2) send('pause'); else if (e.data === 0 && sock.id === hostId) sock.emit('queue-next'); },
+      },
+    });
+    clearInterval(ytTimer);
+    ytTimer = setInterval(() => {
+      if (!ytp || !ytp.getCurrentTime) return;
+      const t = ytp.getCurrentTime();
+      if (Math.abs(t - lastT) > 2.5 && !applying) send('seek');
+      lastT = t;
+    }, 1000);
+  });
+}
+
+/* ---------- Twitch e Kick ---------- */
+let twp = null, twVod = false, twReady = false, lastExt = null;
+const TW_RES = new Set(['directory', 'videos', 'downloads', 'jobs', 'p', 'settings', 'subscriptions', 'turbo', 'wallet', 'search', 'friends', 'store', 'drops', 'inventory', 'prime', 'moderator', 'popout', 'embed', 'team', 'broadcast', 'login', 'signup']);
+const KICK_RES = new Set(['categories', 'browse', 'video', 'videos', 'clips', 'search', 'following', 'dashboard', 'settings', 'terms-of-service', 'privacy-policy', 'community-guidelines', 'help', 'login', 'signup']);
+function parseLink(u) { // reconhece YouTube, Twitch e Kick; devolve {kind...}, {error} ou null (link direto de video)
+  let x; try { x = new URL(/^https?:\/\//i.test(u) ? u : 'https://' + u); } catch (e) { return null; }
+  const h = x.hostname.toLowerCase().replace(/^(www|m)\./, ''), p = x.pathname.split('/').filter(Boolean);
+  if (h === 'twitch.tv') {
+    if (p[0] === 'videos' && /^\d{1,12}$/.test(p[1] || '')) return { kind: 'twitch', type: 'video', id: p[1] };
+    if (p[1] === 'clip' && /^[\w-]{3,100}$/.test(p[2] || '')) return { kind: 'twitch', type: 'clip', id: p[2] };
+    if (p.length === 1 && /^[A-Za-z0-9_]{3,25}$/.test(p[0]) && !TW_RES.has(p[0].toLowerCase())) return { kind: 'twitch', type: 'channel', id: p[0] };
+    return { error: 'Link da Twitch não reconhecido. Use o link do canal, de um VOD (twitch.tv/videos/...) ou de um clipe.' };
+  }
+  if (h === 'clips.twitch.tv' && /^[\w-]{3,100}$/.test(p[0] || '')) return { kind: 'twitch', type: 'clip', id: p[0] };
+  if (h === 'kick.com') {
+    if (p.length === 1 && /^[\w-]{3,30}$/.test(p[0]) && !KICK_RES.has(p[0].toLowerCase())) return { kind: 'kick', id: p[0] };
+    return { error: 'No Kick só dá para colar o link de uma live (kick.com/nome-do-canal). VODs e clipes não podem ser incorporados.' };
+  }
+  const id = ytId(u); return id ? { kind: 'yt', id } : null;
+}
+function loadTwApi(cb) {
+  if (window.Twitch && Twitch.Player) return cb();
+  if (!loadTwApi.q) {
+    loadTwApi.q = [];
+    const t = document.createElement('script'); t.src = 'https://player.twitch.tv/js/embed/v1.js';
+    t.onload = () => loadTwApi.q.forEach(f => f()); t.onerror = () => { loadTwApi.q = null; toast('Não consegui carregar o player da Twitch.'); };
+    document.head.appendChild(t);
+  }
+  loadTwApi.q.push(cb);
+}
+function stopExt() { try { if (twp && twp.pause) twp.pause(); } catch (e) {} twp = null; twReady = false; twVod = false; $('extbox').innerHTML = ''; $('extbox').classList.add('hide'); }
+function mkFrame(box, url) {
+  const f = document.createElement('iframe'); f.src = url; f.allow = 'autoplay; fullscreen'; f.allowFullscreen = true; f.setAttribute('scrolling', 'no'); box.appendChild(f);
+}
+function showExt(src) { // Twitch (live/VOD/clipe) e Kick (live)
+  lastExt = src; stopExt(); mode = 'ext'; v.pause(); v.classList.add('hide'); scr.classList.add('hide'); $('empty').classList.add('hide');
+  if (ytp && ytp.pauseVideo) ytp.pauseVideo(); $('ytbox').classList.add('hide');
+  const box = $('extbox'); box.classList.remove('hide');
+  if (src.kind === 'kick') {
+    mkFrame(box, 'https://player.kick.com/' + encodeURIComponent(src.id));
+    return note('📺 Live do Kick: cada pessoa dá play no próprio aparelho (o Kick não permite controle sincronizado).');
+  }
+  if (src.type === 'clip') {
+    mkFrame(box, 'https://clips.twitch.tv/embed?clip=' + encodeURIComponent(src.id) + '&parent=' + encodeURIComponent(location.hostname));
+    return note('🎞️ Clipe da Twitch: cada pessoa dá play no próprio aparelho (clipes não têm controle sincronizado).');
+  }
+  mode = 'tw'; twVod = src.type === 'video';
+  note(twVod ? '' : '📺 Live da Twitch: todos veem a transmissão ao vivo; pausar não é sincronizado.');
+  loadTwApi(() => {
+    if (lastExt !== src || mode !== 'tw') return;
+    box.innerHTML = ''; const d = document.createElement('div'); d.id = 'twdiv'; d.style.cssText = 'width:100%;height:100%'; box.appendChild(d);
+    const o = { width: '100%', height: '100%', parent: [location.hostname], autoplay: !twVod };
+    if (twVod) o.video = 'v' + src.id; else o.channel = src.id;
+    const pl = twp = new Twitch.Player('twdiv', o);
+    pl.addEventListener(Twitch.Player.READY, () => { twReady = true; if (pendingCtl && twVod) { applyCtl(pendingCtl); pendingCtl = null; } });
+    if (twVod) {
+      pl.addEventListener(Twitch.Player.PLAY, () => send('play'));
+      pl.addEventListener(Twitch.Player.PAUSE, () => send('pause'));
+      if (Twitch.Player.SEEK) pl.addEventListener(Twitch.Player.SEEK, () => send('seek'));
+      pl.addEventListener(Twitch.Player.ENDED, () => { if (sock.id === hostId) sock.emit('queue-next'); });
+    }
+  });
+}
+const noSync = () => mode === 'ext' || (mode === 'tw' && !(twVod && twReady));
+
+function applySource(src) {
+  if (src.kind === 'yt') {
+    note(''); showYt(src.id);
+  } else if (src.kind === 'twitch' || src.kind === 'kick') {
+    wantFile = false; note(''); showExt(src);
+  } else if (src.kind === 'url') {
+    note(''); v.src = src.url; showPlayer();
+  } else {
+    wantFile = true;
+    note('Seu amigo escolheu o arquivo <b>' + esc(src.name) + '</b>. Escolha o mesmo arquivo no seu PC para assistirem juntos. <button id="pick">Escolher arquivo</button>');
+    $('pick').onclick = () => $('file').click();
+  }
+}
+sock.on('source', applySource);
+
+$('eLink').onclick = () => $('bLink').click();
+$('bLink').onclick = () => {
+  const url = (prompt('Cole o link do YouTube, da Twitch, do Kick ou o link direto de um vídeo (.mp4, .webm):') || '').trim();
+  if (!url) return;
+  const src = parseLink(url);
+  if (src && src.error) return toast(src.error);
+  wantFile = false; note('');
+  if (src) { if (src.kind === 'yt') showYt(src.id); else showExt(src); sock.emit('source', src); return; }
+  v.src = url; showPlayer();
+  sock.emit('source', { kind: 'url', url });
+};
+$('bFile').onclick = () => { wantFile = false; $('file').click(); };
+$('file').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  v.src = URL.createObjectURL(f); showPlayer(); note('');
+  if (!wantFile) sock.emit('source', { kind: 'file', name: f.name });
+  wantFile = false; e.target.value = '';
+};
+
+function cur() {
+  if (mode === 'tw' && twp && twVod && twReady) return { t: twp.getCurrentTime(), p: !twp.isPaused() };
+  if (mode === 'yt' && ytp && ytp.getCurrentTime) return { t: ytp.getCurrentTime(), p: ytp.getPlayerState() === 1 };
+  return { t: v.currentTime, p: !v.paused };
+}
+function send(type) {
+  if (applying || fileCast || (mode === 'v' && !v.src) || noSync()) return;
+  const c = cur(); sock.emit('ctl', { playing: c.p, time: c.t, type });
+}
+v.onplay = () => send('play');
+v.onpause = () => send('pause');
+v.onseeked = () => send('seek');
+
+function applyCtl(c) {
+  if (noSync()) return;
+  applying = true;
+  if (mode === 'tw') {
+    if (Math.abs(twp.getCurrentTime() - c.time) > 1.5) twp.seek(c.time);
+    if (c.playing) twp.play(); else twp.pause();
+  } else if (mode === 'yt' && ytp && ytp.seekTo) {
+    if (Math.abs(ytp.getCurrentTime() - c.time) > 1.2) ytp.seekTo(c.time, true);
+    if (c.playing) ytp.playVideo(); else ytp.pauseVideo();
+    lastT = c.time;
+  } else {
+    if (Math.abs(v.currentTime - c.time) > 0.7) v.currentTime = c.time;
+    if (c.playing) v.play().catch(() => toast('Clique no vídeo para liberar o play'));
+    else v.pause();
+  }
+  setTimeout(() => applying = false, 800);
+}
+sock.on('ctl', c => {
+  if (mode === 'ext' || (mode === 'tw' && !twVod)) return;
+  const ready = mode === 'tw' ? twReady : mode === 'yt' ? !!(ytp && ytp.seekTo) : v.readyState > 0;
+  if (ready) applyCtl(c); else pendingCtl = c;
+});
+v.onloadedmetadata = () => { if (pendingCtl) { applyCtl(pendingCtl); pendingCtl = null; } };
+v.onerror = () => toast('Não foi possível abrir o vídeo. Confira se o link é direto para o arquivo.');
+
+/* ---------- Anfitriao, reacoes, cinema, tema, legendas ---------- */
+function applyLock() {
+  const me = sock.id === hostId, lock = locked && !me;
+  v.controls = !lock; $('ytbox').style.pointerEvents = lock ? 'none' : '';
+  ['bLink', 'bFile', 'bCast', 'bShare', 'bQNext', 'bSync', 'bBreak', 'bSched'].forEach(i => $(i).disabled = lock);
+  $('bLock').classList.toggle('hide', !me); $('bBet').classList.toggle('hide', !me); $('bRecap').classList.toggle('hide', !me);
+  $('bLock').textContent = locked ? 'Liberar controles' : 'Só eu controlo';
+  $('bPublic').classList.toggle('hide', !me); $('bPublic').textContent = isPublic ? '🌐 Sala pública: ligada' : '🌐 Sala pública: desligada';
+}
+sock.on('host', h => { hostId = h.host; locked = h.locked; try { renderJam(); } catch (e) {} isPublic = !!h.public; hasPw = !!h.pw; renderUsers(); applyLock(); renderQueue(lastQ); });
+$('bLock').onclick = () => sock.emit('lock', !locked);
+
+document.querySelectorAll('#reacts button:not(.sf):not(#bSfx)').forEach(b => b.onclick = () => sock.emit('react', b.textContent));
+sock.on('react', e => {
+  const f = document.createElement('span'); f.className = 'fl'; f.textContent = e;
+  const st = document.querySelector('.stage');
+  f.style.left = (8 + Math.random() * 80) + '%'; f.style.fontSize = (2 + Math.random() * 1.3).toFixed(2) + 'rem';
+  f.style.setProperty('--rise', Math.round(st.clientHeight * .82) + 'px'); f.style.setProperty('--sway', Math.round(Math.random() * 70 - 35) + 'px');
+  st.appendChild(f); setTimeout(() => f.remove(), 2600);
+});
+
+$('bCine').onclick = () => document.body.classList.toggle('cine');
+/* ---------- Aparencia: cores do tema e foto de fundo (salvas neste navegador) ---------- */
+const THEMES = [
+  ['', 'Violeta', '#8B5CF6'], ['azul', 'Azul', '#3b82f6'], ['turquesa', 'Turquesa', '#0d9488'], ['verde', 'Verde', '#16a34a'],
+  ['dourado', 'Dourado', '#d97706'], ['laranja', 'Laranja', '#ea580c'], ['carmim', 'Carmim', '#e11d48'], ['rosa', 'Rosa', '#db2777'],
+  ['grafite', 'Grafite', '#64748b'], ['claro', 'Claro', '#f5f4fb']
+];
+const apGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const apSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
+let bgData = apGet('cs-bg') || '';
+function fitColor(hex) { // evita cores claras demais (o texto dos botoes e branco)
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return '#8B5CF6';
+  const r = parseInt(m[1].slice(0, 2), 16) / 255, g = parseInt(m[1].slice(2, 4), 16) / 255, b = parseInt(m[1].slice(4), 16) / 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  let hh = 0, l = (mx + mn) / 2, s = d ? d / (1 - Math.abs(2 * l - 1)) : 0;
+  if (d) { hh = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; hh *= 60; if (hh < 0) hh += 360; }
+  s = d ? Math.max(s, .45) : 0; l = Math.min(Math.max(l, .38), .56);
+  return 'hsl(' + Math.round(hh) + ' ' + Math.round(s * 100) + '% ' + Math.round(l * 100) + '%)';
+}
+function setTheme(t, accent) {
+  const R = document.documentElement;
+  if ((R.dataset.theme || '') !== (t || '') && spDone) { R.classList.add('tt'); clearTimeout(setTheme.t); setTheme.t = setTimeout(() => R.classList.remove('tt'), 520); }
+  R.dataset.theme = t || '';
+  if (t === 'custom') { if (accent) apSet('cs-accent', accent); R.style.setProperty('--lamp', fitColor(accent || apGet('cs-accent'))); }
+  else R.style.removeProperty('--lamp');
+  apSet('cs-theme', t || '');
+}
+function applyBg() {
+  const R = document.documentElement, ok = /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(bgData);
+  $('bgphoto').style.backgroundImage = ok ? 'url(' + bgData + ')' : '';
+  R.classList.toggle('has-bg', ok);
+  R.style.setProperty('--bgveil', (+apGet('cs-veil') || 78) / 100);
+  R.style.setProperty('--bgblur', (+apGet('cs-blur') || 0) + 'px');
+}
+async function fotoFundo(file) { // reduz a foto (maior lado 1600px) para caber no navegador
+  const img = new Image(), url = URL.createObjectURL(file);
+  try {
+    try { await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = url; }); }
+    catch (e) { throw new Error('Não consegui abrir essa imagem. Tente uma foto JPG ou PNG.'); }
+    const k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    let q = .8, d; do { d = c.toDataURL('image/jpeg', q); q -= .1; } while (d.length > 900000 && q > .3);
+    if (d.length > 900000) throw new Error('Essa foto ficou pesada demais. Tente outra.');
+    return d;
+  } finally { URL.revokeObjectURL(url); }
+}
+function abrirAparencia() {
+  const cur = document.documentElement.dataset.theme || '';
+  modal('<h3>Aparência</h3><p class="small">As escolhas ficam salvas neste navegador.</p><h4>Cor do tema</h4><div class="sw" role="radiogroup" aria-label="Cor do tema">' +
+    THEMES.map(([id, nm, col]) => '<button type="button" class="swb' + (cur === id ? ' on' : '') + '" data-t="' + id + '" role="radio" aria-checked="' + (cur === id) + '"><i style="background:' + col + '"></i>' + nm + '</button>').join('') +
+    '<label class="swc' + (cur === 'custom' ? ' on' : '') + '"><input type="color" id="apColor" value="' + esc(/^#[0-9a-f]{6}$/i.test(apGet('cs-accent') || '') ? apGet('cs-accent') : '#8b5cf6') + '" aria-label="Escolher qualquer cor">Sua cor</label></div>' +
+    '<h4>Foto de fundo</h4><div class="aprow"><button type="button" class="sec" id="apPick">' + (bgData ? 'Trocar foto' : 'Escolher foto') + '</button>' + (bgData ? '<button type="button" class="sec" id="apDel">Remover foto</button>' : '') + '</div>' +
+    '<label>Camada grafite: <b id="apVv">' + (+apGet('cs-veil') || 78) + '%</b><input type="range" id="apVeil" min="40" max="95" value="' + (+apGet('cs-veil') || 78) + '"></label>' +
+    '<label>Desfoque da foto: <b id="apBv">' + (+apGet('cs-blur') || 0) + ' px</b><input type="range" id="apBlur" min="0" max="12" value="' + (+apGet('cs-blur') || 0) + '"></label>' +
+    '<span class="small">Quanto maior a camada grafite, mais fácil de ler. Ela usa a cor do tema escolhido. A foto é reduzida e fica guardada só neste aparelho.</span>' +
+    '<input id="apFile" type="file" accept="image/*" class="hide">');
+  $('mbody').querySelectorAll('.swb').forEach(b => b.onclick = () => { setTheme(b.dataset.t); abrirAparencia(); });
+  $('apColor').oninput = e => setTheme('custom', e.target.value);
+  $('apColor').onchange = () => abrirAparencia();
+  $('apPick').onclick = () => $('apFile').click();
+  if ($('apDel')) $('apDel').onclick = () => { bgData = ''; try { localStorage.removeItem('cs-bg'); } catch (e) {} applyBg(); abrirAparencia(); };
+  $('apFile').onchange = async e => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    try {
+      bgData = await fotoFundo(f);
+      if (!apSet('cs-bg', bgData)) toast('A foto foi aplicada, mas não coube na memória do navegador e some ao recarregar.');
+      applyBg(); abrirAparencia();
+    } catch (err) { toast(err.message); }
+  };
+  $('apVeil').oninput = e => { apSet('cs-veil', e.target.value); $('apVv').textContent = e.target.value + '%'; applyBg(); };
+  $('apBlur').oninput = e => { apSet('cs-blur', e.target.value); $('apBv').textContent = e.target.value + ' px'; applyBg(); };
+}
+setTheme(apGet('cs-theme') || '');
+applyBg();
+$('bTheme').onclick = $('bLook').onclick = abrirAparencia;
+
+$('bSrt').onclick = () => $('srt').click();
+function applyVtt(vtt) {
+  v.querySelectorAll('track').forEach(x => x.remove());
+  const tr = document.createElement('track'); tr.kind = 'subtitles'; tr.label = 'Legenda'; tr.default = true;
+  tr.src = URL.createObjectURL(new Blob([vtt], { type: 'text/vtt' })); v.appendChild(tr);
+  setTimeout(() => { if (v.textTracks[0]) v.textTracks[0].mode = 'showing'; }, 200);
+}
+async function loadSubs(sb, by) { // baixa a legenda que a sala esta usando
+  try {
+    const r = await fetch('/subs/' + encodeURIComponent(room) + '/' + sb.key); if (!r.ok) return;
+    applyVtt(await r.text());
+    if (by) toast('Legenda "' + sb.name + '" enviada por ' + by + '.');
+  } catch (e) {}
+}
+sock.on('subs', sb => loadSubs(sb, sb.by));
+$('srt').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const buf = await f.arrayBuffer(); let t;
+  try { t = new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch (x) { t = new TextDecoder('windows-1252').decode(buf); } // legendas antigas em Latin-1
+  t = t.replace(/^\uFEFF/, '').replace(/\r/g, '');
+  const vtt = t.startsWith('WEBVTT') ? t : 'WEBVTT\n\n' + t.replace(/(\d+:\d\d:\d\d),(\d{3})/g, '$1.$2');
+  try {
+    const r = await fetch('/subs', { method: 'POST', headers: { 'Content-Type': 'text/plain', 'x-sid': sock.id, 'x-room': room, 'x-name': encodeURIComponent(f.name) }, body: vtt });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'Não deu para enviar a legenda.');
+  } catch (err) { applyVtt(vtt); toast((err.message || 'Falha ao enviar') + ' A legenda foi carregada só para você.'); }
+};
+
+/* ---------- Fila, votacao, sons, chat no video, app ---------- */
+const srcName = x => x.kind === 'yt' ? 'YouTube: ' + x.id : x.kind === 'twitch' ? 'Twitch: ' + x.id : x.kind === 'kick' ? 'Kick: ' + x.id : x.kind === 'file' ? x.name : (x.url || '').split('/').pop().slice(0, 40);
+function renderQueue(q) {
+  lastQ = q; const el = $('queue'); if (!q.length) return el.classList.add('hide');
+  el.classList.remove('hide');
+  const me = sock.id === hostId, ctl = !locked || me, votes = x => x.voters.filter(id => users[id]).length;
+  let nxt = 0; q.forEach((x, i) => { if (votes(x) > votes(q[nxt])) nxt = i; });
+  el.innerHTML = '<b>Fila (' + q.length + ')</b>' + q.map((x, i) => {
+    const t = x.title || (x.kind === 'yt' ? 'Vídeo do YouTube' : x.kind === 'twitch' ? 'Twitch: ' + x.id : x.kind === 'kick' ? 'Kick: ' + x.id : 'Vídeo'), mine = x.voters.includes(sock.id);
+    return '<div class="qr"><span class="qt">' + (i === nxt ? '<span class="nx">próximo</span> ' : '') + esc(t) + '<small>por ' + esc(x.by) + '</small></span>' +
+      '<button class="x' + (mine ? ' on' : '') + '" data-qv="' + x.qid + '" aria-pressed="' + mine + '" title="Votar para tocar em seguida">👍 ' + votes(x) + '</button>' +
+      (ctl ? '<button class="x" data-qu="' + x.qid + '" aria-label="Subir"' + (i === 0 ? ' disabled' : '') + '>▲</button><button class="x" data-qd="' + x.qid + '" aria-label="Descer"' + (i === q.length - 1 ? ' disabled' : '') + '>▼</button><button class="x" data-qp="' + x.qid + '" aria-label="Tocar agora" title="Tocar agora">▶</button>' : '') +
+      (me || x.byId === sock.id ? '<button class="x" data-qr="' + x.qid + '" aria-label="Remover da fila">✕</button>' : '') + '</div>';
+  }).join('');
+}
+$('queue').onclick = e => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset;
+  if (d.qv) sock.emit('queue-vote', d.qv);
+  else if (d.qu) sock.emit('queue-move', { qid: d.qu, dir: 'up' });
+  else if (d.qd) sock.emit('queue-move', { qid: d.qd, dir: 'down' });
+  else if (d.qp) sock.emit('queue-play', d.qp);
+  else if (d.qr) sock.emit('queue-remove', d.qr);
+};
+sock.on('queue', q => { renderQueue(q); if (q.length) ping(); });
+function renderPoll(p) {
+  const el = $('poll'); if (!p.length) return el.classList.add('hide');
+  el.classList.remove('hide');
+  el.innerHTML = '<b>Votação do filme</b>' + p.map(o => '<div>' + esc(o.title) + ' <small>(' + esc(o.by) + ')</small> <button class="x" data-v="' + o.id + '">' + (o.voters.includes(sock.id) ? '✓ ' : '') + o.n + ' voto(s)</button></div>').join('') +
+    (sock.id === hostId ? '<div><button class="x" id="pclr">Limpar votação</button></div>' : '');
+}
+sock.on('poll', p => { renderPoll(p); if (p.length) ping(); });
+$('poll').onclick = e => { const b = e.target.closest('[data-v]'); if (b) sock.emit('vote', b.dataset.v); if (e.target.id === 'pclr') sock.emit('poll-clear'); };
+$('bSug').onclick = () => { const t = (prompt('Qual filme você sugere?') || '').trim(); if (t) sock.emit('suggest', t); };
+$('bQAdd').onclick = () => {
+  const u = (prompt('Cole o link do YouTube, Twitch, Kick ou de um vídeo (.mp4):') || '').trim(); if (!u) return;
+  const src = parseLink(u); if (src && src.error) return toast(src.error);
+  sock.emit('queue-add', src || { kind: 'url', url: u });
+};
+$('bQNext').onclick = () => sock.emit('queue-next');
+v.onended = () => { if (sock.id === hostId) sock.emit('queue-next'); };
+
+document.querySelectorAll('#reacts .sf').forEach(b => b.onclick = () => sock.emit('sfx', b.dataset.k));
+sock.on('sfx', k => {
+  if (!sfxOn) return;
+  let a; try { a = sfxCtx(); } catch (e) { return; }
+  const t = a.currentTime, out = a.createGain(); out.gain.value = .5; out.connect(a.destination);
+  if (k === 'aplauso') { // muitas palmas curtas, mais densas no meio
+    const b = a.createBuffer(1, Math.floor(a.sampleRate * .06), a.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    for (let i = 0; i < 140; i++) {
+      const at = t + Math.random() * 2.6, dens = Math.sin(Math.PI * (at - t) / 2.6);
+      const n = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+      n.buffer = b; f.type = 'bandpass'; f.frequency.value = 1200 + Math.random() * 2800; f.Q.value = .8;
+      g.gain.setValueAtTime((.05 + .25 * dens) * Math.random(), at); g.gain.exponentialRampToValueAtTime(.0001, at + .05);
+      n.connect(f); f.connect(g); g.connect(out); n.start(at);
+    }
+  } else if (k === 'sino') {
+    [[880, .35], [1320, .15], [2200, .08]].forEach(([fr, gn]) => {
+      const o = a.createOscillator(), g = a.createGain(); o.frequency.value = fr;
+      g.gain.setValueAtTime(gn, t); g.gain.exponentialRampToValueAtTime(.0001, t + 2.2);
+      o.connect(g); g.connect(out); o.start(t); o.stop(t + 2.3);
+    });
+  } else { // suspense: notas medias que sobem devagar (audivel em qualquer alto-falante)
+    const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900; lp.connect(out);
+    [[196, 1], [207, 1], [392, .5]].forEach(([fr, m]) => {
+      const o = a.createOscillator(), g = a.createGain(); o.type = 'sawtooth';
+      o.frequency.setValueAtTime(fr, t); o.frequency.linearRampToValueAtTime(fr * 1.25, t + 3.2);
+      g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.18 * m, t + 2.6); g.gain.linearRampToValueAtTime(.0001, t + 3.4);
+      o.connect(g); g.connect(lp); o.start(t); o.stop(t + 3.5);
+    });
+  }
+});
+function sfx() {}
+$('bSfx').textContent = sfxOn ? '🔊 Sons' : '🔇 Sons';
+$('bSfx').setAttribute('aria-pressed', String(!sfxOn));
+$('bSfx').onclick = () => {
+  sfxOn = !sfxOn; try { localStorage.setItem('cs-sfx', sfxOn ? 'on' : 'off'); } catch (e) {}
+  $('bSfx').textContent = sfxOn ? '🔊 Sons' : '🔇 Sons'; $('bSfx').setAttribute('aria-pressed', String(!sfxOn));
+  toast(sfxOn ? 'Sons ligados.' : 'Sons dos outros silenciados só para você.');
+};
+
+$('bOv').onclick = () => { ovOn = !ovOn; $('bOv').textContent = ovOn ? '💭 Chat no vídeo: ligado' : '💭 Chat no vídeo'; if (!ovOn) $('ov').innerHTML = ''; };
+$('bFull').onclick = () => { const st = document.querySelector('.stage'); if (st.requestFullscreen) st.requestFullscreen(); };
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+
+/* ---------- Sincronia, intervalo, enquetes, bingo, resumo ---------- */
+$('bPublic').onclick = () => sock.emit('set-public', !isPublic);
+/* ---------- Jam: musica em grupo (YouTube sincronizado) ---------- */
+let jam = { q: [], cur: null }, jamOn = false, jamp = null, jamLoaded = '', jamSync = null;
+const jamImg = id => /^[\w-]{11}$/.test(id) ? 'https://i.ytimg.com/vi/' + id + '/mqdefault.jpg' : '';
+const canJam = () => !locked || sock.id === hostId;
+function renderJam() {
+  const c = jam.cur, now = $('jamNow');
+  now.classList.toggle('on', !!(c && c.playing));
+  now.innerHTML = c ? '<img alt="" src="' + jamImg(c.id) + '"><div class="t"><b>' + (c.playing ? '<span class="eq"><i></i><i></i><i></i></span>' : '⏸ ') + esc(c.title) + '</b><small>Adicionada por ' + esc(c.by) + (c.skips ? ' · pular: ' + c.skips + '/' + c.need : '') + '</small></div>'
+    : '<div class="t"><b>Nada tocando</b><small>Cole um link abaixo e adicione a primeira música.</small></div>';
+  $('jamQ').innerHTML = jam.q.length ? jam.q.map(x => '<div class="jq"><img alt="" loading="lazy" src="' + jamImg(x.id) + '"><div class="t"><b>' + esc(x.title) + '</b><small>' + esc(x.by) + '</small></div>' +
+    (canJam() ? '<button class="x" data-jp="' + esc(x.qid) + '" title="Tocar agora">▶</button>' : '') +
+    (x.byId === sock.id || sock.id === hostId ? '<button class="x" data-jr="' + esc(x.qid) + '" title="Remover">✕</button>' : '') + '</div>').join('') : '<small class="muted">A fila está vazia.</small>';
+  $('bJamPlay').textContent = c && !c.playing ? '▶ Tocar para todos' : '⏸ Pausar para todos';
+  $('bJamPlay').disabled = !c || !canJam(); $('bJamSkip').disabled = !c;
+  $('bJamListen').textContent = jamOn ? '🔇 Parar de ouvir' : '🎧 Ouvir o Jam';
+  $('jamTitle').textContent = c ? c.title : 'Jam';
+}
+function jamEnsure(cb) {
+  if (jamp) return cb();
+  loadYtApi(() => {
+    if (jamp) return cb();
+    jamp = new YT.Player('jamdiv', { width: '100%', height: '100%', playerVars: { playsinline: 1, controls: 0, disablekb: 1, rel: 0, modestbranding: 1 }, events: {
+      onReady: () => { jamp.setVolume(+$('jamVol').value); cb(); },
+      onStateChange: e => { if (e.data === 0 && jam.cur && jamLoaded === jam.cur.qid) sock.emit('jam-ended', { qid: jamLoaded }); },
+      onError: () => { if (jam.cur) { toast('Essa música não pode ser tocada aqui. Pulando…'); sock.emit('jam-ended', { qid: jam.cur.qid, err: true }); } },
+    } });
+  });
+}
+function jamApply() { // leva o player local para o ponto que a sala esta
+  const c = jam.cur;
+  if (!jamOn || !jamp || !jamp.loadVideoById) return;
+  if (!c) { try { jamp.stopVideo(); } catch (e) {} jamLoaded = ''; return; }
+  jamSync = { pos: c.pos, at: Date.now(), playing: c.playing };
+  if (jamLoaded !== c.qid) {
+    jamLoaded = c.qid;
+    if (c.playing) jamp.loadVideoById({ videoId: c.id, startSeconds: c.pos }); else jamp.cueVideoById({ videoId: c.id, startSeconds: c.pos });
+  } else if (c.playing) {
+    try { if (Math.abs(jamp.getCurrentTime() - c.pos) > 2) jamp.seekTo(c.pos, true); jamp.playVideo(); } catch (e) {}
+  } else { try { jamp.seekTo(c.pos, true); jamp.pauseVideo(); } catch (e) {} }
+}
+setInterval(() => { // corrige deriva e retoma se algo pausou o player
+  if (!jamOn || !jamp || !jamp.getPlayerState || !jam.cur || !jamSync || !jam.cur.playing || jamLoaded !== jam.cur.qid) return;
+  try {
+    const exp = jamSync.pos + (Date.now() - jamSync.at) / 1000, st = jamp.getPlayerState();
+    if (st === 2) jamp.playVideo();
+    else if (st === 1 && Math.abs(jamp.getCurrentTime() - exp) > 3) jamp.seekTo(exp, true);
+  } catch (e) {}
+}, 8000);
+function jamListen(on) {
+  jamOn = on; $('jamMini').classList.toggle('hide', !on); document.body.classList.toggle('jamon', on);
+  if (on) jamEnsure(() => { jamLoaded = ''; jamApply(); });
+  else if (jamp) { try { jamp.pauseVideo(); } catch (e) {} jamLoaded = ''; }
+  renderJam();
+}
+sock.on('jam', j => { jam = j; renderJam(); jamApply(); });
+sock.on('jam-err', m => toast(m));
+$('bJamListen').onclick = () => jamListen(!jamOn);
+$('jamClose').onclick = () => jamListen(false);
+$('jamKick').onclick = () => { if (jamp && jamp.playVideo) jamp.playVideo(); };
+$('jamVol').oninput = e => { if (jamp && jamp.setVolume) jamp.setVolume(+e.target.value); };
+$('bJamPlay').onclick = () => {
+  const c = jam.cur; if (!c) return;
+  const pos = c.playing && jamOn && jamp && jamp.getCurrentTime ? jamp.getCurrentTime() : c.pos;
+  sock.emit('jam-ctl', { playing: !c.playing, pos });
+};
+$('bJamSkip').onclick = () => { if (jam.cur) { sock.emit('jam-skip', jam.cur.qid); if (sock.id !== hostId) toast('Voto para pular registrado.'); } };
+function jamAdd() {
+  const id = ytId($('jamUrl').value.trim());
+  if (!id) return toast('Cole um link de vídeo do YouTube ou do YouTube Music.');
+  sock.emit('jam-add', { id }); $('jamUrl').value = '';
+  if (!jamOn) toast('Adicionada! Clique em "Ouvir o Jam" para tocar no seu aparelho.');
+}
+$('jamAdd').onclick = jamAdd;
+$('jamUrl').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); jamAdd(); } });
+$('jamQ').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.jp) sock.emit('jam-play', b.dataset.jp); else if (b.dataset.jr) sock.emit('jam-remove', b.dataset.jr);
+};
+renderJam();
+
+$('bSync').onclick = () => {
+  if (mode === 'v' && !v.src) return;
+  if (noSync()) return toast('Este tipo de vídeo (live ou clipe) não tem tempo para sincronizar.');
+  const c = cur(); sock.emit('ctl', { playing: c.p, time: c.t, type: 'sync' }); toast('Sala sincronizada com você.');
+};
+v.addEventListener('waiting', () => sock.emit('lag', true));
+v.addEventListener('playing', () => sock.emit('lag', false));
+const lagT = {};
+sock.on('lag', ({ id, on }) => {
+  clearTimeout(lagT[id]);
+  if (on) { lag.add(id); lagT[id] = setTimeout(() => { if (lag.has(id) && users[id]) log('<i>⚠️ ' + esc(users[id]) + ' está com o vídeo travando' + (sock.id === hostId ? ' — use 🔄 na lista de pessoas para sincronizar' : '') + '</i>'); }, 6000); }
+  else lag.delete(id);
+  renderUsers();
+});
+
+let brkT = null;
+function countdown(secs, label) {
+  clearInterval(brkT); const el = $('brk'); el.classList.remove('hide');
+  const done = label === 'Intervalo' ? 'Hora de voltar!' : 'Hora de começar!'; let n = secs;
+  const tick = () => {
+    if (n <= 0) { clearInterval(brkT); el.innerHTML = '<b>' + done + '</b>'; setTimeout(() => el.classList.add('hide'), 8000); return; }
+    el.innerHTML = esc(label) + ' <b>' + String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0') + '</b>'; n--;
+  };
+  tick(); brkT = setInterval(tick, 1000);
+}
+sock.on('break', ({ secs, label }) => {
+  if (label === 'Intervalo') {
+    applying = true; if (mode === 'yt' && ytp && ytp.pauseVideo) ytp.pauseVideo(); else if (mode === 'tw' && twp && twVod && twReady) twp.pause(); else if (mode !== 'ext' && mode !== 'tw') v.pause();
+    setTimeout(() => applying = false, 800);
+  }
+  countdown(secs, label);
+});
+$('bBreak').onclick = () => { const m = +prompt('Quantos minutos de intervalo?', '10'); if (m > 0) sock.emit('break', { secs: Math.round(m * 60), label: 'Intervalo' }); };
+$('bSched').onclick = () => { const m = +prompt('A sessão começa em quantos minutos?', '10'); if (m > 0) sock.emit('break', { secs: Math.round(m * 60), label: 'Sessão começa em' }); };
+
+function renderQuick(q) {
+  const el = $('quick'); if (!q) return el.classList.add('hide');
+  el.classList.remove('hide');
+  const mine = q.votes[sock.id], me = sock.id === hostId, done = q.answer !== null && q.answer !== undefined;
+  let h = '<b>' + (q.scored ? 'Palpite: ' : 'Enquete: ') + esc(q.q) + '</b>';
+  q.opts.forEach((o, i) => h += '<div>' + esc(o) + ' <button class="x" data-q="' + i + '">' + (mine === i ? '✓ ' : '') + q.counts[i] + '</button>' +
+    (me && q.scored && !done ? ' <button class="x" data-r="' + i + '">É esta!</button>' : '') + (done && q.answer === i ? ' ✅' : '') + '</div>');
+  const sc = Object.entries(q.score || {}).sort((a, b) => b[1] - a[1]);
+  if (sc.length) h += '<div><small>Placar: ' + sc.map(([n, p]) => esc(n) + ' ' + p).join(' · ') + '</small></div>';
+  el.innerHTML = h;
+}
+sock.on('quick', q => { renderQuick(q); if (q) ping(); });
+$('quick').onclick = e => {
+  const b = e.target.closest('.x'); if (!b) return;
+  if (b.dataset.q !== undefined) sock.emit('quick-vote', +b.dataset.q);
+  if (b.dataset.r !== undefined) sock.emit('quick-reveal', +b.dataset.r);
+};
+function newQuick(scored) {
+  const q = (prompt(scored ? 'Pergunta do palpite (ex.: Quem morre primeiro?)' : 'Pergunta da enquete (ex.: Pausa para pipoca?)') || '').trim(); if (!q) return;
+  const o = (prompt('Opções separadas por vírgula', 'Sim, Não') || '').split(',').map(x => x.trim()).filter(Boolean);
+  if (o.length < 2) return toast('Coloque pelo menos 2 opções.');
+  sock.emit('quick-new', { q, opts: o, scored });
+}
+$('bQuick').onclick = () => newQuick(false);
+$('bBet').onclick = () => newQuick(true);
+
+const CLICHES = ['"Fica calmo!"', 'Explosão', 'Perseguição de carro', 'O carro não pega', 'Alguém some sem explicação', 'Plot twist', 'Luz piscando', 'Tiro que erra tudo', 'Beijo no final', 'Morte boba', 'Música dramática', '"Não vá lá!"', 'Vai ter sequência', 'Cena de hacker', 'Cachorro aparece', 'Cena na chuva', '"Temos que nos separar"', 'Narração em off', 'Flashback', 'Vilão explica o plano', 'Câmera lenta', 'Celular sem sinal', 'Todos falam inglês perfeito', 'Cena pós-créditos'];
+const LINES = [[0,1,2,3],[4,5,6,7],[8,9,10,11],[12,13,14,15],[0,4,8,12],[1,5,9,13],[2,6,10,14],[3,7,11,15],[0,5,10,15],[3,6,9,12]];
+function newBingo() {
+  const pick = CLICHES.slice().sort(() => Math.random() - .5).slice(0, 16), on = new Set(), el = $('bingo'); let won = false;
+  const draw = () => {
+    el.innerHTML = '<b>Bingo de clichês</b> <button class="x" id="bnew">Nova cartela</button><div class="grid">' +
+      pick.map((t, i) => '<button class="c' + (on.has(i) ? ' on' : '') + '" data-i="' + i + '">' + esc(t) + '</button>').join('') + '</div>';
+  };
+  el.onclick = e => {
+    if (e.target.id === 'bnew') return newBingo();
+    const b = e.target.closest('.c'); if (!b) return;
+    const i = +b.dataset.i; if (on.has(i)) on.delete(i); else on.add(i); draw();
+    if (!won && LINES.some(l => l.every(k => on.has(k)))) { won = true; sock.emit('chat', '🎯 BINGO!'); toast('BINGO!'); }
+  };
+  el.classList.remove('hide'); draw();
+}
+$('bBingo').onclick = () => { const el = $('bingo'); if (el.classList.contains('hide')) newBingo(); else el.classList.add('hide'); };
+
+$('bRecap').onclick = () => { if (confirm('Encerrar a noite e mostrar o resumo para todos?')) sock.emit('recap'); };
+sock.on('recap', ({ stats, score }) => {
+  const el = $('recap'), top = o => Object.entries(o).sort((a, b) => b[1] - a[1]);
+  el.innerHTML = '<b>Resumo da noite</b><div>Assistido: ' + (stats.watched.map(x => esc(srcName(x))).join(', ') || 'nada registrado') + '</div>' +
+    '<div>Reações: ' + (top(stats.react).map(([e, n]) => e + ' ' + n).join('  ') || 'nenhuma') + '</div>' +
+    '<div>Quem mais falou: ' + (top(stats.msgs).slice(0, 3).map(([n, c]) => esc(n) + ' (' + c + ')').join(', ') || 'ninguém') + '</div>' +
+    (Object.keys(score).length ? '<div>Palpites: ' + top(score).map(([n, p]) => esc(n) + ' ' + p).join(' · ') + '</div>' : '') +
+    '<div><button class="x" id="rclose">Fechar</button></div>';
+  el.classList.remove('hide'); el.onclick = e => { if (e.target.id === 'rclose') el.classList.add('hide'); };
+});
+
+function inkTabs() {
+  const t = $('tabs'), b = t.querySelector('button.on');
+  if (!b || !t.offsetWidth) return;
+  t.style.setProperty('--ix', b.offsetLeft + 'px'); t.style.setProperty('--iw', b.offsetWidth + 'px');
+}
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.tools').forEach(g => g.classList.toggle('hide', g.dataset.g !== b.dataset.g));
+  inkTabs(); try { b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); } catch (e) {}
+});
+addEventListener('resize', inkTabs);
+try { document.fonts.ready.then(inkTabs); } catch (e) {}
+// atalho: "/" leva direto para a caixa do chat
+addEventListener('keydown', e => {
+  if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || typing() || $('room').classList.contains('hide') || !$('modal').classList.contains('hide')) return;
+  e.preventDefault(); if (isMob()) setM('chat'); $('msg').focus();
+});
+
+/* ---------- Chat de voz (cada pessoa liga direto com as outras) ---------- */
+const vpeers = {}; let mic = null;
+function vdrop(id) {
+  if (vpeers[id]) { vpeers[id].close(); delete vpeers[id]; }
+  const a = document.getElementById('va-' + id); if (a) a.remove();
+  vin.delete(id); renderUsers();
+}
+function vmk(id) {
+  const pc = new RTCPeerConnection({ iceServers: ICE });
+  pc.onicecandidate = e => e.candidate && sock.emit('vsignal', { to: id, data: { ice: e.candidate } });
+  pc.ontrack = e => {
+    let a = document.getElementById('va-' + id);
+    if (!a) { a = document.createElement('audio'); a.id = 'va-' + id; a.autoplay = true; document.body.appendChild(a); }
+    a.srcObject = e.streams[0];
+  };
+  mic.getTracks().forEach(t => pc.addTrack(t, mic));
+  vpeers[id] = pc; return pc;
+}
+async function vcall(id) {
+  if (!mic) return;
+  const pc = vmk(id), o = await pc.createOffer(); await pc.setLocalDescription(o);
+  sock.emit('vsignal', { to: id, data: { sdp: pc.localDescription } });
+}
+sock.on('vsignal', async ({ from, data }) => {
+  if (!mic) return;
+  if (data.sdp) {
+    if (data.sdp.type === 'offer') { if (vpeers[from]) vpeers[from].close(); vmk(from); }
+    const pc = vpeers[from]; if (!pc) return;
+    await pc.setRemoteDescription(data.sdp);
+    if (data.sdp.type === 'offer') {
+      const a = await pc.createAnswer(); await pc.setLocalDescription(a);
+      sock.emit('vsignal', { to: from, data: { sdp: pc.localDescription } });
+    }
+  } else if (data.ice && vpeers[from]) { try { await vpeers[from].addIceCandidate(data.ice); } catch (e) {} }
+});
+function setMic(on) {
+  if (!mic) return;
+  mic.getAudioTracks().forEach(t => t.enabled = on);
+  $('bMic').textContent = on ? '🎙️ Microfone: aberto' : '🎙️ Microfone: mutado';
+}
+function leaveVoice() {
+  if (!mic) return;
+  Object.keys(vpeers).forEach(id => { vpeers[id].close(); delete vpeers[id]; const a = document.getElementById('va-' + id); if (a) a.remove(); });
+  mic.getTracks().forEach(t => t.stop()); mic = null; vin.delete(sock.id);
+  sock.emit('voice-leave'); $('bMic').classList.add('hide'); $('bVoice').textContent = '🎧 Entrar no áudio'; renderUsers();
+}
+$('bVoice').onclick = async () => {
+  if (mic) return leaveVoice();
+  try { mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false }); }
+  catch (e) { return toast('Não consegui acessar o microfone. Libere a permissão no navegador.'); }
+  setMic(false); vin.add(sock.id); renderUsers();
+  $('bMic').classList.remove('hide'); $('bVoice').textContent = '🎧 Sair do áudio';
+  sock.emit('voice-join'); toast(touch ? 'Use fones de ouvido. Toque em Microfone para falar.' : 'Use fones de ouvido. Segure a tecla V para falar.');
+};
+$('bMic').onclick = () => { if (mic) setMic(!mic.getAudioTracks()[0].enabled); };
+sock.on('voice-list', ids => ids.forEach(vcall));
+sock.on('voice-state', ({ id, on }) => { if (on) { vin.add(id); renderUsers(); } else vdrop(id); });
+sock.on('voice-full', () => { toast('O áudio está cheio (máximo de 15 pessoas).'); leaveVoice(); });
+const typing = () => /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+addEventListener('keydown', e => { if (e.key.toLowerCase() === 'v' && mic && !e.repeat && !typing()) setMic(true); });
+addEventListener('keyup', e => { if (e.key.toLowerCase() === 'v' && mic && !typing()) setMic(false); });
+
+/* ---------- Celular e diagnostico de audio ---------- */
+const touch = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+const canShare = !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia);
+const canCap = !!(HTMLMediaElement.prototype.captureStream || HTMLMediaElement.prototype.mozCaptureStream);
+if (touch || (!canShare && window.isSecureContext)) $('bShare').classList.add('hide'); // sem https o navegador esconde a API: o botao fica e explica
+if (touch || !canCap) $('bCast').classList.add('hide');
+if ($('bShare').classList.contains('hide') && $('bCast').classList.contains('hide')) $('qual').classList.add('hide');
+function checkAudio() {
+  const none = v.webkitAudioDecodedByteCount === 0 || v.mozHasAudio === false;
+  if (none && !v.paused && !v.muted && v.volume > 0 && v.currentTime > 2)
+    note('⚠️ Este vídeo está tocando <b>sem som</b>. Se ele deveria ter áudio, o formato (comum: AC3, DTS ou E-AC3 em arquivos .mkv) não é suportado pelo navegador, e os amigos também não ouvem. Converta o áudio para AAC com o VLC ou o HandBrake, ou use outro arquivo.');
+}
+let chk = '';
+v.addEventListener('playing', () => { if (chk === v.src) return; chk = v.src; setTimeout(checkAudio, 5000); });
+
+/* ---------- Pagina inicial: icones, historico e favoritos (salvos so neste navegador) ---------- */
+const ICONS = {
+  film: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M7 3v18M3 7.5h4M3 12h18M3 16.5h4M17 3v18M17 7.5h4M17 16.5h4"/>',
+  search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
+  x: '<path d="M18 6 6 18M6 6l12 12"/>',
+  out: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/>',
+  plus: '<path d="M5 12h14M12 5v14"/>',
+  arrow: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
+  link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+  palette: '<circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>',
+};
+const ic = (n, fill) => '<svg width="18" height="18" viewBox="0 0 24 24" fill="' + (fill ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[n] + '</svg>';
+document.querySelectorAll('[data-ic]').forEach(e => e.innerHTML = ic(e.dataset.ic));
+
+const getRooms = () => { try { return JSON.parse(localStorage.getItem('cs-rooms')) || []; } catch (e) { return []; } };
+const setRooms = a => { try { localStorage.setItem('cs-rooms', JSON.stringify(a.slice(0, 24))); } catch (e) {} };
+function remember(code) {
+  const old = getRooms().find(r => r.code === code);
+  setRooms([{ code, last: Date.now(), fav: old ? old.fav : false }, ...getRooms().filter(r => r.code !== code)]);
+}
+function ago(t) {
+  const m = Math.round((Date.now() - t) / 60000);
+  return m < 1 ? 'agora há pouco' : m < 60 ? 'há ' + m + ' min' : m < 1440 ? 'há ' + Math.round(m / 60) + ' h' : 'há ' + Math.round(m / 1440) + ' d';
+}
+function renderHome() {
+  const q = $('find').value.trim().toLowerCase(), all = getRooms(), list = all.filter(r => r.code.includes(q));
+  const card = r => '<div class="rc"><div><b>' + esc(r.code) + '</b><small>' + (r.last ? ago(r.last) : 'favorita da conta') + '</small></div><div class="rb">' +
+    '<button class="ic" data-fav="' + esc(r.code) + '" title="Favoritar" aria-label="Favoritar">' + ic('star', r.fav) + '</button>' +
+    '<button class="ic" data-del="' + esc(r.code) + '" title="Remover do histórico" aria-label="Remover do histórico">' + ic('x') + '</button>' +
+    '<button class="go" data-go="' + esc(r.code) + '">Entrar ' + ic('arrow') + '</button></div></div>';
+  const fill = (id, arr) => { const el = $(id); el.classList.toggle('hide', !arr.length); el.querySelector('.cards').innerHTML = arr.map(card).join(''); };
+  fill('favs', list.filter(r => r.fav)); fill('recent', list.filter(r => !r.fav));
+  $('homeEmpty').classList.toggle('hide', !!list.length);
+  $('homeEmpty').textContent = all.length ? 'Nenhuma sala encontrada para essa busca.' : 'As salas que você entrar aparecem aqui, só neste navegador.';
+}
+$('find').oninput = renderHome;
+async function loadLive() {
+  if (document.hidden || $('lobby').classList.contains('hide')) return;
+  try {
+    const j = await (await fetch('/api/public-rooms', { cache: 'no-store' })).json(), el = $('live');
+    el.classList.toggle('hide', !j.rooms.length);
+    el.querySelector('.cards').innerHTML = j.rooms.map(r => '<div class="rc"><div><b>' + esc(r.code) + (r.pw ? ' 🔒' : '') + '</b><small>' + r.n + (r.n === 1 ? ' pessoa' : ' pessoas') + (r.title ? ' · ' + esc(r.title) : '') + '</small></div><div class="rb"><button class="go" data-go="' + esc(r.code) + '">Entrar ' + ic('arrow') + '</button></div></div>').join('');
+  } catch (e) {}
+}
+loadLive(); setInterval(loadLive, 15000);
+$('lobby').addEventListener('click', e => {
+  const b = e.target.closest('[data-go],[data-fav],[data-del]'); if (!b) return;
+  const a = getRooms();
+  if (b.dataset.go) { $('code').value = b.dataset.go; if ($('name').value.trim()) join(); else { $('name').focus(); toast('Digite seu nome para entrar.'); } return; }
+  if (b.dataset.fav) {
+    const r = a.find(x => x.code === b.dataset.fav);
+    if (r) { r.fav = !r.fav; if (AUTH.user) api(r.fav ? 'POST' : 'DELETE', '/api/me/favorites', { code: r.code }).catch(() => {}); }
+    setRooms(a);
+  }
+  if (b.dataset.del) { if (AUTH.user) api('DELETE', '/api/me/favorites', { code: b.dataset.del }).catch(() => {}); setRooms(a.filter(x => x.code !== b.dataset.del)); }
+  renderHome();
+});
+renderHome();
+
+function syncFav() {
+  const r = getRooms().find(x => x.code === room), on = !!(r && r.fav);
+  $('bFav').innerHTML = ic('star', on); $('bFav').setAttribute('aria-pressed', String(on));
+}
+$('bFav').onclick = () => {
+  const a = getRooms(), r = a.find(x => x.code === room); if (!r) return;
+  r.fav = !r.fav; setRooms(a); syncFav();
+  if (AUTH.user) api(r.fav ? 'POST' : 'DELETE', '/api/me/favorites', { code: r.code }).catch(() => {});
+  toast(r.fav ? 'Sala adicionada aos favoritos.' : 'Sala removida dos favoritos.');
+};
+$('bLeave').onclick = () => { location.href = location.pathname; };
+
+function setConn(st) {
+  const c = $('conn'); c.className = 'pill ' + (st === 'on' ? 'on' : 'load');
+  c.textContent = st === 'on' ? '● Online' : st === 'off' ? 'Reconectando…' : 'Conectando ao servidor…';
+}
+if (sock.connected) setConn('on');
+sock.on('connect', () => setConn('on'));
+sock.on('disconnect', () => setConn('off'));
+setTimeout(() => { if (!sock.connected) $('conn').textContent = 'Acordando o servidor… pode levar até 1 minuto'; }, 6000);
+
+/* ---------- Foto de perfil (aparece na frente do nome; sem foto vale o emoji) ---------- */
+const PH_OK = /^\/avatar\/[a-f0-9]{32}\.jpg$/;
+const ava = o => (o && o.ph && PH_OK.test(o.ph)) ? '<img class="ph" alt="" src="' + o.ph + '"> ' : (o && o.av ? esc(o.av) + ' ' : '');
+function phBlock(u) {
+  const has = u.photo && PH_OK.test(u.photo);
+  return '<div class="phrow">' + (has ? '<img class="ph" alt="Sua foto" src="' + u.photo + '">' : '<span class="ph">' + esc(u.avatar) + '</span>') +
+    '<div><button type="button" class="sec" id="phpick">' + (has ? 'Trocar foto' : 'Escolher foto') + '</button>' + (has ? ' <button type="button" class="sec" id="phdel">Remover foto</button>' : '') +
+    '<span class="small">A foto aparece na frente do seu nome. Sem foto, vale o emoji abaixo.</span></div>' +
+    '<input id="phfile" type="file" accept="image/*" class="hide"></div>';
+}
+async function fotoParaAvatar(file) { // corta um quadrado no centro e reduz para 128x128 (JPEG leve)
+  const img = new Image(), url = URL.createObjectURL(file);
+  try {
+    try { await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = url; }); }
+    catch (e) { throw new Error('Não consegui abrir essa imagem. Tente uma foto JPG ou PNG.'); }
+    const S = 128, c = document.createElement('canvas'), x = c.getContext('2d'), lado = Math.min(img.width, img.height);
+    c.width = c.height = S; x.fillStyle = '#fff'; x.fillRect(0, 0, S, S);
+    x.drawImage(img, (img.width - lado) / 2, (img.height - lado) / 2, lado, lado, 0, 0, S, S);
+    let q = .82, d; do { d = c.toDataURL('image/jpeg', q); q -= .15; } while (d.length > 30000 && q > .2);
+    return d;
+  } finally { URL.revokeObjectURL(url); }
+}
+
+/* ---------- Contas: cadastro, login, perfil, historico e favoritas ---------- */
+const AUTH = { on: false, user: null, avatars: [] };
+async function api(method, path, body) {
+  const r = await fetch(path, { method, headers: { 'Content-Type': 'application/json', 'X-CS': '1' }, body: body ? JSON.stringify(body) : undefined });
+  let j = {}; try { j = await r.json(); } catch (e) {}
+  if (!r.ok) throw new Error(j.error || 'Erro ' + r.status);
+  return j;
+}
+const reconnect = () => { sock.disconnect(); sock.connect(); };
+const modal = h => { clearTimeout(closeModal.t); $('mbody').innerHTML = h; $('modal').classList.remove('hide', 'out'); };
+const closeModal = () => {
+  const m = $('modal'); if (m.classList.contains('hide') || m.classList.contains('out')) return;
+  m.classList.add('out'); closeModal.t = setTimeout(() => { m.classList.add('hide'); m.classList.remove('out'); }, 180);
+};
+$('mclose').onclick = closeModal;
+$('modal').onclick = e => { if (e.target === $('modal')) closeModal(); };
+addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+function renderAcct() {
+  const el = $('acct'); el.classList.toggle('hide', !AUTH.on);
+  if (!AUTH.on) return;
+  el.innerHTML = AUTH.user ? '<button class="sec" id="bProfile">' + ava({ ph: AUTH.user.photo, av: AUTH.user.avatar }) + esc(AUTH.user.username) + '</button>'
+    : '<button class="sec" id="bLogin">Entrar</button><button id="bSignup">Criar conta</button>';
+  $('name').readOnly = !!AUTH.user; if (AUTH.user) $('name').value = AUTH.user.username;
+}
+$('acct').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'bLogin') showAuth('login'); else if (b.id === 'bSignup') showAuth('reg'); else if (b.id === 'bProfile') showProfile('perfil');
+};
+function showAuth(mode) {
+  const reg = mode === 'reg';
+  modal('<h3>' + (reg ? 'Criar conta' : 'Entrar') + '</h3><form id="aform">' +
+    (reg ? '<label>Nome de usuário<input name="username" maxlength="20" autocomplete="username" required></label><label>Email<input name="email" type="email" autocomplete="email" required></label>'
+         : '<label>Usuário ou email<input name="login" autocomplete="username" required></label>') +
+    '<label>Senha<input name="password" type="password" minlength="' + (reg ? 8 : 1) + '" maxlength="128" autocomplete="' + (reg ? 'new-password' : 'current-password') + '" required></label>' +
+    (reg ? '<span class="small">Guardamos seu email e uma versão protegida da senha. No perfil você pode exportar ou excluir seus dados quando quiser.</span>' : '') +
+    '<p class="err" id="merr" role="alert"></p><div class="row"><button>' + (reg ? 'Criar conta' : 'Entrar') + '</button><button type="button" class="sec" id="mswitch">' + (reg ? 'Já tenho conta' : 'Criar conta') + '</button></div></form>');
+  $('mswitch').onclick = () => showAuth(reg ? 'login' : 'reg');
+  $('aform').onsubmit = async e => {
+    e.preventDefault();
+    try {
+      const r = await api('POST', reg ? '/api/register' : '/api/login', Object.fromEntries(new FormData(e.target)));
+      AUTH.user = r.user; closeModal(); renderAcct(); reconnect(); await pullFavs(); toast('Olá, ' + r.user.username + '!');
+    } catch (err) { $('merr').textContent = err.message; }
+  };
+  setTimeout(() => $('aform').querySelector('input').focus(), 0);
+}
+async function pullFavs() {
+  try {
+    const srv = (await api('GET', '/api/me/favorites')).rooms, a = getRooms();
+    srv.forEach(c => { const r = a.find(x => x.code === c); if (r) r.fav = true; else a.push({ code: c, last: 0, fav: true }); });
+    for (const r of a) if (r.fav && !srv.includes(r.code)) await api('POST', '/api/me/favorites', { code: r.code }).catch(() => {});
+    setRooms(a); renderHome();
+  } catch (e) {}
+}
+async function showProfile(tab) {
+  let me; try { me = await api('GET', '/api/me'); } catch (e) { AUTH.user = null; renderAcct(); return showAuth('login'); }
+  const u = me.user, st = me.stats, T = { perfil: 'Perfil', historico: 'Histórico', favoritas: 'Favoritas', conta: 'Conta' };
+  const head = '<h3>' + ava({ ph: u.photo, av: u.avatar }) + esc(u.username) + '</h3><div class="mt">' + Object.keys(T).map(t => '<button class="sec' + (t === tab ? ' on' : '') + '" data-t="' + t + '">' + T[t] + '</button>').join('') + '</div>';
+  let body = '';
+  if (tab === 'perfil') {
+    body = '<div class="stats"><div><b>' + st.sessions + '</b>sessões</div><div><b>' + st.minutes + '</b>minutos</div><div><b>' + st.rooms + '</b>salas</div><div><b>' + st.messages + '</b>mensagens</div></div>' +
+      phBlock(u) + '<form id="pform"><div class="avs" role="radiogroup" aria-label="Avatar">' + AUTH.avatars.map((a, i) => '<button type="button" class="sec' + (i === u.avatarIdx ? ' on' : '') + '" data-av="' + i + '" role="radio" aria-checked="' + (i === u.avatarIdx) + '">' + esc(a) + '</button>').join('') + '</div>' +
+      '<label>Status<input name="status" maxlength="40" value="' + esc(u.status) + '" placeholder="ex.: maratonando séries"></label>' +
+      '<label>Bio<textarea name="bio" rows="3" maxlength="160">' + esc(u.bio) + '</textarea></label><p class="err" id="merr"></p><button>Salvar perfil</button></form>';
+  } else if (tab === 'historico') {
+    const h = (await api('GET', '/api/me/history')).items;
+    body = h.length ? h.map(x => { const m = x.left_at ? Math.max(1, Math.round((new Date(x.left_at) - new Date(x.joined_at)) / 60000)) : null;
+      return '<div class="hl"><b>' + esc(x.room) + '</b><small>' + esc(new Date(x.joined_at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })) + (m ? ' · ' + m + ' min' : '') + '</small></div>'; }).join('')
+      : '<p class="small">Seu histórico aparece aqui depois da primeira sessão com a conta logada.</p>';
+  } else if (tab === 'favoritas') {
+    const f = (await api('GET', '/api/me/favorites')).rooms;
+    body = f.length ? f.map(c => '<div class="hl"><b>' + esc(c) + '</b><span><button class="sec" data-go="' + esc(c) + '">Entrar</button> <button class="x" data-rm="' + esc(c) + '" aria-label="Remover">✕</button></span></div>').join('')
+      : '<p class="small">Nenhuma sala favorita ainda. Use a estrela dentro da sala ou na página inicial.</p>';
+  } else {
+    body = '<p>Email: <b>' + esc(u.email) + '</b></p><p class="small">Conta criada em ' + esc(new Date(u.since).toLocaleDateString('pt-BR')) + '</p>' +
+      '<div class="row"><a class="btn" href="/api/me/export" download>Exportar meus dados</a><button class="sec" id="bout">Sair da conta</button></div>' +
+      '<p class="small" style="margin-top:18px">Excluir a conta apaga seu perfil, histórico e favoritas. Não dá para desfazer.</p><button class="danger" id="bdel">Excluir minha conta</button>';
+  }
+  modal(head + body);
+  $('mbody').querySelectorAll('[data-t]').forEach(b => b.onclick = () => showProfile(b.dataset.t));
+  if (tab === 'perfil') {
+    $('phpick').onclick = () => $('phfile').click();
+    const savePh = async photo => {
+      try { AUTH.user = (await api('PUT', '/api/me/photo', { photo })).user; renderAcct(); reconnect(); toast(photo ? 'Foto atualizada.' : 'Foto removida.'); showProfile('perfil'); }
+      catch (err) { $('merr').textContent = err.message; }
+    };
+    $('phfile').onchange = async e => {
+      const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+      try { savePh(await fotoParaAvatar(f)); } catch (err) { $('merr').textContent = err.message; }
+    };
+    if ($('phdel')) $('phdel').onclick = () => savePh('');
+    let sel = u.avatarIdx;
+    $('mbody').querySelectorAll('[data-av]').forEach(b => b.onclick = () => { sel = +b.dataset.av; $('mbody').querySelectorAll('[data-av]').forEach(x => x.classList.toggle('on', x === b)); });
+    $('pform').onsubmit = async e => {
+      e.preventDefault(); const f = Object.fromEntries(new FormData(e.target));
+      try { AUTH.user = (await api('PATCH', '/api/me', { avatar: sel, bio: f.bio, status: f.status })).user; renderAcct(); reconnect(); toast('Perfil salvo.'); showProfile('perfil'); }
+      catch (err) { $('merr').textContent = err.message; }
+    };
+  }
+  if (tab === 'favoritas') {
+    $('mbody').querySelectorAll('[data-go]').forEach(b => b.onclick = () => { closeModal(); $('code').value = b.dataset.go; join(); });
+    $('mbody').querySelectorAll('[data-rm]').forEach(b => b.onclick = async () => {
+      await api('DELETE', '/api/me/favorites', { code: b.dataset.rm }).catch(() => {});
+      setRooms(getRooms().map(r => r.code === b.dataset.rm ? { ...r, fav: false } : r)); renderHome(); showProfile('favoritas');
+    });
+  }
+  if (tab === 'conta') {
+    $('bout').onclick = async () => { await api('POST', '/api/logout', {}).catch(() => {}); AUTH.user = null; $('name').value = ''; closeModal(); renderAcct(); reconnect(); toast('Você saiu da conta.'); };
+    $('bdel').onclick = async () => {
+      const pw = prompt('Digite sua senha para confirmar a exclusão da conta:'); if (!pw) return;
+      try { await api('DELETE', '/api/me', { password: pw }); AUTH.user = null; $('name').value = ''; closeModal(); renderAcct(); reconnect(); toast('Conta excluída.'); }
+      catch (err) { toast(err.message); }
+    };
+  }
+}
+(async () => {
+  try {
+    const c = await api('GET', '/api/config'); AUTH.on = c.accounts; AUTH.avatars = c.avatars;
+    if (AUTH.on) { try { AUTH.user = (await api('GET', '/api/me')).user; } catch (e) {} }
+  } catch (e) {}
+  renderAcct(); if (AUTH.user) pullFavs();
+})();
+
+/* ---------- Celular: paineis Chat / Pessoas / Controles e altura com teclado ---------- */
+let unread = 0;
+const isMob = () => matchMedia('(max-width:860px)').matches;
+$('room').dataset.m = 'chat';
+function setM(m) {
+  $('room').dataset.m = m;
+  document.querySelectorAll('#mtabs button').forEach(b => { const on = b.dataset.m === m; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
+  if (m === 'chat') { unread = 0; $('unread').classList.add('hide'); $('log').scrollTop = $('log').scrollHeight; }
+  if (m === 'tools') $('mtTools').classList.remove('dot');
+}
+function ping() { if (isMob() && $('room').dataset.m !== 'tools') $('mtTools').classList.add('dot'); }
+$('mtabs').onclick = e => { const b = e.target.closest('button'); if (b) setM(b.dataset.m); };
+if (window.visualViewport) {
+  const setVh = () => document.documentElement.style.setProperty('--vh', visualViewport.height + 'px');
+  visualViewport.addEventListener('resize', setVh); setVh();
+}
+
+/* ---------- Transmitir arquivo (so o anfitriao precisa ter o filme) ---------- */
+let fileCast = false;
+$('bCast').onclick = () => {
+  if (stream && fileCast) return stopShare();
+  if (stream) return toast('Pare a tela compartilhada antes.');
+  $('castfile').click();
+};
+$('castfile').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  fileCast = true; v.src = URL.createObjectURL(f); showPlayer(); e.target.value = '';
+  note('Dê play no vídeo para começar a transmitir. Seus amigos recebem imagem e som. Deixe esta aba aberta.');
+  v.addEventListener('playing', () => {
+    if (!fileCast || stream) return;
+    stream = v.captureStream ? v.captureStream() : v.mozCaptureStream();
+    sock.emit('share-start');
+    $('bCast').textContent = '⏹ Parar transmissão';
+    note('Transmitindo para ' + (Object.keys(users).length - 1) + ' pessoa(s). Pausar, avançar e voltar aqui vale para todos.');
+    let rn = null; const again = () => Object.keys(users).forEach(id => id !== sock.id && call(id));
+    stream.onaddtrack = () => { clearTimeout(rn); rn = setTimeout(again, 400); };
+    setTimeout(again, 600);
+    setTimeout(() => { if (stream) note('Transmitindo para ' + (Object.keys(users).length - 1) + ' pessoa(s). ' +
+      (stream.getAudioTracks().length ? '🔊 Áudio do arquivo capturado.' : '⚠️ O navegador NÃO capturou áudio deste arquivo (formato de áudio não suportado, comum em .mkv). Converta o áudio para AAC.')); }, 1500);
+  }, { once: true });
+};
+
+
+/* ---------- Contagem para quem usa Netflix, Prime etc. na própria conta ---------- */
+$('bCount').onclick = () => sock.emit('count');
+sock.on('count', () => {
+  let n = 5;
+  const tick = () => {
+    if (n > 0) { note('<b style="font-size:2rem">' + n + '</b> Deixe o filme pronto, com o play parado.'); n--; setTimeout(tick, 1000); }
+    else { note('<b style="font-size:2rem">Dê play agora!</b>'); setTimeout(() => note(''), 3000); }
+  };
+  tick();
+});
+
+/* ---------- Tela compartilhada (WebRTC) ---------- */
+async function setLocal(pc, d) {
+  try {
+    await pc.setLocalDescription({ type: d.type, sdp: d.sdp.replace(/a=fmtp:(\d+) ([^\r\n]*useinbandfec=1[^\r\n]*)/g, 'a=fmtp:$1 $2;stereo=1;sprop-stereo=1;maxaveragebitrate=128000') });
+  } catch (e) { await pc.setLocalDescription(d); }
+}
+function mk(id) {
+  const pc = new RTCPeerConnection({ iceServers: ICE });
+  pc.onicecandidate = e => e.candidate && sock.emit('signal', { to: id, data: { ice: e.candidate } });
+  const stillDown = () => { const cp = peers[id]; if (!cp || cp.connectionState !== 'connected') failShare(); }; // olha sempre a conexao mais recente
+  const failShare = () => { // a imagem nao chegou: explica e oferece nova tentativa
+    mk.failed = true;
+    note('⚠️ A imagem não chegou: não consegui conectar com quem está transmitindo (a rede de um dos dois bloqueia a conexão direta). <button id="retry">Tentar de novo</button>' +
+      (HAS_RELAY ? '' : '<br><small>Para resolver de vez, o dono do site precisa ativar um servidor TURN (veja o LEIA-ME.txt).</small>'));
+    $('retry').onclick = () => { note('Tentando conectar de novo…'); sock.emit('signal', { to: id, data: { retry: true } }); clearTimeout(mk.w); mk.w = setTimeout(stillDown, 12000); };
+  };
+  pc.onconnectionstatechange = () => {
+    if (pc.connectionState === 'connected') { clearTimeout(mk.w); if (mk.failed) { mk.failed = false; note(''); } }
+    else if (pc.connectionState === 'failed') failShare();
+  };
+  pc.ontrack = e => {
+    const st = e.streams[0]; if (!st) return;
+    clearTimeout(mk.w); mk.w = setTimeout(stillDown, 10000);
+    if (scr.srcObject !== st) scr.srcObject = st; // video e audio chegam em eventos separados: nao reiniciar o player
+    scr.classList.remove('hide'); v.classList.add('hide'); $('ytbox').classList.add('hide'); $('empty').classList.add('hide'); if (mode === 'tw' || mode === 'ext') stopExt();
+    v.pause(); if (ytp && ytp.pauseVideo) ytp.pauseVideo();
+    scr.muted = false; scr.volume = 1;
+    clearTimeout(mk.t); mk.t = setTimeout(() => {
+      const cur = scr.srcObject;
+      if (cur && pc.connectionState === 'connected' && !cur.getAudioTracks().length) note('Chegou só a imagem, sem áudio. Avise quem está transmitindo.');
+    }, 2500);
+    clearTimeout(mk.p); mk.p = setTimeout(() => { // um unico play(), depois que as faixas chegaram
+      const pl = scr.play();
+      if (pl && pl.catch) pl.catch(err => {
+        if (!err || err.name !== 'NotAllowedError') return; // so avisa quando o navegador realmente bloqueou o som
+        note('O navegador bloqueou o som. <button id="unm">Ativar som</button>');
+        $('unm').onclick = () => { scr.muted = false; scr.play().catch(() => {}); note(''); };
+      });
+    }, 150);
+  };
+  return pc;
+}
+async function call(id) {
+  if (peers[id]) peers[id].close();
+  const pc = peers[id] = mk(id);
+  pc.addEventListener('connectionstatechange', () => { if (pc.connectionState === 'failed') toast((users[id] || 'Alguém') + ' não conseguiu conectar na sua transmissão (problema de rede).'); });
+  stream.getTracks().forEach(t => pc.addTrack(t, stream));
+  const n = Object.keys(users).length;
+  const q = $('qual').value, kbps = q === 'auto' ? (n <= 6 ? 3000 : n <= 11 ? 1500 : 800) : +q;
+  pc.getSenders().forEach(s => {
+    if (s.track && s.track.kind === 'video') {
+      const p = s.getParameters(); if (!p.encodings || !p.encodings.length) p.encodings = [{}];
+      p.encodings[0].maxBitrate = kbps * 1000;
+      p.encodings[0].scaleResolutionDownBy = kbps >= 2500 ? 1 : kbps >= 1200 ? 1.5 : 2; s.setParameters(p).catch(() => {});
+    }
+  });
+  const o = await pc.createOffer(); await setLocal(pc, o);
+  sock.emit('signal', { to: id, data: { sdp: pc.localDescription } });
+}
+sock.on('signal', async ({ from, data }) => {
+  if (data.sdp) {
+    if (data.sdp.type === 'offer') { if (peers[from]) peers[from].close(); peers[from] = mk(from); }
+    const pc = peers[from]; if (!pc) return;
+    await pc.setRemoteDescription(data.sdp);
+    if (data.sdp.type === 'offer') {
+      const a = await pc.createAnswer(); await setLocal(pc, a);
+      sock.emit('signal', { to: from, data: { sdp: pc.localDescription } });
+    }
+  } else if (data.retry) {
+    if (stream && users[from]) call(from); // quem assiste pediu para tentar de novo
+  } else if (data.ice && peers[from]) {
+    try { await peers[from].addIceCandidate(data.ice); } catch (e) {}
+  }
+});
+sock.on('share-stop', () => {
+  scr.srcObject = null; scr.classList.add('hide');
+  if (mode === 'yt') $('ytbox').classList.remove('hide');
+  else if ((mode === 'tw' || mode === 'ext') && lastExt) showExt(lastExt);
+  else if (v.src) v.classList.remove('hide'); else $('empty').classList.remove('hide');
+});
+
+$('bShare').onclick = async () => {
+  if (stream) return stopShare();
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) return toast(window.isSecureContext ? 'Seu navegador não permite compartilhar a tela aqui.' : 'Para compartilhar a tela, abra o site por um endereço https (Render ou o link público do cloudflared) ou por localhost.');
+  try { stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: true }); }
+  catch (e) { return; }
+  sock.emit('share-start');
+  stream.getVideoTracks()[0].onended = stopShare;
+  $('bShare').textContent = '⏹ Parar de compartilhar';
+  if (!stream.getAudioTracks().length) toast('⚠️ Sem áudio: você não marcou "Compartilhar áudio". Pare e compartilhe de novo marcando a opção (compartilhar uma guia do navegador costuma funcionar melhor).');
+  note('Você está transmitindo para ' + (Object.keys(users).length - 1) + ' pessoa(s). Marque "Compartilhar áudio" na janela do navegador para o som chegar também. Netflix e similares costumam mostrar tela preta.');
+  Object.keys(users).forEach(id => id !== sock.id && call(id));
+};
+function stopShare() {
+  if (!stream) return;
+  stream.getTracks().forEach(t => t.stop()); stream = null;
+  Object.values(peers).forEach(p => p.close()); peers = {};
+  fileCast = false; $('bCast').textContent = '📡 Transmitir arquivo';
+  sock.emit('share-stop'); $('bShare').textContent = '🖥️ Compartilhar tela'; note('');
+}
+</script>
+</body>
+</html>
