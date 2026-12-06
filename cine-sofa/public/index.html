@@ -315,6 +315,63 @@ aside{animation:riseIn .7s .15s var(--ease) both}
 #jamMini button{min-height:0;padding:.2em .5em}
 body.jamon #room>section{padding-bottom:210px}body.jamon #panel{padding-bottom:100px}
 @media(max-width:860px){#jamMini{width:150px;left:8px;bottom:calc(80px + env(safe-area-inset-bottom))}}
+
+/* ---- Refinos v2: acabamento, avisos, abas, chat, estado vazio ---- */
+html{color-scheme:dark;-webkit-tap-highlight-color:transparent}
+html[data-theme=claro]{color-scheme:light}
+::selection{background:color-mix(in srgb,var(--lamp) 55%,transparent);color:#fff}
+*{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:var(--line);border-radius:10px;border:2px solid transparent;background-clip:content-box}
+::-webkit-scrollbar-thumb:hover{background:var(--lamp);background-clip:content-box}
+.hero h1{text-wrap:balance}
+/* troca de tema: as cores deslizam em vez de pular */
+html.tt,html.tt *{transition:background-color .45s,color .45s,border-color .45s,box-shadow .45s!important}
+/* avisos (toast): centralizado de verdade, neutro por padrao, vermelho so para erro, sai suavemente */
+#toast{left:0;right:0;margin-inline:auto;width:max-content;max-width:min(92vw,520px);transform:none;background:var(--panel);color:var(--ink);border:1px solid color-mix(in srgb,var(--lamp) 45%,var(--line));box-shadow:0 14px 44px #000a;animation:toastIn .35s var(--ease) both;text-align:center}
+#toast.err{background:var(--red);border-color:transparent;color:#fff}
+#toast.bye{animation:toastOut .26s ease forwards}
+@keyframes toastIn{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes toastOut{to{opacity:0;transform:translateY(8px)}}
+/* abas: o sublinhado desliza ate a aba escolhida e o conteudo aparece suave */
+#tabs{position:relative}
+#tabs button.on{box-shadow:none}
+#tabs::after{content:'';position:absolute;left:0;bottom:0;height:3px;width:var(--iw,0);transform:translateX(var(--ix,0));background:linear-gradient(90deg,var(--lamp),var(--hi));border-radius:3px;transition:transform .38s var(--ease),width .38s var(--ease);pointer-events:none}
+.tools:not(.hide){animation:popIn .32s var(--ease) both}
+.note:not(.hide){animation:popIn .3s var(--ease) both}
+/* chat: mensagens antigas aparecem paradas; botao para voltar as novas; "digitando" com pontinhos */
+.msg.old{animation:none}
+aside{position:sticky}
+#jump{position:absolute;left:50%;bottom:78px;transform:translateX(-50%);z-index:5;padding:.4em .9em;font-size:.82rem;border-radius:99px;box-shadow:0 8px 24px #0009;animation:jumpIn .3s var(--ease) both}
+#jump:hover{transform:translateX(-50%) translateY(-1px)}
+#jump:active:not(:disabled){transform:translateX(-50%) scale(.97)}
+@keyframes jumpIn{from{opacity:0;margin-bottom:-10px}to{opacity:1;margin-bottom:0}}
+.td{display:inline-flex;gap:3px;margin-right:6px;vertical-align:middle}
+.td i{width:5px;height:5px;border-radius:50%;background:var(--mute);animation:tdb 1.2s ease-in-out infinite}
+.td i:nth-child(2){animation-delay:.15s}.td i:nth-child(3){animation-delay:.3s}
+@keyframes tdb{0%,60%,100%{transform:none;opacity:.45}30%{transform:translateY(-4px);opacity:1}}
+#count{display:inline-block}
+#count.bump{animation:bump .45s var(--ease)}
+@keyframes bump{40%{transform:scale(1.25);color:var(--hi)}}
+/* reacoes: sobem por transform (mais fluido), cada uma com tamanho e balanco proprios */
+.fl{animation:floatUp 2.6s ease-out forwards;will-change:transform,opacity}
+@keyframes floatUp{0%{opacity:0;transform:translate(0,0) scale(.6)}12%{opacity:1;transform:translate(0,-10px) scale(1.15)}65%{opacity:1}100%{opacity:0;transform:translate(var(--sway,0),calc(var(--rise,300px) * -1)) scale(1)}}
+/* palco: so "respira" quando esta vazio (com video tocando, animar sombra pesa) */
+.stage{animation:none}
+.stage:has(#empty:not(.hide)){animation:breathe 7s ease-in-out infinite;background:radial-gradient(60% 70% at 50% 38%,color-mix(in srgb,var(--lamp) 18%,#000),#000)}
+.empty{display:flex;flex-direction:column;align-items:center;gap:6px;max-width:34ch;line-height:1.35}
+.empty b{color:var(--ink);font-size:1.2rem}
+.empty .eIc{width:68px;height:68px;border-radius:50%;display:grid;place-items:center;color:var(--lamp);background:color-mix(in srgb,var(--lamp) 14%,transparent);margin-bottom:4px;animation:lampGlow 3s ease-in-out infinite,floaty 5s ease-in-out infinite}
+.empty .eIc svg{width:30px;height:30px}
+.empty button{margin-top:10px}
+@keyframes floaty{50%{transform:translateY(-6px)}}
+/* janelas */
+#modal,#lightbox{backdrop-filter:blur(6px)}
+#modal{animation:inFade .2s ease both}
+#modal.out{animation:outFade .18s ease forwards}
+@keyframes outFade{to{opacity:0}}
+@media(max-width:860px){aside{position:relative}#jump{bottom:70px}.empty{gap:2px;padding:10px}.empty .eIc{width:46px;height:46px;margin-bottom:2px}.empty .eIc svg{width:22px;height:22px}.empty b{font-size:1.05rem}.empty span{font-size:.84rem}.empty button{margin-top:6px;padding:.4em .9em}}
+@media (prefers-reduced-motion:reduce){.tools,.note,#toast,#jump,.td i,.empty .eIc,#count{animation:none!important}#tabs::after{transition:none}}
 </style>
 </head>
 <body>
@@ -365,10 +422,10 @@ body.jamon #room>section{padding-bottom:210px}body.jamon #panel{padding-bottom:1
       <video id="s" autoplay playsinline controls class="hide"></video>
       <div id="ytbox" class="hide"><div id="ytdiv"></div></div>
       <div id="extbox" class="hide"></div>
-      <div id="empty" class="empty">Nenhum vídeo ainda. Cole um link, escolha um arquivo ou compartilhe a tela.</div>
+      <div id="empty" class="empty"><div class="eIc"><i data-ic="film"></i></div><b>Nenhum vídeo ainda</b><span>Cole um link, escolha um arquivo ou compartilhe a tela.</span><button id="eLink">🔗 Colar link</button></div>
       <div id="ov"></div>
     </div>
-    <div id="reacts"><button>😂</button><button>😱</button><button>❤️</button><button>👏</button><button>🔥</button><button class="sf" data-k="aplauso">🎉 Aplausos</button><button class="sf" data-k="suspense">😨 Suspense</button><button class="sf" data-k="sino">🔔 Sino</button><button id="bSfx" class="sec" title="Silenciar os sons que os outros tocam" aria-pressed="false">🔊 Sons</button></div>
+    <div id="reacts"><button>😂</button><button>😱</button><button>❤️</button><button>👏</button><button>🔥</button><button id="bSfx" class="sec" title="Silenciar os sons que os outros tocam" aria-pressed="false">🔊 Sons</button></div>
 <div id="mtabs" role="tablist" aria-label="Painéis da sala">
       <button role="tab" id="mtChat" data-m="chat" class="on" aria-selected="true">Chat <span id="unread" class="nx hide"></span></button>
       <button role="tab" id="mtPeople" data-m="people" aria-selected="false">Pessoas</button>
@@ -466,7 +523,7 @@ body.jamon #room>section{padding-bottom:210px}body.jamon #panel{padding-bottom:1
   </section>
   <aside>
     <div id="who"></div>
-    <div id="log" aria-live="polite"></div>
+    <div id="log" aria-live="polite"></div><button id="jump" class="hide" type="button">↓ Novas mensagens</button>
     <div id="typing" class="small" aria-live="polite"></div>
     <div id="rbar" class="hide"><span id="rtxt"></span><button type="button" class="ic" id="rcancel" aria-label="Cancelar">✕</button></div>
     <form id="chat"><input id="msg" placeholder="Escreva uma mensagem" autocomplete="off"><button type="button" class="sec" id="bPhoto" title="Enviar foto" aria-label="Enviar foto">📷</button><input type="file" id="photoFile" accept="image/*" class="hide"><button type="button" class="sec" id="bSticker" title="Figurinhas e GIFs" aria-label="Figurinhas e GIFs">🖼️</button><button>Enviar</button></form>
@@ -491,9 +548,12 @@ let joinedOnce = false, joinInfo = null;
 let isPublic = false, hasPw = false, loadingHist = false, tabUnread = 0;
 let hostId = null, locked = false, users = {}, peers = {}, stream = null, applying = false, wantFile = false, pendingCtl = null, room = '';
 
+const ERR_RE = /n[ãa]o |erro|falh|sem conex|sem [aá]udio|bloque|negad|inv[áa]lid|cheia|limite|muito |expir|desconect|proibid|banid|incorret/i;
 function toast(t) {
-  const e = $('toast'); e.textContent = t; e.classList.remove('hide');
-  clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.add('hide'), 3500);
+  const e = $('toast'); clearTimeout(toast.t); clearTimeout(toast.h);
+  e.textContent = t; e.classList.remove('hide', 'bye'); e.classList.toggle('err', ERR_RE.test(t));
+  e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; // reinicia a entrada
+  toast.t = setTimeout(() => { e.classList.add('bye'); toast.h = setTimeout(() => e.classList.add('hide'), 270); }, 3500);
 }
 function note(html) { const n = $('note'); if (!html) return n.classList.add('hide'); n.innerHTML = html; n.classList.remove('hide'); }
 function log(html) { const l = $('log'); l.insertAdjacentHTML('beforeend', '<p>' + html + '</p>'); l.scrollTop = l.scrollHeight; }
@@ -550,9 +610,10 @@ function join() {
 
 sock.on('joined', ({ id, state, users: list, host, locked: lk, pw, public: pub, subs, jam: jm, chat, queue, poll, quick: qk, voice }) => {
   joinedOnce = true; (voice || []).forEach(i => vin.add(i));
-  hostId = host; locked = lk; isPublic = !!pub; hasPw = !!pw; $('log').innerHTML = ''; loadingHist = true; (chat || []).forEach(showMsg); loadingHist = false; renderQueue(queue || []); renderPoll(poll || []); renderQuick(qk);
+  hostId = host; locked = lk; isPublic = !!pub; hasPw = !!pw; $('log').innerHTML = ''; atBottom = true; newBelow = 0; $('jump').classList.add('hide'); loadingHist = true; (chat || []).forEach(showMsg); loadingHist = false; renderQueue(queue || []); renderPoll(poll || []); renderQuick(qk);
   users = {}; list.forEach(u => { users[u.id] = u.name; meta[u.id] = { av: u.av, ph: u.ph, acct: u.acct }; });
-  $('lobby').classList.add('hide'); $('room').classList.remove('hide');
+  $('lobby').classList.add('hide'); $('room').classList.remove('hide'); requestAnimationFrame(inkTabs);
+  { const toEnd = () => { const l = $('log'); l.scrollTop = l.scrollHeight; atBottom = true; }; toEnd(); requestAnimationFrame(toEnd); setTimeout(toEnd, 250); } // o historico foi montado com a sala escondida: vai para o fim agora que ela apareceu
   $('roomName').textContent = 'Sala ' + room + (hasPw ? ' 🔒' : '');
   $('roomName').title = hasPw ? 'Sala protegida por senha' : ''; remember(room); syncFav();
   renderUsers(); applyLock();
@@ -569,7 +630,8 @@ $('invite').onclick = () => (navigator.share && matchMedia('(pointer:coarse)').m
 
 function renderUsers() {
   const me = sock.id === hostId, n = Object.keys(users).length;
-  $('count').textContent = n + (n === 1 ? ' pessoa' : ' pessoas'); $('mtPeople').textContent = 'Pessoas (' + n + ')'; renderQueue(lastQ);
+  { const c = $('count'), t = n + (n === 1 ? ' pessoa' : ' pessoas'); if (c.textContent !== t) { const first = !c.textContent; c.textContent = t; if (!first) { c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); } } }
+  $('mtPeople').textContent = 'Pessoas (' + n + ')'; renderQueue(lastQ);
   $('who').innerHTML = Object.entries(users).map(([id, nm]) => '<span class="pp">' + (id === hostId ? '👑 ' : '') + (vin.has(id) ? '🎙️ ' : '') + (lag.has(id) ? '⚠️ ' : '') + ava(meta[id]) + esc(nm) + (lag.has(id) && (me || id === sock.id) ? ' <button class="x" data-sy="' + id + '" title="Sincronizar com a sala">🔄</button>' : '') + (meta[id] && meta[id].acct ? ' <small title="Conta cadastrada">✓</small>' : '') +
     (id !== sock.id ? ' <button class="x" data-m="' + esc(nm) + '" title="Silenciar no chat">' + (muted.has(nm) ? '🔈' : '🔇') + '</button>' : '') +
     (me && id !== sock.id ? ' <button class="x" data-h="' + id + '" title="Passar anfitrião">👑</button> <button class="x" data-id="' + id + '" title="Remover da sala">✕</button>' : '') + '</span>').join('');
@@ -647,12 +709,23 @@ function msgHtml(m, grp, hit) {
     '<div class="acts"><button type="button" data-a="rx" title="Reagir">😀</button><button type="button" data-a="re" title="Responder">↩</button>' +
     (mine && !m.st && !m.im ? '<button type="button" data-a="ed" title="Editar">✏️</button>' : '') + (mod ? '<button type="button" data-a="del" title="Apagar">🗑️</button>' : '') + '</div></div>';
 }
+let atBottom = true, newBelow = 0;
+$('log').addEventListener('scroll', () => {
+  const l = $('log'); atBottom = l.scrollHeight - l.scrollTop - l.clientHeight < 140;
+  if (atBottom) { newBelow = 0; $('jump').classList.add('hide'); }
+});
+$('log').addEventListener('load', () => { if (atBottom) $('log').scrollTop = $('log').scrollHeight; }, true); // foto carregando nao empurra para cima
+$('jump').onclick = () => { const l = $('log'); l.scrollTo({ top: l.scrollHeight, behavior: 'smooth' }); };
 function showMsg(m) {
   if (muted.has(m.name)) return;
   const my = $('name').value.trim(), hit = my && m.text.toLowerCase().includes('@' + my.toLowerCase());
   const l = $('log'), last = l.lastElementChild;
+  const stick = loadingHist || atBottom || m.name === my || m.name === myName();
   const grp = !!(last && last.classList.contains('msg') && last.dataset.name === m.name && !m.reply && m.t && m.t - (+last.dataset.t || 0) < 300000);
-  l.insertAdjacentHTML('beforeend', msgHtml(m, grp, hit)); l.scrollTop = l.scrollHeight;
+  l.insertAdjacentHTML('beforeend', msgHtml(m, grp, hit));
+  if (loadingHist) l.lastElementChild.classList.add('old');
+  if (stick) { l.scrollTop = l.scrollHeight; atBottom = true; }
+  else { newBelow++; $('jump').textContent = '↓ ' + (newBelow === 1 ? '1 nova mensagem' : newBelow + ' novas mensagens'); $('jump').classList.remove('hide'); }
   clearTyper(m.name);
   if (isMob() && $('room').dataset.m !== 'chat') { unread++; $('unread').textContent = unread; $('unread').classList.remove('hide'); }
   if (hit && m.name !== my) { try { ding(); } catch (e) {} }
@@ -712,7 +785,8 @@ $('log').addEventListener('click', e => {
 const typers = new Map(); let lastTy = 0;
 function drawTyping() {
   const n = [...typers.keys()];
-  $('typing').textContent = !n.length ? '' : n.length === 1 ? n[0] + ' está digitando…' : n.length === 2 ? n[0] + ' e ' + n[1] + ' estão digitando…' : 'Várias pessoas estão digitando…';
+  const t = !n.length ? '' : n.length === 1 ? esc(n[0]) + ' está digitando' : n.length === 2 ? esc(n[0]) + ' e ' + esc(n[1]) + ' estão digitando' : 'Várias pessoas estão digitando';
+  $('typing').innerHTML = t ? '<span class="td"><i></i><i></i><i></i></span>' + t : '';
 }
 function clearTyper(nm) { if (typers.has(nm)) { clearTimeout(typers.get(nm)); typers.delete(nm); drawTyping(); } }
 sock.on('typing', nm => { if (muted.has(nm)) return; clearTimeout(typers.get(nm)); typers.set(nm, setTimeout(() => { typers.delete(nm); drawTyping(); }, 3500)); drawTyping(); });
@@ -943,6 +1017,7 @@ function applySource(src) {
 }
 sock.on('source', applySource);
 
+$('eLink').onclick = () => $('bLink').click();
 $('bLink').onclick = () => {
   const url = (prompt('Cole o link do YouTube, da Twitch, do Kick ou o link direto de um vídeo (.mp4, .webm):') || '').trim();
   if (!url) return;
@@ -1014,8 +1089,10 @@ $('bLock').onclick = () => sock.emit('lock', !locked);
 document.querySelectorAll('#reacts button:not(.sf):not(#bSfx)').forEach(b => b.onclick = () => sock.emit('react', b.textContent));
 sock.on('react', e => {
   const f = document.createElement('span'); f.className = 'fl'; f.textContent = e;
-  f.style.left = (8 + Math.random() * 80) + '%';
-  document.querySelector('.stage').appendChild(f); setTimeout(() => f.remove(), 2600);
+  const st = document.querySelector('.stage');
+  f.style.left = (8 + Math.random() * 80) + '%'; f.style.fontSize = (2 + Math.random() * 1.3).toFixed(2) + 'rem';
+  f.style.setProperty('--rise', Math.round(st.clientHeight * .82) + 'px'); f.style.setProperty('--sway', Math.round(Math.random() * 70 - 35) + 'px');
+  st.appendChild(f); setTimeout(() => f.remove(), 2600);
 });
 
 $('bCine').onclick = () => document.body.classList.toggle('cine');
@@ -1038,7 +1115,9 @@ function fitColor(hex) { // evita cores claras demais (o texto dos botoes e bran
   return 'hsl(' + Math.round(hh) + ' ' + Math.round(s * 100) + '% ' + Math.round(l * 100) + '%)';
 }
 function setTheme(t, accent) {
-  const R = document.documentElement; R.dataset.theme = t || '';
+  const R = document.documentElement;
+  if ((R.dataset.theme || '') !== (t || '') && spDone) { R.classList.add('tt'); clearTimeout(setTheme.t); setTheme.t = setTimeout(() => R.classList.remove('tt'), 520); }
+  R.dataset.theme = t || '';
   if (t === 'custom') { if (accent) apSet('cs-accent', accent); R.style.setProperty('--lamp', fitColor(accent || apGet('cs-accent'))); }
   else R.style.removeProperty('--lamp');
   apSet('cs-theme', t || '');
@@ -1162,9 +1241,30 @@ $('bQAdd').onclick = () => {
 $('bQNext').onclick = () => sock.emit('queue-next');
 v.onended = () => { if (sock.id === hostId) sock.emit('queue-next'); };
 
+/* ===== SONS DAS REACOES =====
+   Para trocar um som: coloque o arquivo .mp3 na pasta public/sons/ com o nome indicado em "file"
+   (veja public/sons/LEIA-ME.txt). Se o arquivo nao existir, toca o som original gerado pelo site.
+   Para ADICIONAR um botao: acrescente uma linha aqui (k = nome curto so com letras minusculas/numeros). */
+const SONS = [
+  { k: 'aplauso', label: '🎉 Aplausos', file: 'sons/aplauso.mp3', max: 6 },
+  { k: 'suspense', label: '😨 Suspense', file: 'sons/suspense.mp3', max: 6 },
+  { k: 'sino', label: '🔔 Sino', file: 'sons/sino.mp3', max: 4 },
+];
+SONS.forEach(x => $('bSfx').insertAdjacentHTML('beforebegin', '<button class="sf" data-k="' + esc(x.k) + '">' + esc(x.label) + '</button>'));
 document.querySelectorAll('#reacts .sf').forEach(b => b.onclick = () => sock.emit('sfx', b.dataset.k));
-sock.on('sfx', k => {
-  if (!sfxOn) return;
+const sfxMiss = new Set(); // arquivos que nao existem: nao tenta de novo
+function playSfx(k) {
+  const x = SONS.find(i => i.k === k); if (!x) return;
+  if (!x.file || sfxMiss.has(k)) return synth(k);
+  const au = new Audio(x.file); au.volume = .8; let fell = false;
+  const stop = setTimeout(() => { try { au.pause(); } catch (e) {} }, (x.max || 6) * 1000);
+  const fallback = () => { if (fell) return; fell = true; sfxMiss.add(k); clearTimeout(stop); synth(k); }; // so uma vez, mesmo que erro e play() falhem juntos
+  au.addEventListener('error', fallback, { once: true });
+  const p = au.play(); if (p && p.catch) p.catch(e => { if (e && e.name !== 'NotAllowedError' && e.name !== 'AbortError') fallback(); });
+}
+sock.on('sfx', k => { if (sfxOn) playSfx(k); });
+function synth(k) { // sons originais (gerados pelo proprio site) usados quando nao ha arquivo
+  if (k !== 'aplauso' && k !== 'suspense' && k !== 'sino') return;
   let a; try { a = sfxCtx(); } catch (e) { return; }
   const t = a.currentTime, out = a.createGain(); out.gain.value = .5; out.connect(a.destination);
   if (k === 'aplauso') { // muitas palmas curtas, mais densas no meio
@@ -1192,7 +1292,7 @@ sock.on('sfx', k => {
       o.connect(g); g.connect(lp); o.start(t); o.stop(t + 3.5);
     });
   }
-});
+}
 function sfx() {}
 $('bSfx').textContent = sfxOn ? '🔊 Sons' : '🔇 Sons';
 $('bSfx').setAttribute('aria-pressed', String(!sfxOn));
@@ -1378,9 +1478,22 @@ sock.on('recap', ({ stats, score }) => {
   el.classList.remove('hide'); el.onclick = e => { if (e.target.id === 'rclose') el.classList.add('hide'); };
 });
 
+function inkTabs() {
+  const t = $('tabs'), b = t.querySelector('button.on');
+  if (!b || !t.offsetWidth) return;
+  t.style.setProperty('--ix', b.offsetLeft + 'px'); t.style.setProperty('--iw', b.offsetWidth + 'px');
+}
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => {
   document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b));
   document.querySelectorAll('.tools').forEach(g => g.classList.toggle('hide', g.dataset.g !== b.dataset.g));
+  inkTabs(); try { b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); } catch (e) {}
+});
+addEventListener('resize', inkTabs);
+try { document.fonts.ready.then(inkTabs); } catch (e) {}
+// atalho: "/" leva direto para a caixa do chat
+addEventListener('keydown', e => {
+  if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || typing() || $('room').classList.contains('hide') || !$('modal').classList.contains('hide')) return;
+  e.preventDefault(); if (isMob()) setM('chat'); $('msg').focus();
 });
 
 /* ---------- Chat de voz (cada pessoa liga direto com as outras) ---------- */
@@ -1573,8 +1686,11 @@ async function api(method, path, body) {
   return j;
 }
 const reconnect = () => { sock.disconnect(); sock.connect(); };
-const modal = h => { $('mbody').innerHTML = h; $('modal').classList.remove('hide'); };
-const closeModal = () => $('modal').classList.add('hide');
+const modal = h => { clearTimeout(closeModal.t); $('mbody').innerHTML = h; $('modal').classList.remove('hide', 'out'); };
+const closeModal = () => {
+  const m = $('modal'); if (m.classList.contains('hide') || m.classList.contains('out')) return;
+  m.classList.add('out'); closeModal.t = setTimeout(() => { m.classList.add('hide'); m.classList.remove('out'); }, 180);
+};
 $('mclose').onclick = closeModal;
 $('modal').onclick = e => { if (e.target === $('modal')) closeModal(); };
 addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
