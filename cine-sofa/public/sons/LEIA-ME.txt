@@ -11,6 +11,7 @@ por outro .mp3 com EXATAMENTE o mesmo nome (minusculas, sem acento, sem espaco):
    coracao.mp3     reacao ❤️
    palmas.mp3      reacao 👏
    fogo.mp3        reacao 🔥
+   entrou.mp3      (opcional) aviso quando alguem entra na sala - sem o arquivo, toca um "ding-dong" do proprio site
 
 Se um arquivo for apagado: os 3 botoes (Fogos, Suspense, Sino) voltam ao som original (o de Fogos usa palmas) gerado
 pelo site; as reacoes de emoji ficam so com o emoji, sem som.
@@ -27,3 +28,7 @@ Regras
 Para ADICIONAR um botao ou mudar tempos: edite a lista SONS no public/index.html
 (procure por "SONS DAS REACOES"). Campos: k (nome), label (texto do botao), emoji (se for reacao
 de emoji), file (arquivo) e max (segundos).
+
+Volume
+ - O alto-falante ao lado de "Sons" controla o volume de todos os sons (reacoes, fogos e avisos).
+   Arraste para baixar ou subir; clicar no icone liga ou silencia. Fica salvo neste navegador.
