@@ -914,6 +914,47 @@ function loadYtApi(cb) {
   }
   loadYtApi.q.push(cb);
 }
+const QMAX = 50; // limite da fila (igual ao do servidor)
+function playlistId(u) { // devolve {list, hasVideo} se o link tem uma playlist do YouTube; "Mix" (RD...) e listas privadas nao servem
+  let x; try { x = new URL(/^https?:\/\//i.test(u) ? u : 'https://' + u); } catch (e) { return null; }
+  const h = x.hostname.toLowerCase().replace(/^(www|m|music)\./, '');
+  if (h !== 'youtube.com' && h !== 'youtu.be') return null;
+  const list = x.searchParams.get('list') || '';
+  if (!/^[\w-]{12,64}$/.test(list) || /^(RD|WL|LL)/.test(list)) return null;
+  return { list, hasVideo: h === 'youtu.be' || !!x.searchParams.get('v') };
+}
+function fetchPlaylist(list) { // le a lista de videos pelo proprio player do YouTube (um player escondido, so para ler os codigos)
+  return new Promise((res, rej) => loadYtApi(() => {
+    const box = document.createElement('div'); box.setAttribute('aria-hidden', 'true');
+    box.style.cssText = 'position:fixed;left:-9999px;top:0;width:200px;height:200px;opacity:0;pointer-events:none';
+    const d = document.createElement('div'); box.appendChild(d); document.body.appendChild(box);
+    let pl, done = false, poll, to;
+    const end = (ids, err) => {
+      if (done) return; done = true; clearInterval(poll); clearTimeout(to);
+      try { pl && pl.destroy(); } catch (e) {} box.remove();
+      const ok = (ids || []).filter((i, n, a) => /^[\w-]{11}$/.test(i) && a.indexOf(i) === n);
+      ok.length ? res(ok) : rej(err || new Error('vazia'));
+    };
+    to = setTimeout(() => end(null, new Error('tempo')), 12000);
+    try {
+      pl = new YT.Player(d, { width: 200, height: 200, playerVars: { listType: 'playlist', list, playsinline: 1 }, events: {
+        onReady: () => { poll = setInterval(() => { try { const a = pl.getPlaylist(); if (a && a.length) end(a.slice()); } catch (e) {} }, 300); },
+        onError: () => end(null, new Error('erro')),
+      } });
+    } catch (e) { end(null, e); }
+  }));
+}
+async function loadPlaylist(list, playNow) { // playNow: o 1o video toca agora e o resto vai para a fila; senao tudo vai para a fila
+  toast('Lendo a playlist…');
+  let ids; try { ids = await fetchPlaylist(list); } catch (e) { return toast('Não consegui ler essa playlist. Ela precisa ser pública ou não listada (listas "Mix" e privadas não funcionam).'); }
+  const total = ids.length; let first = null;
+  if (playNow) { first = ids.shift(); wantFile = false; note(''); showYt(first); sock.emit('source', { kind: 'yt', id: first }); }
+  const room = Math.max(0, QMAX - lastQ.length), rest = ids.slice(0, room);
+  if (rest.length) sock.emit('queue-add-many', rest);
+  const cut = ids.length - rest.length;
+  const pl = n => n + (n === 1 ? ' vídeo' : ' vídeos');
+  toast(playNow ? 'Playlist com ' + pl(total) + ': o primeiro já toca e ' + (rest.length === 1 ? '1 foi' : rest.length + ' foram') + ' para a fila.' + (cut > 0 ? ' (' + cut + ' ficaram de fora: a fila comporta ' + QMAX + ')' : '') : pl(rest.length) + ' da playlist ' + (rest.length === 1 ? 'foi' : 'foram') + ' para a fila.' + (cut > 0 ? ' (' + cut + ' ficaram de fora: a fila comporta ' + QMAX + ')' : ''));
+}
 const ytId = u => { const m = u.match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/); return m && m[1]; };
 function showYt(id) {
   mode = 'yt'; stopExt(); v.pause(); v.classList.add('hide'); scr.classList.add('hide'); $('empty').classList.add('hide');
@@ -925,6 +966,7 @@ function showYt(id) {
       events: {
         onReady: () => { if (pendingCtl) { applyCtl(pendingCtl); pendingCtl = null; } },
         onStateChange: e => { if (e.data === 1) send('play'); else if (e.data === 2) send('pause'); else if (e.data === 0 && sock.id === hostId) sock.emit('queue-next'); },
+        onError: () => { toast('Esse vídeo não pode ser reproduzido aqui' + (lastQ.length ? '. Pulando para o próximo…' : '.')); if (sock.id === hostId && lastQ.length) setTimeout(() => sock.emit('queue-next'), 1500); },
       },
     });
     clearInterval(ytTimer);
@@ -1019,8 +1061,10 @@ sock.on('source', applySource);
 
 $('eLink').onclick = () => $('bLink').click();
 $('bLink').onclick = () => {
-  const url = (prompt('Cole o link do YouTube, da Twitch, do Kick ou o link direto de um vídeo (.mp4, .webm):') || '').trim();
+  const url = (prompt('Cole o link do YouTube (vídeo ou playlist), da Twitch, do Kick ou o link direto de um vídeo (.mp4, .webm):') || '').trim();
   if (!url) return;
+  const pli = playlistId(url);
+  if (pli && (!pli.hasVideo || confirm('Esse link faz parte de uma playlist.\n\nOK = carregar a playlist inteira\nCancelar = só este vídeo'))) return loadPlaylist(pli.list, true);
   const src = parseLink(url);
   if (src && src.error) return toast(src.error);
   wantFile = false; note('');
@@ -1207,7 +1251,7 @@ function renderQueue(q) {
   el.classList.remove('hide');
   const me = sock.id === hostId, ctl = !locked || me, votes = x => x.voters.filter(id => users[id]).length;
   let nxt = 0; q.forEach((x, i) => { if (votes(x) > votes(q[nxt])) nxt = i; });
-  el.innerHTML = '<b>Fila (' + q.length + ')</b>' + q.map((x, i) => {
+  el.innerHTML = '<b>Fila (' + q.length + ')</b>' + (me && q.length > 1 ? ' <button class="x" data-qc="1" title="Remover todos da fila">Limpar fila</button>' : '') + q.map((x, i) => {
     const t = x.title || (x.kind === 'yt' ? 'Vídeo do YouTube' : x.kind === 'twitch' ? 'Twitch: ' + x.id : x.kind === 'kick' ? 'Kick: ' + x.id : 'Vídeo'), mine = x.voters.includes(sock.id);
     return '<div class="qr"><span class="qt">' + (i === nxt ? '<span class="nx">próximo</span> ' : '') + esc(t) + '<small>por ' + esc(x.by) + '</small></span>' +
       '<button class="x' + (mine ? ' on' : '') + '" data-qv="' + x.qid + '" aria-pressed="' + mine + '" title="Votar para tocar em seguida">👍 ' + votes(x) + '</button>' +
@@ -1222,6 +1266,7 @@ $('queue').onclick = e => {
   else if (d.qd) sock.emit('queue-move', { qid: d.qd, dir: 'down' });
   else if (d.qp) sock.emit('queue-play', d.qp);
   else if (d.qr) sock.emit('queue-remove', d.qr);
+  else if (d.qc && confirm('Remover todos os vídeos da fila?')) sock.emit('queue-clear');
 };
 sock.on('queue', q => { renderQueue(q); if (q.length) ping(); });
 function renderPoll(p) {
@@ -1234,7 +1279,9 @@ sock.on('poll', p => { renderPoll(p); if (p.length) ping(); });
 $('poll').onclick = e => { const b = e.target.closest('[data-v]'); if (b) sock.emit('vote', b.dataset.v); if (e.target.id === 'pclr') sock.emit('poll-clear'); };
 $('bSug').onclick = () => { const t = (prompt('Qual filme você sugere?') || '').trim(); if (t) sock.emit('suggest', t); };
 $('bQAdd').onclick = () => {
-  const u = (prompt('Cole o link do YouTube, Twitch, Kick ou de um vídeo (.mp4):') || '').trim(); if (!u) return;
+  const u = (prompt('Cole o link do YouTube (vídeo ou playlist), Twitch, Kick ou de um vídeo (.mp4):') || '').trim(); if (!u) return;
+  const pli = playlistId(u);
+  if (pli && (!pli.hasVideo || confirm('Esse link faz parte de uma playlist.\n\nOK = colocar a playlist inteira na fila\nCancelar = só este vídeo'))) return loadPlaylist(pli.list, false);
   const src = parseLink(u); if (src && src.error) return toast(src.error);
   sock.emit('queue-add', src || { kind: 'url', url: u });
 };
@@ -1246,7 +1293,7 @@ v.onended = () => { if (sock.id === hostId) sock.emit('queue-next'); };
    (veja public/sons/LEIA-ME.txt). Se o arquivo nao existir, toca o som original gerado pelo site.
    Para ADICIONAR um botao: acrescente uma linha aqui (k = nome curto so com letras minusculas/numeros). */
 const SONS = [
-  { k: 'aplauso', label: '🎉 Aplausos', file: 'sons/aplauso.mp3', max: 6 },
+  { k: 'fogos', label: '🎆 Fogos', file: 'sons/fogos.mp3', max: 6 },
   { k: 'suspense', label: '😨 Suspense', file: 'sons/suspense.mp3', max: 8 },
   { k: 'sino', label: '🔔 Sino', file: 'sons/sino.mp3', max: 4 },
   // reacoes de emoji (sem botao proprio: tocam quando alguem aperta o emoji). Sem arquivo = so o emoji, sem som.
@@ -1281,6 +1328,7 @@ sock.on('react', e => {
   playSfx(x.k);
 });
 function synth(k) { // sons originais (gerados pelo proprio site) usados quando nao ha arquivo
+  if (k === 'fogos') k = 'aplauso'; // sem arquivo, usa o efeito original gerado (palmas)
   if (k !== 'aplauso' && k !== 'suspense' && k !== 'sino') return;
   let a; try { a = sfxCtx(); } catch (e) { return; }
   const t = a.currentTime, out = a.createGain(); out.gain.value = .5; out.connect(a.destination);
