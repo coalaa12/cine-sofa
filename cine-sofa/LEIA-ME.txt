@@ -202,3 +202,16 @@ FOGOS DE ARTIFICIO
 O botao "Fogos" agora solta fogos de artificio sobre o video para todos na sala (alem do som).
 O efeito aparece mesmo para quem silenciou os sons. Quem usa "reduzir movimento" no aparelho
 ve so um emoji subindo. Se alguem apertar varias vezes seguidas, os fogos nao se acumulam sem fim.
+
+LEMBRAR ONDE O FILME PAROU
+------------------------------------------------------
+O site anota, no proprio navegador de cada pessoa, ate onde ela assistiu (a cada 10 segundos e ao sair).
+ - Ao abrir de novo o mesmo video (YouTube, VOD da Twitch, link direto .mp4 ou arquivo), aparece
+   "Da ultima vez voce parou em 1:12:30" com os botoes "Continuar" e "Do inicio". Continuar leva TODOS
+   da sala para aquele ponto. So quem pode controlar a sala ve o aviso.
+ - Na pagina inicial aparece "Continuar assistindo": o botao "Retomar" entra na sala, abre o video e
+   vai direto ao ponto em que parou (se a sala ja estiver com outro video, nada e trocado sozinho).
+ - Nao anota: lives (Twitch/Kick), clipes, compartilhar tela, "transmitir arquivo" e o comeco do video
+   (menos de 30 s). Quando o video chega perto do fim, o site esquece.
+ - Guarda ate 30 videos por 90 dias. Fica so neste navegador (nada vai para o servidor).
+   O botao "Limpar" (ou o X em cada cartao) apaga.
