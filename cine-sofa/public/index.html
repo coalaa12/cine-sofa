@@ -374,6 +374,9 @@ aside{position:sticky}
 .pbar{height:4px;border-radius:4px;background:var(--line);overflow:hidden}
 .pbar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,var(--lamp),var(--hi))}
 #note button{margin:4px 6px 0 0}
+#reacts{align-items:center}
+#reacts #bSfx{font-size:.9rem;padding:.45em .8em}
+#sfxVol{width:96px;flex:none;padding:0;border:0;background:none;accent-color:var(--lamp);min-height:0;cursor:pointer}
 .fwcv{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none}
 @media(max-width:860px){aside{position:relative}#jump{bottom:70px}.empty{gap:2px;padding:10px}.empty .eIc{width:46px;height:46px;margin-bottom:2px}.empty .eIc svg{width:22px;height:22px}.empty b{font-size:1.05rem}.empty span{font-size:.84rem}.empty button{margin-top:6px;padding:.4em .9em}}
 @media (prefers-reduced-motion:reduce){.tools,.note,#toast,#jump,.td i,.empty .eIc,#count{animation:none!important}#tabs::after{transition:none}}
@@ -431,7 +434,7 @@ aside{position:sticky}
       <div id="empty" class="empty"><div class="eIc"><i data-ic="film"></i></div><b>Nenhum vídeo ainda</b><span>Cole um link, escolha um arquivo ou compartilhe a tela.</span><button id="eLink">🔗 Colar link</button></div>
       <div id="ov"></div>
     </div>
-    <div id="reacts"><button>😂</button><button>😱</button><button>❤️</button><button>👏</button><button>🔥</button><button id="bSfx" class="sec" title="Silenciar os sons que os outros tocam" aria-pressed="false">🔊 Sons</button></div>
+    <div id="reacts"><button>😂</button><button>😱</button><button>❤️</button><button>👏</button><button>🔥</button><button id="bSfx" class="sec" title="Ligar ou silenciar os sons" aria-pressed="false">🔊 Sons</button><input id="sfxVol" type="range" min="0" max="100" step="5" value="80" title="Volume dos sons" aria-label="Volume dos sons"></div>
 <div id="mtabs" role="tablist" aria-label="Painéis da sala">
       <button role="tab" id="mtChat" data-m="chat" class="on" aria-selected="true">Chat <span id="unread" class="nx hide"></span></button>
       <button role="tab" id="mtPeople" data-m="people" aria-selected="false">Pessoas</button>
@@ -660,8 +663,13 @@ addEventListener('offline', () => { if (joinedOnce) $('offline').classList.remov
 addEventListener('online', () => { if (sock.connected) $('offline').classList.add('hide'); });
 sock.on('share-denied', () => { toast('Outra pessoa já está transmitindo, ou os controles estão bloqueados.'); stopShare(); });
 sock.on('kicked', () => { alert('Você foi removido da sala.'); location.href = location.pathname; });
+let lastJoinSnd = 0;
+function joinSound() { // som de "alguem entrou" (no maximo 1 a cada 1,5 s, para nao virar barulheira)
+  const n = Date.now(); if (!sfxOn || n - lastJoinSnd < 1500) return; lastJoinSnd = n; try { playSfx('entrou'); } catch (e) {}
+}
 sock.on('user-joined', u => {
   users[u.id] = u.name; meta[u.id] = { av: u.av, ph: u.ph, acct: u.acct }; renderUsers(); log('<i>' + esc(u.name) + ' entrou</i>');
+  joinSound();
   if (stream) call(u.id);
 });
 sock.on('user-left', id => {
@@ -680,6 +688,8 @@ $('chat').onsubmit = e => {
 const hue = n => { let h = 0; for (const c of n) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
 let ovOn = false;
 let sfxOn = true; try { sfxOn = localStorage.getItem('cs-sfx') !== 'off'; } catch (e) {}
+let sfxVol = .8; try { const sv = localStorage.getItem('cs-sfxvol'); if (sv !== null && sv !== '' && Number.isFinite(+sv)) sfxVol = Math.max(0, Math.min(100, +sv)) / 100; } catch (e) {} // volume dos sons (0 a 1)
+const vk = () => sfxVol / .8; // 1 = volume original
 const sfxCtx = () => {
   const a = sfx.c || (sfx.c = new (window.AudioContext || window.webkitAudioContext)());
   if (a.state === 'suspended') { const r = a.resume(); if (r && r.catch) r.catch(() => {}); }
@@ -687,8 +697,9 @@ const sfxCtx = () => {
 };
 ['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, () => { try { sfxCtx(); } catch (e) {} }, { once: true }));
 function ding() {
+  if (sfxVol <= 0) return;
   const a = sfxCtx(), t = a.currentTime, o = a.createOscillator(), g = a.createGain();
-  o.frequency.value = 1200; g.gain.setValueAtTime(.2, t); g.gain.exponentialRampToValueAtTime(.001, t + .5);
+  o.frequency.value = 1200; g.gain.setValueAtTime(.2 * vk(), t); g.gain.exponentialRampToValueAtTime(.001, t + .5);
   o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + .5);
 }
 /* ---- Chat estilo Discord: responder, reagir, editar, apagar, "digitando..." ---- */
@@ -1377,6 +1388,7 @@ const SONS = [
   { k: 'fogos', label: '🎆 Fogos', file: 'sons/fogos.mp3', max: 6 },
   { k: 'suspense', label: '😨 Suspense', file: 'sons/suspense.mp3', max: 8 },
   { k: 'sino', label: '🔔 Sino', file: 'sons/sino.mp3', max: 4 },
+  { k: 'entrou', hide: true, file: 'sons/entrou.mp3', max: 3 }, // aviso quando alguem entra na sala (sem botao)
   // reacoes de emoji (sem botao proprio: tocam quando alguem aperta o emoji). Sem arquivo = so o emoji, sem som.
   { k: 'risada', emoji: '😂', file: 'sons/risada.mp3', max: 3 },
   { k: 'grito', emoji: '😱', file: 'sons/grito.mp3', max: 3 },
@@ -1385,13 +1397,13 @@ const SONS = [
   { k: 'fogo', emoji: '🔥', file: 'sons/fogo.mp3', max: 3 },
 ];
 const EMO_GAP = 2500, emoLast = {}; // cada emoji toca no maximo 1 vez a cada 2,5 s (evita barulheira)
-SONS.filter(x => !x.emoji).forEach(x => $('bSfx').insertAdjacentHTML('beforebegin', '<button class="sf" data-k="' + esc(x.k) + '">' + esc(x.label) + '</button>'));
+SONS.filter(x => !x.emoji && !x.hide).forEach(x => $('bSfx').insertAdjacentHTML('beforebegin', '<button class="sf" data-k="' + esc(x.k) + '">' + esc(x.label) + '</button>'));
 document.querySelectorAll('#reacts .sf').forEach(b => b.onclick = () => sock.emit('sfx', b.dataset.k));
 const sfxMiss = new Set(); // arquivos que nao existem: nao tenta de novo
 function playSfx(k) {
-  const x = SONS.find(i => i.k === k); if (!x) return;
+  const x = SONS.find(i => i.k === k); if (!x || sfxVol <= 0) return;
   if (!x.file || sfxMiss.has(k)) return synth(k);
-  const au = new Audio(x.file); au.volume = .8; let fell = false;
+  const au = new Audio(x.file); au.volume = Math.min(1, sfxVol); let fell = false;
   const lim = (x.max || 6) * 1000;
   const stop = setTimeout(() => { // som longo: baixa o volume aos poucos antes de cortar
     const t0 = Date.now(), v0 = au.volume, iv = setInterval(() => { const f = 1 - (Date.now() - t0) / 600; if (f <= 0) { clearInterval(iv); try { au.pause(); } catch (e) {} } else au.volume = v0 * f; }, 40);
@@ -1467,10 +1479,16 @@ sock.on('react', e => {
 });
 function synth(k) { // sons originais (gerados pelo proprio site) usados quando nao ha arquivo
   if (k === 'fogos') k = 'aplauso'; // sem arquivo, usa o efeito original gerado (palmas)
-  if (k !== 'aplauso' && k !== 'suspense' && k !== 'sino') return;
+  if (k !== 'aplauso' && k !== 'suspense' && k !== 'sino' && k !== 'entrou') return;
   let a; try { a = sfxCtx(); } catch (e) { return; }
-  const t = a.currentTime, out = a.createGain(); out.gain.value = .5; out.connect(a.destination);
-  if (k === 'aplauso') { // muitas palmas curtas, mais densas no meio
+  const t = a.currentTime, out = a.createGain(); out.gain.value = .5 * vk(); out.connect(a.destination);
+  if (k === 'entrou') { // dois tons suaves subindo ("ding-dong" curto)
+    [[784, 0, .5], [1175, .13, .65]].forEach(([fr, at, du]) => {
+      const o = a.createOscillator(), g = a.createGain(); o.type = 'sine'; o.frequency.value = fr;
+      g.gain.setValueAtTime(.0001, t + at); g.gain.linearRampToValueAtTime(.4, t + at + .02); g.gain.exponentialRampToValueAtTime(.0001, t + at + du);
+      o.connect(g); g.connect(out); o.start(t + at); o.stop(t + at + du + .05);
+    });
+  } else if (k === 'aplauso') { // muitas palmas curtas, mais densas no meio
     const b = a.createBuffer(1, Math.floor(a.sampleRate * .06), a.sampleRate), d = b.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     for (let i = 0; i < 140; i++) {
@@ -1497,13 +1515,24 @@ function synth(k) { // sons originais (gerados pelo proprio site) usados quando 
   }
 }
 function sfx() {}
-$('bSfx').textContent = sfxOn ? '🔊 Sons' : '🔇 Sons';
-$('bSfx').setAttribute('aria-pressed', String(!sfxOn));
+function spk() { // icone do alto-falante acompanha o volume
+  const off = !sfxOn || sfxVol <= 0;
+  $('bSfx').textContent = (off ? '🔇' : sfxVol < .34 ? '🔈' : sfxVol < .67 ? '🔉' : '🔊') + ' Sons';
+  $('bSfx').setAttribute('aria-pressed', String(off)); $('sfxVol').value = Math.round(sfxVol * 100);
+  $('sfxVol').style.opacity = off ? .5 : 1;
+}
+spk();
 $('bSfx').onclick = () => {
-  sfxOn = !sfxOn; try { localStorage.setItem('cs-sfx', sfxOn ? 'on' : 'off'); } catch (e) {}
-  $('bSfx').textContent = sfxOn ? '🔊 Sons' : '🔇 Sons'; $('bSfx').setAttribute('aria-pressed', String(!sfxOn));
-  toast(sfxOn ? 'Sons ligados.' : 'Sons dos outros silenciados só para você.');
+  if (sfxOn && sfxVol <= 0) sfxVol = .8; // volume zerado: o clique volta ao normal
+  else sfxOn = !sfxOn;
+  try { localStorage.setItem('cs-sfx', sfxOn ? 'on' : 'off'); localStorage.setItem('cs-sfxvol', String(Math.round(sfxVol * 100))); } catch (e) {}
+  spk(); toast(sfxOn ? 'Sons ligados.' : 'Sons dos outros silenciados só para você.');
 };
+$('sfxVol').oninput = () => {
+  sfxVol = (+$('sfxVol').value || 0) / 100; if (sfxVol > 0 && !sfxOn) { sfxOn = true; try { localStorage.setItem('cs-sfx', 'on'); } catch (e) {} }
+  try { localStorage.setItem('cs-sfxvol', String(Math.round(sfxVol * 100))); } catch (e) {} spk();
+};
+$('sfxVol').onchange = () => { if (sfxOn && sfxVol > 0) { lastJoinSnd = 0; try { playSfx('entrou'); } catch (e) {} } }; // ao soltar, toca um aviso curto para voce ouvir o volume
 
 $('bOv').onclick = () => { ovOn = !ovOn; $('bOv').textContent = ovOn ? '💭 Chat no vídeo: ligado' : '💭 Chat no vídeo'; if (!ovOn) $('ov').innerHTML = ''; };
 $('bFull').onclick = () => { const st = document.querySelector('.stage'); if (st.requestFullscreen) st.requestFullscreen(); };
