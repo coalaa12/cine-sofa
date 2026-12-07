@@ -370,6 +370,7 @@ aside{position:sticky}
 #modal{animation:inFade .2s ease both}
 #modal.out{animation:outFade .18s ease forwards}
 @keyframes outFade{to{opacity:0}}
+.fwcv{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none}
 @media(max-width:860px){aside{position:relative}#jump{bottom:70px}.empty{gap:2px;padding:10px}.empty .eIc{width:46px;height:46px;margin-bottom:2px}.empty .eIc svg{width:22px;height:22px}.empty b{font-size:1.05rem}.empty span{font-size:.84rem}.empty button{margin-top:6px;padding:.4em .9em}}
 @media (prefers-reduced-motion:reduce){.tools,.note,#toast,#jump,.td i,.empty .eIc,#count{animation:none!important}#tabs::after{transition:none}}
 </style>
@@ -1319,7 +1320,64 @@ function playSfx(k) {
   au.addEventListener('error', fallback, { once: true });
   const p = au.play(); if (p && p.catch) p.catch(e => { if (e && e.name !== 'NotAllowedError' && e.name !== 'AbortError') fallback(); });
 }
-sock.on('sfx', k => { if (sfxOn) playSfx(k); });
+sock.on('sfx', k => { if (k === 'fogos') fireworks(); if (sfxOn) playSfx(k); }); // o efeito visual aparece mesmo com os sons silenciados
+
+/* ---------- Fogos de artificio sobre o video (canvas; some sozinho quando termina) ---------- */
+const FW = { cv: null, ctx: null, parts: [], rockets: [], pend: 0, raf: 0, t: 0, w: 0, h: 0 };
+function fwStop() { cancelAnimationFrame(FW.raf); FW.raf = 0; if (FW.cv) FW.cv.remove(); FW.cv = FW.ctx = null; FW.parts = []; FW.rockets = []; }
+function fwBurst(x, y) {
+  const n = 60 + Math.floor(Math.random() * 30), hue = Math.random() * 360, two = Math.random() < .35, sc = Math.max(.6, Math.min(FW.w, 900) / 900);
+  for (let i = 0; i < n; i++) {
+    const a = Math.PI * 2 * i / n + Math.random() * .2, sp = (1.2 + Math.random() * 3.6) * sc * 60; // px por segundo
+    FW.parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0, max: 1.1 + Math.random() * .9, c: 'hsl(' + ((hue + (two && i % 2 ? 50 : 0)) % 360) + ' 95% ' + (58 + Math.random() * 14) + '%)', r: 1.4 + Math.random() * 1.4 });
+  }
+}
+function fwLaunch(delay) {
+  FW.pend++;
+  setTimeout(() => {
+    FW.pend--; if (!FW.cv) return;
+    const x = FW.w * (.15 + Math.random() * .7), ty = FW.h * (.14 + Math.random() * .36);
+    FW.rockets.push({ x, y: FW.h, tx: x + (Math.random() - .5) * FW.w * .06, ty, t: 0, dur: .55 + Math.random() * .25 });
+  }, delay);
+}
+function fwFrame(now) {
+  const cv = FW.cv; if (!cv) return;
+  const dt = Math.min(.05, (now - FW.t) / 1000 || .016); FW.t = now;
+  const c = FW.ctx, dpr = cv.width / FW.w;
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.globalCompositeOperation = 'destination-out'; c.fillStyle = 'rgba(0,0,0,.22)'; c.fillRect(0, 0, FW.w, FW.h); // rastro que se apaga
+  c.globalCompositeOperation = 'lighter';
+  for (let i = FW.rockets.length - 1; i >= 0; i--) {
+    const r = FW.rockets[i]; r.t += dt; const k = Math.min(1, r.t / r.dur), e = 1 - (1 - k) * (1 - k);
+    const px = r.x + (r.tx - r.x) * e, py = r.y + (r.ty - r.y) * e;
+    c.fillStyle = '#ffe9b0'; c.beginPath(); c.arc(px, py, 2, 0, 7); c.fill();
+    if (k >= 1) { fwBurst(px, py); FW.rockets.splice(i, 1); }
+  }
+  for (let i = FW.parts.length - 1; i >= 0; i--) {
+    const p = FW.parts[i]; p.life += dt;
+    if (p.life >= p.max) { FW.parts.splice(i, 1); continue; }
+    p.vx *= 1 - dt * 1.1; p.vy = p.vy * (1 - dt * 1.1) + 90 * dt; p.x += p.vx * dt; p.y += p.vy * dt; // arrasto + gravidade
+    c.globalAlpha = Math.max(0, 1 - p.life / p.max); c.fillStyle = p.c; c.beginPath(); c.arc(p.x, p.y, p.r, 0, 7); c.fill();
+  }
+  c.globalAlpha = 1;
+  if (FW.parts.length || FW.rockets.length || FW.pend) FW.raf = requestAnimationFrame(fwFrame);
+  else setTimeout(() => { if (!FW.parts.length && !FW.rockets.length && !FW.pend) fwStop(); }, 400); // espera o ultimo rastro apagar
+}
+function fireworks() {
+  const st = document.querySelector('.stage'); if (!st || document.hidden) return;
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) { // sem movimento: so um emoji que sobe e some
+    const f = document.createElement('span'); f.className = 'fl'; f.textContent = '🎆'; f.style.left = '45%'; st.appendChild(f); setTimeout(() => f.remove(), 2600); return;
+  }
+  if (!FW.cv) {
+    const cv = document.createElement('canvas'); cv.className = 'fwcv'; cv.setAttribute('aria-hidden', 'true'); st.appendChild(cv);
+    const dpr = Math.min(2, window.devicePixelRatio || 1); FW.w = st.clientWidth; FW.h = st.clientHeight;
+    cv.width = Math.round(FW.w * dpr); cv.height = Math.round(FW.h * dpr);
+    FW.cv = cv; FW.ctx = cv.getContext('2d'); FW.t = performance.now(); FW.raf = requestAnimationFrame(fwFrame);
+  } else if (!FW.raf) { FW.t = performance.now(); FW.raf = requestAnimationFrame(fwFrame); }
+  if (FW.pend + FW.rockets.length > 12) return; // varios cliques seguidos nao acumulam sem fim
+  const n = 4 + Math.floor(Math.random() * 3);
+  for (let i = 0; i < n; i++) fwLaunch(i * 380 + Math.random() * 220);
+}
 const noVs = z => String(z).replace(/\uFE0F/g, '');
 sock.on('react', e => {
   if (!sfxOn) return;
