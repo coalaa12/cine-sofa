@@ -3,7 +3,7 @@ SONS DAS REACOES - como trocar
 Os arquivos desta pasta sao os sons que o site toca. Para trocar um som, substitua o arquivo
 por outro .mp3 com EXATAMENTE o mesmo nome (minusculas, sem acento, sem espaco):
 
-   aplauso.mp3     botao "Aplausos"
+   fogos.mp3       botao "Fogos"
    suspense.mp3    botao "Suspense"   (toca ate 8 s, baixando o volume no final)
    sino.mp3        botao "Sino"
    risada.mp3      reacao 😂
@@ -12,7 +12,7 @@ por outro .mp3 com EXATAMENTE o mesmo nome (minusculas, sem acento, sem espaco):
    palmas.mp3      reacao 👏
    fogo.mp3        reacao 🔥
 
-Se um arquivo for apagado: os 3 botoes (Aplausos, Suspense, Sino) voltam ao som original gerado
+Se um arquivo for apagado: os 3 botoes (Fogos, Suspense, Sino) voltam ao som original (o de Fogos usa palmas) gerado
 pelo site; as reacoes de emoji ficam so com o emoji, sem som.
 
 Regras
