@@ -215,3 +215,11 @@ O site anota, no proprio navegador de cada pessoa, ate onde ela assistiu (a cada
    (menos de 30 s). Quando o video chega perto do fim, o site esquece.
  - Guarda ate 30 videos por 90 dias. Fica so neste navegador (nada vai para o servidor).
    O botao "Limpar" (ou o X em cada cartao) apaga.
+
+AVISO DE ENTRADA E VOLUME DOS SONS
+------------------------------------------------------
+ - Quando alguem entra na sala toca um "ding-dong" curto (no maximo 1 a cada 1,5 s). Para usar outro
+   som, ponha public/sons/entrou.mp3. Ele obedece ao botao "Sons": desligado, nao toca.
+ - Ao lado do botao "Sons" ha um alto-falante com controle de volume (reacoes, fogos e avisos).
+   Arraste para baixar ou subir; o icone muda (🔈 🔉 🔊). Clicar no botao liga ou silencia.
+   O volume fica salvo neste navegador e vale so para voce.
