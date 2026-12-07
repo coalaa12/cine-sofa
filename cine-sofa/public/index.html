@@ -370,6 +370,10 @@ aside{position:sticky}
 #modal{animation:inFade .2s ease both}
 #modal.out{animation:outFade .18s ease forwards}
 @keyframes outFade{to{opacity:0}}
+.rail h2 .x{margin-left:auto;min-height:0}
+.pbar{height:4px;border-radius:4px;background:var(--line);overflow:hidden}
+.pbar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,var(--lamp),var(--hi))}
+#note button{margin:4px 6px 0 0}
 .fwcv{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none}
 @media(max-width:860px){aside{position:relative}#jump{bottom:70px}.empty{gap:2px;padding:10px}.empty .eIc{width:46px;height:46px;margin-bottom:2px}.empty .eIc svg{width:22px;height:22px}.empty b{font-size:1.05rem}.empty span{font-size:.84rem}.empty button{margin-top:6px;padding:.4em .9em}}
 @media (prefers-reduced-motion:reduce){.tools,.note,#toast,#jump,.td i,.empty .eIc,#count{animation:none!important}#tabs::after{transition:none}}
@@ -404,6 +408,7 @@ aside{position:sticky}
       </div>
     </div>
   </section>
+  <section id="resume" class="rail hide"><h2>▶ Continuar assistindo <button class="x" id="resClear" title="Esquecer tudo neste navegador">Limpar</button></h2><div class="cards"></div></section>
   <section id="live" class="rail hide"><h2><span class="live-dot"></span> Salas abertas agora</h2><div class="cards"></div></section>
   <section id="favs" class="rail hide"><h2><i data-ic="star"></i> Favoritas</h2><div class="cards"></div></section>
   <section id="recent" class="rail hide"><h2>Salas recentes</h2><div class="cards"></div></section>
@@ -620,7 +625,8 @@ sock.on('joined', ({ id, state, users: list, host, locked: lk, pw, public: pub, 
   renderUsers(); applyLock();
   if (subs) loadSubs(subs, '');
   if (jm) { jam = jm; renderJam(); }
-  if (state && state.src) { pendingCtl = state; applySource(state.src); }
+  if (state && state.src) { pendingCtl = state; applySource(state.src, true); }
+  if (pendingResume) { const pr = pendingResume, e = RES[pr.key]; pendingResume = null; if (e && Date.now() - pr.at < 60000) { if (state && state.src) toast('Essa sala já está com um vídeo. Para trocar, use "Colar link".'); else startSaved(e); } }
   if (stream) { sock.emit('share-start'); Object.keys(users).forEach(i => i !== sock.id && call(i)); }
   if (mic) { vin.add(sock.id); sock.emit('voice-join'); }
 });
@@ -949,7 +955,7 @@ async function loadPlaylist(list, playNow) { // playNow: o 1o video toca agora e
   toast('Lendo a playlist…');
   let ids; try { ids = await fetchPlaylist(list); } catch (e) { return toast('Não consegui ler essa playlist. Ela precisa ser pública ou não listada (listas "Mix" e privadas não funcionam).'); }
   const total = ids.length; let first = null;
-  if (playNow) { first = ids.shift(); wantFile = false; note(''); showYt(first); sock.emit('source', { kind: 'yt', id: first }); }
+  if (playNow) { first = ids.shift(); wantFile = false; note(''); curSrc = { kind: 'yt', id: first }; showYt(first); sock.emit('source', curSrc); offerResume(curSrc); }
   const room = Math.max(0, QMAX - lastQ.length), rest = ids.slice(0, room);
   if (rest.length) sock.emit('queue-add-many', rest);
   const cut = ids.length - rest.length;
@@ -1045,20 +1051,94 @@ function showExt(src) { // Twitch (live/VOD/clipe) e Kick (live)
 }
 const noSync = () => mode === 'ext' || (mode === 'tw' && !(twVod && twReady));
 
-function applySource(src) {
+/* ---------- Lembrar onde o filme parou (fica so neste navegador) ---------- */
+let curSrc = null, pendingResume = null;
+const srcKey = x => !x ? null : x.kind === 'yt' ? 'yt:' + x.id : x.kind === 'url' ? 'url:' + String(x.url).slice(0, 200) : x.kind === 'twitch' && x.type === 'video' ? 'tw:' + x.id : x.kind === 'file' ? 'file:' + x.name : null;
+const fmtT = t => { t = Math.max(0, Math.floor(t)); const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), z = n => String(n).padStart(2, '0'); return h ? h + ':' + z(m) + ':' + z(t % 60) : m + ':' + z(t % 60); };
+function defTitle(x) {
+  if (x.kind === 'file') return x.name;
+  if (x.kind === 'url') { try { return decodeURIComponent(new URL(x.url).pathname.split('/').filter(Boolean).pop() || new URL(x.url).hostname).slice(0, 80); } catch (e) { return 'Vídeo'; } }
+  return x.kind === 'twitch' ? 'VOD da Twitch' : 'Vídeo do YouTube';
+}
+let RES = {};
+(function () { // le o que ficou salvo (ignora qualquer coisa estranha)
+  try {
+    const o = JSON.parse(localStorage.getItem('cs-resume') || '{}');
+    Object.entries(o).forEach(([k, e]) => { if (e && e.src && srcKey(e.src) === k && Number.isFinite(e.t) && e.t >= 30 && Date.now() - e.at < 90 * 864e5) RES[k] = { src: e.src, t: e.t, d: +e.d || 0, title: String(e.title || '').slice(0, 100), room: String(e.room || '').slice(0, 30), at: +e.at || Date.now() }; });
+  } catch (e) {}
+})();
+function resStore() {
+  const keep = Object.entries(RES).sort((a, b) => b[1].at - a[1].at).slice(0, 30); RES = Object.fromEntries(keep);
+  try { localStorage.setItem('cs-resume', JSON.stringify(RES)); } catch (e) {}
+}
+function resTick(force) {
+  if (!curSrc || $('room').classList.contains('hide') || fileCast || !scr.classList.contains('hide')) return;
+  if (curSrc.kind === 'file' && wantFile) return; // ainda nao escolheu o arquivo
+  const key = srcKey(curSrc); if (!key) return;
+  let t = 0, p = false, d = 0, title = '';
+  if (mode === 'yt' && curSrc.kind === 'yt' && ytp && ytp.getCurrentTime && ytp.getDuration) {
+    let vd = {}; try { vd = ytp.getVideoData() || {}; } catch (e) {}
+    if (vd.video_id && vd.video_id !== curSrc.id) return;
+    t = ytp.getCurrentTime(); p = ytp.getPlayerState() === 1; d = ytp.getDuration(); title = vd.title || '';
+  } else if (mode === 'tw' && curSrc.kind === 'twitch' && twVod && twReady && twp) { t = twp.getCurrentTime(); p = !twp.isPaused(); d = twp.getDuration(); }
+  else if (mode === 'v' && (curSrc.kind === 'url' || curSrc.kind === 'file') && v.src) { t = v.currentTime; p = !v.paused; d = v.duration; }
+  else return;
+  if (!force && !p) return;
+  t = Math.floor(t); if (!Number.isFinite(t) || t < 30) return;
+  d = Number.isFinite(d) ? Math.floor(d) : 0;
+  if (d && t > d - Math.max(45, d * .03)) delete RES[key]; // terminou: nao precisa lembrar
+  else RES[key] = { src: curSrc, t, d, title: title || (RES[key] && RES[key].title) || defTitle(curSrc), room, at: Date.now() };
+  resStore(); if (!$('lobby').classList.contains('hide')) renderResume();
+}
+setInterval(() => resTick(false), 10000);
+addEventListener('pagehide', () => resTick(true));
+document.addEventListener('visibilitychange', () => { if (document.hidden) resTick(true); });
+function resumeTo(t) {
+  const c = { playing: true, time: t }, ready = mode === 'tw' ? twReady : mode === 'yt' ? !!(ytp && ytp.seekTo) : v.readyState > 0;
+  if (ready) applyCtl(c); else pendingCtl = c;
+  sock.emit('ctl', { playing: true, time: t, type: 'seek' }); note('');
+}
+function offerResume(x) { // "Da ultima vez voce parou em ..." (so para quem pode controlar a sala)
+  const key = srcKey(x), e = key && RES[key];
+  if (!e || e.t < 30 || (locked && sock.id !== hostId)) return;
+  const tm = fmtT(e.t);
+  note('⏯ Da última vez você parou em <b>' + tm + '</b>.<div><button id="rsm">▶ Continuar de ' + tm + '</button><button id="rno" class="sec">Do início</button></div>');
+  $('rsm').onclick = () => resumeTo(e.t); $('rno').onclick = () => note('');
+}
+function startSaved(e) { // "Retomar" da pagina inicial: abre o video salvo e vai direto ao ponto em que parou
+  const x = e.src; wantFile = false; note(''); curSrc = x;
+  if (x.kind === 'yt') showYt(x.id); else if (x.kind === 'twitch') showExt(x); else { v.src = x.url; showPlayer(); }
+  sock.emit('source', x); pendingCtl = { playing: true, time: e.t }; sock.emit('ctl', { playing: true, time: e.t, type: 'seek' });
+  toast('Retomando de ' + fmtT(e.t) + '.');
+}
+function renderResume() {
+  const el = $('resume'), list = Object.entries(RES).filter(([, e]) => e.src.kind !== 'file').sort((a, b) => b[1].at - a[1].at).slice(0, 6);
+  el.classList.toggle('hide', !list.length);
+  el.querySelector('.cards').innerHTML = list.map(([k, e]) => '<div class="rc"><div><b>' + esc(e.title) + '</b><small>parou em ' + fmtT(e.t) + (e.d ? ' de ' + fmtT(e.d) : '') + ' · ' + ago(e.at) + '</small></div>' +
+    (e.d ? '<div class="pbar"><i style="width:' + Math.min(100, Math.round(e.t / e.d * 100)) + '%"></i></div>' : '') +
+    '<div class="rb"><button class="ic" data-rx="' + esc(k) + '" title="Esquecer este vídeo" aria-label="Esquecer este vídeo">' + ic('x') + '</button><button class="go" data-rs="' + esc(k) + '">▶ Retomar</button></div></div>').join('');
+}
+function resumeFromHome(key) {
+  const e = RES[key]; if (!e) return;
+  if (!$('name').value.trim()) { $('name').focus(); return toast('Digite seu nome para retomar.'); }
+  if (!$('code').value.trim()) $('code').value = e.room || slug();
+  pendingResume = { key, at: Date.now() }; join();
+}
+
+function applySource(src, noOffer) {
   if (src.kind === 'yt') {
-    note(''); showYt(src.id);
+    curSrc = src; note(''); showYt(src.id); if (!noOffer) offerResume(src);
   } else if (src.kind === 'twitch' || src.kind === 'kick') {
-    wantFile = false; note(''); showExt(src);
+    curSrc = src; wantFile = false; note(''); showExt(src); if (!noOffer && src.type === 'video') offerResume(src);
   } else if (src.kind === 'url') {
-    note(''); v.src = src.url; showPlayer();
+    curSrc = src; note(''); v.src = src.url; showPlayer(); if (!noOffer) offerResume(src);
   } else {
-    wantFile = true;
+    curSrc = src; wantFile = true;
     note('Seu amigo escolheu o arquivo <b>' + esc(src.name) + '</b>. Escolha o mesmo arquivo no seu PC para assistirem juntos. <button id="pick">Escolher arquivo</button>');
     $('pick').onclick = () => $('file').click();
   }
 }
-sock.on('source', applySource);
+sock.on('source', src => applySource(src));
 
 $('eLink').onclick = () => $('bLink').click();
 $('bLink').onclick = () => {
@@ -1069,16 +1149,16 @@ $('bLink').onclick = () => {
   const src = parseLink(url);
   if (src && src.error) return toast(src.error);
   wantFile = false; note('');
-  if (src) { if (src.kind === 'yt') showYt(src.id); else showExt(src); sock.emit('source', src); return; }
-  v.src = url; showPlayer();
-  sock.emit('source', { kind: 'url', url });
+  if (src) { curSrc = src; if (src.kind === 'yt') showYt(src.id); else showExt(src); sock.emit('source', src); if (src.kind === 'yt' || src.type === 'video') offerResume(src); return; }
+  v.src = url; showPlayer(); curSrc = { kind: 'url', url };
+  sock.emit('source', { kind: 'url', url }); offerResume(curSrc);
 };
 $('bFile').onclick = () => { wantFile = false; $('file').click(); };
 $('file').onchange = e => {
   const f = e.target.files[0]; if (!f) return;
   v.src = URL.createObjectURL(f); showPlayer(); note('');
   if (!wantFile) sock.emit('source', { kind: 'file', name: f.name });
-  wantFile = false; e.target.value = '';
+  wantFile = false; e.target.value = ''; curSrc = { kind: 'file', name: f.name }; offerResume(curSrc);
 };
 
 function cur() {
@@ -1743,7 +1823,10 @@ async function loadLive() {
 }
 loadLive(); setInterval(loadLive, 15000);
 $('lobby').addEventListener('click', e => {
-  const b = e.target.closest('[data-go],[data-fav],[data-del]'); if (!b) return;
+  const b = e.target.closest('[data-go],[data-fav],[data-del],[data-rs],[data-rx],#resClear'); if (!b) return;
+  if (b.dataset.rs) return resumeFromHome(b.dataset.rs);
+  if (b.dataset.rx) { delete RES[b.dataset.rx]; resStore(); return renderResume(); }
+  if (b.id === 'resClear') { if (confirm('Esquecer onde você parou em todos os vídeos?')) { RES = {}; resStore(); renderResume(); } return; }
   const a = getRooms();
   if (b.dataset.go) { $('code').value = b.dataset.go; if ($('name').value.trim()) join(); else { $('name').focus(); toast('Digite seu nome para entrar.'); } return; }
   if (b.dataset.fav) {
@@ -1754,7 +1837,7 @@ $('lobby').addEventListener('click', e => {
   if (b.dataset.del) { if (AUTH.user) api('DELETE', '/api/me/favorites', { code: b.dataset.del }).catch(() => {}); setRooms(a.filter(x => x.code !== b.dataset.del)); }
   renderHome();
 });
-renderHome();
+renderHome(); renderResume();
 
 function syncFav() {
   const r = getRooms().find(x => x.code === room), on = !!(r && r.fav);
