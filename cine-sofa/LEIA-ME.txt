@@ -180,8 +180,25 @@ REFINOS DE ACABAMENTO (so no arquivo public/index.html)
  - Janelas (modais) fecham com animacao. Atalho: tecla "/" leva direto para a caixa do chat.
  - Desempenho: a luz que "respira" em volta do video so anima quando nao ha video tocando.
 
-SONS DAS REACOES (Aplausos, Suspense, Sino)
+SONS DAS REACOES
 ------------------------------------------------------
-Para usar seus proprios sons, ponha arquivos .mp3 na pasta public/sons/ com os nomes
-aplauso.mp3, suspense.mp3 e sino.mp3. Sem o arquivo, o site usa o som original.
-Detalhes e como adicionar botoes novos: public/sons/LEIA-ME.txt
+Os sons ficam na pasta public/sons/ (fogos, suspense, sino, risada, grito, coracao, palmas, fogo).
+Para trocar um, substitua o .mp3 mantendo o mesmo nome. Detalhes: public/sons/LEIA-ME.txt
+
+PLAYLIST DO YOUTUBE
+------------------------------------------------------
+Em "Colar link", cole o link de uma playlist (youtube.com/playlist?list=...). O primeiro video toca
+na hora e os outros entram na fila, passando sozinhos de um para o outro.
+ - "Adicionar a fila" com link de playlist coloca todos os videos na fila, sem trocar o que esta tocando.
+ - Link de video que tambem tem playlist (watch?v=...&list=...): o site pergunta se voce quer a playlist
+   inteira ou so aquele video.
+ - A playlist precisa ser publica ou nao listada. Listas "Mix" (geradas pelo YouTube) e privadas nao funcionam.
+ - A fila comporta 50 videos. Se a playlist for maior, entram os primeiros que couberem.
+ - Se um video estiver bloqueado ou removido, o anfitriao pula para o proximo sozinho.
+ - O anfitriao tem o botao "Limpar fila". Votar (👍) ainda decide qual toca em seguida.
+
+FOGOS DE ARTIFICIO
+------------------------------------------------------
+O botao "Fogos" agora solta fogos de artificio sobre o video para todos na sala (alem do som).
+O efeito aparece mesmo para quem silenciou os sons. Quem usa "reduzir movimento" no aparelho
+ve so um emoji subindo. Se alguem apertar varias vezes seguidas, os fogos nao se acumulam sem fim.
