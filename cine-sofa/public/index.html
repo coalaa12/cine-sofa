@@ -375,7 +375,7 @@ aside{position:sticky}
 .pbar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,var(--lamp),var(--hi))}
 #note button{margin:4px 6px 0 0}
 #reacts{align-items:center}
-#reacts #bSfx{font-size:.9rem;padding:.45em .8em}
+#reacts #bDraw,#reacts #bSfx{font-size:.9rem;padding:.45em .8em}
 #sfxVol{width:96px;flex:none;padding:0;border:0;background:none;accent-color:var(--lamp);min-height:0;cursor:pointer}
 .fwcv{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none}
 @media(max-width:860px){aside{position:relative}#jump{bottom:70px}.empty{gap:2px;padding:10px}.empty .eIc{width:46px;height:46px;margin-bottom:2px}.empty .eIc svg{width:22px;height:22px}.empty b{font-size:1.05rem}.empty span{font-size:.84rem}.empty button{margin-top:6px;padding:.4em .9em}}
@@ -455,6 +455,29 @@ html.has-bg #lobby::before,html.has-bg #lobby::after{display:none}
 }
 @media (max-width:420px){.form .row{flex-direction:column}.chip{font-size:.78rem}}
 @media (prefers-reduced-motion:reduce){.chip,.form{animation:none!important}}
+
+/* ---- Camera, desenho e roleta ---- */
+#cams{position:absolute;top:10px;right:10px;z-index:6;display:flex;flex-direction:column;flex-wrap:wrap-reverse;gap:8px;align-items:flex-end;max-height:calc(100% - 20px)}
+#cams.hide{display:none}
+.cb{position:relative;width:72px;height:72px;border-radius:50%;overflow:hidden;border:2px solid var(--hi);background:#000;box-shadow:0 6px 20px #000a;cursor:pointer;transition:width .25s var(--ease),height .25s var(--ease),border-radius .25s;animation:popIn .4s var(--ease) both}
+.cb video{width:100%;height:100%;object-fit:cover;display:block}
+.cb.me{border-color:var(--gold)}.cb.me video{transform:scaleX(-1)}
+.cb span{position:absolute;left:0;right:0;bottom:0;font-size:.62rem;text-align:center;background:linear-gradient(transparent,#000c);padding:8px 3px 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff}
+.cb.big{width:168px;height:168px;border-radius:18px}
+#draw{position:absolute;inset:0;width:100%;height:100%;z-index:5;pointer-events:none;touch-action:none}
+#draw.on{pointer-events:auto;cursor:crosshair}
+#dtools{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:7;display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:99px;background:color-mix(in srgb,var(--panel) 85%,transparent);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.14);max-width:96%}
+#dtools.hide{display:none}
+#dtools .dc{width:24px;height:24px;min-height:0;min-width:0;padding:0;border-radius:50%;border:2px solid transparent;box-shadow:0 0 0 1px #fff4}
+#dtools .dc.on{border-color:#fff;transform:scale(1.15)}
+#dtools .dw,#dtools .dx{min-height:0;min-width:0;background:transparent;border:1px solid rgba(255,255,255,.2);padding:.2em .55em;line-height:1;color:#fff;border-radius:99px}
+#reacts #bDraw.active{border-color:var(--gold);color:var(--gold)}
+.wheel{position:relative;width:min(320px,100%);margin:12px auto}
+.wheel canvas{width:100%;aspect-ratio:1;display:block;border-radius:50%;box-shadow:0 12px 40px #0009}
+.wptr{position:absolute;left:50%;top:-6px;transform:translateX(-50%);z-index:2;width:0;height:0;border-left:11px solid transparent;border-right:11px solid transparent;border-top:22px solid var(--gold);filter:drop-shadow(0 2px 3px #000a)}
+.wres{text-align:center;font-size:1.1rem;min-height:1.6em;margin:6px 0 0;overflow-wrap:anywhere}
+@media (max-width:760px){.cb{width:52px;height:52px}.cb.big{width:124px;height:124px}#dtools{gap:4px;padding:5px 8px}#dtools .dc{width:22px;height:22px}}
+#reacts .sg{display:inline-flex;align-items:center;gap:8px;flex:none}
 </style>
 </head>
 <body>
@@ -510,8 +533,11 @@ html.has-bg #lobby::before,html.has-bg #lobby::after{display:none}
       <div id="extbox" class="hide"></div>
       <div id="empty" class="empty"><div class="eIc"><i data-ic="film"></i></div><b>Nenhum vídeo ainda</b><span>Cole um link, escolha um arquivo ou compartilhe a tela.</span><button id="eLink">🔗 Colar link</button></div>
       <div id="ov"></div>
+      <canvas id="draw" aria-label="Desenho sobre o vídeo"></canvas>
+      <div id="cams" class="hide" aria-label="Câmeras"></div>
+      <div id="dtools" class="hide" role="toolbar" aria-label="Ferramentas de desenho"></div>
     </div>
-    <div id="reacts"><button>😂</button><button>😱</button><button>❤️</button><button>👏</button><button>🔥</button><button id="bSfx" class="sec" title="Ligar ou silenciar os sons" aria-pressed="false">🔊 Sons</button><input id="sfxVol" type="range" min="0" max="100" step="5" value="80" title="Volume dos sons" aria-label="Volume dos sons"></div>
+    <div id="reacts"><button>😂</button><button>😱</button><button>❤️</button><button>👏</button><button>🔥</button><button id="bDraw" class="sec" title="Desenhar sobre o vídeo (todos veem)" aria-pressed="false" aria-label="Desenhar sobre o vídeo">✏️</button><span class="sg"><button id="bSfx" class="sec" title="Ligar ou silenciar os sons" aria-pressed="false">🔊 Sons</button><input id="sfxVol" type="range" min="0" max="100" step="5" value="80" title="Volume dos sons" aria-label="Volume dos sons"></span></div>
 <div id="mtabs" role="tablist" aria-label="Painéis da sala">
       <button role="tab" id="mtChat" data-m="chat" class="on" aria-selected="true">Chat <span id="unread" class="nx hide"></span></button>
       <button role="tab" id="mtPeople" data-m="people" aria-selected="false">Pessoas</button>
@@ -552,6 +578,7 @@ html.has-bg #lobby::before,html.has-bg #lobby::after{display:none}
       <div class="tr">
         <button id="bVoice" class="sec">🎧 Entrar no áudio</button>
         <button id="bMic" class="sec hide">🎙️ Microfone: mutado</button>
+        <button id="bCam" class="sec" title="Sua carinha aparece em uma bolinha sobre o vídeo para quem estiver no áudio">📷 Câmera: desligada</button>
       </div>
       <h4 class="tg">Controle da sala</h4>
       <div class="tr">
@@ -564,6 +591,7 @@ html.has-bg #lobby::before,html.has-bg #lobby::after{display:none}
       <h4 class="tg">Escolham juntos</h4>
       <div class="tr">
         <button id="bSug" class="sec">🎬 Sugerir filme</button>
+        <button id="bRoul" class="sec" title="Sorteia entre os filmes sugeridos">🎰 Roleta: o que assistir</button>
         <button id="bQuick" class="sec">📊 Enquete rápida</button>
       </div>
       <h4 class="tg">Brincadeiras</h4>
@@ -708,7 +736,7 @@ sock.on('joined', ({ id, state, users: list, host, locked: lk, pw, public: pub, 
   if (state && state.src) { pendingCtl = state; applySource(state.src, true); }
   if (pendingResume) { const pr = pendingResume, e = RES[pr.key]; pendingResume = null; if (e && Date.now() - pr.at < 60000) { if (state && state.src) toast('Essa sala já está com um vídeo. Para trocar, use "Colar link".'); else startSaved(e); } }
   if (stream) { sock.emit('share-start'); Object.keys(users).forEach(i => i !== sock.id && call(i)); }
-  if (mic) { vin.add(sock.id); sock.emit('voice-join'); }
+  if (mic) { vin.add(sock.id); sock.emit('voice-join'); if (cam) sock.emit('cam', true); }
 });
 $('invite').onclick = () => (navigator.share && matchMedia('(pointer:coarse)').matches
   ? navigator.share({ title: 'Cine Sofá', text: 'Vem assistir comigo na sala ' + room, url: location.origin + '/?sala=' + encodeURIComponent(room) }).catch(() => {})
@@ -727,7 +755,7 @@ function savePeople() {
   }, 1500);
 }
 function renderUsers() {
-  savePeople();
+  savePeople(); try { camRender(); } catch (e) {}
   const me = sock.id === hostId, n = Object.keys(users).length;
   { const c = $('count'), t = n + (n === 1 ? ' pessoa' : ' pessoas'); if (c.textContent !== t) { const first = !c.textContent; c.textContent = t; if (!first) { c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); } } }
   $('mtPeople').textContent = 'Pessoas (' + n + ')'; renderQueue(lastQ);
@@ -1311,7 +1339,7 @@ function applyLock() {
 sock.on('host', h => { hostId = h.host; locked = h.locked; try { renderJam(); } catch (e) {} isPublic = !!h.public; hasPw = !!h.pw; renderUsers(); applyLock(); renderQueue(lastQ); });
 $('bLock').onclick = () => sock.emit('lock', !locked);
 
-document.querySelectorAll('#reacts button:not(.sf):not(#bSfx)').forEach(b => b.onclick = () => sock.emit('react', b.textContent));
+document.querySelectorAll('#reacts button:not(.sf):not(#bSfx):not(#bDraw)').forEach(b => b.onclick = () => sock.emit('react', b.textContent));
 sock.on('react', e => {
   const f = document.createElement('span'); f.className = 'fl'; f.textContent = e;
   const st = document.querySelector('.stage');
@@ -1450,7 +1478,9 @@ $('queue').onclick = e => {
   else if (d.qc && confirm('Remover todos os vídeos da fila?')) sock.emit('queue-clear');
 };
 sock.on('queue', q => { renderQueue(q); if (q.length) ping(); });
+let lastPoll = [];
 function renderPoll(p) {
+  lastPoll = p;
   const el = $('poll'); if (!p.length) return el.classList.add('hide');
   el.classList.remove('hide');
   el.innerHTML = '<b>Votação do filme</b>' + p.map(o => '<div>' + esc(o.title) + ' <small>(' + esc(o.by) + ')</small> <button class="x" data-v="' + o.id + '">' + (o.voters.includes(sock.id) ? '✓ ' : '') + o.n + ' voto(s)</button></div>').join('') +
@@ -1458,6 +1488,39 @@ function renderPoll(p) {
 }
 sock.on('poll', p => { renderPoll(p); if (p.length) ping(); });
 $('poll').onclick = e => { const b = e.target.closest('[data-v]'); if (b) sock.emit('vote', b.dataset.v); if (e.target.id === 'pclr') sock.emit('poll-clear'); };
+$('bRoul').onclick = () => { if (lastPoll.length < 2) return toast('Sugiram pelo menos 2 filmes em "Sugerir filme" para girar a roleta.'); sock.emit('roulette'); };
+const WCOL = ['#7C3AED', '#F59E0B', '#2563EB', '#DB2777', '#059669', '#EA580C', '#6D28D9', '#0891B2'];
+let wheelRun = 0;
+sock.on('roulette', ({ items, idx, by }) => {
+  if (!Array.isArray(items) || !items.length) return;
+  const run = ++wheelRun, n = items.length, seg = Math.PI * 2 / n, SZ = 320, d = Math.min(devicePixelRatio || 1, 2);
+  modal('<h3>🎰 Roleta: o que assistir</h3><p class="small" id="wSt">' + esc(by || 'Alguém') + ' girou a roleta…</p><div class="wheel"><i class="wptr"></i><canvas id="wcv"></canvas></div><p id="wRes" class="wres"></p>');
+  const cv = $('wcv'), g = cv.getContext('2d'); cv.width = SZ * d; cv.height = SZ * d; g.setTransform(d, 0, 0, d, 0, 0);
+  const draw = th => {
+    g.clearRect(0, 0, SZ, SZ); g.save(); g.translate(SZ / 2, SZ / 2);
+    items.forEach((t, i) => {
+      g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, SZ / 2 - 4, th + i * seg, th + (i + 1) * seg); g.closePath();
+      g.fillStyle = WCOL[i % WCOL.length]; g.fill(); g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 2; g.stroke();
+      g.save(); g.rotate(th + (i + .5) * seg); g.fillStyle = '#fff'; g.font = '600 ' + (n > 8 ? 12 : 14) + 'px Inter,sans-serif'; g.textAlign = 'right'; g.textBaseline = 'middle';
+      g.fillText(t.length > 16 ? t.slice(0, 15) + '…' : t, SZ / 2 - 18, 0); g.restore();
+    });
+    g.beginPath(); g.arc(0, 0, 18, 0, 7); g.fillStyle = '#12182B'; g.fill(); g.strokeStyle = '#FBBF24'; g.lineWidth = 3; g.stroke(); g.restore();
+  };
+  const jitter = (Math.random() - .5) * seg * .6;
+  const norm = x => ((x % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+  const end = (6 * Math.PI * 2) + norm(-Math.PI / 2 - (idx + .5) * seg + jitter);
+  const done = () => {
+    draw(end); $('wSt').textContent = 'Sorteado!'; $('wRes').innerHTML = '🎉 Hoje vai ser: <b>' + esc(items[idx]) + '</b>';
+    try { fireworks(); } catch (e) {} try { playSfx('sino'); } catch (e) {}
+  };
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) return done();
+  const T = 6000, t0 = performance.now();
+  (function f(now) {
+    if (run !== wheelRun || $('modal').classList.contains('hide')) return;
+    const k = Math.min(1, (now - t0) / T), e = 1 - Math.pow(1 - k, 3);
+    draw(end * e); if (k < 1) requestAnimationFrame(f); else done();
+  })(t0);
+});
 $('bSug').onclick = () => { const t = (prompt('Qual filme você sugere?') || '').trim(); if (t) sock.emit('suggest', t); };
 $('bQAdd').onclick = () => {
   const u = (prompt('Cole o link do YouTube (vídeo ou playlist), Twitch, Kick ou de um vídeo (.mp4):') || '').trim(); if (!u) return;
@@ -1820,20 +1883,27 @@ addEventListener('keydown', e => {
 /* ---------- Chat de voz (cada pessoa liga direto com as outras) ---------- */
 const vpeers = {}; let mic = null;
 function vdrop(id) {
+  camOn.delete(id); delete camStream[id]; camRender();
   if (vpeers[id]) { vpeers[id].close(); delete vpeers[id]; }
   const a = document.getElementById('va-' + id); if (a) a.remove();
   vin.delete(id); renderUsers();
 }
-function vmk(id) {
+function vmk(id, answering) {
   const pc = new RTCPeerConnection({ iceServers: ICE });
   pc.onicecandidate = e => e.candidate && sock.emit('vsignal', { to: id, data: { ice: e.candidate } });
   pc.ontrack = e => {
+    if (e.track.kind === 'video') { camStream[id] = new MediaStream([e.track]); camRender(); return; }
     let a = document.getElementById('va-' + id);
     if (!a) { a = document.createElement('audio'); a.id = 'va-' + id; a.autoplay = true; document.body.appendChild(a); }
     a.srcObject = e.streams[0];
   };
   mic.getTracks().forEach(t => pc.addTrack(t, mic));
+  if (!answering) vslot(pc, pc.addTransceiver('video', { direction: 'sendrecv' })); // vaga fixa para a camera: ligar/desligar so troca a imagem, sem renegociar
   vpeers[id] = pc; return pc;
+}
+function vslot(pc, vt) {
+  vt.direction = 'sendrecv'; pc._vs = vt.sender;
+  if (cam) vt.sender.replaceTrack(cam.getVideoTracks()[0]).catch(() => {});
 }
 async function vcall(id) {
   if (!mic) return;
@@ -1842,16 +1912,55 @@ async function vcall(id) {
 }
 sock.on('vsignal', async ({ from, data }) => {
   if (!mic) return;
-  if (data.sdp) {
-    if (data.sdp.type === 'offer') { if (vpeers[from]) vpeers[from].close(); vmk(from); }
-    const pc = vpeers[from]; if (!pc) return;
-    await pc.setRemoteDescription(data.sdp);
-    if (data.sdp.type === 'offer') {
-      const a = await pc.createAnswer(); await pc.setLocalDescription(a);
-      sock.emit('vsignal', { to: from, data: { sdp: pc.localDescription } });
-    }
-  } else if (data.ice && vpeers[from]) { try { await vpeers[from].addIceCandidate(data.ice); } catch (e) {} }
+  try {
+    if (data.sdp) {
+      if (data.sdp.type === 'offer') { if (vpeers[from]) vpeers[from].close(); vmk(from, true); }
+      const pc = vpeers[from]; if (!pc) return;
+      await pc.setRemoteDescription(data.sdp);
+      if (data.sdp.type === 'offer') {
+        const vt = pc.getTransceivers().find(t => t.receiver.track.kind === 'video'); if (vt) vslot(pc, vt);
+        const a = await pc.createAnswer(); await pc.setLocalDescription(a);
+        sock.emit('vsignal', { to: from, data: { sdp: pc.localDescription } });
+      }
+    } else if (data.ice && vpeers[from]) { try { await vpeers[from].addIceCandidate(data.ice); } catch (e) {} }
+  } catch (e) {}
 });
+/* camera: bolinhas sobre o video */
+let cam = null; const camOn = new Set(), camStream = {};
+function camRender() {
+  const box = $('cams'), want = [...camOn].filter(id => camStream[id]);
+  [...box.children].forEach(el => { if (!want.includes(el.dataset.id)) el.remove(); });
+  want.forEach(id => {
+    let el = [...box.children].find(x => x.dataset.id === id);
+    if (!el) { el = document.createElement('div'); el.className = 'cb'; el.dataset.id = id; el.innerHTML = '<video autoplay playsinline muted></video><span></span>'; el.onclick = () => el.classList.toggle('big'); box.appendChild(el); }
+    const vd = el.firstChild; if (vd.srcObject !== camStream[id]) { vd.srcObject = camStream[id]; try { vd.play().catch(() => {}); } catch (e) {} }
+    el.lastChild.textContent = id === sock.id ? 'Você' : (users[id] || ''); el.classList.toggle('me', id === sock.id);
+  });
+  box.classList.toggle('hide', !want.length);
+}
+function camStop() {
+  if (!cam) return;
+  const tr = cam.getTracks(); cam = null;
+  Object.values(vpeers).forEach(pc => { try { pc._vs && pc._vs.replaceTrack(null); } catch (e) {} });
+  tr.forEach(t => t.stop()); camOn.delete(sock.id); delete camStream[sock.id]; camRender();
+  sock.emit('cam', false); $('bCam').textContent = '📷 Câmera: desligada';
+}
+$('bCam').onclick = async () => {
+  if (cam) return camStop();
+  if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) return toast('Seu navegador não permite usar a câmera aqui (precisa de https).');
+  if (!mic) { await joinVoice(); if (!mic) return; }
+  let st; try { st = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 320 }, height: { ideal: 320 }, frameRate: { ideal: 15, max: 20 }, facingMode: 'user' }, audio: false }); }
+  catch (e) { return toast('Não consegui acessar a câmera. Libere a permissão no navegador.'); }
+  cam = st; cam.getVideoTracks()[0].onended = camStop;
+  Object.values(vpeers).forEach(pc => { try { pc._vs && pc._vs.replaceTrack(cam.getVideoTracks()[0]); } catch (e) {} });
+  camOn.add(sock.id); camStream[sock.id] = cam; camRender(); sock.emit('cam', true); $('bCam').textContent = '📷 Câmera: ligada';
+};
+sock.on('cam', ({ id, on }) => {
+  if (on) { camOn.add(id); if (!mic) toast((users[id] || 'Alguém') + ' ligou a câmera. Entre no áudio para ver.'); }
+  else camOn.delete(id);
+  camRender();
+});
+sock.on('cam-list', ids => { ids.forEach(i => camOn.add(i)); camRender(); });
 function setMic(on) {
   if (!mic) return;
   mic.getAudioTracks().forEach(t => t.enabled = on);
@@ -1859,18 +1968,20 @@ function setMic(on) {
 }
 function leaveVoice() {
   if (!mic) return;
+  camStop();
   Object.keys(vpeers).forEach(id => { vpeers[id].close(); delete vpeers[id]; const a = document.getElementById('va-' + id); if (a) a.remove(); });
   mic.getTracks().forEach(t => t.stop()); mic = null; vin.delete(sock.id);
   sock.emit('voice-leave'); $('bMic').classList.add('hide'); $('bVoice').textContent = '🎧 Entrar no áudio'; renderUsers();
 }
-$('bVoice').onclick = async () => {
-  if (mic) return leaveVoice();
+$('bVoice').onclick = () => mic ? leaveVoice() : joinVoice();
+async function joinVoice() {
+  if (mic) return;
   try { mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false }); }
   catch (e) { return toast('Não consegui acessar o microfone. Libere a permissão no navegador.'); }
   setMic(false); vin.add(sock.id); renderUsers();
   $('bMic').classList.remove('hide'); $('bVoice').textContent = '🎧 Sair do áudio';
   sock.emit('voice-join'); toast(touch ? 'Use fones de ouvido. Toque em Microfone para falar.' : 'Use fones de ouvido. Segure a tecla V para falar.');
-};
+}
 $('bMic').onclick = () => { if (mic) setMic(!mic.getAudioTracks()[0].enabled); };
 sock.on('voice-list', ids => ids.forEach(vcall));
 sock.on('voice-state', ({ id, on }) => { if (on) { vin.add(id); renderUsers(); } else vdrop(id); });
@@ -1878,6 +1989,64 @@ sock.on('voice-full', () => { toast('O áudio está cheio (máximo de 15 pessoas
 const typing = () => /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
 addEventListener('keydown', e => { if (e.key.toLowerCase() === 'v' && mic && !e.repeat && !typing()) setMic(true); });
 addEventListener('keyup', e => { if (e.key.toLowerCase() === 'v' && mic && !typing()) setMic(false); });
+
+/* ---------- Desenhar sobre o video (todos veem; os tracos somem sozinhos) ---------- */
+const DR = { on: false, c: '#FBBF24', w: 4, sid: 0, cur: null, buf: [], t: 0, strokes: new Map(), raf: 0 };
+const dcv = $('draw'), dctx = dcv.getContext('2d'); let dW = 0, dH = 0;
+const DCOL = ['#FBBF24', '#F8FAFC', '#EF4444', '#22C55E', '#3B82F6', '#EC4899'], DW = [3, 6, 10];
+$('dtools').innerHTML = DCOL.map(c => '<button type="button" class="dc" data-c="' + c + '" style="background:' + c + '" aria-label="Cor ' + c + '"></button>').join('') +
+  '<button type="button" class="dw" id="dW" aria-label="Espessura">●</button><button type="button" class="dx" id="dClr" title="Apagar os meus traços para todos">🧽</button><button type="button" class="dx" id="dOff" title="Sair do desenho" aria-label="Sair do desenho">✕</button>';
+function dSync() { $('dtools').querySelectorAll('.dc').forEach(b => b.classList.toggle('on', b.dataset.c === DR.c)); $('dW').style.fontSize = (8 + DR.w * 1.6) + 'px'; }
+function dSize() { const r = dcv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2); dW = r.width; dH = r.height; dcv.width = Math.round(dW * d); dcv.height = Math.round(dH * d); dctx.setTransform(d, 0, 0, d, 0, 0); dFrame(); }
+new ResizeObserver(dSize).observe(dcv.parentElement);
+function dFrame() {
+  DR.raf = 0; dctx.clearRect(0, 0, dW, dH); const now = performance.now(); let any = false;
+  dctx.lineCap = dctx.lineJoin = 'round';
+  for (const [k, s] of DR.strokes) {
+    const age = now - s.t, a = age < 4000 ? 1 : 1 - (age - 4000) / 1500; if (a <= 0) { DR.strokes.delete(k); continue; }
+    any = true; dctx.globalAlpha = a; dctx.strokeStyle = s.c; dctx.lineWidth = Math.max(2, s.w * dW / 700);
+    dctx.beginPath(); s.pts.forEach(([x, y], i) => { const px = x * dW / 1000, py = y * dH / 1000; if (i) dctx.lineTo(px, py); else dctx.moveTo(px, py); });
+    if (s.pts.length === 1) dctx.lineTo(s.pts[0][0] * dW / 1000 + .01, s.pts[0][1] * dH / 1000); dctx.stroke();
+  }
+  dctx.globalAlpha = 1; if (any) DR.raf = requestAnimationFrame(dFrame);
+}
+const dAsk = () => { if (!DR.raf) DR.raf = requestAnimationFrame(dFrame); };
+function dAdd(key, c, w, pts) {
+  let s = DR.strokes.get(key);
+  if (!s) { if (DR.strokes.size >= 300) DR.strokes.delete(DR.strokes.keys().next().value); s = { c, w, pts: [] }; DR.strokes.set(key, s); }
+  s.pts.push(...pts); if (s.pts.length > 2000) s.pts.splice(0, s.pts.length - 2000); s.t = performance.now(); dAsk();
+}
+function dFlush() {
+  DR.t = 0; while (DR.buf.length) { const p = DR.buf.splice(0, 30); sock.emit('draw', { sid: DR.cur ? DR.cur.sid : DR.last, c: DR.c, w: DR.w, p }); }
+}
+function dPoint(e) {
+  const r = dcv.getBoundingClientRect(), x = Math.round(Math.min(1000, Math.max(0, (e.clientX - r.left) / r.width * 1000))), y = Math.round(Math.min(1000, Math.max(0, (e.clientY - r.top) / r.height * 1000)));
+  const l = DR.buf.length ? DR.buf[DR.buf.length - 1] : DR.cur.lp; if (l && l[0] === x && l[1] === y) return;
+  DR.cur.lp = [x, y]; DR.buf.push([x, y]); dAdd(sock.id + ':' + DR.cur.sid, DR.c, DR.w, [[x, y]]);
+  if (!DR.t) DR.t = setTimeout(dFlush, 60);
+}
+dcv.addEventListener('pointerdown', e => {
+  if (!DR.on) return; e.preventDefault(); try { dcv.setPointerCapture(e.pointerId); } catch (x) {}
+  DR.cur = { sid: ++DR.sid }; DR.last = DR.cur.sid; dPoint(e);
+});
+dcv.addEventListener('pointermove', e => { if (DR.on && DR.cur) { e.preventDefault(); dPoint(e); } });
+const dEnd = () => { if (!DR.cur) return; clearTimeout(DR.t); dFlush(); DR.cur = null; };
+dcv.addEventListener('pointerup', dEnd); dcv.addEventListener('pointercancel', dEnd);
+function dMode(on) {
+  DR.on = on; dcv.classList.toggle('on', on); $('dtools').classList.toggle('hide', !on); $('bDraw').setAttribute('aria-pressed', String(on)); $('bDraw').classList.toggle('active', on);
+  if (!on) dEnd(); else dSync();
+}
+$('bDraw').onclick = () => { dMode(!DR.on); if (DR.on && isMob()) toast('Desenhe no vídeo com o dedo. Toque em ✕ para sair.'); };
+$('dtools').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.c) { DR.c = b.dataset.c; dSync(); }
+  else if (b.id === 'dW') { DR.w = DW[(DW.indexOf(DR.w) + 1) % DW.length]; dSync(); }
+  else if (b.id === 'dClr') { for (const k of [...DR.strokes.keys()]) if (k.startsWith(sock.id + ':')) DR.strokes.delete(k); dAsk(); sock.emit('draw-clear'); }
+  else if (b.id === 'dOff') dMode(false);
+};
+addEventListener('keydown', e => { if (e.key === 'Escape' && DR.on) dMode(false); });
+sock.on('draw', d => { if (d && Array.isArray(d.p)) dAdd(d.id + ':' + d.sid, d.c, d.w, d.p); });
+sock.on('draw-clear', id => { for (const k of [...DR.strokes.keys()]) if (k.startsWith(id + ':')) DR.strokes.delete(k); dAsk(); });
 
 /* ---------- Celular e diagnostico de audio ---------- */
 const touch = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
