@@ -422,9 +422,6 @@ html.has-bg #lobby::before,html.has-bg #lobby::after{display:none}
 .inp:focus-within>i{color:var(--hi)}
 .form .inp input{margin:0;min-height:46px;padding:.65em .9em .65em 2.6em;border-radius:10px;background:color-mix(in srgb,var(--bg) 72%,transparent);border:1px solid color-mix(in srgb,var(--ink) 12%,transparent);transition:border-color .2s,box-shadow .2s}
 .form .inp input:focus{border-color:var(--lamp);box-shadow:0 0 0 3px color-mix(in srgb,var(--lamp) 28%,transparent);outline:0}
-#pass{padding-right:3em!important}
-.eye{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:36px;height:36px;padding:0;background:transparent;color:var(--mute);border:0}
-.eye:hover{color:var(--ink);filter:none;transform:translateY(-50%)}
 .form .row{flex-wrap:nowrap;gap:12px;margin-top:4px}
 .form .row button{min-height:48px;border-radius:12px;font-size:.98rem;white-space:nowrap}
 #enter{background:var(--lamp);color:#fff;border:1px solid transparent;box-shadow:0 8px 24px color-mix(in srgb,var(--lamp) 40%,transparent)}
@@ -485,7 +482,6 @@ html.has-bg #lobby::before,html.has-bg #lobby::after{display:none}
       <p id="inv" class="inv hide"></p>
       <label class="fld">Seu nome<span class="inp"><i data-ic="user"></i><input id="name" maxlength="24" autocomplete="nickname" placeholder="Como te chamamos?"></span></label>
       <label class="fld">Código da sala<span class="inp"><i data-ic="hash"></i><input id="code" maxlength="30" placeholder="ex.: noite-de-filme"></span></label>
-      <label class="fld">Senha da sala (opcional)<span class="inp"><i data-ic="lock"></i><input id="pass" type="password" maxlength="30" autocomplete="new-password" placeholder="Deixe vazio para sala aberta"><button type="button" id="passEye" class="eye" aria-label="Mostrar senha" aria-pressed="false"></button></span></label>
       <div class="row">
         <button id="enter"><i data-ic="arrow"></i> Entrar na sala</button>
         <button id="create" class="sec"><i data-ic="plus"></i> Criar sala nova</button>
@@ -695,7 +691,7 @@ function join() {
   try { localStorage.setItem('cs-name', name); } catch (e) {}
   room = code;
   history.replaceState(null, '', '?sala=' + encodeURIComponent(code));
-  joinInfo = { room: code, name, pass: $('pass').value }; sock.emit('join', joinInfo);
+  joinInfo = { room: code, name }; sock.emit('join', joinInfo);
 }
 
 sock.on('joined', ({ id, state, users: list, host, locked: lk, pw, public: pub, subs, jam: jm, chat, queue, poll, quick: qk, voice }) => {
@@ -746,7 +742,7 @@ $('who').onclick = e => {
   else if (b.dataset.sy) { sock.emit('sync-to', b.dataset.sy); toast('Sincronizando…'); }
   else if (b.dataset.id && confirm('Remover esta pessoa e impedir que volte a esta sala?')) sock.emit('kick', b.dataset.id);
 };
-sock.on('denied', why => { toast(why === 'limit' ? 'Muitas tentativas. Espere um minuto.' : why === 'ban' ? 'O anfitrião removeu você desta sala.' : 'Senha incorreta para esta sala.'); if (why !== 'limit' && why !== 'ban') $('pass').focus(); });
+sock.on('denied', why => { toast(why === 'limit' ? 'Muitas tentativas. Espere um minuto.' : why === 'ban' ? 'O anfitrião removeu você desta sala.' : 'Esta sala é antiga e tem senha. Use outro código.'); if (why !== 'limit' && why !== 'ban') $('code').focus(); });
 sock.on('busy', () => toast('Esta sala (ou o servidor) está cheia no momento.'));
 sock.on('bad-room', () => toast('Use só letras, números, - e _ no código da sala.'));
 sock.on('error', () => toast('Calma! Muitas ações em pouco tempo.'));
@@ -1951,8 +1947,6 @@ function renderHome() {
   $('homeEmpty').textContent = all.length ? 'Nenhuma sala encontrada para essa busca.' : 'As salas que você entrar aparecem aqui, só neste navegador.';
 }
 $('find').oninput = renderHome;
-{ const eye = $('passEye'), sync = () => { const on = $('pass').type === 'text'; eye.innerHTML = ic(on ? 'eyeoff' : 'eye'); eye.setAttribute('aria-pressed', String(on)); eye.setAttribute('aria-label', on ? 'Ocultar senha' : 'Mostrar senha'); };
-  eye.onclick = () => { $('pass').type = $('pass').type === 'text' ? 'password' : 'text'; sync(); $('pass').focus(); }; sync(); }
 async function loadLive() {
   if (document.hidden || $('lobby').classList.contains('hide')) return;
   try {
