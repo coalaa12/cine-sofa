@@ -82,8 +82,8 @@ function limitIp(ip, key, max, ms) {
 }
 setInterval(() => ipHits.clear(), 10 * 60 * 1000).unref();
 const ipOf = s => String(s.handshake.headers['x-forwarded-for'] || s.handshake.address || '').split(',')[0].trim();
-const HEAVY = new Set(['signal', 'vsignal', 'ctl', 'lag']);
-const EXTRA = { suggest: [5, 60000], 'queue-add': [10, 60000], 'queue-add-many': [3, 60000], 'queue-clear': [3, 10000], react: [15, 5000], sfx: [4, 10000], count: [2, 30000], break: [3, 60000], 'quick-new': [4, 60000], chat: [8, 10000], 'queue-vote': [20, 10000], 'queue-move': [20, 10000], 'queue-remove': [10, 10000], 'queue-play': [5, 10000], astat: [10, 10000], 'msg-react': [20, 10000], 'msg-edit': [8, 10000], 'msg-del': [10, 10000], typing: [6, 10000], sticker: [8, 10000], 'sync-to': [6, 10000], 'set-public': [4, 10000], 'jam-add': [6, 30000], 'jam-remove': [20, 10000], 'jam-ended': [10, 10000], 'jam-skip': [10, 10000], 'jam-ctl': [20, 10000], 'jam-play': [10, 10000] };
+const HEAVY = new Set(['signal', 'vsignal', 'ctl', 'lag', 'draw']);
+const EXTRA = { suggest: [5, 60000], 'queue-add': [10, 60000], 'queue-add-many': [3, 60000], 'queue-clear': [3, 10000], react: [15, 5000], sfx: [4, 10000], count: [2, 30000], break: [3, 60000], 'quick-new': [4, 60000], chat: [8, 10000], 'queue-vote': [20, 10000], 'queue-move': [20, 10000], 'queue-remove': [10, 10000], 'queue-play': [5, 10000], astat: [10, 10000], 'msg-react': [20, 10000], 'msg-edit': [8, 10000], 'msg-del': [10, 10000], typing: [6, 10000], sticker: [8, 10000], 'sync-to': [6, 10000], 'set-public': [4, 10000], 'jam-add': [6, 30000], 'jam-remove': [20, 10000], 'jam-ended': [10, 10000], 'jam-skip': [10, 10000], 'jam-ctl': [20, 10000], 'jam-play': [10, 10000], roulette: [4, 30000], cam: [10, 10000], 'draw-clear': [10, 10000] };
 
 /* ---------- fotos no chat (so em memoria, somem quando a sala fecha) ---------- */
 const PHOTO_MAX = 500 * 1024, PHOTO_PER_ROOM = 50, PHOTO_TOTAL = 150 * 1024 * 1024;
@@ -705,17 +705,42 @@ io.on('connection', s => {
     const r = rooms[s.room]; if (!r) return;
     if (r.voice.size >= MAX_VOICE && !r.voice.has(s.id)) return s.emit('voice-full');
     const list = [...r.voice].filter(id => id !== s.id); r.voice.add(s.id);
-    s.emit('voice-list', list); s.to(s.room).emit('voice-state', { id: s.id, on: true });
+    s.emit('voice-list', list); s.emit('cam-list', [...(r.cams || [])]); s.to(s.room).emit('voice-state', { id: s.id, on: true });
   });
   s.on('voice-leave', () => {
     const r = rooms[s.room]; if (!r) return;
-    r.voice.delete(s.id); s.to(s.room).emit('voice-state', { id: s.id, on: false });
+    r.voice.delete(s.id); if (r.cams) r.cams.delete(s.id); s.to(s.room).emit('voice-state', { id: s.id, on: false });
   });
   s.on('vsignal', ({ to, data } = {}) => {
     const r = rooms[s.room], t = io.sockets.sockets.get(to);
     if (!r || !t || t.room !== s.room || !data || typeof data !== 'object' || !r.voice.has(s.id)) return;
     t.emit('vsignal', { from: s.id, data });
   });
+
+  /* ---------- roleta, camera e desenho ---------- */
+  s.on('roulette', () => { // sorteia entre os filmes sugeridos; o servidor escolhe para todos verem o mesmo resultado
+    const r = rooms[s.room]; if (!r || !can(s) || r.poll.length < 2) return;
+    if (r.spinUntil && Date.now() < r.spinUntil) return;
+    r.spinUntil = Date.now() + 9000;
+    io.to(s.room).emit('roulette', { items: r.poll.map(o => o.title), idx: crypto.randomInt(r.poll.length), by: s.name });
+  });
+  s.on('cam', on => { // so avisa que a camera ligou/desligou; o video vai direto entre as pessoas (WebRTC)
+    const r = rooms[s.room]; if (!r || !r.voice.has(s.id)) return;
+    r.cams = r.cams || new Set(); if (on) r.cams.add(s.id); else r.cams.delete(s.id);
+    s.to(s.room).emit('cam', { id: s.id, on: !!on });
+  });
+  s.on('draw', d => { // traco na tela: valida tudo e repassa
+    if (!s.room || !rooms[s.room] || !d || typeof d !== 'object' || !Array.isArray(d.p) || !d.p.length || d.p.length > 30) return;
+    const p = [];
+    for (const q of d.p) {
+      if (!Array.isArray(q)) return;
+      const x = Number(q[0]), y = Number(q[1]);
+      if (!(x >= 0 && x <= 1000 && y >= 0 && y <= 1000)) return;
+      p.push([Math.round(x), Math.round(y)]);
+    }
+    s.to(s.room).emit('draw', { id: s.id, sid: (Number(d.sid) | 0) % 1000000, c: /^#[0-9a-f]{6}$/i.test(d.c) ? d.c : '#ffffff', w: Math.min(12, Math.max(1, Number(d.w) || 4)), p });
+  });
+  s.on('draw-clear', () => { if (s.room && rooms[s.room]) s.to(s.room).emit('draw-clear', s.id); });
 
   s.on('disconnect', () => {
     if (pool && s.user) {
@@ -727,7 +752,7 @@ io.on('connection', s => {
     const r = rooms[s.room], left = users(s.room);
     if (!left.length) { delete rooms[s.room]; return; }
     if (!r) return;
-    r.voice.delete(s.id);
+    r.voice.delete(s.id); if (r.cams) r.cams.delete(s.id);
     if (r.sharer === s.id) { r.sharer = null; s.to(s.room).emit('share-stop'); }
     if (r.host === s.id) { r.host = left[0].id; io.to(s.room).emit('host', pub(r)); }
   });
