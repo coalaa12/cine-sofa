@@ -5,10 +5,19 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <title>Cine Sofá</title>
 <link rel="manifest" href="/manifest.json">
-<meta property="og:title" content="Cine Sofá - assista com os amigos">
-<meta property="og:description" content="Entre na sala e veja o filme junto com a galera.">
-<meta property="og:image" content="__ORIGIN__/icon-512.png">
+<meta name="description" content="__OGDESC__">
+<meta property="og:title" content="__OGTITLE__">
+<meta property="og:description" content="__OGDESC__">
+<meta property="og:image" content="__ORIGIN__/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="__ORIGIN__/">
+<meta property="og:site_name" content="Cine Sofá">
 <meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="__OGTITLE__">
+<meta name="twitter:description" content="__OGDESC__">
+<meta name="twitter:image" content="__ORIGIN__/og-image.png">
 <meta name="theme-color" content="#0B1020">
 <link rel="icon" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -537,6 +546,16 @@ html.has-bg #dust{display:none}
 #c321 b.go{color:var(--hi);text-shadow:0 0 50px color-mix(in srgb,var(--lamp) 70%,transparent)}
 @keyframes c321{from{transform:scale(1.7);opacity:0}25%{opacity:1}to{transform:scale(.85);opacity:.15}}
 @media (prefers-reduced-motion:reduce){#c321 b{animation:none}}
+
+.hist{display:grid;gap:8px;max-height:min(55vh,420px);overflow:auto;margin-top:10px}
+.hr{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
+.hr .ht{flex:1;min-width:0;display:grid}.hr .ht b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hr .ht small{color:var(--mute)}
+.hs{display:flex;flex:none}
+.star{min-height:0;min-width:0;padding:0 .08em;background:none;border:0;color:var(--line);font-size:1.35rem;line-height:1;cursor:pointer;transition:transform .15s var(--ease),color .15s}
+.star:hover,.star.on{color:var(--gold)}.star:hover{transform:scale(1.2)}
+.stars{display:flex;gap:2px;margin-top:6px}
+.hr .x{flex:none}
+#bHist span[aria-hidden]{font-size:1rem}
 </style>
 </head>
 <body>
@@ -550,6 +569,7 @@ html.has-bg #dust{display:none}
     <div class="logo"><img src="logo-sofa.png" alt="" width="46" height="31"><span>Cine <b>Sofá</b></span></div>
     <label class="search"><i data-ic="search"></i><input id="find" placeholder="Buscar nas suas salas..." aria-label="Buscar nas suas salas" autocomplete="off"></label>
     <div class="navr">
+      <button id="bHist" class="sec" title="Filmes que você já assistiu" aria-label="Histórico"><span aria-hidden="true">🎞️</span><span class="lbl"> Histórico</span></button>
       <button id="bLook" class="sec" title="Cores e foto de fundo" aria-label="Aparência"><i data-ic="palette"></i><span class="lbl"> Aparência</span></button>
       <button id="bInstall" class="sec hide" title="Instalar o Cine Sofá no aparelho" aria-label="Instalar app">📲<span class="lbl"> Instalar app</span></button>
       <span id="conn" class="pill load">Conectando ao servidor…</span>
@@ -645,6 +665,7 @@ html.has-bg #dust{display:none}
       <h4 class="tg">Controle da sala</h4>
       <div class="tr">
         <button id="bLock" class="sec hide">Só eu controlo</button>
+        <button id="bBans" class="sec hide">🚫 Banidos</button>
         <button id="bPublic" class="sec hide" title="Mostra o código da sala e o filme na página inicial, para qualquer pessoa entrar">🌐 Sala pública: desligada</button>
         <button id="bRecap" class="sec hide">📋 Resumo da noite</button>
       </div>
@@ -666,6 +687,8 @@ html.has-bg #dust{display:none}
       <h4 class="tg">Modo de exibição</h4>
       <div class="tr">
         <button id="bCine" class="sec">🍿 Modo cinema</button>
+        <button id="bPip" class="sec" title="Deixa o vídeo numa janelinha por cima de outros apps">🪟 Mini janela</button>
+        <button id="bHist2" class="sec">🎞️ Histórico de filmes</button>
         <button id="bFull" class="sec">⛶ Tela cheia</button>
         <button id="bOv" class="sec">💭 Chat no vídeo</button>
       </div>
@@ -1250,6 +1273,37 @@ function defTitle(x) {
   if (x.kind === 'url') { try { return decodeURIComponent(new URL(x.url).pathname.split('/').filter(Boolean).pop() || new URL(x.url).hostname).slice(0, 80); } catch (e) { return 'Vídeo'; } }
   return x.kind === 'twitch' ? 'VOD da Twitch' : 'Vídeo do YouTube';
 }
+/* ---------- historico de filmes + estrelas (so neste navegador) ---------- */
+const WATCH = {}; let HIST = [];
+try { HIST = JSON.parse(localStorage.getItem('cs-hist') || '[]'); if (!Array.isArray(HIST)) HIST = []; } catch (e) { HIST = []; }
+const histSave = () => { try { localStorage.setItem('cs-hist', JSON.stringify(HIST.slice(0, 100))); } catch (e) {} };
+function histAdd(key, src, title) {
+  let h = HIST.find(x => x.k === key);
+  if (!h) { h = { k: key, title: title || defTitle(src), kind: src.kind, ts: Date.now(), r: 0 }; HIST.unshift(h); if (HIST.length > 100) HIST.length = 100; }
+  else { h.ts = Date.now(); if (title) h.title = title; HIST.splice(HIST.indexOf(h), 1); HIST.unshift(h); }
+  histSave();
+}
+function histDone(key) {
+  const h = HIST.find(x => x.k === key); if (!h || h.asked) return;
+  h.asked = true; h.done = true; histSave();
+  note('🎞️ Terminou <b>' + esc(h.title) + '</b>! Que nota você dá?<div class="stars">' + [1, 2, 3, 4, 5].map(n => '<button type="button" class="star" data-n="' + n + '" aria-label="' + n + ' estrelas">★</button>').join('') + '</div>');
+  $('note').querySelectorAll('.star').forEach(b => b.onclick = () => { h.r = +b.dataset.n; histSave(); note(''); toast('Nota salva: ' + '★'.repeat(h.r)); });
+}
+const KIND = { yt: 'YouTube', url: 'Link', file: 'Arquivo', twitch: 'Twitch', kick: 'Kick' };
+function openHist() {
+  const rated = HIST.filter(h => h.r), avg = rated.length ? (rated.reduce((a, h) => a + h.r, 0) / rated.length).toFixed(1).replace('.', ',') : '';
+  modal('<h3>🎞️ Filmes que você assistiu</h3>' + (HIST.length ? '<p class="small">' + HIST.length + ' no total' + (avg ? ' · sua média: ★ ' + avg : '') + '. Fica salvo só neste navegador.</p><div class="hist">' + HIST.map((h, i) =>
+    '<div class="hr" data-i="' + i + '"><div class="ht"><b>' + esc(h.title) + '</b><small>' + esc(KIND[h.kind] || 'Vídeo') + ' · ' + new Date(h.ts).toLocaleDateString('pt-BR') + (h.done ? ' · terminou' : '') + '</small></div>' +
+    '<div class="hs" role="group" aria-label="Sua nota">' + [1, 2, 3, 4, 5].map(n => '<button type="button" class="star' + (n <= h.r ? ' on' : '') + '" data-n="' + n + '" aria-label="' + n + ' estrelas">★</button>').join('') + '</div>' +
+    '<button type="button" class="x" data-hdel="' + i + '" title="Tirar do histórico" aria-label="Tirar do histórico">✕</button></div>').join('') + '</div>' :
+    '<p class="small">Ainda não tem nada aqui. Os filmes entram no histórico depois de uns 2 minutos assistindo.</p>'));
+}
+document.addEventListener('click', e => {
+  const st = e.target.closest('.hr .star'), del = e.target.closest('[data-hdel]');
+  if (st) { const row = st.closest('.hr'), h = HIST[+row.dataset.i]; if (!h) return; const n = +st.dataset.n; h.r = h.r === n ? 0 : n; histSave(); row.querySelectorAll('.star').forEach((b, k) => b.classList.toggle('on', k < h.r)); }
+  else if (del) { HIST.splice(+del.dataset.hdel, 1); histSave(); openHist(); }
+});
+$('bHist').onclick = openHist; $('bHist2').onclick = openHist;
 let RES = {};
 (function () { // le o que ficou salvo (ignora qualquer coisa estranha)
   try {
@@ -1276,7 +1330,8 @@ function resTick(force) {
   if (!force && !p) return;
   t = Math.floor(t); if (!Number.isFinite(t) || t < 30) return;
   d = Number.isFinite(d) ? Math.floor(d) : 0;
-  if (d && t > d - Math.max(45, d * .03)) delete RES[key]; // terminou: nao precisa lembrar
+  if (!force) { WATCH[key] = (WATCH[key] || 0) + 10; if (WATCH[key] >= 120) histAdd(key, curSrc, title); }
+  if (d && t > d - Math.max(45, d * .03)) { histDone(key); delete RES[key]; } // terminou: nao precisa lembrar
   else RES[key] = { src: curSrc, t, d, title: title || (RES[key] && RES[key].title) || defTitle(curSrc), room, at: Date.now() };
   resStore(); if (!$('lobby').classList.contains('hide')) renderResume();
 }
@@ -1394,11 +1449,16 @@ function applyLock() {
   const me = sock.id === hostId, lock = locked && !me;
   v.controls = !lock; $('ytbox').style.pointerEvents = lock ? 'none' : '';
   ['bLink', 'bFile', 'bCast', 'bShare', 'bQNext', 'bSync', 'bBreak', 'bSched', 'bGo'].forEach(i => $(i).disabled = lock);
-  $('bLock').classList.toggle('hide', !me); $('bBet').classList.toggle('hide', !me); $('bRecap').classList.toggle('hide', !me);
+  $('bLock').classList.toggle('hide', !me); $('bBans').classList.toggle('hide', !me); $('bBet').classList.toggle('hide', !me); $('bRecap').classList.toggle('hide', !me);
   $('bLock').textContent = locked ? 'Liberar controles' : 'Só eu controlo';
   $('bPublic').classList.toggle('hide', !me); $('bPublic').textContent = isPublic ? '🌐 Sala pública: ligada' : '🌐 Sala pública: desligada';
 }
 sock.on('host', h => { hostId = h.host; locked = h.locked; try { renderJam(); } catch (e) {} isPublic = !!h.public; hasPw = !!h.pw; renderUsers(); applyLock(); renderQueue(lastQ); });
+$('bBans').onclick = () => sock.emit('bans-get');
+sock.on('bans', list => {
+  modal('<h3>🚫 Pessoas banidas desta sala</h3>' + (list.length ? '<p class="small">Quem foi removido não consegue voltar. Perdoe para liberar de novo.</p><div class="hist">' + list.map(b => '<div class="hr"><div class="ht"><b>' + esc(b.name) + '</b></div><button type="button" class="sec" data-unban="' + esc(b.key) + '">Perdoar</button></div>').join('') + '</div>' : '<p class="small">Ninguém foi banido. 🎉</p>'));
+});
+document.addEventListener('click', e => { const b = e.target.closest('[data-unban]'); if (b) sock.emit('unban', b.dataset.unban); });
 $('bLock').onclick = () => sock.emit('lock', !locked);
 
 document.querySelectorAll('#reacts button:not(.sf):not(#bSfx):not(#bDraw)').forEach(b => b.onclick = () => sock.emit('react', b.textContent));
@@ -1410,6 +1470,15 @@ sock.on('react', e => {
   st.appendChild(f); setTimeout(() => f.remove(), 2600);
 });
 
+if (!document.pictureInPictureEnabled) $('bPip').classList.add('hide');
+$('bPip').onclick = async () => {
+  try {
+    if (document.pictureInPictureElement) return await document.exitPictureInPicture();
+    const el = !scr.classList.contains('hide') ? scr : v;
+    if (mode === 'yt' || mode === 'tw' || mode === 'ext' || !(el.srcObject || el.currentSrc)) return toast('A mini janela só funciona com vídeo por link direto, arquivo ou transmissão. YouTube e Twitch não deixam.');
+    await el.requestPictureInPicture();
+  } catch (e) { toast('Seu navegador não deixou abrir a mini janela.'); }
+};
 $('bCine').onclick = () => document.body.classList.toggle('cine');
 /* ---------- Aparencia: cores do tema e foto de fundo (salvas neste navegador) ---------- */
 const THEMES = [
