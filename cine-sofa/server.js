@@ -58,10 +58,14 @@ app.use((req, res, next) => {
   res.set({ 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Frame-Options': 'SAMEORIGIN' });
   next();
 });
+const listBans = r => [...(r.banned || new Map()).values()].map(b => ({ key: b.key, name: b.name }));
 app.get('/healthz', (req, res) => res.send('ok'));
 app.get('/', (req, res) => {
   const host = /^[a-z0-9.\-:]{1,100}$/i.test(req.get('host') || '') ? req.get('host') : 'localhost';
-  res.type('html').send(INDEX.replace(/__ORIGIN__/g, req.protocol + '://' + host));
+  const sala = /^[a-z0-9_-]{1,30}$/i.test(String(req.query.sala || '')) ? String(req.query.sala) : '';
+  const title = sala ? 'Venha assistir comigo na sala ' + sala : 'Cine Sofá - assista com os amigos';
+  const desc = sala ? 'Cine Sofá: vídeo sincronizado, voz, reações e câmera. Toque para entrar na sala.' : 'Cinema com os amigos, cada um no seu sofá. Vídeo sincronizado, voz, reações e tela compartilhada.';
+  res.type('html').send(INDEX.replace(/__ORIGIN__/g, req.protocol + '://' + host).replace(/__OGTITLE__/g, title).replace(/__OGDESC__/g, desc));
 });
 app.use(express.static(__dirname + '/public'));
 
@@ -83,7 +87,7 @@ function limitIp(ip, key, max, ms) {
 setInterval(() => ipHits.clear(), 10 * 60 * 1000).unref();
 const ipOf = s => String(s.handshake.headers['x-forwarded-for'] || s.handshake.address || '').split(',')[0].trim();
 const HEAVY = new Set(['signal', 'vsignal', 'ctl', 'lag', 'draw']);
-const EXTRA = { suggest: [5, 60000], 'queue-add': [10, 60000], 'queue-add-many': [3, 60000], 'queue-clear': [3, 10000], react: [15, 5000], sfx: [4, 10000], count: [2, 30000], break: [3, 60000], 'quick-new': [4, 60000], chat: [8, 10000], 'queue-vote': [20, 10000], 'queue-move': [20, 10000], 'queue-remove': [10, 10000], 'queue-play': [5, 10000], astat: [10, 10000], 'msg-react': [20, 10000], 'msg-edit': [8, 10000], 'msg-del': [10, 10000], typing: [6, 10000], sticker: [8, 10000], 'sync-to': [6, 10000], 'set-public': [4, 10000], 'jam-add': [6, 30000], 'jam-remove': [20, 10000], 'jam-ended': [10, 10000], 'jam-skip': [10, 10000], 'jam-ctl': [20, 10000], 'jam-play': [10, 10000], roulette: [4, 30000], go321: [3, 10000], cam: [10, 10000], 'draw-clear': [10, 10000] };
+const EXTRA = { suggest: [5, 60000], 'queue-add': [10, 60000], 'queue-add-many': [3, 60000], 'queue-clear': [3, 10000], react: [15, 5000], sfx: [4, 10000], count: [2, 30000], break: [3, 60000], 'quick-new': [4, 60000], chat: [8, 10000], 'queue-vote': [20, 10000], 'queue-move': [20, 10000], 'queue-remove': [10, 10000], 'queue-play': [5, 10000], astat: [10, 10000], 'msg-react': [20, 10000], 'msg-edit': [8, 10000], 'msg-del': [10, 10000], typing: [6, 10000], sticker: [8, 10000], 'sync-to': [6, 10000], 'set-public': [4, 10000], 'jam-add': [6, 30000], 'jam-remove': [20, 10000], 'jam-ended': [10, 10000], 'jam-skip': [10, 10000], 'jam-ctl': [20, 10000], 'jam-play': [10, 10000], roulette: [4, 30000], go321: [3, 10000], 'bans-get': [10, 10000], unban: [10, 10000], cam: [10, 10000], 'draw-clear': [10, 10000] };
 
 /* ---------- fotos no chat (so em memoria, somem quando a sala fecha) ---------- */
 const PHOTO_MAX = 500 * 1024, PHOTO_PER_ROOM = 50, PHOTO_TOTAL = 150 * 1024 * 1024;
@@ -509,7 +513,17 @@ io.on('connection', s => {
   s.on('kick', id => {
     const r = rooms[s.room]; if (!r || r.host !== s.id || id === s.id) return;
     const t = io.sockets.sockets.get(id);
-    if (t && t.room === s.room) { r.banned = r.banned || new Set(); if (r.banned.size < 50) r.banned.add(ipOf(t)); t.emit('kicked'); t.disconnect(true); }
+    if (t && t.room === s.room) {
+      r.banned = r.banned || new Map();
+      if (r.banned.size < 50) r.banned.set(ipOf(t), { name: String(t.name || '?').slice(0, 24), key: crypto.randomBytes(4).toString('hex') });
+      t.emit('kicked'); t.disconnect(true); s.emit('bans', listBans(r));
+    }
+  });
+  s.on('bans-get', () => { const r = rooms[s.room]; if (r && r.host === s.id) s.emit('bans', listBans(r)); });
+  s.on('unban', key => { // perdoar: o anfitriao libera de novo quem foi banido
+    const r = rooms[s.room]; if (!r || r.host !== s.id || !r.banned) return;
+    for (const [ip, b] of r.banned) if (b.key === String(key)) r.banned.delete(ip);
+    s.emit('bans', listBans(r));
   });
   s.on('set-public', v => { // so o anfitriao decide se a sala aparece na lista da pagina inicial
     const r = rooms[s.room]; if (!r || r.host !== s.id) return;
