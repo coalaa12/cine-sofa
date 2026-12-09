@@ -83,7 +83,7 @@ function limitIp(ip, key, max, ms) {
 setInterval(() => ipHits.clear(), 10 * 60 * 1000).unref();
 const ipOf = s => String(s.handshake.headers['x-forwarded-for'] || s.handshake.address || '').split(',')[0].trim();
 const HEAVY = new Set(['signal', 'vsignal', 'ctl', 'lag', 'draw']);
-const EXTRA = { suggest: [5, 60000], 'queue-add': [10, 60000], 'queue-add-many': [3, 60000], 'queue-clear': [3, 10000], react: [15, 5000], sfx: [4, 10000], count: [2, 30000], break: [3, 60000], 'quick-new': [4, 60000], chat: [8, 10000], 'queue-vote': [20, 10000], 'queue-move': [20, 10000], 'queue-remove': [10, 10000], 'queue-play': [5, 10000], astat: [10, 10000], 'msg-react': [20, 10000], 'msg-edit': [8, 10000], 'msg-del': [10, 10000], typing: [6, 10000], sticker: [8, 10000], 'sync-to': [6, 10000], 'set-public': [4, 10000], 'jam-add': [6, 30000], 'jam-remove': [20, 10000], 'jam-ended': [10, 10000], 'jam-skip': [10, 10000], 'jam-ctl': [20, 10000], 'jam-play': [10, 10000], roulette: [4, 30000], cam: [10, 10000], 'draw-clear': [10, 10000] };
+const EXTRA = { suggest: [5, 60000], 'queue-add': [10, 60000], 'queue-add-many': [3, 60000], 'queue-clear': [3, 10000], react: [15, 5000], sfx: [4, 10000], count: [2, 30000], break: [3, 60000], 'quick-new': [4, 60000], chat: [8, 10000], 'queue-vote': [20, 10000], 'queue-move': [20, 10000], 'queue-remove': [10, 10000], 'queue-play': [5, 10000], astat: [10, 10000], 'msg-react': [20, 10000], 'msg-edit': [8, 10000], 'msg-del': [10, 10000], typing: [6, 10000], sticker: [8, 10000], 'sync-to': [6, 10000], 'set-public': [4, 10000], 'jam-add': [6, 30000], 'jam-remove': [20, 10000], 'jam-ended': [10, 10000], 'jam-skip': [10, 10000], 'jam-ctl': [20, 10000], 'jam-play': [10, 10000], roulette: [4, 30000], go321: [3, 10000], cam: [10, 10000], 'draw-clear': [10, 10000] };
 
 /* ---------- fotos no chat (so em memoria, somem quando a sala fecha) ---------- */
 const PHOTO_MAX = 500 * 1024, PHOTO_PER_ROOM = 50, PHOTO_TOTAL = 150 * 1024 * 1024;
@@ -655,6 +655,7 @@ io.on('connection', s => {
   s.on('break', ({ secs, label } = {}) => {
     if (can(s)) io.to(s.room).emit('break', { secs: Math.max(0, Math.min(+secs || 0, 7200)), label: String(label || '').slice(0, 40) });
   });
+  s.on('go321', () => { if (can(s)) io.to(s.room).emit('go321', { by: s.id }); }); // contagem 3-2-1: todos pausam e quem pediu da o play
   s.on('quick-new', q => {
     const r = rooms[s.room]; if (!r || !q || !Array.isArray(q.opts)) return;
     if (q.scored && r.host !== s.id) return;
