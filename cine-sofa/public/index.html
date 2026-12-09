@@ -478,6 +478,57 @@ html.has-bg #lobby::before,html.has-bg #lobby::after{display:none}
 .wres{text-align:center;font-size:1.1rem;min-height:1.6em;margin:6px 0 0;overflow-wrap:anywhere}
 @media (max-width:760px){.cb{width:52px;height:52px}.cb.big{width:124px;height:124px}#dtools{gap:4px;padding:5px 8px}#dtools .dc{width:22px;height:22px}}
 #reacts .sg{display:inline-flex;align-items:center;gap:8px;flex:none}
+
+/* ---- Animações v4: mais vida, sem exagero ---- */
+@property --bg{syntax:'<color>';inherits:true;initial-value:#0B1020}
+@property --panel{syntax:'<color>';inherits:true;initial-value:#12182B}
+@property --card{syntax:'<color>';inherits:true;initial-value:#171e35}
+@property --lamp{syntax:'<color>';inherits:true;initial-value:#7C3AED}
+@property --hi{syntax:'<color>';inherits:true;initial-value:#A78BFA}
+@property --ink{syntax:'<color>';inherits:true;initial-value:#F8FAFC}
+@property --line{syntax:'<color>';inherits:true;initial-value:#2a3350}
+html{transition:--bg .5s,--panel .5s,--card .5s,--lamp .5s,--hi .5s,--ink .5s,--line .5s}
+@keyframes kenburns{from{transform:scale(1) translate3d(0,0,0)}to{transform:scale(1.09) translate3d(-1.2%,-1%,0)}}
+@keyframes dustUp{0%{transform:translate3d(0,0,0);opacity:0}12%{opacity:var(--o,.5)}85%{opacity:var(--o,.5)}100%{transform:translate3d(var(--dx,20px),-105vh,0);opacity:0}}
+@keyframes sway{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg) translateY(-1px)}}
+@keyframes goldGlow{from{text-shadow:0 0 0 rgba(251,191,36,0)}to{text-shadow:0 0 28px rgba(251,191,36,.38)}}
+@keyframes ripple{from{transform:scale(0);opacity:.45}to{transform:scale(1);opacity:0}}
+@keyframes sheen{from{transform:translateX(-120%) skewX(-20deg)}to{transform:translateX(260%) skewX(-20deg)}}
+@keyframes wobble{0%,100%{transform:translateY(-3px) rotate(0)}30%{transform:translateY(-4px) rotate(-7deg)}65%{transform:translateY(-4px) rotate(6deg)}}
+#lobby::before{animation:kenburns 42s ease-in-out infinite alternate!important;will-change:transform}
+#dust{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:-1}
+#dust i{position:absolute;bottom:-12px;width:var(--s,3px);height:var(--s,3px);border-radius:50%;background:radial-gradient(circle,#FDE68A,rgba(253,230,138,0) 70%);opacity:0;animation:dustUp var(--d,22s) linear var(--w,0s) infinite}
+html.has-bg #dust{display:none}
+.logo img{animation:sway 7s ease-in-out infinite;transform-origin:50% 90%}
+.logo:hover img{animation:wobble .7s ease}
+.hero h1 em{animation:goldGlow 3.2s ease-in-out infinite alternate}
+.hero>h1{animation:riseIn .8s .05s var(--ease) both}
+.hero>p{animation:riseIn .8s .16s var(--ease) both}
+.chip{transition:transform .25s var(--ease),border-color .25s,background .25s}
+.chip:hover{transform:translateY(-2px);border-color:var(--hi);background:color-mix(in srgb,var(--lamp) 28%,transparent)}
+.chips .chip:nth-child(2){animation-delay:.34s}.chips .chip:nth-child(3){animation-delay:.4s}
+#lobby.first .rc{animation:riseIn .6s var(--ease) both}
+#lobby.first .cards>.rc:nth-child(2){animation-delay:.07s}#lobby.first .cards>.rc:nth-child(3){animation-delay:.14s}#lobby.first .cards>.rc:nth-child(4){animation-delay:.21s}#lobby.first .cards>.rc:nth-child(n+5){animation-delay:.28s}
+.rail{transition:opacity .5s,transform .5s var(--ease)}
+.rail.pre{opacity:0;transform:translateY(18px)}
+#enter,#create,.rc .go{position:relative;overflow:hidden;isolation:isolate}
+#enter::after,.rc .go::after{content:'';position:absolute;top:0;bottom:0;left:0;width:40%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.28),transparent);transform:translateX(-120%) skewX(-20deg);pointer-events:none}
+#enter:hover::after,.rc .go:hover::after{animation:sheen .8s ease}
+#enter,#create,.rc .go,.rc .ic,.form .inp input{transition:transform .18s var(--ease),background .2s,border-color .2s,box-shadow .25s,filter .2s}
+#enter:active,#create:active,.rc .go:active{transform:scale(.97)}
+#enter:hover{transform:translateY(-1px);box-shadow:0 12px 30px color-mix(in srgb,var(--lamp) 50%,transparent)}
+.rc .ic:hover{transform:scale(1.12)}.rc .ic:active{transform:scale(.9)}
+.rc .ic.on svg{animation:popIn .35s var(--ease)}
+.rip{position:absolute;border-radius:50%;background:#fff;pointer-events:none;animation:ripple .6s ease-out forwards;z-index:0}
+#reacts>button:not(.sf):not(#bSfx):not(#bDraw){transition:transform .18s var(--ease)}
+#reacts>button:not(.sf):not(#bSfx):not(#bDraw):hover{animation:wobble .5s ease;transform:translateY(-3px)}
+#reacts>button:active{transform:scale(.86)!important;animation:none}
+.tools .sec,.tools button{transition:transform .18s var(--ease),border-color .2s,background .2s,box-shadow .2s}
+.tools .sec:hover{transform:translateY(-1px)}
+.tools .sec:active{transform:scale(.98)}
+.pbar i{transition:width .7s var(--ease)}
+.cb{transition:transform .2s var(--ease),width .25s var(--ease),height .25s var(--ease),border-radius .25s}.cb:hover{transform:scale(1.06)}
+@media (prefers-reduced-motion:reduce){#lobby::before,.logo img,.hero h1 em,#dust i,.hero>h1,.hero>p{animation:none!important}#dust{display:none}.rail.pre{opacity:1;transform:none}html{transition:none}}
 </style>
 </head>
 <body>
@@ -486,7 +537,7 @@ html.has-bg #lobby::before,html.has-bg #lobby::after{display:none}
 <div id="splash" role="status"><div class="sp-logo"><img src="logo-sofa.png" alt="" width="69" height="46"><span>Cine <b>Sofá</b></span></div><div class="sp-bar"><i></i></div><p id="spTxt">Conectando ao servidor…</p><button id="spRetry" class="sec hide">Tentar de novo</button></div>
 <div id="offline" class="hide" role="alert">📡 Sem conexão. Tentando reconectar…</div>
 
-<div id="lobby">
+<div id="lobby"><div id="dust" aria-hidden="true"></div>
   <header id="nav">
     <div class="logo"><img src="logo-sofa.png" alt="" width="46" height="31"><span>Cine <b>Sofá</b></span></div>
     <label class="search"><i data-ic="search"></i><input id="find" placeholder="Buscar nas suas salas..." aria-label="Buscar nas suas salas" autocomplete="off"></label>
@@ -1989,6 +2040,32 @@ sock.on('voice-full', () => { toast('O áudio está cheio (máximo de 15 pessoas
 const typing = () => /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
 addEventListener('keydown', e => { if (e.key.toLowerCase() === 'v' && mic && !e.repeat && !typing()) setMic(true); });
 addEventListener('keyup', e => { if (e.key.toLowerCase() === 'v' && mic && !typing()) setMic(false); });
+
+
+/* ---------- animacoes: poeira de luz, entrada dos cartoes, ondinha nos botoes ---------- */
+(() => {
+  const d = $('dust'); if (!d || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  const n = innerWidth < 600 ? 9 : 16;
+  for (let i = 0; i < n; i++) {
+    const e = document.createElement('i'), r = Math.random;
+    e.style.cssText = 'left:' + (r() * 100).toFixed(1) + '%;--s:' + (2 + r() * 3).toFixed(1) + 'px;--d:' + (18 + r() * 20).toFixed(1) + 's;--w:-' + (r() * 30).toFixed(1) + 's;--dx:' + ((r() - .5) * 120).toFixed(0) + 'px;--o:' + (.25 + r() * .4).toFixed(2);
+    d.appendChild(e);
+  }
+})();
+(() => {
+  const lb = $('lobby'); if (!lb) return;
+  lb.classList.add('first'); setTimeout(() => lb.classList.remove('first'), 2200);
+  if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.remove('pre'); io.unobserve(e.target); } }), { threshold: .08 });
+    document.querySelectorAll('#lobby .rail').forEach(r => { const b = r.getBoundingClientRect(); if (b.top > innerHeight * .9) { r.classList.add('pre'); io.observe(r); } });
+  }
+})();
+document.addEventListener('pointerdown', e => {
+  const b = e.target.closest('#enter,#create,.rc .go'); if (!b || b.disabled || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  const r = b.getBoundingClientRect(), sz = Math.max(r.width, r.height) * 2, o = document.createElement('span');
+  o.className = 'rip'; o.style.cssText = 'width:' + sz + 'px;height:' + sz + 'px;left:' + (e.clientX - r.left - sz / 2) + 'px;top:' + (e.clientY - r.top - sz / 2) + 'px';
+  b.appendChild(o); setTimeout(() => o.remove(), 650);
+}, { passive: true });
 
 /* ---------- Desenhar sobre o video (todos veem; os tracos somem sozinhos) ---------- */
 const DR = { on: false, c: '#FBBF24', w: 4, sid: 0, cur: null, buf: [], t: 0, strokes: new Map(), raf: 0 };
