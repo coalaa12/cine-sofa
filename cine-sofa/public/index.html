@@ -11,6 +11,7 @@
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#0B1020">
 <link rel="icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <style>
@@ -529,6 +530,13 @@ html.has-bg #dust{display:none}
 .pbar i{transition:width .7s var(--ease)}
 .cb{transition:transform .2s var(--ease),width .25s var(--ease),height .25s var(--ease),border-radius .25s}.cb:hover{transform:scale(1.06)}
 @media (prefers-reduced-motion:reduce){#lobby::before,.logo img,.hero h1 em,#dust i,.hero>h1,.hero>p{animation:none!important}#dust{display:none}.rail.pre{opacity:1;transform:none}html{transition:none}}
+
+#c321{position:absolute;inset:0;z-index:8;display:grid;place-items:center;background:rgba(5,8,18,.55);backdrop-filter:blur(3px);pointer-events:none}
+#c321.hide{display:none}
+#c321 b{font-size:clamp(5rem,22vw,11rem);font-weight:800;color:var(--gold);text-shadow:0 0 50px rgba(251,191,36,.6);animation:c321 1s ease-out both}
+#c321 b.go{color:var(--hi);text-shadow:0 0 50px color-mix(in srgb,var(--lamp) 70%,transparent)}
+@keyframes c321{from{transform:scale(1.7);opacity:0}25%{opacity:1}to{transform:scale(.85);opacity:.15}}
+@media (prefers-reduced-motion:reduce){#c321 b{animation:none}}
 </style>
 </head>
 <body>
@@ -537,7 +545,7 @@ html.has-bg #dust{display:none}
 <div id="splash" role="status"><div class="sp-logo"><img src="logo-sofa.png" alt="" width="69" height="46"><span>Cine <b>Sofá</b></span></div><div class="sp-bar"><i></i></div><p id="spTxt">Conectando ao servidor…</p><button id="spRetry" class="sec hide">Tentar de novo</button></div>
 <div id="offline" class="hide" role="alert">📡 Sem conexão. Tentando reconectar…</div>
 
-<div id="lobby"><div id="dust" aria-hidden="true"></div>
+<div id="lobby" role="main"><div id="dust" aria-hidden="true"></div>
   <header id="nav">
     <div class="logo"><img src="logo-sofa.png" alt="" width="46" height="31"><span>Cine <b>Sofá</b></span></div>
     <label class="search"><i data-ic="search"></i><input id="find" placeholder="Buscar nas suas salas..." aria-label="Buscar nas suas salas" autocomplete="off"></label>
@@ -569,7 +577,7 @@ html.has-bg #dust{display:none}
   <p id="homeEmpty" class="muted"></p>
 </div>
 
-<div id="room" class="hide">
+<div id="room" class="hide" role="main">
   <section>
     <div class="top">
       <b id="roomName"></b><span id="count"></span><span class="sp"></span>
@@ -584,6 +592,7 @@ html.has-bg #dust{display:none}
       <div id="extbox" class="hide"></div>
       <div id="empty" class="empty"><div class="eIc"><i data-ic="film"></i></div><b>Nenhum vídeo ainda</b><span>Cole um link, escolha um arquivo ou compartilhe a tela.</span><button id="eLink">🔗 Colar link</button></div>
       <div id="ov"></div>
+      <div id="c321" class="hide" aria-live="assertive"></div>
       <canvas id="draw" aria-label="Desenho sobre o vídeo"></canvas>
       <div id="cams" class="hide" aria-label="Câmeras"></div>
       <div id="dtools" class="hide" role="toolbar" aria-label="Ferramentas de desenho"></div>
@@ -624,6 +633,8 @@ html.has-bg #dust{display:none}
         <button id="bCount" class="sec tile" data-hint="Para Netflix, Prime… todos dão play juntos">⏱ Contagem para dar play</button>
         <button id="bSched" class="sec">📅 Agendar sessão</button>
         <button id="bBreak" class="sec">☕ Intervalo</button>
+        <button id="bGo" class="sec" title="Todos pausam, aparece 3-2-1 e o play é dado junto">🎬 Contagem 3-2-1</button>
+        <button id="bNotif" class="sec" title="Avisa quando alguém entra ou escreve com a aba em segundo plano">🔔 Avisos: desligados</button>
       </div>
       <h4 class="tg">Conversa por voz</h4>
       <div class="tr">
@@ -682,9 +693,9 @@ html.has-bg #dust{display:none}
     <div id="bingo" class="note hide"></div>
     <div id="recap" class="note hide"></div>
     </div>
-                                                    <input id="file" type="file" accept="video/*" class="hide">
-    <input id="castfile" type="file" accept="video/*" class="hide">
-    <input id="srt" type="file" accept=".srt,.vtt" class="hide">
+                                                    <input id="file" type="file" aria-hidden="true" tabindex="-1" accept="video/*" class="hide">
+    <input id="castfile" type="file" aria-hidden="true" tabindex="-1" accept="video/*" class="hide">
+    <input id="srt" type="file" aria-hidden="true" tabindex="-1" accept=".srt,.vtt" class="hide">
   </section>
   <aside>
     <div id="who"></div>
@@ -698,7 +709,7 @@ html.has-bg #dust{display:none}
 <div id="jamMini" class="hide"><div class="pl"><div id="jamdiv"></div></div><div class="mb"><span class="eq"><i></i><i></i><i></i></span><span class="mt" id="jamTitle">Jam</span><button class="sec" id="jamKick" title="Tocar neste aparelho">▶</button><button class="sec" id="jamClose" title="Parar de ouvir" aria-label="Parar de ouvir">✕</button></div><div class="mb"><span>🔊</span><input id="jamVol" type="range" min="0" max="100" value="70" aria-label="Volume do Jam"></div></div>
 <div id="toast" class="hide" role="status"></div>
 <div id="stpick" class="hide"></div>
-<input id="stfile" type="file" accept="image/gif,image/png,image/jpeg,image/webp" multiple class="hide">
+<input id="stfile" type="file" aria-hidden="true" tabindex="-1" accept="image/gif,image/png,image/jpeg,image/webp" multiple class="hide">
 <div id="rxpick" class="hide" role="menu"></div>
 <div id="modal" class="hide"><div class="mbox" role="dialog" aria-modal="true"><button class="ic" id="mclose" aria-label="Fechar">✕</button><div id="mbody"></div></div></div>
 
@@ -837,7 +848,7 @@ function joinSound() { // som de "alguem entrou" (no maximo 1 a cada 1,5 s, para
 }
 sock.on('user-joined', u => {
   users[u.id] = u.name; meta[u.id] = { av: u.av, ph: u.ph, acct: u.acct }; renderUsers(); log('<i>' + esc(u.name) + ' entrou</i>');
-  joinSound();
+  joinSound(); pushNote('Cine Sofá', u.name + ' entrou na sala', 'join');
   if (stream) call(u.id);
 });
 sock.on('user-left', id => {
@@ -922,7 +933,7 @@ const baseTitle = document.title;
 function setTabTitle() { document.title = tabUnread ? '(' + tabUnread + ') ' + baseTitle : baseTitle; }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { tabUnread = 0; setTabTitle(); } });
 addEventListener('focus', () => { tabUnread = 0; setTabTitle(); });
-sock.on('chat', showMsg);
+sock.on('chat', m => { showMsg(m); if (m && m.name !== myName() && !(typeof muted !== 'undefined' && muted.has(m.name))) pushNote(m.name, m.text || (m.im ? '📷 Foto' : m.st ? 'Figurinha' : ''), 'chat'); });
 sock.on('msg-lt', ({ id, lt }) => { const r = rowById(id); if (r && !r.querySelector('.lt')) r.querySelector('.mtext').insertAdjacentHTML('afterend', '<div class="lt">▶ ' + esc(lt) + '</div>'); });
 sock.on('msg-rx', ({ id, rx }) => { const r = rowById(id); if (r) r.querySelector('.mrx').innerHTML = rxHtml(rx); });
 sock.on('msg-del', id => { const r = rowById(id); if (r) r.remove(); if (comp && comp.id === id) cancelComp(); });
@@ -1382,7 +1393,7 @@ v.onerror = () => toast('Não foi possível abrir o vídeo. Confira se o link é
 function applyLock() {
   const me = sock.id === hostId, lock = locked && !me;
   v.controls = !lock; $('ytbox').style.pointerEvents = lock ? 'none' : '';
-  ['bLink', 'bFile', 'bCast', 'bShare', 'bQNext', 'bSync', 'bBreak', 'bSched'].forEach(i => $(i).disabled = lock);
+  ['bLink', 'bFile', 'bCast', 'bShare', 'bQNext', 'bSync', 'bBreak', 'bSched', 'bGo'].forEach(i => $(i).disabled = lock);
   $('bLock').classList.toggle('hide', !me); $('bBet').classList.toggle('hide', !me); $('bRecap').classList.toggle('hide', !me);
   $('bLock').textContent = locked ? 'Liberar controles' : 'Só eu controlo';
   $('bPublic').classList.toggle('hide', !me); $('bPublic').textContent = isPublic ? '🌐 Sala pública: ligada' : '🌐 Sala pública: desligada';
@@ -1855,6 +1866,36 @@ sock.on('break', ({ secs, label }) => {
   }
   countdown(secs, label);
 });
+let c321T = 0;
+sock.on('go321', ({ by }) => {
+  clearTimeout(c321T); const el = $('c321'); applying = true;
+  if (mode === 'yt' && ytp && ytp.pauseVideo) ytp.pauseVideo(); else if (mode === 'tw' && twp && twVod && twReady) twp.pause(); else if (mode !== 'ext' && mode !== 'tw') v.pause();
+  setTimeout(() => applying = false, 800);
+  let n = 3; el.classList.remove('hide');
+  const beep = f => { try { const a = sfxCtx(), o = a.createOscillator(), g = a.createGain(); o.frequency.value = f; g.gain.setValueAtTime(.25 * vk(), a.currentTime); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + .25); o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + .26); } catch (e) {} };
+  const tick = () => {
+    if (n > 0) { el.innerHTML = '<b>' + n + '</b>'; beep(520); n--; c321T = setTimeout(tick, 1000); return; }
+    el.innerHTML = '<b class="go">▶</b>'; beep(880); setTimeout(() => el.classList.add('hide'), 700);
+    if (by === sock.id) { const c = cur(); sock.emit('ctl', { playing: true, time: c.t, type: 'play' }); applyCtl({ playing: true, time: c.t, type: 'play' }); }
+  };
+  tick();
+});
+$('bGo').onclick = () => sock.emit('go321');
+/* avisos do navegador (so com a aba em segundo plano e se a pessoa ligar) */
+let notifOn = false; try { notifOn = localStorage.getItem('cs-notif') === '1' && 'Notification' in window && Notification.permission === 'granted'; } catch (e) {}
+const notifSync = () => { $('bNotif').textContent = '🔔 Avisos: ' + (notifOn ? 'ligados' : 'desligados'); };
+function pushNote(title, body, tag) {
+  if (!notifOn || !document.hidden) return;
+  try { const n = new Notification(title, { body: String(body).slice(0, 140), icon: '/icon-192.png', tag, renotify: true }); n.onclick = () => { focus(); n.close(); }; setTimeout(() => n.close(), 8000); } catch (e) {}
+}
+$('bNotif').onclick = async () => {
+  if (!('Notification' in window)) return toast('Este navegador não oferece avisos.');
+  if (notifOn) { notifOn = false; try { localStorage.setItem('cs-notif', '0'); } catch (e) {} return notifSync(); }
+  let pm = Notification.permission; if (pm === 'default') pm = await Notification.requestPermission();
+  if (pm !== 'granted') return toast('Os avisos estão bloqueados. Libere nas configurações do site no navegador.');
+  notifOn = true; try { localStorage.setItem('cs-notif', '1'); } catch (e) {} notifSync(); toast('Pronto! Você será avisado com a aba em segundo plano.');
+};
+notifSync();
 $('bBreak').onclick = () => { const m = +prompt('Quantos minutos de intervalo?', '10'); if (m > 0) sock.emit('break', { secs: Math.round(m * 60), label: 'Intervalo' }); };
 $('bSched').onclick = () => { const m = +prompt('A sessão começa em quantos minutos?', '10'); if (m > 0) sock.emit('break', { secs: Math.round(m * 60), label: 'Sessão começa em' }); };
 
