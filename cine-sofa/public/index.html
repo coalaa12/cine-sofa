@@ -556,6 +556,22 @@ html.has-bg #dust{display:none}
 .stars{display:flex;gap:2px;margin-top:6px}
 .hr .x{flex:none}
 #bHist span[aria-hidden]{font-size:1rem}
+
+.tops{display:flex;gap:12px;overflow-x:auto;padding-bottom:8px;scroll-snap-type:x proximity}
+.mc{flex:none;width:132px;display:grid;gap:4px;text-align:left;padding:8px;background:var(--glass);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.1);border-radius:16px;color:var(--ink);scroll-snap-align:start;transition:transform .2s var(--ease),border-color .2s}
+.mc:hover{transform:translateY(-3px);border-color:var(--lamp)}
+.mc b{font-size:.86rem;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mc small,.mr small{color:var(--mute)}
+.mp{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:10px;background:var(--card);display:block}
+.np{display:grid;place-items:center;font-size:2rem}
+#topr h2{display:flex;align-items:center;gap:12px;flex-wrap:wrap}#topr h2 .sec{font-size:.8rem;padding:.3em .8em}
+.tmdbc{opacity:.7;margin-top:6px}
+.mres{display:grid;gap:8px;margin-top:10px;max-height:min(50vh,380px);overflow:auto}
+.mr{display:flex;align-items:center;gap:10px;text-align:left;padding:6px;border-radius:12px;background:var(--card);border:1px solid var(--line);color:var(--ink)}
+.mr:hover{border-color:var(--lamp)}.mr span{display:grid;min-width:0}.mr b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mth{width:40px;height:60px;object-fit:cover;border-radius:6px;flex:none;background:var(--bg)}
+.r1{display:flex;gap:16px;align-items:flex-start;margin-top:8px}.r1 .mp.big{width:120px;flex:none}
+.r1 .star{font-size:1.9rem}
 </style>
 </head>
 <body>
@@ -593,6 +609,7 @@ html.has-bg #dust{display:none}
   <section id="recent" class="rail hide"><h2>Salas recentes</h2><div class="cards"></div></section>
   <section id="favs" class="rail hide"><h2><i data-ic="star"></i> Favoritas</h2><div class="cards"></div></section>
   <section id="resume" class="rail hide"><h2>▶ Continuar assistindo <button class="x" id="resClear" title="Esquecer tudo neste navegador">Limpar</button></h2><div class="cards"></div></section>
+  <section id="topr" class="rail hide"><h2>⭐ Mais bem avaliados <button type="button" id="bRate" class="sec">Avaliar um filme</button></h2><div class="cards tops"></div><p class="small tmdbc">Notas dos usuários do Cine Sofá. Dados e capas: OMDb (omdbapi.com).</p></section>
   <section id="live" class="rail hide"><h2><span class="live-dot"></span> Salas abertas agora</h2><div class="cards"></div></section>
   <p id="homeEmpty" class="muted"></p>
 </div>
@@ -1273,6 +1290,53 @@ function defTitle(x) {
   if (x.kind === 'url') { try { return decodeURIComponent(new URL(x.url).pathname.split('/').filter(Boolean).pop() || new URL(x.url).hostname).slice(0, 80); } catch (e) { return 'Vídeo'; } }
   return x.kind === 'twitch' ? 'VOD da Twitch' : 'Vídeo do YouTube';
 }
+/* ---------- ranking global de filmes (precisa de conta; dados do OMDb) ---------- */
+const TMDB_IMG = 'https://m.media-amazon.com/images/M/', posterOk = x => typeof x === 'string' && /^[\w@.,%-]{5,200}$/.test(x);
+const fmtAvg = a => String(a).replace('.', ',');
+const poster = (m, c) => posterOk(m.poster) ? '<img class="' + c + '" loading="lazy" alt="" src="' + TMDB_IMG + m.poster + '">' : '<div class="' + c + ' np">🎬</div>';
+const cleanTitle = t => String(t || '').replace(/\.[a-z0-9]{2,4}$/i, '').replace(/[._]+/g, ' ').replace(/\b(19|20)\d{2}\b.*$/, '').replace(/\b(1080p|720p|2160p|4k|bluray|brrip|webrip|web-dl|dublado|legendado|x264|x265|hdr).*$/i, '').replace(/[\[\(].*$/, '').trim();
+async function loadTop() {
+  const el = $('topr'); if (!AUTH.on) return el.classList.add('hide');
+  let list = []; try { list = (await api('GET', '/api/ratings/top')).movies; } catch (e) {}
+  el.classList.remove('hide');
+  el.querySelector('.cards').innerHTML = list.length ? list.map(m => '<button type="button" class="mc" data-mid="' + m.id + '" data-t="' + esc(m.title) + '" data-y="' + esc(m.year || '') + '" data-p="' + esc(m.poster || '') + '">' + poster(m, 'mp') + '<b>' + esc(m.title) + '</b><small>' + esc(m.year || '') + ' · ★ ' + fmtAvg(m.avg) + ' (' + m.n + ')</small></button>').join('') : '<p class="small">Ninguém avaliou ainda. Seja o primeiro!</p>';
+}
+let rateMine = {};
+async function openRate(prefill, movie) {
+  if (!AUTH.on) return toast('As notas globais precisam das contas, que não estão ativas neste site.');
+  if (!AUTH.user) { toast('Entre na sua conta para avaliar filmes.'); return showAuth('login'); }
+  try { rateMine = {}; (await api('GET', '/api/ratings/mine')).movies.forEach(m => rateMine[m.id] = m.stars); } catch (e) {}
+  if (movie) return rateOne(movie);
+  modal('<h3>⭐ Avaliar um filme</h3><input id="mq" placeholder="Buscar filme (ex.: Matrix)" autocomplete="off" aria-label="Buscar filme" value="' + esc(prefill || '') + '"><div id="mres" class="mres" aria-live="polite"></div><p class="small tmdbc">Dados e capas: OMDb (omdbapi.com).</p>');
+  let tm = 0, seq = 0;
+  const go = async () => {
+    const t = $('mq').value.trim(), my = ++seq; if (t.length < 2) { $('mres').innerHTML = ''; return; }
+    $('mres').innerHTML = '<p class="small">Buscando…</p>';
+    try {
+      const r = (await api('GET', '/api/movies/search?q=' + encodeURIComponent(t))).results; if (my !== seq) return;
+      $('mres').innerHTML = r.length ? r.map(m => '<button type="button" class="mr" data-mid="' + m.id + '" data-t="' + esc(m.title) + '" data-y="' + esc(m.year || '') + '" data-p="' + esc(m.poster || '') + '">' + poster(m, 'mth') + '<span><b>' + esc(m.title) + '</b><small>' + esc(m.year || 'ano ?') + (rateMine[m.id] ? ' · sua nota: ' + '★'.repeat(rateMine[m.id]) : '') + '</small></span></button>').join('') : '<p class="small">Nenhum filme encontrado.</p>';
+    } catch (e) { if (my === seq) $('mres').innerHTML = '<p class="small err">' + esc(e.message) + '</p>'; }
+  };
+  $('mq').oninput = () => { clearTimeout(tm); tm = setTimeout(go, 350); };
+  $('mq').focus(); if ((prefill || '').length > 1) go();
+}
+function rateOne(m) {
+  const cur = rateMine[m.id] || 0;
+  modal('<h3>⭐ ' + esc(m.title) + '</h3><div class="r1">' + poster(m, 'mp big') + '<div><p class="small">' + esc(m.year || '') + '</p><p>Sua nota:</p><div class="hs" id="r1s" role="group" aria-label="Sua nota">' + [1, 2, 3, 4, 5].map(n => '<button type="button" class="star' + (n <= cur ? ' on' : '') + '" data-n="' + n + '" aria-label="' + n + ' estrelas">★</button>').join('') + '</div><p class="small" id="r1m"></p><button type="button" class="sec" id="r1b">← Buscar outro</button></div></div><p class="small tmdbc">Dados e imagens: TMDB.</p>');
+  $('r1b').onclick = () => openRate(m.title);
+  $('r1s').onclick = async e => {
+    const b = e.target.closest('.star'); if (!b) return; const n = +b.dataset.n, now = rateMine[m.id] === n ? 0 : n;
+    try { await api('PUT', '/api/ratings', { movie: m.id, stars: now }); rateMine[m.id] = now; $('r1s').querySelectorAll('.star').forEach((x, i) => x.classList.toggle('on', i < now)); $('r1m').textContent = now ? 'Nota salva: ' + '★'.repeat(now) : 'Nota removida.'; loadTop(); }
+    catch (er) { $('r1m').textContent = er.message; }
+  };
+}
+const movieOf = b => ({ id: +b.dataset.mid, title: b.dataset.t, year: b.dataset.y, poster: b.dataset.p || null });
+document.addEventListener('click', e => {
+  const r = e.target.closest('.mr'), c = e.target.closest('.mc');
+  if (r) rateOne(movieOf(r)); else if (c) openRate('', movieOf(c));
+  else if (e.target.closest('#bRate')) openRate('');
+  else if (e.target.closest('[data-grate]')) openRate(cleanTitle(e.target.closest('[data-grate]').dataset.grate));
+});
 /* ---------- historico de filmes + estrelas (so neste navegador) ---------- */
 const WATCH = {}; let HIST = [];
 try { HIST = JSON.parse(localStorage.getItem('cs-hist') || '[]'); if (!Array.isArray(HIST)) HIST = []; } catch (e) { HIST = []; }
@@ -1286,13 +1350,13 @@ function histAdd(key, src, title) {
 function histDone(key) {
   const h = HIST.find(x => x.k === key); if (!h || h.asked) return;
   h.asked = true; h.done = true; histSave();
-  note('🎞️ Terminou <b>' + esc(h.title) + '</b>! Que nota você dá?<div class="stars">' + [1, 2, 3, 4, 5].map(n => '<button type="button" class="star" data-n="' + n + '" aria-label="' + n + ' estrelas">★</button>').join('') + '</div>');
+  note('🎞️ Terminou <b>' + esc(h.title) + '</b>! Que nota você dá?<div class="stars">' + [1, 2, 3, 4, 5].map(n => '<button type="button" class="star" data-n="' + n + '" aria-label="' + n + ' estrelas">★</button>').join('') + '</div>' + (AUTH.on ? '<button type="button" class="sec" data-grate="' + esc(h.title) + '">🌍 Avaliar no ranking global</button>' : ''));
   $('note').querySelectorAll('.star').forEach(b => b.onclick = () => { h.r = +b.dataset.n; histSave(); note(''); toast('Nota salva: ' + '★'.repeat(h.r)); });
 }
 const KIND = { yt: 'YouTube', url: 'Link', file: 'Arquivo', twitch: 'Twitch', kick: 'Kick' };
 function openHist() {
   const rated = HIST.filter(h => h.r), avg = rated.length ? (rated.reduce((a, h) => a + h.r, 0) / rated.length).toFixed(1).replace('.', ',') : '';
-  modal('<h3>🎞️ Filmes que você assistiu</h3>' + (HIST.length ? '<p class="small">' + HIST.length + ' no total' + (avg ? ' · sua média: ★ ' + avg : '') + '. Fica salvo só neste navegador.</p><div class="hist">' + HIST.map((h, i) =>
+  modal('<h3>🎞️ Filmes que você assistiu</h3>' + (HIST.length ? '<p class="small">' + HIST.length + ' no total' + (avg ? ' · sua média: ★ ' + avg : '') + '. Fica salvo só neste navegador.</p>' + (AUTH.on ? '<button type="button" class="sec" data-grate="">🌍 Avaliar um filme no ranking global</button>' : '') + '<div class="hist">' + HIST.map((h, i) =>
     '<div class="hr" data-i="' + i + '"><div class="ht"><b>' + esc(h.title) + '</b><small>' + esc(KIND[h.kind] || 'Vídeo') + ' · ' + new Date(h.ts).toLocaleDateString('pt-BR') + (h.done ? ' · terminou' : '') + '</small></div>' +
     '<div class="hs" role="group" aria-label="Sua nota">' + [1, 2, 3, 4, 5].map(n => '<button type="button" class="star' + (n <= h.r ? ' on' : '') + '" data-n="' + n + '" aria-label="' + n + ' estrelas">★</button>').join('') + '</div>' +
     '<button type="button" class="x" data-hdel="' + i + '" title="Tirar do histórico" aria-label="Tirar do histórico">✕</button></div>').join('') + '</div>' :
@@ -2494,7 +2558,7 @@ async function showProfile(tab) {
     const c = await api('GET', '/api/config'); AUTH.on = c.accounts; AUTH.avatars = c.avatars;
     if (AUTH.on) { try { AUTH.user = (await api('GET', '/api/me')).user; } catch (e) {} }
   } catch (e) {}
-  renderAcct(); if (AUTH.user) pullFavs();
+  renderAcct(); if (AUTH.user) pullFavs(); loadTop();
 })();
 
 /* ---------- Celular: paineis Chat / Pessoas / Controles e altura com teclado ---------- */
