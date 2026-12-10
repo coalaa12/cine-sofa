@@ -15,6 +15,9 @@ const SCHEMA = [ // so cria o que nao existe; nunca apaga nada
   `CREATE INDEX IF NOT EXISTS stickers_user ON stickers (user_id)`,
   `CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), expires_at TIMESTAMPTZ NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS favorites (user_id INTEGER NOT NULL REFERENCES users(id), room TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (user_id, room))`,
+  `CREATE TABLE IF NOT EXISTS movies (id INTEGER PRIMARY KEY, title TEXT NOT NULL, year TEXT NOT NULL DEFAULT '', poster TEXT)`,
+  `CREATE TABLE IF NOT EXISTS ratings (user_id INTEGER NOT NULL REFERENCES users(id), movie_id INTEGER NOT NULL REFERENCES movies(id), stars SMALLINT NOT NULL CHECK (stars BETWEEN 1 AND 5), updated_at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (user_id, movie_id))`,
+  `CREATE INDEX IF NOT EXISTS ratings_movie ON ratings (movie_id)`,
   `CREATE TABLE IF NOT EXISTS history (id SERIAL PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), room TEXT NOT NULL, joined_at TIMESTAMPTZ NOT NULL DEFAULT now(), left_at TIMESTAMPTZ)`,
 ];
 async function initDb(pool) { for (const sql of SCHEMA) await pool.query(sql); }
@@ -385,15 +388,64 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
   api.get('/me/export', need, wrap(async (req, res) => { // direito de acesso aos dados (LGPD)
     const u = req.user, fav = (await q('SELECT room, created_at FROM favorites WHERE user_id = $1', [u.id])).rows;
     const his = (await q('SELECT room, joined_at, left_at FROM history WHERE user_id = $1 ORDER BY joined_at DESC LIMIT 5000', [u.id])).rows;
+    const avs = (await q('SELECT m.title, m.year, r.stars, r.updated_at FROM ratings r JOIN movies m ON m.id = r.movie_id WHERE r.user_id = $1 ORDER BY r.updated_at DESC', [u.id])).rows;
     res.set('Content-Disposition', 'attachment; filename="cine-sofa-meus-dados.json"');
-    res.json({ conta: { usuario: u.username, email: u.email, avatar: AVATARS[+u.avatar] || AVATARS[0], bio: u.bio, status: u.status, foto_perfil: u.photo || null, mensagens_enviadas: u.msg_count, criada_em: u.created_at }, favoritas: fav, historico: his });
+    res.json({ conta: { usuario: u.username, email: u.email, avatar: AVATARS[+u.avatar] || AVATARS[0], bio: u.bio, status: u.status, foto_perfil: u.photo || null, mensagens_enviadas: u.msg_count, criada_em: u.created_at }, favoritas: fav, historico: his, avaliacoes: avs });
   }));
   api.delete('/me', need, wrap(async (req, res) => { // exclusao da conta (LGPD)
     if (!limitIp(req.ip, 'del', 5, 600000)) return res.status(429).json({ error: 'Muitas tentativas. Espere alguns minutos.' });
     if (!(await checkPw(String((req.body || {}).password || '').slice(0, 128), req.user.pass_hash))) return res.status(401).json({ error: 'Senha incorreta.' });
-    for (const t of ['sessions', 'favorites', 'history', 'stickers']) await q('DELETE FROM ' + t + ' WHERE user_id = $1', [req.user.id]);
+    for (const t of ['sessions', 'favorites', 'history', 'stickers', 'ratings']) await q('DELETE FROM ' + t + ' WHERE user_id = $1', [req.user.id]);
     await q('DELETE FROM users WHERE id = $1', [req.user.id]);
     clearCookie(res); res.json({ ok: true });
+  }));
+  /* ---------- ranking global de filmes (dados e capas: OMDb) ---------- */
+  async function omdb(params) {
+    const u = new URL('https://www.omdbapi.com/');
+    Object.entries(params).forEach(([k, val]) => u.searchParams.set(k, val));
+    u.searchParams.set('apikey', process.env.OMDB_KEY);
+    const r = await fetch(u.toString(), { signal: AbortSignal.timeout(6000) });
+    if (!r.ok) { const e = new Error('omdb ' + r.status); e.status = r.status; throw e; }
+    return r.json();
+  }
+  const omdbOn = () => !!process.env.OMDB_KEY;
+  const imdbNum = x => { const m = /^tt(\d{1,9})$/.exec(String(x || '')); return m ? Number(m[1]) : 0; };
+  const POSTER_RE = /^https:\/\/m\.media-amazon\.com\/images\/M\/([\w@.,%-]{5,200})$/;
+  const movieOut = m => { const p = POSTER_RE.exec(String(m.Poster || '')); return { id: imdbNum(m.imdbID), title: txt(m.Title, 150), year: /^\d{4}/.test(m.Year || '') ? String(m.Year).slice(0, 4) : '', poster: p ? p[1] : null }; };
+  let topCache = null;
+  api.get('/movies/search', wrap(async (req, res) => {
+    if (!limitIp(req.ip, 'msearch', 40, 60000)) return res.status(429).json({ error: 'Muitas buscas. Espere um pouco.' });
+    const term = txt(req.query.q, 80); if (term.length < 2) return res.json({ results: [] });
+    if (!omdbOn()) return res.status(503).json({ error: 'A busca de filmes ainda não foi configurada pelo dono do site.' });
+    try {
+      const j = await omdb({ s: term, type: 'movie' });
+      res.json({ results: j.Response === 'True' ? (j.Search || []).map(movieOut).filter(m => m.id && m.title).slice(0, 8) : [] });
+    } catch (e) { res.status(502).json({ error: 'Não consegui buscar agora. Tente de novo.' }); }
+  }));
+  api.put('/ratings', need, wrap(async (req, res) => {
+    if (!limitIp(req.ip, 'rate', 60, 60000)) return res.status(429).json({ error: 'Muitas notas de uma vez. Espere um pouco.' });
+    const id = Number((req.body || {}).movie), stars = Number((req.body || {}).stars);
+    if (!Number.isInteger(id) || id < 1 || id > 1e9 || !Number.isInteger(stars) || stars < 0 || stars > 5) return res.status(400).json({ error: 'Nota inválida.' });
+    if (stars === 0) { await q('DELETE FROM ratings WHERE user_id = $1 AND movie_id = $2', [req.user.id, id]); topCache = null; return res.json({ ok: true }); }
+    if (!(await q('SELECT 1 FROM movies WHERE id = $1', [id])).rows[0]) { // o titulo vem do OMDb, nunca do navegador (ninguem inventa filme)
+      if (!omdbOn()) return res.status(503).json({ error: 'As notas ainda não foram configuradas pelo dono do site.' });
+      let o; try { const j = await omdb({ i: 'tt' + String(id).padStart(7, '0') }); if (j.Response !== 'True') return res.status(404).json({ error: 'Filme não encontrado.' }); o = movieOut(j); } catch (e) { return res.status(502).json({ error: 'Não consegui confirmar o filme agora. Tente de novo.' }); }
+      if (!o.title || o.id !== id) return res.status(404).json({ error: 'Filme não encontrado.' });
+      await q('INSERT INTO movies(id, title, year, poster) VALUES($1, $2, $3, $4) ON CONFLICT (id) DO NOTHING', [o.id, o.title, o.year, o.poster]);
+    }
+    await q('INSERT INTO ratings(user_id, movie_id, stars) VALUES($1, $2, $3) ON CONFLICT (user_id, movie_id) DO UPDATE SET stars = $3, updated_at = now()', [req.user.id, id, stars]);
+    topCache = null; res.json({ ok: true });
+  }));
+  api.get('/ratings/mine', need, wrap(async (req, res) => {
+    const r = await q('SELECT m.id, m.title, m.year, m.poster, r.stars FROM ratings r JOIN movies m ON m.id = r.movie_id WHERE r.user_id = $1 ORDER BY r.updated_at DESC LIMIT 200', [req.user.id]);
+    res.json({ movies: r.rows });
+  }));
+  api.get('/ratings/top', wrap(async (req, res) => { // media ponderada: filme com 1 voto so nao passa na frente de um com muitos
+    if (topCache && Date.now() - topCache.t < 60000) return res.json({ movies: topCache.rows });
+    const r = await q(`WITH s AS (SELECT movie_id, AVG(stars)::float AS avg, COUNT(*)::int AS n FROM ratings GROUP BY movie_id), g AS (SELECT COALESCE(AVG(stars), 3.5)::float AS c FROM ratings)
+      SELECT m.id, m.title, m.year, m.poster, ROUND(s.avg::numeric, 1)::float AS avg, s.n FROM s JOIN movies m ON m.id = s.movie_id, g
+      ORDER BY ((s.n::float / (s.n + 3)) * s.avg + (3.0 / (s.n + 3)) * g.c) DESC, s.n DESC LIMIT 20`);
+    topCache = { t: Date.now(), rows: r.rows }; res.json({ movies: r.rows });
   }));
   api.use((err, req, res, next) => res.status(400).json({ error: 'Requisição inválida.' }));
   app.use('/api', api);
