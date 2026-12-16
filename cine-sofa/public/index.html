@@ -573,6 +573,27 @@ html.has-bg #dust{display:none}
 .mth{width:40px;height:60px;object-fit:cover;border-radius:6px;flex:none;background:var(--bg)}
 .r1{display:flex;gap:16px;align-items:flex-start;margin-top:8px}.r1 .mp.big{width:120px;flex:none}
 .r1 .star{font-size:1.9rem}
+
+/* ---- Animações v5: sala viva ---- */
+@keyframes ppIn{0%{opacity:0;transform:translateY(8px) scale(.6)}60%{transform:translateY(-2px) scale(1.08)}to{opacity:1;transform:none}}
+@keyframes shimmer{to{background-position:-200% 0}}
+@keyframes roomIn{from{opacity:0;transform:scale(.985)}to{opacity:1;transform:none}}
+@keyframes starPop{0%{transform:scale(1)}40%{transform:scale(1.5) rotate(-12deg)}to{transform:scale(1)}}
+@keyframes bits{0%{opacity:1;transform:translate(0,0) rotate(0) scale(1)}to{opacity:0;transform:translate(var(--bx),var(--by)) rotate(var(--br)) scale(.7)}}
+@keyframes lampPulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--lamp) 55%,transparent)}50%{box-shadow:0 0 0 7px transparent}}
+#room:not(.hide){animation:roomIn .45s var(--ease) both}
+.pp.new{animation:ppIn .5s var(--ease) both}
+.pp img.ph,.pp .pa{transition:transform .2s var(--ease)}.pp:hover img.ph{transform:scale(1.15) rotate(-4deg)}
+.mav{transition:transform .2s var(--ease)}.msg:hover .mav{transform:scale(1.08)}
+#send:active,#chat button:active{transform:scale(.92)}
+.star.pop{animation:starPop .4s var(--ease)}
+.tilt{transition:transform .25s var(--ease),border-color .25s,box-shadow .25s;transform:perspective(700px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(var(--ty,0px))}
+.tilt:hover{--ty:-4px;box-shadow:0 18px 40px rgba(0,0,0,.35)}
+.sk{height:200px;flex:none;width:132px;border-radius:16px;background:linear-gradient(90deg,var(--card) 25%,color-mix(in srgb,var(--card) 60%,#fff 10%) 50%,var(--card) 75%);background-size:200% 100%;animation:shimmer 1.3s linear infinite}
+.bit{position:fixed;z-index:90;pointer-events:none;font-size:1.3rem;animation:bits .95s ease-out forwards}
+#count.bump,.pill.on{animation-timing-function:var(--ease)}
+.pill.on i,.pill.on::before{animation:lampPulse 2.4s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){#room:not(.hide),.pp.new,.star.pop,.sk,.bit,.pill.on i,.pill.on::before{animation:none!important}.tilt{transform:none!important}.bit{display:none}}
 </style>
 </head>
 <body>
@@ -857,14 +878,16 @@ function savePeople() {
     r.people = ppl; setRooms(a);
   }, 1500);
 }
+const seenPP = new Set();
 function renderUsers() {
   savePeople(); try { camRender(); } catch (e) {}
   const me = sock.id === hostId, n = Object.keys(users).length;
   { const c = $('count'), t = n + (n === 1 ? ' pessoa' : ' pessoas'); if (c.textContent !== t) { const first = !c.textContent; c.textContent = t; if (!first) { c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); } } }
   $('mtPeople').textContent = 'Pessoas (' + n + ')'; renderQueue(lastQ);
-  $('who').innerHTML = Object.entries(users).map(([id, nm]) => '<span class="pp">' + (id === hostId ? '👑 ' : '') + (vin.has(id) ? '🎙️ ' : '') + (lag.has(id) ? '⚠️ ' : '') + ava(meta[id]) + esc(nm) + (lag.has(id) && (me || id === sock.id) ? ' <button class="x" data-sy="' + id + '" title="Sincronizar com a sala">🔄</button>' : '') + (meta[id] && meta[id].acct ? ' <small title="Conta cadastrada">✓</small>' : '') +
+  $('who').innerHTML = Object.entries(users).map(([id, nm]) => '<span class="pp' + (seenPP.has(id) ? '' : ' new') + '">' + (id === hostId ? '👑 ' : '') + (vin.has(id) ? '🎙️ ' : '') + (lag.has(id) ? '⚠️ ' : '') + ava(meta[id]) + esc(nm) + (lag.has(id) && (me || id === sock.id) ? ' <button class="x" data-sy="' + id + '" title="Sincronizar com a sala">🔄</button>' : '') + (meta[id] && meta[id].acct ? ' <small title="Conta cadastrada">✓</small>' : '') +
     (id !== sock.id ? ' <button class="x" data-m="' + esc(nm) + '" title="Silenciar no chat">' + (muted.has(nm) ? '🔈' : '🔇') + '</button>' : '') +
     (me && id !== sock.id ? ' <button class="x" data-h="' + id + '" title="Passar anfitrião">👑</button> <button class="x" data-id="' + id + '" title="Remover da sala">✕</button>' : '') + '</span>').join('');
+  Object.keys(users).forEach(id => seenPP.add(id));
 }
 $('who').onclick = e => {
   const b = e.target.closest('.x'); if (!b) return;
@@ -1298,6 +1321,7 @@ const poster = (m, c) => posterOk(m.poster) ? '<img class="' + c + '" loading="l
 const cleanTitle = t => String(t || '').replace(/\.[a-z0-9]{2,4}$/i, '').replace(/[._]+/g, ' ').replace(/\b(19|20)\d{2}\b.*$/, '').replace(/\b(1080p|720p|2160p|4k|bluray|brrip|webrip|web-dl|dublado|legendado|x264|x265|hdr).*$/i, '').replace(/[\[\(].*$/, '').trim();
 async function loadTop() {
   const el = $('topr'); if (!AUTH.on) return el.classList.add('hide');
+  if (!el.querySelector('.mc')) { el.classList.remove('hide'); el.querySelector('.cards').innerHTML = '<div class="sk"></div><div class="sk"></div><div class="sk"></div>'; }
   let list = []; try { list = (await api('GET', '/api/ratings/top')).movies; } catch (e) {}
   el.classList.remove('hide');
   el.querySelector('.cards').innerHTML = list.length ? list.map(m => '<button type="button" class="mc" data-mid="' + m.id + '" data-t="' + esc(m.title) + '" data-y="' + esc(m.year || '') + '" data-p="' + esc(m.poster || '') + '">' + poster(m, 'mp') + '<b>' + esc(m.title) + '</b><small>' + esc(m.year || '') + ' · ★ ' + fmtAvg(m.avg) + ' (' + m.n + ')</small></button>').join('') : '<p class="small">Ninguém avaliou ainda. Seja o primeiro!</p>';
@@ -2216,6 +2240,35 @@ const typing = () => /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName
 addEventListener('keydown', e => { if (e.key.toLowerCase() === 'v' && mic && !e.repeat && !typing()) setMic(true); });
 addEventListener('keyup', e => { if (e.key.toLowerCase() === 'v' && mic && !typing()) setMic(false); });
 
+
+/* ---------- animacoes v5: entrada de pessoas, inclinar cartoes, confete nas estrelas ---------- */
+const RM = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
+function burst(x, y, set) {
+  if (RM()) return; set = set || ['⭐', '✨', '🎉', '💛'];
+  for (let i = 0; i < 12; i++) {
+    const e = document.createElement('span'), a = Math.random() * Math.PI * 2, d = 40 + Math.random() * 70;
+    e.className = 'bit'; e.textContent = set[i % set.length];
+    e.style.cssText = 'left:' + x + 'px;top:' + y + 'px;--bx:' + (Math.cos(a) * d).toFixed(0) + 'px;--by:' + (Math.sin(a) * d - 20).toFixed(0) + 'px;--br:' + ((Math.random() - .5) * 360).toFixed(0) + 'deg';
+    document.body.appendChild(e); setTimeout(() => e.remove(), 1000);
+  }
+}
+document.addEventListener('click', e => {
+  const st = e.target.closest('#r1s .star, .hr .star, #note .star'); if (!st) return;
+  const n = +st.dataset.n, r = st.getBoundingClientRect();
+  setTimeout(() => { st.classList.remove('pop'); void st.offsetWidth; st.classList.add('pop'); if (n === 5) burst(r.left + r.width / 2, r.top + r.height / 2); }, 0);
+}, true);
+(() => {
+  if (!matchMedia('(hover:hover)').matches || RM()) return;
+  let cur = null;
+  document.addEventListener('pointermove', e => {
+    const c = e.target.closest && e.target.closest('.rc, .mc');
+    if (cur && cur !== c) { cur.style.removeProperty('--rx'); cur.style.removeProperty('--ry'); }
+    cur = c; if (!c) return; c.classList.add('tilt');
+    const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+    c.style.setProperty('--ry', (x * 9).toFixed(1) + 'deg'); c.style.setProperty('--rx', (-y * 9).toFixed(1) + 'deg');
+  }, { passive: true });
+  document.addEventListener('pointerleave', () => { if (cur) { cur.style.removeProperty('--rx'); cur.style.removeProperty('--ry'); cur = null; } }, true);
+})();
 
 /* ---------- animacoes: poeira de luz, entrada dos cartoes, ondinha nos botoes ---------- */
 (() => {
