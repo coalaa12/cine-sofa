@@ -22,7 +22,7 @@
 <link rel="icon" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800&family=Bebas+Neue&display=swap">
 <style>
 :root{--bg:#0B1020;--panel:#12182B;--card:#171e35;--line:#2a3350;--ink:#F8FAFC;--mute:#94A3B8;--lamp:#7C3AED;--blue:#5865F2;--hi:#A78BFA;--red:#b4233a;--nl:68%}
 html[data-theme=azul]{--bg:#070d1f;--panel:#0e1730;--card:#14203f;--line:#243461;--lamp:#3b82f6;--hi:#7fb0ff}
@@ -576,7 +576,7 @@ html.has-bg #dust{display:none}
 
 /* ---- Animações v5: sala viva ---- */
 @keyframes ppIn{0%{opacity:0;transform:translateY(8px) scale(.6)}60%{transform:translateY(-2px) scale(1.08)}to{opacity:1;transform:none}}
-@keyframes shimmer{to{background-position:-200% 0}}
+@keyframes skShimmer{to{background-position:-200% 0}}
 @keyframes roomIn{from{opacity:0;transform:scale(.985)}to{opacity:1;transform:none}}
 @keyframes starPop{0%{transform:scale(1)}40%{transform:scale(1.5) rotate(-12deg)}to{transform:scale(1)}}
 @keyframes bits{0%{opacity:1;transform:translate(0,0) rotate(0) scale(1)}to{opacity:0;transform:translate(var(--bx),var(--by)) rotate(var(--br)) scale(.7)}}
@@ -589,11 +589,34 @@ html.has-bg #dust{display:none}
 .star.pop{animation:starPop .4s var(--ease)}
 .tilt{transition:transform .25s var(--ease),border-color .25s,box-shadow .25s;transform:perspective(700px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(var(--ty,0px))}
 .tilt:hover{--ty:-4px;box-shadow:0 18px 40px rgba(0,0,0,.35)}
-.sk{height:200px;flex:none;width:132px;border-radius:16px;background:linear-gradient(90deg,var(--card) 25%,color-mix(in srgb,var(--card) 60%,#fff 10%) 50%,var(--card) 75%);background-size:200% 100%;animation:shimmer 1.3s linear infinite}
+.sk{height:200px;flex:none;width:132px;border-radius:16px;background:linear-gradient(90deg,var(--card) 25%,color-mix(in srgb,var(--card) 60%,#fff 10%) 50%,var(--card) 75%);background-size:200% 100%;animation:skShimmer 1.3s linear infinite}
 .bit{position:fixed;z-index:90;pointer-events:none;font-size:1.3rem;animation:bits .95s ease-out forwards}
 #count.bump,.pill.on{animation-timing-function:var(--ease)}
 .pill.on i,.pill.on::before{animation:lampPulse 2.4s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){#room:not(.hide),.pp.new,.star.pop,.sk,.bit,.pill.on i,.pill.on::before{animation:none!important}.tilt{transform:none!important}.bit{display:none}}
+
+/* ---- Visual v6: tipografia e cartões no estilo dos grandes sites de streaming ---- */
+:root{--fd:'Outfit','Inter',system-ui,-apple-system,'Segoe UI',sans-serif;--fb:'Bebas Neue','Outfit',Impact,sans-serif}
+h1,h2,h3,.logo,.rc b,.mc b,#topr h2,.form h2,.cb{font-family:var(--fd)}
+.logo{font-weight:800;letter-spacing:-.02em;font-size:1.25rem}
+.hero>h1{font-family:var(--fd);font-weight:800;font-size:clamp(2.5rem,7vw,4.7rem);line-height:1;letter-spacing:-.045em}
+.hero>p{font-size:clamp(1.02rem,2.1vw,1.2rem)}
+.chip{font-family:var(--fd);font-weight:600;letter-spacing:.01em}
+.rail h2{font-family:var(--fd);font-size:clamp(1.2rem,2.6vw,1.55rem);font-weight:700;letter-spacing:-.02em;gap:10px}
+.rail h2::before{content:'';width:4px;height:1.1em;border-radius:4px;background:linear-gradient(var(--gold),var(--lamp));flex:none}
+#enter,#create{font-family:var(--fd);font-weight:700;letter-spacing:.01em;border-radius:999px;font-size:1.05rem}
+.rc,.mc{border:1px solid rgba(255,255,255,.1)}
+.rc:hover,.mc:hover{border-color:rgba(255,255,255,.8);box-shadow:0 0 0 1px rgba(255,255,255,.35),0 22px 44px rgba(0,0,0,.45)}
+#c321 b{font-family:var(--fb);font-weight:400;letter-spacing:.02em}
+/* ranking com numeros gigantes, como o "Top 10" da Netflix */
+.tops{counter-reset:rk;gap:0;padding-left:4px;scroll-padding-left:80px}
+.tops .mc{counter-increment:rk;position:relative;margin-left:74px;width:140px}
+.tops .mc::before{content:counter(rk);position:absolute;right:calc(100% + 2px);bottom:2px;font-family:var(--fb);font-size:7.2rem;line-height:.8;color:#0B1020;-webkit-text-stroke:3px color-mix(in srgb,var(--hi) 85%,#fff 10%);pointer-events:none;letter-spacing:-.03em}
+.tops .mc:nth-child(1)::before{-webkit-text-stroke-color:var(--gold)}
+.tops .mc:nth-child(n+10){margin-left:118px}
+.tops .mc:nth-child(n+10)::before{font-size:6.2rem}
+.tops .mc small{font-family:var(--fd);font-weight:600}
+@media (max-width:520px){.tops .mc{margin-left:58px;width:124px}.tops .mc::before{font-size:5.6rem}.rail h2{font-size:1.2rem}}
 </style>
 </head>
 <body>
