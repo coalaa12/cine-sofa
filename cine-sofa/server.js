@@ -467,6 +467,25 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
   const imdbNum = x => { const m = /^tt(\d{1,9})$/.exec(String(x || '')); return m ? Number(m[1]) : 0; };
   const POSTER_RE = /^https:\/\/m\.media-amazon\.com\/images\/M\/([\w@.,%-]{5,200})$/;
   const movieOut = m => { const p = POSTER_RE.exec(String(m.Poster || '')); return { id: imdbNum(m.imdbID), title: txt(m.Title, 150), year: /^\d{4}/.test(m.Year || '') ? String(m.Year).slice(0, 4) : '', poster: p ? p[1] : null }; };
+  /* ---------- mural de capas da tela inicial (fica em cache; 1 consulta por filme, uma vez por dia) ---------- */
+  const WALL = [[133093, 'Matrix'], [1375666, 'A Origem'], [111161, 'Um Sonho de Liberdade'], [68646, 'O Poderoso Chefão'], [468569, 'Batman: O Cavaleiro das Trevas'], [110912, 'Pulp Fiction'], [137523, 'Clube da Luta'], [109830, 'Forrest Gump'], [120737, 'O Senhor dos Anéis'], [167260, 'O Retorno do Rei'], [816692, 'Interestelar'], [114369, 'Seven'], [102926, 'O Silêncio dos Inocentes'], [76759, 'Star Wars'], [88763, 'De Volta para o Futuro'], [82971, 'Os Caçadores da Arca Perdida'], [120338, 'Titanic'], [245429, 'A Viagem de Chihiro'], [114709, 'Toy Story'], [126029, 'Shrek'], [266543, 'Procurando Nemo'], [910970, 'WALL·E'], [1049413, 'Up'], [2096673, 'Divertida Mente'], [2380307, 'Viva: A Vida é uma Festa'], [848228, 'Os Vingadores'], [4154796, 'Vingadores: Ultimato'], [499549, 'Avatar'], [107290, 'Jurassic Park'], [172495, 'Gladiador'], [6751668, 'Parasita'], [7286456, 'Coringa'], [1392190, 'Mad Max: Estrada da Fúria'], [2582802, 'Whiplash'], [3783958, 'La La Land'], [5052448, 'Corra!'], [15398776, 'Oppenheimer'], [1517268, 'Barbie'], [1160419, 'Duna'], [4633694, 'Homem-Aranha no Aranhaverso'], [110357, 'O Rei Leão'], [2294629, 'Frozen'], [241527, 'Harry Potter'], [99785, 'Esqueceram de Mim'], [382932, 'Ratatouille'], [317705, 'Os Incríveis'], [198781, 'Monstros S.A.'], [78748, 'Alien'], [103064, 'O Exterminador do Futuro 2'], [83658, 'Blade Runner'], [99685, 'Os Bons Companheiros'], [54215, 'Psicose'], [73195, 'Tubarão'], [83866, 'E.T.'], [34583, 'Casablanca'], [317248, 'Cidade de Deus'], [120324, 'Central do Brasil'], [861739, 'Tropa de Elite'], [1323594, 'Meu Malvado Favorito'], [441773, 'Kung Fu Panda'], [892769, 'Como Treinar o seu Dragão'], [1745960, 'Top Gun: Maverick'], [2911666, 'John Wick'], [8946378, 'Entre Facas e Segredos'], [6710474, 'Tudo em Todo Lugar'], [1798709, 'Ela'], [211915, 'O Fabuloso Destino de Amélie Poulain'], [1454468, 'Gravidade'], [482571, 'O Grande Truque'], [209144, 'Amnésia'], [1853728, 'Django Livre'], [361748, 'Bastardos Inglórios'], [266697, 'Kill Bill']];
+  const wallPosters = new Map(); let wallAt = 0, wallBusy = false;
+  async function wallFill() {
+    wallBusy = true;
+    try {
+      const todo = WALL.filter(([id]) => !wallPosters.has(id));
+      for (let i = 0; i < todo.length; i += 5) await Promise.all(todo.slice(i, i + 5).map(async ([id]) => {
+        try { const j = await omdb({ i: 'tt' + String(id).padStart(7, '0') }); const m = j.Response === 'True' && POSTER_RE.exec(String(j.Poster || '')); wallPosters.set(id, m ? m[1] : ''); } catch (e) {}
+      }));
+    } finally { wallBusy = false; wallAt = Date.now(); }
+  }
+  api.get('/wall', (req, res) => {
+    if (!limitIp(req.ip, 'wall', 60, 60000)) return res.status(429).json({ items: [] });
+    const full = WALL.every(([id]) => wallPosters.has(id));
+    if (omdbOn() && !wallBusy && Date.now() - wallAt > (full ? 24 * 3600 * 1000 : 10 * 60 * 1000)) { if (full) wallPosters.clear(); wallFill().catch(() => {}); }
+    res.set('Cache-Control', 'public, max-age=60').json({ items: WALL.map(([id, t]) => ({ t, p: wallPosters.get(id) || null })) });
+  });
+
   let topCache = null;
   api.get('/movies/search', wrap(async (req, res) => {
     if (!limitIp(req.ip, 'msearch', 40, 60000)) return res.status(429).json({ error: 'Muitas buscas. Espere um pouco.' });
