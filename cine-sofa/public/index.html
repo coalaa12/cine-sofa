@@ -684,6 +684,39 @@ input:focus,select:focus,textarea:focus{border-color:var(--lamp);box-shadow:none
 .stage{box-shadow:0 30px 70px -30px rgba(0,0,0,.85)}
 .tmdbc{letter-spacing:.02em}
 @media (max-width:640px){.chip{border-left:0!important;padding-left:0!important;margin-right:14px}}
+
+/* ---- Cenário animado do fundo (sala de cinema em casa) ---- */
+#scene{position:fixed;inset:0;z-index:-2;overflow:hidden;pointer-events:none;background:var(--bg);animation:lightUp 2.4s ease-out both}
+#scene svg{position:absolute;left:-2%;top:-2%;width:104%;height:104%;display:block}
+#scene::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,color-mix(in srgb,var(--bg) 96%,transparent) 0%,color-mix(in srgb,var(--bg) 88%,transparent) 42%,color-mix(in srgb,var(--bg) 40%,transparent) 70%,color-mix(in srgb,var(--bg) 55%,transparent) 100%),linear-gradient(180deg,color-mix(in srgb,var(--bg) 70%,transparent),transparent 22%,transparent 70%,var(--bg))}
+html.has-bg #scene{display:none}
+.ly{will-change:transform}
+@keyframes lightUp{from{opacity:0}to{opacity:1}}
+@keyframes tvg{0%,100%{opacity:.8}8%{opacity:.96}14%{opacity:.76}30%{opacity:1}46%{opacity:.84}62%{opacity:.98}80%{opacity:.8}}
+@keyframes lampb{0%,100%{opacity:.82}50%{opacity:1}}
+@keyframes twk{0%,100%{opacity:.25}50%{opacity:1}}
+@keyframes drA{from{transform:translateX(-26px)}to{transform:translateX(20px)}}
+@keyframes drB{from{transform:translateX(24px)}to{transform:translateX(-18px)}}
+@keyframes swp{from{transform:translateX(-260px)}to{transform:translateX(900px)}}
+@keyframes moonb{from{transform:translateY(0);opacity:.95}to{transform:translateY(5px);opacity:1}}
+@keyframes sway{from{transform:rotate(-1.4deg)}to{transform:rotate(1.8deg)}}
+@keyframes mote{0%{opacity:0;transform:translate(0,0)}18%{opacity:.75}80%{opacity:.4}100%{opacity:0;transform:translate(var(--dx),-300px)}}
+#scene .tvglow{animation:tvg 7s ease-in-out infinite}
+#scene .lampglow{animation:lampb 5.5s ease-in-out infinite}
+#scene .tw{animation:twk 3.2s ease-in-out infinite;animation-delay:calc(var(--i)*-.6s)}
+#scene .h1{animation:drA 17s ease-in-out infinite alternate}
+#scene .h2{animation:drB 12s ease-in-out infinite alternate}
+#scene .sweep{animation:swp 11s linear infinite}
+#scene .moon{animation:moonb 9s ease-in-out infinite alternate}
+#scene .leaf{transform-box:view-box;transform-origin:1760px 1000px;animation:sway 7s ease-in-out infinite alternate}
+#scene .mt{fill:#F5DCA4;animation:mote var(--t) linear infinite;animation-delay:var(--w)}
+@media (max-width:700px){#scene::after{background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 88%,transparent),color-mix(in srgb,var(--bg) 78%,transparent) 55%,var(--bg))}}
+@media (prefers-reduced-motion:reduce){#scene,#scene *{animation:none!important}}
+/* luz que acompanha o mouse nos paineis */
+.form,.rc{--mx:50%;--my:0%}
+.form::before,.rc::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(320px circle at var(--mx) var(--my),color-mix(in srgb,var(--lamp) 14%,transparent),transparent 70%)}
+.form:hover::before,.rc:hover::after{opacity:1}
+.form{position:relative}
 </style>
 </head>
 <body>
@@ -692,7 +725,73 @@ input:focus,select:focus,textarea:focus{border-color:var(--lamp);box-shadow:none
 <div id="splash" role="status"><div class="sp-logo"><img src="logo-sofa.png" alt="" width="69" height="46"><span>Cine <b>Sofá</b></span></div><div class="sp-bar"><i></i></div><p id="spTxt">Conectando ao servidor…</p><button id="spRetry" class="sec hide">Tentar de novo</button></div>
 <div id="offline" class="hide" role="alert">📡 Sem conexão. Tentando reconectar…</div>
 
-<div id="lobby" role="main"><div id="dust" aria-hidden="true"></div>
+<div id="lobby" role="main"><div id="scene" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMaxYMid slice">
+  <defs>
+    <linearGradient id="sc-wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1B140D"/><stop offset=".65" stop-color="#2F2317"/><stop offset="1" stop-color="#30271E"/></linearGradient>
+    <linearGradient id="sc-floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2D241A"/><stop offset="1" stop-color="#1B140E"/></linearGradient>
+    <linearGradient id="sc-screen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7C5733"/><stop offset=".55" stop-color="#8C663D"/><stop offset="1" stop-color="#C29665"/></linearGradient>
+    <radialGradient id="sc-glowBlue" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#DABDA1" stop-opacity=".55"/><stop offset=".55" stop-color="#D0AE8A" stop-opacity=".18"/><stop offset="1" stop-color="#D0AE8A" stop-opacity="0"/></radialGradient>
+    <radialGradient id="sc-glowAmber" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#FBBF24" stop-opacity=".62"/><stop offset=".5" stop-color="#F59E0B" stop-opacity=".2"/><stop offset="1" stop-color="#F59E0B" stop-opacity="0"/></radialGradient>
+    <linearGradient id="sc-sofaBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5A442F"/><stop offset="1" stop-color="#352719"/></linearGradient>
+    <linearGradient id="sc-seat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6D5339"/><stop offset="1" stop-color="#493522"/></linearGradient>
+    <filter id="sc-b6" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="6"/></filter>
+    <filter id="sc-b14" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="14"/></filter>
+    <filter id="sc-b40" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="40"/></filter>
+  <linearGradient id="sc-sw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFE8B0" stop-opacity="0"/><stop offset=".5" stop-color="#FFE8B0" stop-opacity=".13"/><stop offset="1" stop-color="#FFE8B0" stop-opacity="0"/></linearGradient><clipPath id="sc-scr"><rect x="930" y="220" width="756" height="416" rx="9"/></clipPath></defs>
+<g id="sc-far" class="ly"><rect width="1920" height="1080" fill="url(#sc-wall)"/>
+  <!-- painel de parede -->
+  <g stroke="#ffffff" stroke-opacity=".035" stroke-width="2" fill="none"><rect x="760" y="80" width="1100" height="760" rx="6"/><line x1="760" y1="840" x2="1860" y2="840"/></g>
+  <!-- estante a esquerda (fica sob a sombra do gradiente) -->
+  <g fill="#271D14"><rect x="90" y="250" width="320" height="10"/><rect x="90" y="400" width="320" height="10"/><rect x="90" y="550" width="320" height="10"/><rect x="90" y="250" width="10" height="320"/><rect x="400" y="250" width="10" height="320"/></g>
+  <g opacity=".9"><rect x="120" y="190" width="40" height="60" fill="#6F5438"/><rect x="166" y="210" width="30" height="40" fill="#8A5A14"/><rect x="214" y="330" width="42" height="70" fill="#654B31"/><rect x="262" y="350" width="30" height="50" fill="#B7834A"/><rect x="310" y="480" width="44" height="70" fill="#8A5A14"/></g>
+  <!-- piso -->
+  <rect y="900" width="1920" height="180" fill="url(#sc-floor)"/>
+  <ellipse cx="1340" cy="1010" rx="620" ry="52" fill="#000" opacity=".35" filter="url(#sc-b14)"/>
+  <!-- tapete -->
+  <ellipse cx="1330" cy="1030" rx="560" ry="46" fill="#57412A" opacity=".7"/>
+  </g>
+<g id="sc-mid" class="ly"><!-- brilho da tela -->
+  <ellipse class="tvglow" cx="1300" cy="440" rx="720" ry="430" fill="url(#sc-glowBlue)"/>
+  <!-- tela -->
+  <rect x="918" y="208" width="780" height="440" rx="16" fill="#0D0905"/>
+  <rect x="930" y="220" width="756" height="416" rx="9" fill="url(#sc-screen)"/>
+<g clip-path="url(#sc-scr)"><g class="moon"><circle cx="1500" cy="330" r="46" fill="#FDE68A" opacity=".9"/><circle cx="1500" cy="330" r="74" fill="#FDE68A" opacity=".14"/></g>
+<g class="h1"><path d="M930 560 C1060 470 1160 520 1280 470 C1400 420 1520 500 1686 450 L1686 636 L930 636Z" fill="#553D24" opacity=".75"/></g>
+<g class="h2"><path d="M930 600 C1080 540 1200 590 1340 548 C1480 508 1580 580 1686 540 L1686 636 L930 636Z" fill="#392816" opacity=".8"/></g>
+<path d="M930 220 L1100 220 L930 420Z" fill="#fff" opacity=".05"/><rect class="sweep" x="930" y="220" width="220" height="416" fill="url(#sc-sw)"/></g>
+  <!-- movel da tv -->
+  <rect x="900" y="668" width="820" height="14" rx="6" fill="#271D14"/><rect x="1040" y="682" width="10" height="26" fill="#231A11"/><rect x="1570" y="682" width="10" height="26" fill="#231A11"/>
+  <!-- luzes de varal -->
+  <path d="M1020 -10 C1180 90 1360 40 1520 110 C1660 170 1780 120 1930 190" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width="3"/>
+  <g filter="url(#sc-b6)" fill="#FBBF24"><circle class="tw" style="--i:1" cx="1090" cy="46" r="13" opacity=".9"/><circle class="tw" style="--i:2" cx="1190" cy="76" r="11" opacity=".75"/><circle class="tw" style="--i:3" cx="1295" cy="68" r="14" opacity=".9"/><circle class="tw" style="--i:4" cx="1400" cy="80" r="11" opacity=".7"/><circle class="tw" style="--i:5" cx="1500" cy="116" r="14" opacity=".9"/><circle class="tw" style="--i:6" cx="1600" cy="148" r="11" opacity=".75"/><circle class="tw" style="--i:7" cx="1700" cy="140" r="14" opacity=".9"/><circle class="tw" style="--i:8" cx="1805" cy="162" r="11" opacity=".7"/></g>
+  <g fill="#FDE68A"><circle cx="1090" cy="46" r="4"/><circle cx="1295" cy="68" r="4"/><circle cx="1500" cy="116" r="4"/><circle cx="1700" cy="140" r="4"/></g>
+  <!-- sofa -->
+  <rect x="1010" y="722" width="640" height="190" rx="48" fill="url(#sc-sofaBody)"/>
+  <rect x="1012" y="724" width="636" height="8" rx="4" fill="#CFAA85" opacity=".35"/>
+  <rect x="972" y="796" width="96" height="150" rx="40" fill="url(#sc-sofaBody)"/><rect x="1592" y="796" width="96" height="150" rx="40" fill="url(#sc-sofaBody)"/>
+  <rect x="974" y="798" width="92" height="6" rx="3" fill="#CFAA85" opacity=".4"/><rect x="1594" y="798" width="92" height="6" rx="3" fill="#CFAA85" opacity=".4"/>
+  <rect x="1050" y="850" width="285" height="96" rx="26" fill="url(#sc-seat)"/><rect x="1325" y="850" width="285" height="96" rx="26" fill="url(#sc-seat)"/>
+  <rect x="1052" y="852" width="281" height="6" rx="3" fill="#DEC5AB" opacity=".3"/><rect x="1327" y="852" width="281" height="6" rx="3" fill="#DEC5AB" opacity=".3"/>
+  <rect x="986" y="946" width="18" height="34" rx="6" fill="#1A130D"/><rect x="1656" y="946" width="18" height="34" rx="6" fill="#1A130D"/>
+  <!-- almofadas e manta -->
+  <rect x="1088" y="770" width="104" height="104" rx="24" fill="#B7791F" transform="rotate(-8 1140 822)"/><rect x="1096" y="778" width="88" height="88" rx="20" fill="#FBBF24" opacity=".25" transform="rotate(-8 1140 822)"/>
+  <rect x="1470" y="768" width="110" height="110" rx="26" fill="#A27442" transform="rotate(9 1525 823)"/>
+  <path d="M1440 880 C1500 850 1560 870 1612 900 L1612 940 C1560 912 1500 900 1440 930Z" fill="#C29665" opacity=".55"/>
+  <!-- mesa de centro + pipoca -->
+  <rect x="1170" y="1002" width="340" height="16" rx="6" fill="#35281B"/><rect x="1200" y="1018" width="12" height="40" fill="#1A130D"/><rect x="1470" y="1018" width="12" height="40" fill="#1A130D"/>
+  <path d="M1290 940 L1390 940 L1376 1002 L1304 1002Z" fill="#B91C1C"/><path d="M1308 940 L1322 940 L1328 1002 L1314 1002Z M1348 940 L1362 940 L1360 1002 L1346 1002Z" fill="#fff" opacity=".85"/>
+  <g fill="#FDE68A"><circle cx="1300" cy="934" r="14"/><circle cx="1324" cy="920" r="15"/><circle cx="1350" cy="926" r="15"/><circle cx="1376" cy="934" r="13"/><circle cx="1336" cy="936" r="14"/><circle cx="1312" cy="948" r="10"/></g>
+  <g id="sc-motes"></g></g>
+<g id="sc-near" class="ly"><!-- abajur de chao -->
+  <ellipse class="lampglow" cx="1846" cy="500" rx="190" ry="330" fill="url(#sc-glowAmber)"/>
+  <rect x="1822" y="480" width="8" height="520" fill="#1A130D"/>
+  <path d="M1776 380 L1876 380 L1850 490 L1802 490Z" fill="#FBBF24"/><path d="M1776 380 L1876 380 L1850 490 L1802 490Z" fill="#fff" opacity=".2"/>
+  <ellipse cx="1826" cy="1000" rx="46" ry="9" fill="#1A130D"/>
+  <!-- planta -->
+  <g class="leaf" fill="#1B2A17"><path d="M1740 1000 C1700 900 1720 820 1780 770 C1790 860 1790 930 1770 1000Z"/><path d="M1760 1000 C1790 900 1850 860 1900 850 C1880 930 1840 980 1790 1000Z"/><path d="M1730 1000 C1680 940 1650 900 1620 880 C1670 880 1720 920 1750 1000Z"/></g>
+  <rect x="1720" y="990" width="80" height="70" rx="10" fill="#362B1F"/>
+</g>
+</svg></div><div id="dust" aria-hidden="true"></div>
   <header id="nav">
     <div class="logo"><img src="logo-sofa.png" alt="" width="46" height="31"><span>Cine <b>Sofá</b></span></div>
     <label class="search"><i data-ic="search"></i><input id="find" placeholder="Buscar nas suas salas..." aria-label="Buscar nas suas salas" autocomplete="off"></label>
@@ -2359,6 +2458,35 @@ document.addEventListener('click', e => {
   }, { passive: true });
   document.addEventListener('pointerleave', () => { if (cur) { cur.style.removeProperty('--rx'); cur.style.removeProperty('--ry'); cur = null; } }, true);
 })();
+
+/* ---------- cenario animado: paralaxe com o mouse + poeira de luz ---------- */
+(() => {
+  const sc = $('scene'); if (!sc || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  const NS = 'http://www.w3.org/2000/svg', g = sc.querySelector('#sc-motes'), L = [['sc-far', 7, 4], ['sc-mid', 15, 9], ['sc-near', 30, 16]].map(([id, x, y]) => [sc.querySelector('#' + id), x, y]);
+  for (let i = 0; i < 26; i++) {
+    const c = document.createElementNS(NS, 'circle'), hot = Math.random() < .6;
+    c.setAttribute('class', 'mt'); c.setAttribute('r', (1.2 + Math.random() * 2.6).toFixed(1));
+    c.setAttribute('cx', (hot ? 1500 + Math.random() * 420 : 900 + Math.random() * 800).toFixed(0)); c.setAttribute('cy', (500 + Math.random() * 520).toFixed(0));
+    c.style.cssText = '--t:' + (14 + Math.random() * 16).toFixed(1) + 's;--w:-' + (Math.random() * 24).toFixed(1) + 's;--dx:' + ((Math.random() - .5) * 120).toFixed(0) + 'px';
+    g.appendChild(c);
+  }
+  let px = 0, py = 0, cx = 0, cy = 0, on = true, run = false;
+  addEventListener('pointermove', e => { px = e.clientX / innerWidth - .5; py = e.clientY / innerHeight - .5; }, { passive: true });
+  const ok = () => !document.hidden && !$('lobby').classList.contains('hide');
+  function tick(t) {
+    if (!ok()) { run = false; return; }
+    const s = t / 1000, tx = px * 1.6 + Math.sin(s * .17) * .35, ty = py * 1.2 + Math.cos(s * .13) * .25;
+    cx += (tx - cx) * .045; cy += (ty - cy) * .045;
+    for (const [el, ax, ay] of L) el.style.transform = 'translate(' + (-cx * ax).toFixed(2) + 'px,' + (-cy * ay).toFixed(2) + 'px)';
+    requestAnimationFrame(tick);
+  }
+  const start = () => { if (!run && ok()) { run = true; requestAnimationFrame(tick); } };
+  document.addEventListener('visibilitychange', start); setInterval(start, 1000); start();
+})();
+document.addEventListener('pointermove', e => {
+  const c = e.target.closest && e.target.closest('.form, .rc'); if (!c) return;
+  const r = c.getBoundingClientRect(); c.style.setProperty('--mx', (e.clientX - r.left) + 'px'); c.style.setProperty('--my', (e.clientY - r.top) + 'px');
+}, { passive: true });
 
 /* ---------- animacoes: poeira de luz, entrada dos cartoes, ondinha nos botoes ---------- */
 (() => {
