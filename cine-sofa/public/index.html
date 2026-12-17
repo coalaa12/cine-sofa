@@ -717,6 +717,30 @@ html.has-bg #scene{display:none}
 .form::before,.rc::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(320px circle at var(--mx) var(--my),color-mix(in srgb,var(--lamp) 14%,transparent),transparent 70%)}
 .form:hover::before,.rc:hover::after{opacity:1}
 .form{position:relative}
+
+/* ---- Tela de abertura: mural de cartazes que troca sozinho ---- */
+#cover{--g:10px;position:relative;overflow:hidden;isolation:isolate;display:grid;place-items:center;text-align:center;min-height:clamp(440px,calc(100svh - 72px),880px);border-bottom:1px solid var(--line)}
+#cover.short{min-height:clamp(340px,54svh,520px)}
+#wall{position:absolute;inset:-60px -8px -20px;display:flex;gap:var(--g);justify-content:center;z-index:-3}
+.pcol{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:var(--g);animation:colf 50s ease-in-out infinite alternate}
+.pcol:nth-child(even){animation-duration:64s;animation-direction:alternate-reverse}
+@keyframes colf{from{transform:translateY(0)}to{transform:translateY(-34px)}}
+.pc{position:relative;aspect-ratio:2/3;border-radius:4px;overflow:hidden;background:#17130f;flex:none}
+.pf{position:absolute;inset:0;background-size:cover;background-position:center;opacity:0;transition:opacity 1.3s ease}
+.pf.on{opacity:1}
+.pf.t{display:flex;align-items:flex-end;padding:12% 10%;text-align:left;font-family:var(--fs);font-size:clamp(1rem,2vw,1.9rem);line-height:1;letter-spacing:.01em;color:rgba(255,244,222,.92)}
+.pf.t span{text-wrap:balance}
+#cover::before{content:'';position:absolute;inset:0;z-index:-2;background:radial-gradient(ellipse 60% 62% at 50% 52%,rgba(9,7,5,.92) 0,rgba(9,7,5,.62) 55%,rgba(9,7,5,.34) 100%)}
+#cover::after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(15,13,11,.55),transparent 22%,transparent 62%,var(--bg) 100%)}
+.cv-in{max-width:720px;padding:clamp(24px,6vw,64px) clamp(16px,4vw,32px)}
+.cv-logo{display:flex;align-items:center;justify-content:center;gap:clamp(10px,2vw,20px);font-family:var(--fs);font-weight:400;font-size:clamp(3.4rem,11vw,7.4rem);line-height:.95;letter-spacing:-.03em;color:var(--ink)}
+.cv-logo img{height:.78em;width:auto;display:block}
+.cv-logo b{font-weight:400}.cv-logo i{color:var(--hi)}
+.cv-in p{font-size:clamp(1.05rem,2.4vw,1.4rem);color:color-mix(in srgb,var(--ink) 88%,transparent);margin:.9em auto 1.5em;max-width:30em;line-height:1.45}
+#cvGo{font-size:1.1rem;padding:.8em 2.6em;border-radius:8px;letter-spacing:.02em}
+.cv-in small{display:block;margin-top:1.1em;color:var(--mute);letter-spacing:.04em}
+@media (max-width:640px){#cover{--g:7px}}
+@media (prefers-reduced-motion:reduce){.pcol{animation:none}.pf{transition:none}}
 </style>
 </head>
 <body>
@@ -803,6 +827,15 @@ html.has-bg #scene{display:none}
       <div id="acct" class="hide"></div>
     </div>
   </header>
+  <section id="cover" aria-label="Boas-vindas ao Cine Sofá">
+    <div id="wall" aria-hidden="true"></div>
+    <div class="cv-in">
+      <div class="cv-logo"><img src="logo-sofa.png" alt=""><b>Cine <i>Sofá</i></b></div>
+      <p>Filmes, séries e vídeos em sincronia com quem você gosta, cada um no seu sofá.</p>
+      <button id="cvGo" type="button">Começar</button>
+      <small>Grátis. Entre sem cadastro.</small>
+    </div>
+  </section>
   <section class="hero">
     <h1>Cinema com os <em>amigos</em>,<br>cada um no <span>seu sofá.</span></h1>
     <p>Vídeo sincronizado, chat por voz, reações e tela compartilhada. Crie uma sala e assista junto agora!</p>
@@ -2487,6 +2520,53 @@ document.addEventListener('pointermove', e => {
   const c = e.target.closest && e.target.closest('.form, .rc'); if (!c) return;
   const r = c.getBoundingClientRect(); c.style.setProperty('--mx', (e.clientX - r.left) + 'px'); c.style.setProperty('--my', (e.clientY - r.top) + 'px');
 }, { passive: true });
+
+/* ---------- tela de abertura: mural de cartazes que troca sozinho ---------- */
+(() => {
+  const cover = $('cover'), wall = $('wall'); if (!cover || !wall) return;
+  try { if (localStorage.getItem('cs-name')) cover.classList.add('short'); } catch (e) {}
+  const IMG = 'https://m.media-amazon.com/images/M/', RM = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const TONES = [['#3a2813', '#9a6a22'], ['#2b1c12', '#7a4521'], ['#16262a', '#35635c'], ['#2c1520', '#86384f'], ['#171d33', '#40508f'], ['#2a2210', '#b08a2e'], ['#1d1d1d', '#5a5248'], ['#2a1810', '#a14b2a']];
+  let items = ['Matrix', 'Titanic', 'Up', 'Shrek', 'Alien', 'Coco', 'Interestelar', 'Barbie', 'Parasita', 'Duna', 'Gladiador', 'Frozen', 'Tubarão', 'Coringa', 'Ratatouille', 'Avatar', 'Psicose', 'Casablanca', 'Oppenheimer', 'Cidade de Deus'].map(t => ({ t, p: null }));
+  let cells = [], shown = new Set(), timer = null, vis = true, cols = 0;
+  const pool = () => { const w = items.map((x, i) => x.p ? i : -1).filter(i => i >= 0); return w.length >= 24 ? w : items.map((_, i) => i); };
+  const pick = () => { const pl = pool().filter(i => !shown.has(i)); const a = pl.length ? pl : pool(); return a[Math.floor(Math.random() * a.length)]; };
+  function paint(layer, idx, done) {
+    const it = items[idx], typo = () => { layer.className = 'pf t'; layer.style.backgroundImage = ''; const g = TONES[idx % TONES.length]; layer.style.background = 'linear-gradient(160deg,' + g[0] + ',' + g[1] + ')'; layer.innerHTML = '<span>' + esc(it.t) + '</span>'; done(); };
+    if (!it.p) return typo();
+    const im = new Image(); im.onload = () => { layer.className = 'pf'; layer.innerHTML = ''; layer.style.background = ''; layer.style.backgroundImage = 'url("' + IMG + it.p + '")'; done(); }; im.onerror = typo; im.src = IMG + it.p;
+  }
+  function setCell(c, idx, instant) {
+    const next = c.front ? c.b : c.a, prev = c.front ? c.a : c.b;
+    paint(next, idx, () => {
+      if (c.idx != null) shown.delete(c.idx); c.idx = idx; shown.add(idx);
+      if (instant) next.style.transition = 'none';
+      next.classList.add('on'); prev.classList.remove('on'); c.front = !c.front;
+      if (instant) requestAnimationFrame(() => { next.style.transition = ''; });
+    });
+  }
+  function build() {
+    const W = wall.clientWidth || innerWidth; cols = W > 1500 ? 8 : W > 1100 ? 7 : W > 760 ? 5 : 3;
+    wall.innerHTML = ''; cells = []; shown.clear();
+    const g = parseFloat(getComputedStyle(cover).getPropertyValue('--g')) || 10, cw = (W - g * (cols - 1)) / cols, ch = cw * 1.5, H = cover.clientHeight + 120, rows = Math.ceil(H / (ch + g)) + 1;
+    for (let k = 0; k < cols; k++) {
+      const col = document.createElement('div'); col.className = 'pcol'; col.style.marginTop = (-ch * [.15, .55, .3, .7, .2, .5, .35, .62][k % 8]).toFixed(0) + 'px';
+      for (let r = 0; r < rows; r++) {
+        const d = document.createElement('div'); d.className = 'pc'; const a = document.createElement('div'), b = document.createElement('div'); a.className = b.className = 'pf'; d.append(a, b); col.appendChild(d);
+        const c = { a, b, front: false, idx: null }; cells.push(c); setCell(c, pick(), true);
+      }
+      wall.appendChild(col);
+    }
+  }
+  const tick = () => { if (!vis || document.hidden || $('lobby').classList.contains('hide') || !cells.length) return; for (let n = 0; n < (cols > 5 ? 2 : 1); n++) setCell(cells[Math.floor(Math.random() * cells.length)], pick(), false); };
+  function loop() { clearInterval(timer); if (!RM) timer = setInterval(tick, 1700); }
+  let lw = 0, rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (Math.abs(innerWidth - lw) > 80) { lw = innerWidth; build(); } }, 250); });
+  if ('IntersectionObserver' in window) new IntersectionObserver(e => { vis = e[0].isIntersecting; }, { threshold: 0 }).observe(cover);
+  const load = async () => { try { const r = await fetch('/api/wall'); if (!r.ok) return; const j = await r.json(); if (Array.isArray(j.items) && j.items.length > 8) { const first = items.length < 30; items = j.items.map(x => ({ t: String(x.t || ''), p: /^[\w@.,%-]{5,200}$/.test(x.p || '') ? x.p : null })); if (first) { build(); } return items.filter(x => x.p).length; } } catch (e) {} return 0; };
+  lw = innerWidth; build(); loop();
+  load().then(n => { let tries = 0; const again = () => { if (tries++ >= 3 || items.filter(x => x.p).length >= items.length * .8) return; setTimeout(() => load().then(again), 9000 * tries); }; again(); });
+  $('cvGo').onclick = () => { const n = $('name'), t = n.value && !n.readOnly ? $('code') : (n.readOnly ? $('code') : n); n.scrollIntoView({ block: 'center', behavior: RM ? 'auto' : 'smooth' }); setTimeout(() => (n.value ? $('code') : n).focus({ preventScroll: true }), RM ? 0 : 600); };
+})();
 
 /* ---------- animacoes: poeira de luz, entrada dos cartoes, ondinha nos botoes ---------- */
 (() => {
