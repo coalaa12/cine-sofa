@@ -9,6 +9,7 @@ const SCHEMA = [ // so cria o que nao existe; nunca apaga nada
   `CREATE TABLE IF NOT EXISTS users (id SERIAL PRIMARY KEY, username TEXT NOT NULL, username_lc TEXT NOT NULL UNIQUE, email TEXT NOT NULL UNIQUE,
     pass_hash TEXT NOT NULL, avatar TEXT NOT NULL DEFAULT '0', bio TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT '',
     msg_count INTEGER NOT NULL DEFAULT 0, created_at TIMESTAMPTZ NOT NULL DEFAULT now())`,
+  `CREATE TABLE IF NOT EXISTS room_snap (code TEXT PRIMARY KEY, data JSONB NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT now())`,
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS photo TEXT NOT NULL DEFAULT ''`,
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS photo_key TEXT NOT NULL DEFAULT ''`,
   `CREATE TABLE IF NOT EXISTS stickers (id SERIAL PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), key TEXT NOT NULL UNIQUE, mime TEXT NOT NULL, size INTEGER NOT NULL, data BYTEA NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now())`,
@@ -183,7 +184,7 @@ app.get('/api/public-rooms', (req, res) => {
   if (!limitIp(req.ip, 'pubrooms', 60, 60000)) return res.status(429).json({ rooms: [] });
   const out = [];
   for (const [code, r] of Object.entries(rooms)) {
-    if (!r.public) continue;
+    if (!r.public || r.restored) continue;
     const src = r.state && r.state.src;
     const title = !src ? '' : src.kind === 'yt' ? 'YouTube' : src.kind === 'file' ? src.name : srcTitle(src);
     out.push({ code, n: (io.sockets.adapter.rooms.get(code) || new Set()).size, pw: !!r.pass, title });
@@ -245,6 +246,60 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
   /* ---------- contas (PostgreSQL). Sem banco configurado, o site segue so com visitantes ---------- */
   let dbOk = false;
   const ready = pool ? initDb(pool).then(() => { dbOk = true; }).catch(e => console.error('Banco de dados indisponivel:', e.message)) : Promise.resolve();
+  /* ---------- salas sobrevivem a reinicios: copia no banco a cada 10 s, restaurada ao ligar ---------- */
+  const SNAP_TTL_H = 6, SNAP_EVERY = 10000, CLAIM_MS = 15 * 60 * 1000;
+  const lastSnap = new Map(); let stopping = false;
+  function snapRoom(r) {
+    const now = Date.now(), st = r.state, j = r.jam, c = j && j.cur;
+    return {
+      state: st ? { ...st, time: st.playing ? st.time + (now - st.at) / 1000 : st.time, playing: false, at: now } : null,
+      locked: !!r.locked, public: !!r.public, pass: r.pass ? r.pass.toString('hex') : null,
+      chat: r.chat.filter(m => !m.im).slice(-50), queue: r.queue, poll: r.poll, score: r.score, stats: r.stats,
+      jam: j ? { q: j.q, cur: c ? { ...c, playing: false, pos: c.playing ? c.pos + (now - c.at) / 1000 : c.pos, at: now } : null } : null,
+    };
+  }
+  const dropSnap = code => { lastSnap.delete(code); if (pool && dbOk) pool.query('DELETE FROM room_snap WHERE code = $1', [code]).catch(() => {}); };
+  async function flushRooms() {
+    if (!pool || !dbOk) return;
+    const now = Date.now();
+    for (const [code, r] of Object.entries(rooms)) {
+      if (r.restored) { if (now - r.restored > CLAIM_MS) { delete rooms[code]; dropSnap(code); } continue; }
+      if (!users(code).length) continue;
+      let js; try { js = JSON.stringify(snapRoom(r)); } catch (e) { continue; }
+      if (js.length > 400000 || lastSnap.get(code) === js) continue;
+      lastSnap.set(code, js);
+      try { await pool.query('INSERT INTO room_snap(code, data, updated_at) VALUES($1, $2::jsonb, now()) ON CONFLICT (code) DO UPDATE SET data = $2::jsonb, updated_at = now()', [code, js]); } catch (e) { lastSnap.delete(code); }
+    }
+    try { await pool.query("DELETE FROM room_snap WHERE updated_at < now() - interval '" + SNAP_TTL_H + " hours'"); } catch (e) {}
+  }
+  async function restoreRooms() {
+    try {
+      const res = await pool.query("SELECT code, data FROM room_snap WHERE updated_at > now() - interval '" + SNAP_TTL_H + " hours' LIMIT " + MAX_ROOMS);
+      let n = 0;
+      for (const row of (res && res.rows) || []) {
+        const d = row.data, code = String(row.code);
+        if (rooms[code] || !/^[a-z0-9_-]{1,30}$/.test(code) || !d || typeof d !== 'object') continue;
+        const j = d.jam;
+        rooms[code] = {
+          state: d.state || null, host: null, restored: Date.now(), locked: !!d.locked, public: !!d.public,
+          chat: Array.isArray(d.chat) ? d.chat : [], queue: Array.isArray(d.queue) ? d.queue : [], poll: Array.isArray(d.poll) ? d.poll : [],
+          pass: /^[0-9a-f]{64}$/.test(d.pass || '') ? Buffer.from(d.pass, 'hex') : null,
+          quick: null, score: d.score || {}, stats: d.stats && d.stats.react ? d.stats : { react: {}, msgs: {}, watched: [] },
+          sharer: null, voice: new Set(), lastCtl: null,
+          ...(j ? { jam: { q: Array.isArray(j.q) ? j.q : [], cur: j.cur || null, skips: new Set() } } : {}),
+        };
+        n++;
+      }
+      if (n) console.log('Salas restauradas depois do reinicio:', n);
+    } catch (e) { console.error('Nao consegui restaurar salas:', e.message); }
+  }
+  if (pool) {
+    ready.then(() => { if (dbOk) restoreRooms(); });
+    setInterval(() => { flushRooms().catch(() => {}); }, SNAP_EVERY).unref();
+    process.once('SIGTERM', () => { stopping = true; flushRooms().catch(() => {}).then(() => process.exit(0)); setTimeout(() => process.exit(0), 4000).unref(); });
+    if (process.env.RENDER_EXTERNAL_URL && process.env.KEEPALIVE !== '0') // evita o plano gratis dormir
+      setInterval(() => { fetch(process.env.RENDER_EXTERNAL_URL + '/healthz', { signal: AbortSignal.timeout(8000) }).catch(() => {}); }, 10 * 60 * 1000).unref();
+  }
   const sha = t => crypto.createHash('sha256').update(t).digest('hex');
   const q = (t, p) => pool.query(t, p);
   const pubUser = u => ({ id: u.id, username: u.username, avatar: AVATARS[+u.avatar] || AVATARS[0], avatarIdx: +u.avatar || 0, bio: u.bio, status: u.status, photo: photoUrl(u) });
@@ -500,6 +555,7 @@ io.on('connection', s => {
       state: null, host: s.id, locked: false, chat: [], queue: [], poll: [], pass: pass ? hash(pass) : null,
       quick: null, score: {}, stats: { react: {}, msgs: {}, watched: [] }, sharer: null, voice: new Set(), lastCtl: null,
     });
+    if (r.restored) { delete r.restored; r.host = s.id; }
     let state = r.state;
     if (state && state.playing) state = { ...state, time: state.time + (Date.now() - state.at) / 1000 };
     s.emit('joined', { id: s.id, state, users: users(room), host: r.host, locked: r.locked, pw: !!r.pass, public: !!r.public, subs: r.subs ? { name: r.subs.name, key: r.subs.key } : null, jam: jamView(r, room), chat: r.chat, queue: ql(r), poll: r.poll, quick: r.quick ? qv(r) : null, voice: [...r.voice] });
@@ -817,7 +873,7 @@ io.on('connection', s => {
     if (!s.room) return;
     s.to(s.room).emit('user-left', s.id);
     const r = rooms[s.room], left = users(s.room);
-    if (!left.length) { delete rooms[s.room]; return; }
+    if (!left.length) { delete rooms[s.room]; if (!stopping) dropSnap(s.room); return; }
     if (!r) return;
     r.voice.delete(s.id); if (r.cams) r.cams.delete(s.id);
     if (r.sharer === s.id) { r.sharer = null; s.to(s.room).emit('share-stop'); }
@@ -826,6 +882,7 @@ io.on('connection', s => {
 });
 
 
+  server.flushRooms = flushRooms;
   return server;
 }
 
