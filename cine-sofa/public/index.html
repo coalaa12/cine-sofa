@@ -2564,7 +2564,7 @@ document.addEventListener('pointermove', e => {
   if ('IntersectionObserver' in window) new IntersectionObserver(e => { vis = e[0].isIntersecting; }, { threshold: 0 }).observe(cover);
   const load = async () => { try { const r = await fetch('/api/wall'); if (!r.ok) return; const j = await r.json(); if (Array.isArray(j.items) && j.items.length > 8) { const first = items.length < 30; items = j.items.map(x => ({ t: String(x.t || ''), p: /^[\w@.,%-]{5,200}$/.test(x.p || '') ? x.p : null })); if (first) { build(); } return items.filter(x => x.p).length; } } catch (e) {} return 0; };
   lw = innerWidth; build(); loop();
-  load().then(n => { let tries = 0; const again = () => { if (tries++ >= 3 || items.filter(x => x.p).length >= items.length * .8) return; setTimeout(() => load().then(again), 9000 * tries); }; again(); });
+  load().then(n => { let tries = 0; const again = () => { if (tries++ >= 6 || items.filter(x => x.p).length >= items.length * .8) return; setTimeout(() => load().then(again), 8000 + 7000 * tries); }; again(); });
   $('cvGo').onclick = () => { const n = $('name'), t = n.value && !n.readOnly ? $('code') : (n.readOnly ? $('code') : n); n.scrollIntoView({ block: 'center', behavior: RM ? 'auto' : 'smooth' }); setTimeout(() => (n.value ? $('code') : n).focus({ preventScroll: true }), RM ? 0 : 600); };
 })();
 
