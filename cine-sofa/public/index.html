@@ -18,13 +18,14 @@
 <meta name="twitter:title" content="__OGTITLE__">
 <meta name="twitter:description" content="__OGDESC__">
 <meta name="twitter:image" content="__ORIGIN__/og-image.png">
-<meta name="theme-color" content="#0B1020">
+<meta name="theme-color" content="#0F0D0B">
 <link rel="icon" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800&family=Bebas+Neue&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800&family=Instrument+Serif:ital@0;1&display=swap">
 <style>
-:root{--bg:#0B1020;--panel:#12182B;--card:#171e35;--line:#2a3350;--ink:#F8FAFC;--mute:#94A3B8;--lamp:#7C3AED;--blue:#5865F2;--hi:#A78BFA;--red:#b4233a;--nl:68%}
+:root{--bg:#0F0D0B;--panel:#16130F;--card:#1D1914;--line:#2E2820;--ink:#F3ECDF;--mute:#A39A8C;--lamp:#C99A3F;--blue:#C99A3F;--hi:#E2BE76;--red:#b4233a;--nl:68%;--on:#18120A}
+html[data-theme]:not([data-theme=""]){--on:#fff}
 html[data-theme=azul]{--bg:#070d1f;--panel:#0e1730;--card:#14203f;--line:#243461;--lamp:#3b82f6;--hi:#7fb0ff}
 html[data-theme=claro]{--bg:#f5f4fb;--panel:#fff;--card:#fff;--line:#ddd8ee;--ink:#17141f;--mute:#6a6580;--lamp:#6d3fe0;--hi:#5b34c2;--nl:36%}
 :root{--veil-c:color-mix(in srgb,var(--lamp) 9%,#15161b)}
@@ -393,8 +394,8 @@ aside{position:sticky}
 @media (prefers-reduced-motion:reduce){.tools,.note,#toast,#jump,.td i,.empty .eIc,#count{animation:none!important}#tabs::after{transition:none}}
 
 /* ---- Home v3: visual de cinema em casa ---- */
-:root{--lamp-d:#6D28D9;--gold:#FBBF24;--amber:#F59E0B;--glass:color-mix(in srgb,var(--panel) 78%,transparent)}
-html[data-theme]:not([data-theme=""]){--lamp-d:color-mix(in srgb,var(--lamp) 82%,#000)}
+:root{--lamp-d:#A87C2A;--gold:#E2BE76;--amber:#C99A3F;--glass:color-mix(in srgb,var(--panel) 78%,transparent)}
+html[data-theme]:not([data-theme=""]){--gold:#FBBF24;--lamp-d:color-mix(in srgb,var(--lamp) 82%,#000)}
 #lobby{background:var(--bg)}
 #lobby::before,#lobby::after{content:'';position:fixed;inset:0;width:auto;height:auto;border-radius:0;filter:none;opacity:1;animation:none!important;transform:none;pointer-events:none}
 #lobby::before{z-index:-2;background:url(fundo-home.jpg) center/cover no-repeat,url(fundo-home.svg) center/cover no-repeat}
@@ -617,6 +618,72 @@ h1,h2,h3,.logo,.rc b,.mc b,#topr h2,.form h2,.cb{font-family:var(--fd)}
 .tops .mc:nth-child(n+10)::before{font-size:6.2rem}
 .tops .mc small{font-family:var(--fd);font-weight:600}
 @media (max-width:520px){.tops .mc{margin-left:58px;width:124px}.tops .mc::before{font-size:5.6rem}.rail h2{font-size:1.2rem}}
+
+/* ---- Visual v7: "Cinema clássico" - menos efeitos, mais cartaz ---- */
+:root{--fs:'Instrument Serif','Iowan Old Style','Palatino Linotype',Georgia,serif;--fb:var(--fs)}
+body{background:var(--bg)}
+button{background:var(--lamp);color:var(--on);box-shadow:none;font-weight:600}
+button:hover{filter:none;background:color-mix(in srgb,var(--lamp) 88%,#fff);transform:none}
+button.sec,.navr>button,#acct button{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button.sec:hover,.navr>button:hover{background:color-mix(in srgb,var(--ink) 6%,transparent);border-color:color-mix(in srgb,var(--ink) 30%,transparent)}
+.mt .sec.on{background:var(--lamp);color:var(--on)}
+#acct #bSignup,#enter,.rc .go,.nx,#bingo .c.on,#log mark{background:var(--lamp);color:var(--on);box-shadow:none}
+#enter,#create{border-radius:10px;font-family:inherit;font-weight:600;letter-spacing:.01em}
+#create{background:transparent;color:var(--ink);border:1px solid var(--line)}
+#create:hover{border-color:var(--lamp);color:var(--hi);background:transparent}
+/* fundo: luz quente de sala escura + grao de filme, sem imagem azul */
+#lobby::before{background:radial-gradient(900px 520px at 12% -8%,rgba(201,154,63,.13),transparent 62%),radial-gradient(700px 500px at 100% 100%,rgba(0,0,0,.55),transparent 65%),var(--bg)}
+#lobby::after{background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 .95  0 0 0 0 .85  0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");opacity:.045;mix-blend-mode:screen}
+#dust,#dust *{display:none!important}
+.hero h1 span,.hero>h1 span{background:none!important;-webkit-text-fill-color:currentColor;color:color-mix(in srgb,var(--ink) 62%,transparent);animation:none!important}
+/* barra de topo: chapada, so uma linha fina */
+#nav{background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:none;-webkit-backdrop-filter:none;border-bottom:1px solid var(--line)}
+.logo img{filter:none}
+.search{background:transparent;border:1px solid var(--line);border-radius:10px}
+.search:focus-within{border-color:var(--lamp);box-shadow:none}
+.pill.on{background:transparent;border-color:var(--line);color:#8fcf9e}
+/* titulo: serifa de cartaz */
+.hero>h1{font-family:var(--fs);font-weight:400;font-size:clamp(3rem,8.4vw,6rem);line-height:.96;letter-spacing:-.025em;max-width:880px}
+.hero>h1 em{font-style:italic;color:var(--hi)}
+.hero>h1 span{font-style:italic}
+.hero>p{color:var(--mute);max-width:520px;line-height:1.55}
+.chip{background:transparent;border:0;border-left:1px solid var(--line);border-radius:0;padding:.1em .9em;font-family:inherit;font-weight:500;font-size:.82rem;color:var(--mute);letter-spacing:.06em;text-transform:uppercase}
+.chip:first-child{border-left:0;padding-left:0}
+.chip svg,.chip i{color:var(--lamp)}
+/* formulario: painel chapado */
+.form{background:var(--panel);backdrop-filter:none;-webkit-backdrop-filter:none;border:1px solid var(--line);border-radius:14px;box-shadow:0 30px 60px -30px rgba(0,0,0,.7)}
+.form label{font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);font-weight:600}
+input,select,textarea{background:color-mix(in srgb,var(--bg) 70%,transparent);border-radius:8px}
+input:focus,select:focus,textarea:focus{border-color:var(--lamp);box-shadow:none;outline:0}
+/* titulos de secao: serifa + fio fino */
+.rail{margin-top:clamp(28px,5vw,52px)}
+.rail h2{font-family:var(--fs);font-weight:400;font-size:clamp(1.6rem,3.4vw,2.2rem);letter-spacing:-.01em;gap:12px;padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:18px}
+.rail h2::before{display:none}
+.rail h2 button{font-family:Inter,system-ui,sans-serif;font-size:.78rem;padding:.35em .9em}
+/* salas recentes: ingresso, nao caixinha de app */
+.rc{background:transparent;border:1px solid var(--line);border-radius:4px;box-shadow:none;backdrop-filter:none;position:relative}
+.rc::before{content:'';position:absolute;left:0;right:0;top:0;height:2px;background:var(--lamp);opacity:.0;transition:opacity .25s}
+.rc:hover{border-color:color-mix(in srgb,var(--lamp) 55%,var(--line));box-shadow:none;background:color-mix(in srgb,var(--panel) 70%,transparent)}
+.rc:hover::before{opacity:1}
+.rc b{font-family:var(--fs);font-weight:400;font-size:1.55rem;letter-spacing:-.01em}
+.rc small{color:var(--mute);letter-spacing:.02em}
+.rc .go{border-radius:6px;background:transparent;color:var(--hi);border:1px solid color-mix(in srgb,var(--lamp) 50%,transparent)}
+.rc .go:hover{background:var(--lamp);color:var(--on)}
+/* ranking: cartaz limpo, sem moldura; numeros em serifa vazada */
+.tops .mc{background:transparent;border:0;border-radius:0;box-shadow:none;backdrop-filter:none;padding:0}
+.tops .mc:hover{border:0;box-shadow:none;transform:none}
+.tops .mc .mp,.tops .mc .np{border-radius:3px;box-shadow:0 14px 30px -12px rgba(0,0,0,.8)}
+.tops .mc b{font-family:var(--fs);font-weight:400;font-size:1.15rem;letter-spacing:0}
+.tops .mc::before{font-family:var(--fs);font-weight:400;font-style:italic;color:var(--bg);-webkit-text-stroke:1.5px color-mix(in srgb,var(--lamp) 80%,transparent);font-size:8rem;letter-spacing:-.04em}
+.tops .mc:nth-child(1)::before{-webkit-text-stroke-color:var(--hi)}
+.tilt,.tilt:hover{transform:none!important;--ty:0px}
+.sk{border-radius:3px}
+/* detalhes */
+.toast,#toast{border-radius:8px}
+.mav{box-shadow:none}
+.stage{box-shadow:0 30px 70px -30px rgba(0,0,0,.85)}
+.tmdbc{letter-spacing:.02em}
+@media (max-width:640px){.chip{border-left:0!important;padding-left:0!important;margin-right:14px}}
 </style>
 </head>
 <body>
@@ -630,9 +697,9 @@ h1,h2,h3,.logo,.rc b,.mc b,#topr h2,.form h2,.cb{font-family:var(--fd)}
     <div class="logo"><img src="logo-sofa.png" alt="" width="46" height="31"><span>Cine <b>Sofá</b></span></div>
     <label class="search"><i data-ic="search"></i><input id="find" placeholder="Buscar nas suas salas..." aria-label="Buscar nas suas salas" autocomplete="off"></label>
     <div class="navr">
-      <button id="bHist" class="sec" title="Filmes que você já assistiu" aria-label="Histórico"><span aria-hidden="true">🎞️</span><span class="lbl"> Histórico</span></button>
+      <button id="bHist" class="sec" title="Filmes que você já assistiu" aria-label="Histórico"><i data-ic="film"></i><span class="lbl"> Histórico</span></button>
       <button id="bLook" class="sec" title="Cores e foto de fundo" aria-label="Aparência"><i data-ic="palette"></i><span class="lbl"> Aparência</span></button>
-      <button id="bInstall" class="sec hide" title="Instalar o Cine Sofá no aparelho" aria-label="Instalar app">📲<span class="lbl"> Instalar app</span></button>
+      <button id="bInstall" class="sec hide" title="Instalar o Cine Sofá no aparelho" aria-label="Instalar app"><span class="lbl"> Instalar app</span></button>
       <span id="conn" class="pill load">Conectando ao servidor…</span>
       <div id="acct" class="hide"></div>
     </div>
@@ -654,7 +721,7 @@ h1,h2,h3,.logo,.rc b,.mc b,#topr h2,.form h2,.cb{font-family:var(--fd)}
   <section id="recent" class="rail hide"><h2>Salas recentes</h2><div class="cards"></div></section>
   <section id="favs" class="rail hide"><h2><i data-ic="star"></i> Favoritas</h2><div class="cards"></div></section>
   <section id="resume" class="rail hide"><h2>▶ Continuar assistindo <button class="x" id="resClear" title="Esquecer tudo neste navegador">Limpar</button></h2><div class="cards"></div></section>
-  <section id="topr" class="rail hide"><h2>⭐ Mais bem avaliados <button type="button" id="bRate" class="sec">Avaliar um filme</button></h2><div class="cards tops"></div><p class="small tmdbc">Notas dos usuários do Cine Sofá. Dados e capas: OMDb (omdbapi.com).</p></section>
+  <section id="topr" class="rail hide"><h2>Mais bem avaliados <button type="button" id="bRate" class="sec">Avaliar um filme</button></h2><div class="cards tops"></div><p class="small tmdbc">Notas dos usuários do Cine Sofá. Dados e capas: OMDb (omdbapi.com).</p></section>
   <section id="live" class="rail hide"><h2><span class="live-dot"></span> Salas abertas agora</h2><div class="cards"></div></section>
   <p id="homeEmpty" class="muted"></p>
 </div>
@@ -672,7 +739,7 @@ h1,h2,h3,.logo,.rc b,.mc b,#topr h2,.form h2,.cb{font-family:var(--fd)}
       <video id="s" autoplay playsinline controls class="hide"></video>
       <div id="ytbox" class="hide"><div id="ytdiv"></div></div>
       <div id="extbox" class="hide"></div>
-      <div id="empty" class="empty"><div class="eIc"><i data-ic="film"></i></div><b>Nenhum vídeo ainda</b><span>Cole um link, escolha um arquivo ou compartilhe a tela.</span><button id="eLink">🔗 Colar link</button></div>
+      <div id="empty" class="empty"><div class="eIc"><i data-ic="film"></i></div><b>Nenhum vídeo ainda</b><span>Cole um link, escolha um arquivo ou compartilhe a tela.</span><button id="eLink">Colar link</button></div>
       <div id="ov"></div>
       <div id="c321" class="hide" aria-live="assertive"></div>
       <canvas id="draw" aria-label="Desenho sobre o vídeo"></canvas>
@@ -688,11 +755,11 @@ h1,h2,h3,.logo,.rc b,.mc b,#topr h2,.form h2,.cb{font-family:var(--fd)}
     <div id="note" class="note hide"></div>
     <div id="brk" class="note hide"></div>
     <div id="panel">
-    <div id="tabs" role="tablist" aria-label="Ferramentas da sala"><button data-g="assistir" class="on">▶ Assistir</button><button data-g="sala">🎬 Sessão</button><button data-g="votos">🗳️ Diversão</button><button data-g="jam">🎵 Jam</button><button data-g="tela">🖥️ Tela</button></div>
+    <div id="tabs" role="tablist" aria-label="Ferramentas da sala"><button data-g="assistir" class="on">Assistir</button><button data-g="sala">Sessão</button><button data-g="votos">Diversão</button><button data-g="jam">Jam</button><button data-g="tela">Tela</button></div>
     <div class="tools" data-g="assistir">
       <h4 class="tg">Como vocês vão assistir?</h4>
       <div class="tr tiles">
-        <button id="bLink" class="tile" data-hint="YouTube, Twitch, Kick ou .mp4">🔗 Colar link</button>
+        <button id="bLink" class="tile" data-hint="YouTube, Twitch, Kick ou .mp4">Colar link</button>
         <button id="bFile" class="sec tile" data-hint="Cada um escolhe o mesmo arquivo">💻 Arquivo do PC</button>
         <button id="bCast" class="sec tile" data-hint="Só você precisa ter o filme">📡 Transmitir arquivo</button>
         <button id="bShare" class="sec tile" data-hint="Mostra sua tela e o som">🖥️ Compartilhar tela</button>
@@ -750,20 +817,20 @@ h1,h2,h3,.logo,.rc b,.mc b,#topr h2,.form h2,.cb{font-family:var(--fd)}
       <div class="tr">
         <button id="bCine" class="sec">🍿 Modo cinema</button>
         <button id="bPip" class="sec" title="Deixa o vídeo numa janelinha por cima de outros apps">🪟 Mini janela</button>
-        <button id="bHist2" class="sec">🎞️ Histórico de filmes</button>
+        <button id="bHist2" class="sec">Histórico de filmes</button>
         <button id="bFull" class="sec">⛶ Tela cheia</button>
         <button id="bOv" class="sec">💭 Chat no vídeo</button>
       </div>
       <h4 class="tg">Visual</h4>
       <div class="tr">
-        <button id="bTheme" class="sec">🎨 Aparência</button>
+        <button id="bTheme" class="sec">Aparência</button>
       </div>
     </div>
     <div class="tools hide" data-g="jam">
       <h4 class="tg">Tocando agora</h4>
       <div id="jamNow" class="jamnow"></div>
       <div class="tr" style="margin-top:8px">
-        <button id="bJamListen" class="tile" data-hint="Toca no seu aparelho, em sincronia com a sala">🎧 Ouvir o Jam</button>
+        <button id="bJamListen" class="tile" data-hint="Toca no seu aparelho, em sincronia com a sala">Ouvir o Jam</button>
         <button id="bJamPlay" class="sec">⏯ Pausar para todos</button>
         <button id="bJamSkip" class="sec">⏭ Pular música</button>
       </div>
@@ -1355,7 +1422,7 @@ async function openRate(prefill, movie) {
   if (!AUTH.user) { toast('Entre na sua conta para avaliar filmes.'); return showAuth('login'); }
   try { rateMine = {}; (await api('GET', '/api/ratings/mine')).movies.forEach(m => rateMine[m.id] = m.stars); } catch (e) {}
   if (movie) return rateOne(movie);
-  modal('<h3>⭐ Avaliar um filme</h3><input id="mq" placeholder="Buscar filme (ex.: Matrix)" autocomplete="off" aria-label="Buscar filme" value="' + esc(prefill || '') + '"><div id="mres" class="mres" aria-live="polite"></div><p class="small tmdbc">Dados e capas: OMDb (omdbapi.com).</p>');
+  modal('<h3>Avaliar um filme</h3><input id="mq" placeholder="Buscar filme (ex.: Matrix)" autocomplete="off" aria-label="Buscar filme" value="' + esc(prefill || '') + '"><div id="mres" class="mres" aria-live="polite"></div><p class="small tmdbc">Dados e capas: OMDb (omdbapi.com).</p>');
   let tm = 0, seq = 0;
   const go = async () => {
     const t = $('mq').value.trim(), my = ++seq; if (t.length < 2) { $('mres').innerHTML = ''; return; }
@@ -1370,7 +1437,7 @@ async function openRate(prefill, movie) {
 }
 function rateOne(m) {
   const cur = rateMine[m.id] || 0;
-  modal('<h3>⭐ ' + esc(m.title) + '</h3><div class="r1">' + poster(m, 'mp big') + '<div><p class="small">' + esc(m.year || '') + '</p><p>Sua nota:</p><div class="hs" id="r1s" role="group" aria-label="Sua nota">' + [1, 2, 3, 4, 5].map(n => '<button type="button" class="star' + (n <= cur ? ' on' : '') + '" data-n="' + n + '" aria-label="' + n + ' estrelas">★</button>').join('') + '</div><p class="small" id="r1m"></p><button type="button" class="sec" id="r1b">← Buscar outro</button></div></div><p class="small tmdbc">Dados e imagens: TMDB.</p>');
+  modal('<h3>' + esc(m.title) + '</h3><div class="r1">' + poster(m, 'mp big') + '<div><p class="small">' + esc(m.year || '') + '</p><p>Sua nota:</p><div class="hs" id="r1s" role="group" aria-label="Sua nota">' + [1, 2, 3, 4, 5].map(n => '<button type="button" class="star' + (n <= cur ? ' on' : '') + '" data-n="' + n + '" aria-label="' + n + ' estrelas">★</button>').join('') + '</div><p class="small" id="r1m"></p><button type="button" class="sec" id="r1b">← Buscar outro</button></div></div><p class="small tmdbc">Dados e imagens: TMDB.</p>');
   $('r1b').onclick = () => openRate(m.title);
   $('r1s').onclick = async e => {
     const b = e.target.closest('.star'); if (!b) return; const n = +b.dataset.n, now = rateMine[m.id] === n ? 0 : n;
@@ -1404,7 +1471,7 @@ function histDone(key) {
 const KIND = { yt: 'YouTube', url: 'Link', file: 'Arquivo', twitch: 'Twitch', kick: 'Kick' };
 function openHist() {
   const rated = HIST.filter(h => h.r), avg = rated.length ? (rated.reduce((a, h) => a + h.r, 0) / rated.length).toFixed(1).replace('.', ',') : '';
-  modal('<h3>🎞️ Filmes que você assistiu</h3>' + (HIST.length ? '<p class="small">' + HIST.length + ' no total' + (avg ? ' · sua média: ★ ' + avg : '') + '. Fica salvo só neste navegador.</p>' + (AUTH.on ? '<button type="button" class="sec" data-grate="">🌍 Avaliar um filme no ranking global</button>' : '') + '<div class="hist">' + HIST.map((h, i) =>
+  modal('<h3>Filmes que você assistiu</h3>' + (HIST.length ? '<p class="small">' + HIST.length + ' no total' + (avg ? ' · sua média: ★ ' + avg : '') + '. Fica salvo só neste navegador.</p>' + (AUTH.on ? '<button type="button" class="sec" data-grate="">🌍 Avaliar um filme no ranking global</button>' : '') + '<div class="hist">' + HIST.map((h, i) =>
     '<div class="hr" data-i="' + i + '"><div class="ht"><b>' + esc(h.title) + '</b><small>' + esc(KIND[h.kind] || 'Vídeo') + ' · ' + new Date(h.ts).toLocaleDateString('pt-BR') + (h.done ? ' · terminou' : '') + '</small></div>' +
     '<div class="hs" role="group" aria-label="Sua nota">' + [1, 2, 3, 4, 5].map(n => '<button type="button" class="star' + (n <= h.r ? ' on' : '') + '" data-n="' + n + '" aria-label="' + n + ' estrelas">★</button>').join('') + '</div>' +
     '<button type="button" class="x" data-hdel="' + i + '" title="Tirar do histórico" aria-label="Tirar do histórico">✕</button></div>').join('') + '</div>' :
@@ -1568,7 +1635,7 @@ function applyLock() {
 sock.on('host', h => { hostId = h.host; locked = h.locked; try { renderJam(); } catch (e) {} isPublic = !!h.public; hasPw = !!h.pw; renderUsers(); applyLock(); renderQueue(lastQ); });
 $('bBans').onclick = () => sock.emit('bans-get');
 sock.on('bans', list => {
-  modal('<h3>🚫 Pessoas banidas desta sala</h3>' + (list.length ? '<p class="small">Quem foi removido não consegue voltar. Perdoe para liberar de novo.</p><div class="hist">' + list.map(b => '<div class="hr"><div class="ht"><b>' + esc(b.name) + '</b></div><button type="button" class="sec" data-unban="' + esc(b.key) + '">Perdoar</button></div>').join('') + '</div>' : '<p class="small">Ninguém foi banido. 🎉</p>'));
+  modal('<h3>Pessoas banidas desta sala</h3>' + (list.length ? '<p class="small">Quem foi removido não consegue voltar. Perdoe para liberar de novo.</p><div class="hist">' + list.map(b => '<div class="hr"><div class="ht"><b>' + esc(b.name) + '</b></div><button type="button" class="sec" data-unban="' + esc(b.key) + '">Perdoar</button></div>').join('') + '</div>' : '<p class="small">Ninguém foi banido. 🎉</p>'));
 });
 document.addEventListener('click', e => { const b = e.target.closest('[data-unban]'); if (b) sock.emit('unban', b.dataset.unban); });
 $('bLock').onclick = () => sock.emit('lock', !locked);
@@ -1737,7 +1804,7 @@ let wheelRun = 0;
 sock.on('roulette', ({ items, idx, by }) => {
   if (!Array.isArray(items) || !items.length) return;
   const run = ++wheelRun, n = items.length, seg = Math.PI * 2 / n, SZ = 320, d = Math.min(devicePixelRatio || 1, 2);
-  modal('<h3>🎰 Roleta: o que assistir</h3><p class="small" id="wSt">' + esc(by || 'Alguém') + ' girou a roleta…</p><div class="wheel"><i class="wptr"></i><canvas id="wcv"></canvas></div><p id="wRes" class="wres"></p>');
+  modal('<h3>Roleta: o que assistir</h3><p class="small" id="wSt">' + esc(by || 'Alguém') + ' girou a roleta…</p><div class="wheel"><i class="wptr"></i><canvas id="wcv"></canvas></div><p id="wRes" class="wres"></p>');
   const cv = $('wcv'), g = cv.getContext('2d'); cv.width = SZ * d; cv.height = SZ * d; g.setTransform(d, 0, 0, d, 0, 0);
   const draw = th => {
     g.clearRect(0, 0, SZ, SZ); g.save(); g.translate(SZ / 2, SZ / 2);
