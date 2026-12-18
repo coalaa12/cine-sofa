@@ -9,6 +9,7 @@ const SCHEMA = [ // so cria o que nao existe; nunca apaga nada
   `CREATE TABLE IF NOT EXISTS users (id SERIAL PRIMARY KEY, username TEXT NOT NULL, username_lc TEXT NOT NULL UNIQUE, email TEXT NOT NULL UNIQUE,
     pass_hash TEXT NOT NULL, avatar TEXT NOT NULL DEFAULT '0', bio TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT '',
     msg_count INTEGER NOT NULL DEFAULT 0, created_at TIMESTAMPTZ NOT NULL DEFAULT now())`,
+  `CREATE TABLE IF NOT EXISTS events (id TEXT PRIMARY KEY, data JSONB NOT NULL, start_at TIMESTAMPTZ NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS room_snap (code TEXT PRIMARY KEY, data JSONB NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT now())`,
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS photo TEXT NOT NULL DEFAULT ''`,
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS photo_key TEXT NOT NULL DEFAULT ''`,
@@ -67,6 +68,12 @@ app.get('/healthz', (req, res) => res.send('ok'));
 app.get('/', (req, res) => {
   const host = /^[a-z0-9.\-:]{1,100}$/i.test(req.get('host') || '') ? req.get('host') : 'localhost';
   const sala = /^[a-z0-9_-]{1,30}$/i.test(String(req.query.sala || '')) ? String(req.query.sala) : '';
+  const ev = /^[a-z0-9]{6,12}$/i.test(String(req.query.evento || '')) ? events.get(String(req.query.evento).toLowerCase()) : null;
+  const eh = x => String(x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  if (ev) {
+    const when = new Date(ev.at).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+    return res.type('html').send(INDEX.replace(/__ORIGIN__/g, req.protocol + '://' + host).replace(/__OGTITLE__/g, eh('Sessão marcada: ' + ev.title)).replace(/__OGDESC__/g, eh(when + ' (horário de Brasília). Toque para confirmar presença no Cine Sofá.')));
+  }
   const title = sala ? 'Venha assistir comigo na sala ' + sala : 'Cine Sofá - assista com os amigos';
   const desc = sala ? 'Cine Sofá: vídeo sincronizado, voz, reações e câmera. Toque para entrar na sala.' : 'Cinema com os amigos, cada um no seu sofá. Vídeo sincronizado, voz, reações e tela compartilhada.';
   res.type('html').send(INDEX.replace(/__ORIGIN__/g, req.protocol + '://' + host).replace(/__OGTITLE__/g, title).replace(/__OGDESC__/g, desc));
@@ -74,6 +81,7 @@ app.get('/', (req, res) => {
 app.use(express.static(__dirname + '/public'));
 
 const rooms = {};
+const events = new Map(); // sessoes marcadas: id -> {id,title,room,at,by,rsvp:{token:{n,y}}}
 const hash = p => crypto.createHash('sha256').update(String(p)).digest();
 
 /* ---------- limites de uso ---------- */
@@ -91,7 +99,7 @@ function limitIp(ip, key, max, ms) {
 setInterval(() => ipHits.clear(), 10 * 60 * 1000).unref();
 const ipOf = s => String(s.handshake.headers['x-forwarded-for'] || s.handshake.address || '').split(',')[0].trim();
 const HEAVY = new Set(['signal', 'vsignal', 'ctl', 'lag', 'draw']);
-const EXTRA = { suggest: [5, 60000], 'queue-add': [10, 60000], 'queue-add-many': [3, 60000], 'queue-clear': [3, 10000], react: [15, 5000], sfx: [4, 10000], count: [2, 30000], break: [3, 60000], 'quick-new': [4, 60000], chat: [8, 10000], 'queue-vote': [20, 10000], 'queue-move': [20, 10000], 'queue-remove': [10, 10000], 'queue-play': [5, 10000], astat: [10, 10000], 'msg-react': [20, 10000], 'msg-edit': [8, 10000], 'msg-del': [10, 10000], typing: [6, 10000], sticker: [8, 10000], 'sync-to': [6, 10000], 'set-public': [4, 10000], 'jam-add': [6, 30000], 'jam-remove': [20, 10000], 'jam-ended': [10, 10000], 'jam-skip': [10, 10000], 'jam-ctl': [20, 10000], 'jam-play': [10, 10000], roulette: [4, 30000], go321: [3, 10000], 'bans-get': [10, 10000], unban: [10, 10000], cam: [10, 10000], 'draw-clear': [10, 10000] };
+const EXTRA = { suggest: [5, 60000], 'suggest-movie': [6, 60000], 'queue-add': [10, 60000], 'queue-add-many': [3, 60000], 'queue-clear': [3, 10000], react: [15, 5000], sfx: [4, 10000], count: [2, 30000], break: [3, 60000], 'quick-new': [4, 60000], chat: [8, 10000], 'queue-vote': [20, 10000], 'queue-move': [20, 10000], 'queue-remove': [10, 10000], 'queue-play': [5, 10000], astat: [10, 10000], 'msg-react': [20, 10000], 'msg-edit': [8, 10000], 'msg-del': [10, 10000], typing: [6, 10000], sticker: [8, 10000], 'sync-to': [6, 10000], 'set-public': [4, 10000], 'jam-add': [6, 30000], 'jam-remove': [20, 10000], 'jam-ended': [10, 10000], 'jam-skip': [10, 10000], 'jam-ctl': [20, 10000], 'jam-play': [10, 10000], roulette: [4, 30000], go321: [3, 10000], 'bans-get': [10, 10000], unban: [10, 10000], cam: [10, 10000], 'draw-clear': [10, 10000] };
 
 /* ---------- fotos no chat (so em memoria, somem quando a sala fecha) ---------- */
 const PHOTO_MAX = 500 * 1024, PHOTO_PER_ROOM = 50, PHOTO_TOTAL = 150 * 1024 * 1024;
@@ -222,7 +230,7 @@ function users(room) {
   });
 }
 const pub = r => ({ host: r.host, locked: r.locked, pw: !!r.pass, public: !!r.public });
-const pl = r => r.poll.map(o => ({ id: o.id, title: o.title, by: o.by, n: o.voters.length, voters: o.voters }));
+const pl = r => r.poll.map(o => ({ id: o.id, title: o.title, by: o.by, n: o.voters.length, voters: o.voters, year: o.year || '', poster: o.poster || null }));
 const qv = r => ({ ...r.quick, counts: r.quick.opts.map((_, i) => Object.values(r.quick.votes).filter(v => v === i).length), score: r.score });
 const can = s => { const r = rooms[s.room]; return r && (!r.locked || r.host === s.id); };
 
@@ -467,6 +475,43 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
   const imdbNum = x => { const m = /^tt(\d{1,9})$/.exec(String(x || '')); return m ? Number(m[1]) : 0; };
   const POSTER_RE = /^https:\/\/m\.media-amazon\.com\/images\/M\/([\w@.,%-]{5,200})$/;
   const movieOut = m => { const p = POSTER_RE.exec(String(m.Poster || '')); return { id: imdbNum(m.imdbID), title: txt(m.Title, 150), year: /^\d{4}/.test(m.Year || '') ? String(m.Year).slice(0, 4) : '', poster: p ? p[1] : null }; };
+  /* ---------- sessoes marcadas: evento com link, contagem e confirmacao de presenca ---------- */
+  const evOut = (e, tok) => ({ id: e.id, title: e.title, room: e.room, at: e.at, by: e.by, going: Object.values(e.rsvp).filter(r => r.y).map(r => r.n), me: !!(tok && e.rsvp[tok] && e.rsvp[tok].y) });
+  const evSave = e => { if (pool && dbOk) pool.query('INSERT INTO events(id, data, start_at) VALUES($1, $2::jsonb, to_timestamp($3 / 1000.0)) ON CONFLICT (id) DO UPDATE SET data = $2::jsonb', [e.id, JSON.stringify(e), e.at]).catch(() => {}); };
+  const TOK = /^[a-z0-9]{12,40}$/i, EVID = /^[a-z0-9]{6,12}$/;
+  if (pool) ready.then(async () => { if (!dbOk) return; try { const r = await pool.query("SELECT data FROM events WHERE start_at > now() - interval '1 day'"); for (const row of (r && r.rows) || []) if (row.data && EVID.test(row.data.id || '')) events.set(row.data.id, row.data); } catch (e) {} });
+  setInterval(() => { const lim = Date.now() - 24 * 3600 * 1000; for (const [id, e] of events) if (e.at < lim) events.delete(id); if (pool && dbOk) pool.query("DELETE FROM events WHERE start_at < now() - interval '1 day'").catch(() => {}); }, 3600 * 1000).unref();
+  api.post('/events', (req, res) => {
+    if (!limitIp(req.ip, 'evnew', 10, 3600 * 1000)) return res.status(429).json({ error: 'Muitas sessões criadas. Tente mais tarde.' });
+    const b = req.body || {}, title = txt(b.title, 60), by = txt(b.name, 24), at = Number(b.at), tok = String(b.tok || '');
+    const room = String(b.room || '').toLowerCase();
+    if (!title) return res.status(400).json({ error: 'Dê um nome para a sessão.' });
+    if (!by) return res.status(400).json({ error: 'Diga seu nome.' });
+    if (!/^[a-z0-9_-]{1,30}$/.test(room)) return res.status(400).json({ error: 'Código de sala inválido (use letras, números, - ou _).' });
+    if (!Number.isFinite(at) || at < Date.now() - 5 * 60 * 1000 || at > Date.now() + 60 * 24 * 3600 * 1000) return res.status(400).json({ error: 'Escolha uma data futura (até 60 dias).' });
+    if (!TOK.test(tok)) return res.status(400).json({ error: 'Pedido inválido.' });
+    if (events.size >= 3000) return res.status(503).json({ error: 'Muitas sessões agora. Tente mais tarde.' });
+    let id; do { id = crypto.randomBytes(5).toString('hex').slice(0, 8); } while (events.has(id));
+    const e = { id, title, room, at: Math.round(at), by, rsvp: { [tok]: { n: by, y: true } } };
+    events.set(id, e); evSave(e); res.json({ event: evOut(e, tok) });
+  });
+  api.get('/events/:id', (req, res) => {
+    if (!limitIp(req.ip, 'evget', 120, 60000)) return res.status(429).json({ error: 'Calma, tente em instantes.' });
+    const e = EVID.test(req.params.id) && events.get(req.params.id);
+    if (!e) return res.status(404).json({ error: 'Sessão não encontrada ou já passou.' });
+    res.json({ event: evOut(e, String(req.query.tok || '')) });
+  });
+  api.put('/events/:id/rsvp', (req, res) => {
+    if (!limitIp(req.ip, 'evrsvp', 60, 60000)) return res.status(429).json({ error: 'Calma, tente em instantes.' });
+    const e = EVID.test(req.params.id) && events.get(req.params.id), b = req.body || {}, tok = String(b.tok || ''), n = txt(b.name, 24);
+    if (!e) return res.status(404).json({ error: 'Sessão não encontrada ou já passou.' });
+    if (!TOK.test(tok)) return res.status(400).json({ error: 'Pedido inválido.' });
+    if (b.yes && !n) return res.status(400).json({ error: 'Diga seu nome para confirmar.' });
+    if (!e.rsvp[tok] && Object.keys(e.rsvp).length >= 60) return res.status(400).json({ error: 'A lista de presença está cheia.' });
+    if (b.yes) e.rsvp[tok] = { n, y: true }; else delete e.rsvp[tok];
+    evSave(e); res.json({ event: evOut(e, tok) });
+  });
+
   /* ---------- mural de capas da tela inicial (fica em cache; 1 consulta por filme, uma vez por dia) ---------- */
   const WALL = [[133093, 'Matrix'], [1375666, 'A Origem'], [111161, 'Um Sonho de Liberdade'], [68646, 'O Poderoso Chefão'], [468569, 'Batman: O Cavaleiro das Trevas'], [110912, 'Pulp Fiction'], [137523, 'Clube da Luta'], [109830, 'Forrest Gump'], [120737, 'O Senhor dos Anéis'], [167260, 'O Retorno do Rei'], [816692, 'Interestelar'], [114369, 'Seven'], [102926, 'O Silêncio dos Inocentes'], [76759, 'Star Wars'], [88763, 'De Volta para o Futuro'], [82971, 'Os Caçadores da Arca Perdida'], [120338, 'Titanic'], [245429, 'A Viagem de Chihiro'], [114709, 'Toy Story'], [126029, 'Shrek'], [266543, 'Procurando Nemo'], [910970, 'WALL·E'], [1049413, 'Up'], [2096673, 'Divertida Mente'], [2380307, 'Viva: A Vida é uma Festa'], [848228, 'Os Vingadores'], [4154796, 'Vingadores: Ultimato'], [499549, 'Avatar'], [107290, 'Jurassic Park'], [172495, 'Gladiador'], [6751668, 'Parasita'], [7286456, 'Coringa'], [1392190, 'Mad Max: Estrada da Fúria'], [2582802, 'Whiplash'], [3783958, 'La La Land'], [5052448, 'Corra!'], [15398776, 'Oppenheimer'], [1517268, 'Barbie'], [1160419, 'Duna'], [4633694, 'Homem-Aranha no Aranhaverso'], [110357, 'O Rei Leão'], [2294629, 'Frozen'], [241527, 'Harry Potter'], [99785, 'Esqueceram de Mim'], [382932, 'Ratatouille'], [317705, 'Os Incríveis'], [198781, 'Monstros S.A.'], [78748, 'Alien'], [103064, 'O Exterminador do Futuro 2'], [83658, 'Blade Runner'], [99685, 'Os Bons Companheiros'], [54215, 'Psicose'], [73195, 'Tubarão'], [83866, 'E.T.'], [34583, 'Casablanca'], [317248, 'Cidade de Deus'], [120324, 'Central do Brasil'], [861739, 'Tropa de Elite'], [1323594, 'Meu Malvado Favorito'], [441773, 'Kung Fu Panda'], [892769, 'Como Treinar o seu Dragão'], [1745960, 'Top Gun: Maverick'], [2911666, 'John Wick'], [8946378, 'Entre Facas e Segredos'], [6710474, 'Tudo em Todo Lugar'], [1798709, 'Ela'], [211915, 'O Fabuloso Destino de Amélie Poulain'], [1454468, 'Gravidade'], [482571, 'O Grande Truque'], [209144, 'Amnésia'], [1853728, 'Django Livre'], [361748, 'Bastardos Inglórios'], [266697, 'Kill Bill']];
   const wallPosters = new Map(); let wallAt = 0, wallBusy = false, wallWarned = false;
@@ -690,6 +735,21 @@ io.on('connection', s => {
     if (!r || !t || r.poll.length >= 12) return;
     r.poll.push({ id: Date.now() + Math.random().toString(36).slice(2, 5), title: t, by: s.name, voters: [] });
     io.to(s.room).emit('poll', pl(r));
+  });
+  s.on('suggest-movie', async (mid, cb) => { // "quero assistir": o titulo e a capa vem do OMDb, nunca do navegador
+    cb = typeof cb === 'function' ? cb : () => {};
+    const r = rooms[s.room], id = Number(mid);
+    if (!r) return cb({ error: 'Entre numa sala primeiro.' });
+    if (!Number.isInteger(id) || id < 1 || id > 1e9) return cb({ error: 'Filme inválido.' });
+    const dup = r.poll.find(x => x.mid === id);
+    if (dup) { if (!dup.voters.includes(s.id)) dup.voters.push(s.id); io.to(s.room).emit('poll', pl(r)); return cb({ ok: true, dup: true }); }
+    if (r.poll.length >= 12) return cb({ error: 'A lista já tem 12 filmes. Peça ao anfitrião para limpar.' });
+    if (!omdbOn()) return cb({ error: 'A busca de filmes não foi configurada neste site.' });
+    let o; try { const j = await omdb({ i: 'tt' + String(id).padStart(7, '0') }); if (j.Response !== 'True') return cb({ error: 'Filme não encontrado.' }); o = movieOut(j); } catch (e) { return cb({ error: 'Não consegui consultar o filme agora. Tente de novo.' }); }
+    if (!o.title || o.id !== id) return cb({ error: 'Filme não encontrado.' });
+    const rr = rooms[s.room]; if (!rr || rr.poll.length >= 12 || rr.poll.find(x => x.mid === id)) return cb({ ok: true });
+    rr.poll.push({ id: Date.now() + Math.random().toString(36).slice(2, 5), mid: id, title: o.title, year: o.year, poster: o.poster, by: s.name, voters: [s.id] });
+    io.to(s.room).emit('poll', pl(rr)); cb({ ok: true });
   });
   s.on('vote', id => {
     const r = rooms[s.room]; if (!r) return;
