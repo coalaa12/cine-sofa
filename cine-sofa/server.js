@@ -229,10 +229,11 @@ function users(room) {
     return { id, name: x.name, av: x.user ? AVATARS[+x.user.avatar] || AVATARS[0] : '', ph: photoUrl(x.user), acct: !!x.user };
   });
 }
-const pub = r => ({ host: r.host, locked: r.locked, pw: !!r.pass, public: !!r.public });
+const isMod = (r, id) => !!r && (r.host === id || !!(r.mods && r.mods.has(id)));
+const pub = r => ({ host: r.host, mods: r.mods ? [...r.mods] : [], locked: r.locked, pw: !!r.pass, public: !!r.public });
 const pl = r => r.poll.map(o => ({ id: o.id, title: o.title, by: o.by, n: o.voters.length, voters: o.voters, year: o.year || '', poster: o.poster || null }));
 const qv = r => ({ ...r.quick, counts: r.quick.opts.map((_, i) => Object.values(r.quick.votes).filter(v => v === i).length), score: r.score });
-const can = s => { const r = rooms[s.room]; return r && (!r.locked || r.host === s.id); };
+const can = s => { const r = rooms[s.room]; return r && (!r.locked || isMod(r, s.id)); };
 
 /* ---------- Jam: fila de musicas da sala, tocando em sincronia (YouTube) ---------- */
 const JAM_MAX = 40;
@@ -622,7 +623,7 @@ io.on('connection', s => {
     if (r.restored) { delete r.restored; r.host = s.id; }
     let state = r.state;
     if (state && state.playing) state = { ...state, time: state.time + (Date.now() - state.at) / 1000 };
-    s.emit('joined', { id: s.id, state, users: users(room), host: r.host, locked: r.locked, pw: !!r.pass, public: !!r.public, subs: r.subs ? { name: r.subs.name, key: r.subs.key } : null, jam: jamView(r, room), chat: r.chat, queue: ql(r), poll: r.poll, quick: r.quick ? qv(r) : null, voice: [...r.voice] });
+    s.emit('joined', { id: s.id, state, users: users(room), host: r.host, mods: r.mods ? [...r.mods] : [], locked: r.locked, pw: !!r.pass, public: !!r.public, subs: r.subs ? { name: r.subs.name, key: r.subs.key } : null, jam: jamView(r, room), chat: r.chat, queue: ql(r), poll: r.poll, quick: r.quick ? qv(r) : null, voice: [...r.voice] });
     s.to(room).emit('user-joined', { id: s.id, name: s.name, av: s.user ? AVATARS[+s.user.avatar] || AVATARS[0] : '', ph: photoUrl(s.user), acct: !!s.user });
     if (s.user && pool) pool.query('INSERT INTO history(user_id, room) VALUES($1, $2) RETURNING id', [s.user.id, room]).then(r => { s.hid = r.rows[0].id; }).catch(() => {});
   });
@@ -666,7 +667,7 @@ io.on('connection', s => {
   });
   s.on('msg-del', id => { // o autor ou o anfitriao apagam
     const r = rooms[s.room]; if (!r) return;
-    const m = r.chat.find(x => x.id === String(id)); if (!m || (m.name !== s.name && r.host !== s.id)) return;
+    const m = r.chat.find(x => x.id === String(id)); if (!m || (m.name !== s.name && !isMod(r, s.id))) return;
     r.chat = r.chat.filter(x => x !== m); gcPhotos(r); io.to(s.room).emit('msg-del', m.id);
   });
   s.on('typing', () => { if (s.room && s.name) s.to(s.room).emit('typing', s.name); });
@@ -683,17 +684,18 @@ io.on('connection', s => {
     r.locked = !!v; io.to(s.room).emit('host', pub(r));
   });
   s.on('kick', id => {
-    const r = rooms[s.room]; if (!r || r.host !== s.id || id === s.id) return;
+    const r = rooms[s.room]; if (!r || !isMod(r, s.id) || id === s.id) return;
     const t = io.sockets.sockets.get(id);
     if (t && t.room === s.room) {
+      if (t.id === r.host || (r.mods && r.mods.has(t.id) && r.host !== s.id)) return; // co-anfitriao nao expulsa o anfitriao nem outro co-anfitriao
       r.banned = r.banned || new Map();
       if (r.banned.size < 50) r.banned.set(ipOf(t), { name: String(t.name || '?').slice(0, 24), key: crypto.randomBytes(4).toString('hex') });
       t.emit('kicked'); t.disconnect(true); s.emit('bans', listBans(r));
     }
   });
-  s.on('bans-get', () => { const r = rooms[s.room]; if (r && r.host === s.id) s.emit('bans', listBans(r)); });
+  s.on('bans-get', () => { const r = rooms[s.room]; if (r && isMod(r, s.id)) s.emit('bans', listBans(r)); });
   s.on('unban', key => { // perdoar: o anfitriao libera de novo quem foi banido
-    const r = rooms[s.room]; if (!r || r.host !== s.id || !r.banned) return;
+    const r = rooms[s.room]; if (!r || !isMod(r, s.id) || !r.banned) return;
     for (const [ip, b] of r.banned) if (b.key === String(key)) r.banned.delete(ip);
     s.emit('bans', listBans(r));
   });
@@ -710,7 +712,14 @@ io.on('connection', s => {
   });
   s.on('make-host', id => {
     const r = rooms[s.room], t = io.sockets.sockets.get(id);
-    if (r && r.host === s.id && t && t.room === s.room) { r.host = id; io.to(s.room).emit('host', pub(r)); }
+    if (r && r.host === s.id && t && t.room === s.room) { if (r.mods) r.mods.delete(id); r.host = id; io.to(s.room).emit('host', pub(r)); }
+  });
+  s.on('set-mod', (id, on) => { // so o anfitriao escolhe os co-anfitrioes (ate 4)
+    const r = rooms[s.room], t = io.sockets.sockets.get(String(id));
+    if (!r || r.host !== s.id || !t || t.room !== s.room || t.id === s.id) return;
+    r.mods = r.mods || new Set();
+    if (on) { if (r.mods.size >= 4) return; r.mods.add(t.id); } else r.mods.delete(t.id);
+    io.to(s.room).emit('host', pub(r));
   });
 
   s.on('source', src => {
@@ -757,7 +766,7 @@ io.on('connection', s => {
     const i = o.voters.indexOf(s.id); if (i < 0) o.voters.push(s.id); else o.voters.splice(i, 1);
     io.to(s.room).emit('poll', pl(r));
   });
-  s.on('poll-clear', () => { const r = rooms[s.room]; if (r && r.host === s.id) { r.poll = []; io.to(s.room).emit('poll', []); } });
+  s.on('poll-clear', () => { const r = rooms[s.room]; if (r && isMod(r, s.id)) { r.poll = []; io.to(s.room).emit('poll', []); } });
 
   const live = x => x.voters.filter(id => { const t = io.sockets.sockets.get(id); return t && t.room === s.room; }).length;
   const playFrom = (r, i) => {
@@ -780,18 +789,18 @@ io.on('connection', s => {
   s.on('jam-remove', qid => {
     const r = rooms[s.room], j = r && r.jam; if (!j) return;
     const it = j.q.find(x => x.qid === String(qid));
-    if (!it || (it.byId !== s.id && r.host !== s.id)) return;
+    if (!it || (it.byId !== s.id && !isMod(r, s.id))) return;
     j.q = j.q.filter(x => x !== it); jamPush(s.room);
   });
   s.on('jam-ended', p => { // a musica acabou (ou nao tocou): qualquer pessoa avisa; so a primeira conta
     const r = rooms[s.room], j = r && r.jam; if (!j || !j.cur || !p || j.cur.qid !== String(p.qid)) return;
-    if (r.locked && r.host !== s.id) return; // com controles bloqueados, so o anfitriao avanca
+    if (r.locked && !isMod(r, s.id)) return; // com controles bloqueados, so o anfitriao avanca
     if (!p.err && j.cur.playing && j.cur.pos + (Date.now() - j.cur.at) / 1000 < 5) return; // fim "cedo demais" nao vale
     jamNext(r); jamPush(s.room);
   });
   s.on('jam-skip', qid => { // anfitriao pula direto; os outros votam (maioria da sala)
     const r = rooms[s.room], j = r && r.jam; if (!j || !j.cur || j.cur.qid !== String(qid)) return;
-    if (r.host !== s.id) { j.skips.add(s.id); if (j.skips.size < Math.max(1, Math.ceil(users(s.room).length / 2))) return jamPush(s.room); }
+    if (!isMod(r, s.id)) { j.skips.add(s.id); if (j.skips.size < Math.max(1, Math.ceil(users(s.room).length / 2))) return jamPush(s.room); }
     jamNext(r); jamPush(s.room);
   });
   s.on('jam-ctl', p => { // tocar/pausar para todos
@@ -825,7 +834,7 @@ io.on('connection', s => {
       }
     })();
   });
-  s.on('queue-clear', () => { const r = rooms[s.room]; if (r && r.host === s.id && r.queue.length) { r.queue = []; io.to(s.room).emit('queue', ql(r)); } });
+  s.on('queue-clear', () => { const r = rooms[s.room]; if (r && isMod(r, s.id) && r.queue.length) { r.queue = []; io.to(s.room).emit('queue', ql(r)); } });
   s.on('queue-vote', qid => {
     const r = rooms[s.room], it = r && r.queue.find(x => x.qid === qid); if (!it) return;
     const i = it.voters.indexOf(s.id); if (i < 0) it.voters.push(s.id); else it.voters.splice(i, 1);
@@ -840,7 +849,7 @@ io.on('connection', s => {
   s.on('queue-remove', qid => {
     const r = rooms[s.room]; if (!r) return;
     const i = r.queue.findIndex(x => x.qid === qid); if (i < 0) return;
-    if (r.host !== s.id && r.queue[i].byId !== s.id) return; // so o anfitriao ou quem adicionou
+    if (!isMod(r, s.id) && r.queue[i].byId !== s.id) return; // so o anfitriao ou quem adicionou
     r.queue.splice(i, 1); io.to(s.room).emit('queue', ql(r));
   });
   s.on('queue-play', qid => {
@@ -859,7 +868,7 @@ io.on('connection', s => {
   s.on('go321', () => { if (can(s)) io.to(s.room).emit('go321', { by: s.id }); }); // contagem 3-2-1: todos pausam e quem pediu da o play
   s.on('quick-new', q => {
     const r = rooms[s.room]; if (!r || !q || !Array.isArray(q.opts)) return;
-    if (q.scored && r.host !== s.id) return;
+    if (q.scored && !isMod(r, s.id)) return;
     const opts = q.opts.slice(0, 6).map(x => String(x).slice(0, 40)).filter(Boolean);
     if (opts.length < 2) return;
     r.quick = { q: String(q.q).slice(0, 100), opts, votes: {}, scored: !!q.scored, answer: null };
@@ -870,7 +879,7 @@ io.on('connection', s => {
     r.quick.votes[s.id] = i; io.to(s.room).emit('quick', qv(r));
   });
   s.on('quick-reveal', i => {
-    const r = rooms[s.room]; if (!r || !r.quick || r.host !== s.id || r.quick.answer !== null || r.quick.opts[i] === undefined) return;
+    const r = rooms[s.room]; if (!r || !r.quick || !isMod(r, s.id) || r.quick.answer !== null || r.quick.opts[i] === undefined) return;
     r.quick.answer = i;
     if (r.quick.scored) Object.entries(r.quick.votes).forEach(([id, v]) => {
       const t = io.sockets.sockets.get(id); if (t && v === i) r.score[t.name] = (r.score[t.name] || 0) + 1;
@@ -878,7 +887,7 @@ io.on('connection', s => {
     io.to(s.room).emit('quick', qv(r));
   });
   s.on('recap', () => {
-    const r = rooms[s.room]; if (r && r.host === s.id) io.to(s.room).emit('recap', { stats: r.stats, score: r.score });
+    const r = rooms[s.room]; if (r && isMod(r, s.id)) io.to(s.room).emit('recap', { stats: r.stats, score: r.score });
   });
 
   /* ---------- transmissao de tela/arquivo: so uma pessoa por vez ---------- */
@@ -956,7 +965,12 @@ io.on('connection', s => {
     if (!r) return;
     r.voice.delete(s.id); if (r.cams) r.cams.delete(s.id);
     if (r.sharer === s.id) { r.sharer = null; s.to(s.room).emit('share-stop'); }
-    if (r.host === s.id) { r.host = left[0].id; io.to(s.room).emit('host', pub(r)); }
+    const wasMod = !!(r.mods && r.mods.delete(s.id));
+    if (r.host === s.id) { // o anfitriao saiu: um co-anfitriao herda a sala (senao, o primeiro que sobrou)
+      const nx = left.find(u => r.mods && r.mods.has(u.id)) || left[0];
+      if (r.mods) r.mods.delete(nx.id);
+      r.host = nx.id; io.to(s.room).emit('host', pub(r));
+    } else if (wasMod) io.to(s.room).emit('host', pub(r));
   });
 });
 
