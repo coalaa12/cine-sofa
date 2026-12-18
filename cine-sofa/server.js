@@ -673,7 +673,7 @@ io.on('connection', s => {
   s.on('typing', () => { if (s.room && s.name) s.to(s.room).emit('typing', s.name); });
   s.on('react', e => {
     const r = rooms[s.room]; if (!r || !EMOJIS.includes(e)) return;
-    r.stats.react[e] = (r.stats.react[e] || 0) + 1; io.to(s.room).emit('react', e);
+    r.stats.react[e] = (r.stats.react[e] || 0) + 1; io.to(s.room).emit('react', e); io.to(s.room).emit('react2', { id: s.id, e });
   });
   s.on('sfx', k => { if (s.room && typeof k === 'string' && SFX_RE.test(k)) io.to(s.room).emit('sfx', k); });
   s.on('count', () => { if (can(s)) io.to(s.room).emit('count'); });
