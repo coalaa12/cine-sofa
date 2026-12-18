@@ -405,3 +405,12 @@ Lembrete da sessão marcada
 - Avisa 15 minutos antes e na hora, com uma notificação do navegador e um aviso dentro do site.
 - Funciona só com o site aberto (pode ser em outra aba ou minimizado). Com o navegador fechado não chega nada: isso exigiria notificações push com servidor, que não estão incluídas.
 - No celular, o aviso usa o service worker (sw.js foi atualizado: suba o arquivo também).
+
+==================================================
+RESUMO AO SAIR DA SALA
+==================================================
+- Ao clicar em "Sair", se a pessoa ficou mais de 2 minutos ou assistiu algo, aparece o "Resumo da sessão": sala, duração, quem esteve, o que foi assistido, reações e quem mais falou.
+- Cada filme/arquivo/vídeo do YouTube tem "Dar nota" (abre a busca de filmes já preenchida, para alimentar o ranking global; precisa de conta).
+- Botões: "Sair da sala", "Voltar para a sala" e "Marcar a próxima sessão" (já com o código da sala).
+- O resumo é montado no aparelho de cada pessoa, só com o que ela viu enquanto estava na sala. Nada novo no servidor, então basta subir a pasta public (index.html).
+- O botão "Resumo da noite" do anfitrião continua igual.
