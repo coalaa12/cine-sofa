@@ -468,6 +468,33 @@ html.has-bg #lobby::before,html.has-bg #lobby::after{display:none}
 @media (max-width:420px){.form .row{flex-direction:column}.chip{font-size:.78rem}}
 @media (prefers-reduced-motion:reduce){.chip,.form{animation:none!important}}
 
+/* ---- Teatro virtual: plateia em frente a tela ---- */
+#seats{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:6px 10px;padding:14px 6px 4px;margin-top:2px;position:relative}
+#seats.hide{display:none}
+.theater .stage{border-radius:6px;box-shadow:0 0 0 1px color-mix(in srgb,var(--lamp) 35%,var(--line)),0 0 90px -12px color-mix(in srgb,var(--lamp) 38%,transparent)}
+.theater #cams{display:none}
+.theater #seats::before{content:"";position:absolute;left:8%;right:8%;top:-6px;height:90px;background:radial-gradient(ellipse at 50% 0,color-mix(in srgb,var(--lamp) 16%,transparent),transparent 70%);pointer-events:none}
+.seat{position:relative;width:78px;display:flex;flex-direction:column;align-items:center;gap:4px;transform:translateY(var(--dy,0px));animation:popIn .4s var(--ease) both}
+.seat::before{content:"";position:absolute;left:6px;right:6px;top:12px;height:50px;border-radius:24px 24px 8px 8px;background:linear-gradient(color-mix(in srgb,var(--lamp) 14%,#1d1913),#14110d);border:1px solid color-mix(in srgb,var(--lamp) 26%,var(--line));z-index:0}
+#reacts #bTheater{font-size:.85rem;padding:9px 13px;font-weight:600}
+#reacts #bTheater.on{background:var(--lamp);color:var(--on);border-color:var(--lamp)}
+.sface{position:relative;z-index:1;width:56px;height:56px;border-radius:50%;overflow:hidden;background:var(--card);border:2px solid var(--line);display:grid;place-items:center;font-size:1.5rem;color:var(--ink);transition:width .25s var(--ease),height .25s var(--ease),border-radius .25s}
+.sface video{width:100%;height:100%;object-fit:cover;display:block}
+.sface img{width:100%;height:100%;object-fit:cover}
+.seat.me .sface video{transform:scaleX(-1)}
+.seat.cam .sface{border-color:var(--hi)}
+.seat.me .sface{border-color:var(--lamp)}
+.seat.voice:not(.cam) .sface{border-color:color-mix(in srgb,var(--hi) 60%,var(--line))}
+.seat small{position:relative;z-index:1;max-width:100%;font-size:.7rem;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-top:2px}
+.seat .sb{position:absolute;z-index:2;top:-6px;right:6px;font-size:.8rem}
+.seat.big{width:150px;z-index:3}.seat.big .sface{width:124px;height:124px;border-radius:16px}
+.seat.more .sface{font-size:.95rem;background:transparent;border-style:dashed}
+.seat[role=button],.seat.cam,.seat.me{cursor:pointer}
+.sfloat{position:absolute;z-index:4;left:50%;top:0;font-size:1.7rem;pointer-events:none;animation:seatUp 1.6s ease-out forwards}
+@keyframes seatUp{0%{transform:translate(-50%,0) scale(.6);opacity:0}15%{opacity:1}100%{transform:translate(-50%,-78px) scale(1.15);opacity:0}}
+@media (max-width:700px){.seat{width:60px}.sface{width:44px;height:44px;font-size:1.2rem}.seat::before{top:9px;height:38px;left:4px;right:4px}.seat small{font-size:.64rem}.seat.big{width:112px}.seat.big .sface{width:92px;height:92px}#seats{gap:4px 6px;padding-top:10px;max-height:150px;overflow:hidden}}
+@media (prefers-reduced-motion:reduce){.sfloat{animation:none;opacity:0}.seat{animation:none}}
+
 /* ---- Camera, desenho e roleta ---- */
 #cams{position:absolute;top:10px;right:10px;z-index:6;display:flex;flex-direction:column;flex-wrap:wrap-reverse;gap:8px;align-items:flex-end;max-height:calc(100% - 20px)}
 #cams.hide{display:none}
@@ -905,7 +932,8 @@ input[type=date],input[type=time]{color-scheme:dark}
       <div id="cams" class="hide" aria-label="Câmeras"></div>
       <div id="dtools" class="hide" role="toolbar" aria-label="Ferramentas de desenho"></div>
     </div>
-    <div id="reacts"><button>😂</button><button>😱</button><button>❤️</button><button>👏</button><button>🔥</button><button id="bDraw" class="sec" title="Desenhar sobre o vídeo (todos veem)" aria-pressed="false" aria-label="Desenhar sobre o vídeo">✏️</button><span class="sg"><button id="bSfx" class="sec" title="Ligar ou silenciar os sons" aria-pressed="false">🔊 Sons</button><input id="sfxVol" type="range" min="0" max="100" step="5" value="80" title="Volume dos sons" aria-label="Volume dos sons"></span></div>
+    <div id="seats" class="hide" role="list" aria-label="Plateia do teatro virtual"></div>
+    <div id="reacts"><button>😂</button><button>😱</button><button>❤️</button><button>👏</button><button>🔥</button><button id="bDraw" class="sec" title="Desenhar sobre o vídeo (todos veem)" aria-pressed="false" aria-label="Desenhar sobre o vídeo">✏️</button><button id="bTheater" class="sec" title="Teatro virtual: todo mundo sentado na plateia, com a câmera de quem ligar" aria-pressed="false">Teatro</button><span class="sg"><button id="bSfx" class="sec" title="Ligar ou silenciar os sons" aria-pressed="false">🔊 Sons</button><input id="sfxVol" type="range" min="0" max="100" step="5" value="80" title="Volume dos sons" aria-label="Volume dos sons"></span></div>
 <div id="mtabs" role="tablist" aria-label="Painéis da sala">
       <button role="tab" id="mtChat" data-m="chat" class="on" aria-selected="true">Chat <span id="unread" class="nx hide"></span></button>
       <button role="tab" id="mtPeople" data-m="people" aria-selected="false">Pessoas</button>
@@ -2454,7 +2482,56 @@ function camRender() {
     el.lastChild.textContent = id === sock.id ? 'Você' : (users[id] || ''); el.classList.toggle('me', id === sock.id);
   });
   box.classList.toggle('hide', !want.length);
+  if (typeof seatsRender === 'function') seatsRender();
 }
+/* ---------- teatro virtual ---------- */
+let theater = false; try { theater = localStorage.getItem('cs-theater') === '1'; } catch (e) {}
+const SEATMAX = 24;
+function seatFace(el, id) {
+  const face = el.firstChild, st = camStream[id] && camOn.has(id) ? camStream[id] : null, o = meta[id] || {};
+  const sig = st ? 'v' : (o.ph && PH_OK.test(o.ph) ? 'p' + o.ph : 'a' + (o.av || '') + (users[id] || '').charAt(0));
+  if (face.dataset.sig !== sig) {
+    face.dataset.sig = sig; face.textContent = '';
+    if (st) { const v = document.createElement('video'); v.autoplay = true; v.muted = true; v.playsInline = true; face.appendChild(v); }
+    else if (sig[0] === 'p') { const im = document.createElement('img'); im.alt = ''; im.src = o.ph; face.appendChild(im); }
+    else face.textContent = o.av || (users[id] || '?').trim().charAt(0).toUpperCase();
+  }
+  if (st) { const v = face.firstChild; if (v.srcObject !== st) { v.srcObject = st; try { v.play().catch(() => {}); } catch (e) {} } }
+}
+function seatsRender() {
+  document.body.classList.toggle('theater', theater);
+  const box = $('seats'), bt = $('bTheater'); bt.setAttribute('aria-pressed', theater ? 'true' : 'false'); bt.classList.toggle('on', theater);
+  box.classList.toggle('hide', !theater);
+  if (!theater) { box.textContent = ''; return; }
+  const ids = Object.keys(users), show = ids.slice(0, SEATMAX), extra = ids.length - show.length;
+  [...box.children].forEach(el => { if (el.dataset.id && !show.includes(el.dataset.id)) el.remove(); else if (!el.dataset.id) el.remove(); });
+  show.forEach((id, i) => {
+    let el = [...box.children].find(x => x.dataset.id === id);
+    if (!el) { el = document.createElement('div'); el.className = 'seat'; el.dataset.id = id; el.setAttribute('role', 'listitem'); el.innerHTML = '<div class="sface"></div><small></small>'; box.appendChild(el); }
+    box.appendChild(el); // mantem a ordem da sala
+    const hasCam = camOn.has(id) && !!camStream[id];
+    el.classList.toggle('me', id === sock.id); el.classList.toggle('cam', hasCam); el.classList.toggle('voice', vin.has(id));
+    el.title = id === sock.id ? (cam ? 'Clique para desligar sua câmera' : 'Clique para ligar sua câmera') : (hasCam ? 'Clique para ampliar' : (users[id] || ''));
+    const nm = id === sock.id ? 'Você' : (users[id] || ''); if (el.lastChild.textContent !== nm) el.lastChild.textContent = nm;
+    let sb = el.querySelector('.sb'); const badge = id === hostId ? '👑' : modIds.includes(id) ? '🛡️' : '';
+    if (badge) { if (!sb) { sb = document.createElement('span'); sb.className = 'sb'; el.appendChild(sb); } if (sb.textContent !== badge) sb.textContent = badge; } else if (sb) sb.remove();
+    const tt = show.length > 1 ? i / (show.length - 1) * 2 - 1 : 0; el.style.setProperty('--dy', Math.round(tt * tt * 12) + 'px');
+    seatFace(el, id);
+  });
+  if (extra > 0) { const m = document.createElement('div'); m.className = 'seat more'; m.setAttribute('role', 'listitem'); m.innerHTML = '<div class="sface">+' + extra + '</div><small>na sala</small>'; box.appendChild(m); }
+}
+$('seats').onclick = e => {
+  const el = e.target.closest('.seat[data-id]'); if (!el) return;
+  if (el.dataset.id === sock.id) return $('bCam').click();
+  if (el.classList.contains('cam')) el.classList.toggle('big');
+};
+$('bTheater').onclick = () => { theater = !theater; try { localStorage.setItem('cs-theater', theater ? '1' : '0'); } catch (e) {} seatsRender(); toast(theater ? 'Teatro virtual ligado. Clique na sua poltrona para ligar a câmera.' : 'Teatro virtual desligado.'); };
+sock.on('react2', ({ id, e }) => {
+  if (!theater || typeof e !== 'string') return;
+  const el = [...$('seats').children].find(x => x.dataset.id === id); if (!el) return;
+  const f = document.createElement('span'); f.className = 'sfloat'; f.textContent = e.slice(0, 4); el.appendChild(f); setTimeout(() => f.remove(), 1700);
+});
+setTimeout(seatsRender, 0);
 function camStop() {
   if (!cam) return;
   const tr = cam.getTracks(); cam = null;
