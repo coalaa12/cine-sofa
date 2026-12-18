@@ -751,6 +751,8 @@ input[type=date],input[type=time]{color-scheme:dark}
 .evcd{display:inline-block;margin:.3em 0 .8em;padding:.25em .8em;border:1px solid var(--lamp);border-radius:999px;color:var(--hi);font-weight:600;font-size:.9rem}
 .evgo{display:flex;flex-wrap:wrap;gap:6px;margin:.4em 0 1em}
 .evgo span{padding:.2em .7em;border:1px solid var(--line);border-radius:999px;font-size:.85rem;color:var(--mute)}
+.sesb{margin-top:.9em}.sesb>b{display:block;font-family:var(--fs);font-size:1.15rem;font-weight:400;margin-bottom:.3em}
+.sesl{list-style:none;margin:0;padding:0;display:grid;gap:6px}.sesl li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card)}.sesl li span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .evbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:.8em}
 .evc .cd{color:var(--hi);font-weight:600}
 
@@ -2918,7 +2920,45 @@ $('bFav').onclick = () => {
   if (AUTH.user) api(r.fav ? 'POST' : 'DELETE', '/api/me/favorites', { code: r.code }).catch(() => {});
   toast(r.fav ? 'Sala adicionada aos favoritos.' : 'Sala removida dos favoritos.');
 };
-$('bLeave').onclick = () => { location.href = location.pathname; };
+/* ---------- resumo ao sair da sala (so no aparelho de quem sai) ---------- */
+const SES = { at: 0, names: new Set(), src: [], react: {}, msgs: {} };
+function sesSrc(s) {
+  if (!s || typeof s !== 'object') return;
+  const k = s.kind === 'file' ? 'f:' + s.name : s.kind === 'url' ? 'u:' + s.url : (s.kind || '?') + ':' + s.id;
+  if (!SES.src.some(x => x.k === k)) SES.src.push({ k, s });
+}
+sock.on('joined', ({ users: list, state }) => { if (!SES.at) SES.at = Date.now(); (list || []).forEach(u => { if (u.id !== sock.id) SES.names.add(u.name); }); if (state && state.src) sesSrc(state.src); });
+sock.on('user-joined', u => SES.names.add(u.name));
+sock.on('source', sesSrc);
+sock.on('react', e => { SES.react[e] = (SES.react[e] || 0) + 1; });
+sock.on('chat', m => { if (m && m.name) SES.msgs[m.name] = (SES.msgs[m.name] || 0) + 1; });
+const sesTitle = x => {
+  const s = x.s;
+  if (s.kind === 'yt') { try { const e = (JSON.parse(localStorage.getItem('cs-resume') || '{}') || {})['yt:' + s.id]; if (e && e.title) return String(e.title).slice(0, 80); } catch (er) {} return ''; }
+  if (s.kind === 'file') return cleanTitle(s.name);
+  if (s.kind === 'url') return cleanTitle(decodeURIComponent((s.url || '').split('?')[0].split('/').pop() || '')).slice(0, 80);
+  return '';
+};
+const sesDur = ms => { const m = Math.max(1, Math.round(ms / 60000)); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + String(m % 60).padStart(2, '0') + ' min' : ''); };
+function sesHtml() {
+  const top = o => Object.entries(o).sort((a, b) => b[1] - a[1]);
+  const me = myName(), all = [me, ...[...SES.names].filter(n => n !== me)].filter(Boolean);
+  const items = SES.src.map(x => ({ x, t: sesTitle(x) }));
+  const rows = items.map(({ x, t }) => '<li><span>' + esc(t || srcName(x.s)) + '</span>' + (t && x.s.kind !== 'twitch' && x.s.kind !== 'kick' ? '<button type="button" class="x" data-grate="' + esc(t) + '">Dar nota</button>' : '') + '</li>').join('');
+  const rx = top(SES.react).map(([e, n]) => e + ' ' + n).join('  '), tk = top(SES.msgs).slice(0, 3).map(([n, c]) => esc(n) + ' (' + c + ')').join(', ');
+  return '<h3>Resumo da sessão</h3><p class="small">Sala <b>' + esc(room) + '</b> · ' + sesDur(Date.now() - SES.at) + ' · ' + all.length + (all.length === 1 ? ' pessoa' : ' pessoas') + '</p>'
+    + '<div class="sesb"><b>Quem esteve aqui</b><div class="evgo">' + all.map(n => '<span>' + esc(n) + '</span>').join('') + '</div></div>'
+    + '<div class="sesb"><b>O que vocês assistiram</b>' + (rows ? '<ul class="sesl">' + rows + '</ul>' : '<p class="small">Nada registrado.</p>') + '</div>'
+    + (rx || tk ? '<div class="sesb">' + (rx ? '<p class="small">Reações: ' + rx + '</p>' : '') + (tk ? '<p class="small">Quem mais falou: ' + tk + '</p>' : '') + '</div>' : '')
+    + '<div class="evbtns"><button type="button" id="sesOut">Sair da sala</button><button type="button" id="sesBack" class="sec">Voltar para a sala</button><button type="button" id="sesNext" class="sec">Marcar a próxima sessão</button></div>';
+}
+const leaveNow = () => { location.href = location.pathname; };
+$('bLeave').onclick = () => {
+  if (!SES.at || (Date.now() - SES.at < 120000 && !SES.src.length)) return leaveNow();
+  modal(sesHtml());
+  $('sesOut').onclick = leaveNow; $('sesBack').onclick = closeModal;
+  $('sesNext').onclick = () => { openSchedNew(); const r = $('evr'); if (r) r.value = String(room || '').slice(0, 30); };
+};
 
 function setConn(st) {
   const c = $('conn'); c.className = 'pill ' + (st === 'on' ? 'on' : 'load');
