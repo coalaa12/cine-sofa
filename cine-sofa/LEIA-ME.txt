@@ -83,7 +83,6 @@ CONVITE, ATRASOS E REMOCAO
   na lista de pessoas (a propria pessoa ou o anfitriao) para sincronizar so ela.
 - Remover alguem (anfitriao) tambem impede essa pessoa de voltar a sala enquanto ela existir
   (o bloqueio e pelo IP; redes compartilhadas podem bloquear quem divide a conexao).
-- Sala com senha mostra um cadeado 🔒 ao lado do nome.
 
 JAM (MUSICA EM GRUPO)
 ---------------------
@@ -223,3 +222,186 @@ AVISO DE ENTRADA E VOLUME DOS SONS
  - Ao lado do botao "Sons" ha um alto-falante com controle de volume (reacoes, fogos e avisos).
    Arraste para baixar ou subir; o icone muda (🔈 🔉 🔊). Clicar no botao liga ou silencia.
    O volume fica salvo neste navegador e vale so para voce.
+
+==============================
+NOVO VISUAL DA PÁGINA INICIAL
+==============================
+- Fundo de cinema em casa (ilustração própria: public/fundo-home.svg) com
+  degradê escuro mais denso na esquerda e nas bordas.
+  Quer uma foto sua? Coloque um arquivo chamado fundo-home.jpg dentro da
+  pasta public: ele passa a ser usado no lugar da ilustração.
+- Logo do sofá em public/logo-sofa.png (barra de topo e tela de abertura).
+- Cartões de vidro, roxo #7C3AED, dourado #FBBF24, formulário com ícones
+  (sem senha de sala: basta o código).
+- "Salas recentes" mostram o tempo de atividade, estrela e avatares de quem
+  estava na sala da última vez (guardado só no seu navegador).
+- A paleta padrão ficou azul-noite; os outros temas em "Aparência" continuam.
+Para publicar: suba index.html, logo-sofa.png e fundo-home.svg (pasta public).
+
+==============================
+ROLETA, CÂMERA E DESENHO
+==============================
+🎰 Roleta (aba Diversão): sorteia entre os filmes que o pessoal sugeriu em
+   "Sugerir filme" (mínimo 2). O servidor escolhe, então todos veem a mesma
+   roda girar e o mesmo resultado.
+📷 Câmera (aba Sessão, "Conversa por voz"): liga a sua câmera. Ela vira uma
+   bolinha no canto do vídeo para quem estiver no áudio (clique na bolinha
+   para aumentar). Ligar a câmera já entra no áudio, com o microfone mutado.
+   Precisa de https (no Render já é). O vídeo vai direto entre as pessoas.
+✏️ Desenhar (botão ao lado das reações): escolha cor e espessura e rabisque
+   sobre o vídeo. Todos veem e os traços somem sozinhos depois de uns 5 s.
+   🧽 apaga os seus traços; ✕ ou Esc sai do modo desenho.
+Para publicar: suba server.js e a pasta public.
+
+==============================
+ANIMAÇÕES NOVAS
+==============================
+- Fundo da Home com movimento lento de câmera e partículas de luz subindo.
+- Título, chips e cartões de salas entram em sequência; as seções aparecem
+  ao rolar a página.
+- Botões com brilho que passa no hover, ondinha ao clicar e leve "afundar".
+- Sofá da logo balança de leve (e dá uma sacudida ao passar o mouse).
+- Reações balançam no hover; barras de votação crescem suavemente.
+- Trocar o tema em "Aparência" agora muda as cores com transição suave.
+- Quem usa "reduzir movimento" no aparelho não vê nada disso.
+Para publicar: suba a pasta public (index.html).
+
+==============================
+ÍCONES, 3-2-1 E AVISOS
+==============================
+- Ícones do app (aba, tela inicial do celular, instalar app) agora usam o
+  sofá da logo: icon-192.png, icon-512.png, icon-512-maskable.png e
+  apple-touch-icon.png (pasta public). No celular pode ser preciso
+  reinstalar o app para o ícone novo aparecer.
+- 🎬 Contagem 3-2-1 (aba Sessão): todos pausam, aparece 3-2-1 com bipes e
+  o play é dado junto.
+- 🔔 Avisos (aba Sessão): se ligado, o navegador avisa quando alguém entra
+  ou escreve com a aba em segundo plano. Cada pessoa liga o seu.
+- Legenda .srt, Intervalo e Agendar sessão já existiam (aba Sessão).
+- Acessibilidade: área principal marcada, campos de arquivo escondidos do
+  leitor de tela.
+Para publicar: suba server.js e a pasta public inteira.
+
+==============================
+PRÉVIA DO LINK, HISTÓRICO, MINI JANELA E BANIDOS
+==============================
+- Prévia do link: ao colar o endereço no WhatsApp/Discord aparece a imagem
+  og-image.png (1200x630) e o texto. O convite de uma sala mostra
+  "Venha assistir comigo na sala <nome>". Se o app de mensagens já tinha
+  guardado a prévia antiga, pode demorar para atualizar.
+- 🎞️ Histórico (botão na barra da Home e na aba Tela): filmes que você
+  assistiu mais de 2 minutos, com nota de 1 a 5 estrelas. Ao terminar um
+  filme o site pergunta a nota. Fica só no seu navegador.
+- 🪟 Mini janela (aba Tela): deixa o vídeo numa janelinha por cima de outros
+  apps. Funciona com link direto, arquivo e transmissão (YouTube/Twitch
+  não permitem).
+- 🚫 Banidos (aba Sessão, só anfitrião): lista quem foi removido e deixa
+  perdoar. O ✕ da lista de pessoas continua removendo e banindo.
+- Já existiam: reações nas mensagens do chat e Modo cinema.
+Para publicar: suba server.js e a pasta public inteira (tem og-image.png novo).
+
+
+=====================================================
+RANKING GLOBAL DE FILMES ("mini IMDb")
+=====================================================
+Na página inicial aparece "Mais bem avaliados". Quem tem conta pode buscar
+um filme e dar de 1 a 5 estrelas (clicar na mesma estrela de novo remove a nota).
+Cada pessoa tem um voto por filme. O ranking usa média ponderada, então um
+filme com 1 voto só não passa na frente de um com vários.
+Os dados dos filmes (título, ano, pôster) vêm do OMDb (omdbapi.com).
+Os títulos vêm em inglês (nome original) e a chave grátis permite
+1.000 buscas por dia.
+
+COMO ATIVAR (só uma vez):
+1. Vá em https://www.omdbapi.com/apikey.aspx , escolha "FREE",
+   coloque seu e-mail e nome e envie.
+2. Chega um e-mail com a chave e um link de ativação. CLIQUE no link
+   (sem ativar, a chave não funciona).
+3. No Render: seu serviço > Environment > Add Environment Variable
+      Key:   OMDB_KEY
+      Value: (a chave)
+4. Salve; o Render reinicia sozinho.
+NUNCA cole essa chave no chat nem no GitHub: só no Render.
+
+Sem a chave o site funciona normal; só a busca de filmes avisa
+"não foi configurada". As notas exigem contas (DATABASE_URL já existe).
+
+Para publicar: suba server.js e a pasta public inteira.
+
+
+=====================================================
+ESTABILIDADE: SALAS QUE SOBREVIVEM A REINICIOS
+=====================================================
+O Render reinicia o site de vez em quando (atualização, deploy, plano
+grátis). Antes, isso apagava todas as salas. Agora (com DATABASE_URL):
+- A cada 10 segundos o site guarda uma cópia de cada sala: vídeo e minuto
+  em que estava, fila, enquete, Jam, chat (últimas 50 mensagens, sem fotos),
+  senha e se é pública/trancada.
+- Depois do reinício, quem estava na sala volta sozinho (o navegador
+  reconecta). O vídeo volta PAUSADO no minuto certo, e o primeiro a voltar
+  vira o anfitrião.
+- Salas que ninguém reabrir em 15 minutos são descartadas.
+- Quando todo mundo sai de propósito, a cópia é apagada (nada fica guardado).
+- Cópias com mais de 6 horas são apagadas sozinhas.
+Não é guardado: fotos do chat, legendas, câmera e voz (ligue de novo).
+
+SITE SEMPRE ACORDADO (plano grátis do Render):
+O site faz um "toque" em si mesmo a cada 10 minutos para o Render não
+colocá-lo para dormir. Funciona sozinho, sem configurar nada (usa a variável
+RENDER_EXTERNAL_URL que o próprio Render cria). Para desligar, crie a variável
+KEEPALIVE com valor 0. Obs.: o plano grátis dá 750 horas por mês, o que
+cobre um site ligado o mês todo.
+
+
+=====================================================
+TELA DE ABERTURA COM MURAL DE CARTAZES
+=====================================================
+A página inicial abre com um mural de cartazes de filmes ao fundo, que
+trocam sozinhos de tempo em tempo, o logo grande e o botão "Começar", que
+leva ao formulário. Quem já usou o site antes vê a abertura mais baixa.
+- Com a chave OMDB_KEY configurada no Render (a mesma do ranking de filmes),
+  o mural mostra as capas reais. O servidor busca as capas uma vez por dia
+  (cerca de 73 consultas, dentro do limite grátis de 1.000 por dia).
+- Sem a chave, o mural usa cartazes "tipográficos" (nome do filme sobre cores
+  quentes), então a tela fica viva do mesmo jeito.
+- A troca pausa quando a aba está escondida, quando você rola para baixo ou
+  quando entra numa sala. Quem usa "reduzir movimento" vê o mural parado.
+Para publicar: suba server.js e public/index.html.
+
+
+=====================================================
+SESSÃO MARCADA E "QUERO ASSISTIR"
+=====================================================
+SESSÃO MARCADA
+- Na página inicial: "Marcar uma sessão para depois" (ou o botão em "Sessões marcadas").
+  Escolha nome, dia, hora e código da sala. O convite (link) é copiado na hora.
+- Quem abre o link vê a sessão, a contagem regressiva e quem vai, e confirma
+  presença com um clique (sem precisar de conta). Dá para "Adicionar à agenda"
+  (arquivo .ics) e "Entrar na sala".
+- As sessões aparecem na página inicial de quem criou ou abriu o convite.
+- O link tem prévia própria (título e horário de Brasília) ao colar no WhatsApp.
+- Com DATABASE_URL, as sessões sobrevivem a reinícios. São apagadas 24 horas depois
+  do horário. Limites: até 60 dias à frente, 10 sessões por hora por pessoa.
+
+QUERO ASSISTIR (votação da sala)
+- Na sala, botão "Quero assistir": busca o filme (OMDb, com capa e ano), e ele
+  entra na lista. Todo mundo vota; "Sortear entre eles" gira a roleta.
+- Filme repetido vira um voto. Máximo de 12 por sala; o anfitrião limpa a lista.
+- Sem OMDB_KEY, ainda dá para "Adicionar só pelo nome".
+Para publicar: suba server.js, a pasta public inteira (tem ícones e og-image novos).
+
+==================================================
+CO-ANFITRIÃO E LEMBRETE DA SESSÃO
+==================================================
+Co-anfitrião
+- Na aba "Pessoas" da sala, o anfitrião vê um escudo ao lado de cada pessoa. Clicar nele torna a pessoa co-anfitriã (de novo para tirar). Máximo de 4.
+- O co-anfitrião pode: controlar o vídeo mesmo com a sala travada, mexer na fila e na lista "Quero assistir", apagar mensagens, remover pessoas (menos o anfitrião e outros co-anfitriões), ver os banidos, fazer palpite e resumo.
+- Só o anfitrião pode: travar os controles, tornar a sala pública, passar o anfitrião e escolher co-anfitriões.
+- Se o anfitrião sair, o cargo vai primeiro para um co-anfitrião (senão, para quem sobrou).
+- Nada novo para configurar: é só subir o server.js e a pasta public.
+
+Lembrete da sessão marcada
+- Ao marcar uma sessão ou confirmar presença, o lembrete liga sozinho (o navegador pede permissão para avisos). Dá para ligar/desligar em "Lembrete" na janela da sessão.
+- Avisa 15 minutos antes e na hora, com uma notificação do navegador e um aviso dentro do site.
+- Funciona só com o site aberto (pode ser em outra aba ou minimizado). Com o navegador fechado não chega nada: isso exigiria notificações push com servidor, que não estão incluídas.
+- No celular, o aviso usa o service worker (sw.js foi atualizado: suba o arquivo também).
