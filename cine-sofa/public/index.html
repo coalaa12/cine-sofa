@@ -563,14 +563,14 @@ html.has-bg #dust{display:none}
 .mc{flex:none;width:132px;display:grid;gap:4px;text-align:left;padding:8px;background:var(--glass);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.1);border-radius:16px;color:var(--ink);scroll-snap-align:start;transition:transform .2s var(--ease),border-color .2s}
 .mc:hover{transform:translateY(-3px);border-color:var(--lamp)}
 .mc b{font-size:.86rem;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.mc small,.mr small{color:var(--mute)}
+.mc small,.mr small,.wr small{color:var(--mute)}
 .mp{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:10px;background:var(--card);display:block}
 .np{display:grid;place-items:center;font-size:2rem}
 #topr h2{display:flex;align-items:center;gap:12px;flex-wrap:wrap}#topr h2 .sec{font-size:.8rem;padding:.3em .8em}
 .tmdbc{opacity:.7;margin-top:6px}
 .mres{display:grid;gap:8px;margin-top:10px;max-height:min(50vh,380px);overflow:auto}
-.mr{display:flex;align-items:center;gap:10px;text-align:left;padding:6px;border-radius:12px;background:var(--card);border:1px solid var(--line);color:var(--ink)}
-.mr:hover{border-color:var(--lamp)}.mr span{display:grid;min-width:0}.mr b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mr,.wr{display:flex;align-items:center;gap:10px;text-align:left;padding:6px;border-radius:12px;background:var(--card);border:1px solid var(--line);color:var(--ink)}
+.mr:hover,.wr:hover{border-color:var(--lamp);background:var(--card)}.mr span,.wr span{display:grid;min-width:0}.mr b,.wr b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mth{width:40px;height:60px;object-fit:cover;border-radius:6px;flex:none;background:var(--bg)}
 .r1{display:flex;gap:16px;align-items:flex-start;margin-top:8px}.r1 .mp.big{width:120px;flex:none}
 .r1 .star{font-size:1.9rem}
@@ -741,6 +741,29 @@ html.has-bg #scene{display:none}
 .cv-in small{display:block;margin-top:1.1em;color:var(--mute);letter-spacing:.04em}
 @media (max-width:640px){#cover{--g:7px}}
 @media (prefers-reduced-motion:reduce){.pcol{animation:none}.pf{transition:none}}
+
+/* ---- Sessões marcadas ---- */
+.lnk,.lnk:hover{background:none;border:0;box-shadow:none;color:var(--hi);padding:.5em 0 0;margin:0 auto;display:block;text-decoration:underline;text-underline-offset:3px;font-weight:500;font-size:.92rem;filter:none}
+.lnk:hover{color:var(--ink)}
+input[type=date],input[type=time]{color-scheme:dark}
+.evrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.evbig{font-family:var(--fs);font-size:clamp(1.8rem,5vw,2.6rem);line-height:1.05;margin:.1em 0 .2em}
+.evcd{display:inline-block;margin:.3em 0 .8em;padding:.25em .8em;border:1px solid var(--lamp);border-radius:999px;color:var(--hi);font-weight:600;font-size:.9rem}
+.evgo{display:flex;flex-wrap:wrap;gap:6px;margin:.4em 0 1em}
+.evgo span{padding:.2em .7em;border:1px solid var(--line);border-radius:999px;font-size:.85rem;color:var(--mute)}
+.evbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:.8em}
+.evc .cd{color:var(--hi);font-weight:600}
+
+/* ---- Quero assistir (votação com capas) ---- */
+.pw{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--line)}
+.pw:first-of-type{border-top:0}
+.pw .mth,.pw .np{width:34px;height:50px;border-radius:3px;flex:none;object-fit:cover}
+.pw .pt{flex:1;min-width:0;display:grid;line-height:1.25}
+.pw .pt b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.pw .pt small{color:var(--mute)}
+.pw.top .pt b::before{content:'';display:inline-block;width:.5em;height:.5em;border-radius:50%;background:var(--lamp);margin-right:.45em;vertical-align:.08em}
+.pw button.x{flex:none}
+.wsp{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -848,8 +871,10 @@ html.has-bg #scene{display:none}
         <button id="enter"><i data-ic="arrow"></i> Entrar na sala</button>
         <button id="create" class="sec"><i data-ic="plus"></i> Criar sala nova</button>
       </div>
+      <button type="button" id="bSched0" class="lnk">Marcar uma sessão para depois</button>
     </div>
   </section>
+  <section id="sched" class="rail hide"><h2>Sessões marcadas <button type="button" id="bSched" class="sec">Marcar sessão</button></h2><div class="cards"></div></section>
   <section id="recent" class="rail hide"><h2>Salas recentes</h2><div class="cards"></div></section>
   <section id="favs" class="rail hide"><h2><i data-ic="star"></i> Favoritas</h2><div class="cards"></div></section>
   <section id="resume" class="rail hide"><h2>▶ Continuar assistindo <button class="x" id="resClear" title="Esquecer tudo neste navegador">Limpar</button></h2><div class="cards"></div></section>
@@ -934,7 +959,7 @@ html.has-bg #scene{display:none}
     <div class="tools hide" data-g="votos">
       <h4 class="tg">Escolham juntos</h4>
       <div class="tr">
-        <button id="bSug" class="sec">🎬 Sugerir filme</button>
+        <button id="bSug" class="sec">Quero assistir</button>
         <button id="bRoul" class="sec" title="Sorteia entre os filmes sugeridos">🎰 Roleta: o que assistir</button>
         <button id="bQuick" class="sec">📊 Enquete rápida</button>
       </div>
@@ -1569,7 +1594,7 @@ async function openRate(prefill, movie) {
 }
 function rateOne(m) {
   const cur = rateMine[m.id] || 0;
-  modal('<h3>' + esc(m.title) + '</h3><div class="r1">' + poster(m, 'mp big') + '<div><p class="small">' + esc(m.year || '') + '</p><p>Sua nota:</p><div class="hs" id="r1s" role="group" aria-label="Sua nota">' + [1, 2, 3, 4, 5].map(n => '<button type="button" class="star' + (n <= cur ? ' on' : '') + '" data-n="' + n + '" aria-label="' + n + ' estrelas">★</button>').join('') + '</div><p class="small" id="r1m"></p><button type="button" class="sec" id="r1b">← Buscar outro</button></div></div><p class="small tmdbc">Dados e imagens: TMDB.</p>');
+  modal('<h3>' + esc(m.title) + '</h3><div class="r1">' + poster(m, 'mp big') + '<div><p class="small">' + esc(m.year || '') + '</p><p>Sua nota:</p><div class="hs" id="r1s" role="group" aria-label="Sua nota">' + [1, 2, 3, 4, 5].map(n => '<button type="button" class="star' + (n <= cur ? ' on' : '') + '" data-n="' + n + '" aria-label="' + n + ' estrelas">★</button>').join('') + '</div><p class="small" id="r1m"></p><button type="button" class="sec" id="r1b">← Buscar outro</button></div></div><p class="small tmdbc">Dados e capas: OMDb (omdbapi.com).</p>');
   $('r1b').onclick = () => openRate(m.title);
   $('r1s').onclick = async e => {
     const b = e.target.closest('.star'); if (!b) return; const n = +b.dataset.n, now = rateMine[m.id] === n ? 0 : n;
@@ -1925,12 +1950,13 @@ function renderPoll(p) {
   lastPoll = p;
   const el = $('poll'); if (!p.length) return el.classList.add('hide');
   el.classList.remove('hide');
-  el.innerHTML = '<b>Votação do filme</b>' + p.map(o => '<div>' + esc(o.title) + ' <small>(' + esc(o.by) + ')</small> <button class="x" data-v="' + o.id + '">' + (o.voters.includes(sock.id) ? '✓ ' : '') + o.n + ' voto(s)</button></div>').join('') +
-    (sock.id === hostId ? '<div><button class="x" id="pclr">Limpar votação</button></div>' : '');
+  const best = Math.max(...p.map(o => o.n)), sorted = p.slice().sort((a, b) => b.n - a.n);
+  el.innerHTML = '<b>Quero assistir</b>' + sorted.map(o => '<div class="pw' + (o.n === best && best > 0 ? ' top' : '') + '">' + (o.poster ? poster(o, 'mth') : '') + '<span class="pt"><b>' + esc(o.title) + '</b><small>' + (o.year ? esc(o.year) + ' · ' : '') + 'sugerido por ' + esc(o.by) + '</small></span><button class="x" data-v="' + o.id + '">' + (o.voters.includes(sock.id) ? '✓ ' : '') + o.n + (o.n === 1 ? ' voto' : ' votos') + '</button></div>').join('') +
+    '<div class="wsp">' + (p.length >= 2 ? '<button class="x" id="pspin">Sortear entre eles</button>' : '') + (sock.id === hostId ? '<button class="x" id="pclr">Limpar lista</button>' : '') + '</div>';
 }
 sock.on('poll', p => { renderPoll(p); if (p.length) ping(); });
-$('poll').onclick = e => { const b = e.target.closest('[data-v]'); if (b) sock.emit('vote', b.dataset.v); if (e.target.id === 'pclr') sock.emit('poll-clear'); };
-$('bRoul').onclick = () => { if (lastPoll.length < 2) return toast('Sugiram pelo menos 2 filmes em "Sugerir filme" para girar a roleta.'); sock.emit('roulette'); };
+$('poll').onclick = e => { const b = e.target.closest('[data-v]'); if (b) sock.emit('vote', b.dataset.v); if (e.target.id === 'pclr') sock.emit('poll-clear'); if (e.target.id === 'pspin') $('bRoul').click(); };
+$('bRoul').onclick = () => { if (lastPoll.length < 2) return toast('Sugiram pelo menos 2 filmes em "Quero assistir" para girar a roleta.'); sock.emit('roulette'); };
 const WCOL = ['#7C3AED', '#F59E0B', '#2563EB', '#DB2777', '#059669', '#EA580C', '#6D28D9', '#0891B2'];
 let wheelRun = 0;
 sock.on('roulette', ({ items, idx, by }) => {
@@ -1963,7 +1989,22 @@ sock.on('roulette', ({ items, idx, by }) => {
     draw(end * e); if (k < 1) requestAnimationFrame(f); else done();
   })(t0);
 });
-$('bSug').onclick = () => { const t = (prompt('Qual filme você sugere?') || '').trim(); if (t) sock.emit('suggest', t); };
+$('bSug').onclick = () => {
+  modal('<h3>Quero assistir</h3><p class="small">Busque o filme e ele entra na lista da sala. Todo mundo vota, e vocês podem sortear entre os mais votados.</p><input id="wq" placeholder="Buscar filme (ex.: Matrix)" autocomplete="off" aria-label="Buscar filme"><div id="wres" class="mres" aria-live="polite"></div><div class="wsp"><button type="button" id="wname" class="sec">Adicionar só pelo nome</button><button type="button" id="wx" class="sec">Fechar</button></div>');
+  let tm = 0, seq = 0;
+  const go = async () => {
+    const t = $('wq').value.trim(), my = ++seq; if (t.length < 2) { $('wres').innerHTML = ''; return; }
+    $('wres').innerHTML = '<p class="small">Buscando…</p>';
+    try {
+      const r = (await api('GET', '/api/movies/search?q=' + encodeURIComponent(t))).results; if (my !== seq) return;
+      $('wres').innerHTML = r.length ? r.map(m => '<button type="button" class="wr" data-mid="' + m.id + '">' + poster(m, 'mth') + '<span><b>' + esc(m.title) + '</b><small>' + esc(m.year || '') + '</small></span></button>').join('') : '<p class="small">Nada encontrado. Os títulos são em inglês, tente o nome original, ou use "Adicionar só pelo nome".</p>';
+    } catch (e) { if (my === seq) $('wres').innerHTML = '<p class="small">' + esc(e.message) + ' Use "Adicionar só pelo nome".</p>'; }
+  };
+  $('wq').oninput = () => { clearTimeout(tm); tm = setTimeout(go, 350); };
+  $('wres').onclick = e => { const b = e.target.closest('.wr'); if (!b) return; b.disabled = true; sock.emit('suggest-movie', +b.dataset.mid, r => { if (r && r.error) { b.disabled = false; return toast(r.error); } closeModal(); toast(r && r.dup ? 'Já estava na lista: seu voto foi contado.' : 'Filme adicionado à lista!'); }); };
+  $('wname').onclick = () => { const t = $('wq').value.trim(); if (t.length < 2) { toast('Escreva o nome do filme na caixa.'); return $('wq').focus(); } sock.emit('suggest', t); closeModal(); };
+  $('wx').onclick = closeModal; $('wq').focus();
+};
 $('bQAdd').onclick = () => {
   const u = (prompt('Cole o link do YouTube (vídeo ou playlist), Twitch, Kick ou de um vídeo (.mp4):') || '').trim(); if (!u) return;
   const pli = playlistId(u);
@@ -2567,6 +2608,95 @@ document.addEventListener('pointermove', e => {
   load().then(n => { let tries = 0; const again = () => { if (tries++ >= 6 || items.filter(x => x.p).length >= items.length * .8) return; setTimeout(() => load().then(again), 8000 + 7000 * tries); }; again(); });
   $('cvGo').onclick = () => { const n = $('name'), t = n.value && !n.readOnly ? $('code') : (n.readOnly ? $('code') : n); n.scrollIntoView({ block: 'center', behavior: RM ? 'auto' : 'smooth' }); setTimeout(() => (n.value ? $('code') : n).focus({ preventScroll: true }), RM ? 0 : 600); };
 })();
+
+/* ---------- sessoes marcadas ---------- */
+const EVTOK = (() => { try { let t = localStorage.getItem('cs-tok'); if (!/^[a-z0-9]{12,40}$/i.test(t || '')) { t = [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(36).padStart(2, '0')).join('').slice(0, 20); localStorage.setItem('cs-tok', t); } return t; } catch (e) { return 'x' + Math.random().toString(36).slice(2, 16); } })();
+const evIds = () => { try { return JSON.parse(localStorage.getItem('cs-events') || '[]').filter(x => /^[a-z0-9]{6,12}$/.test(x)).slice(0, 20); } catch (e) { return []; } };
+const evSaveIds = a => { try { localStorage.setItem('cs-events', JSON.stringify([...new Set(a)].slice(0, 20))); } catch (e) {} };
+let EVC = {};
+const evWhen = at => new Date(at).toLocaleString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+const evLink = id => location.origin + '/?evento=' + id;
+function cdText(at) {
+  const d = at - Date.now(); if (d <= -3 * 3600e3) return 'Já passou'; if (d <= 0) return 'Rolando agora';
+  const m = Math.round(d / 60000); if (m < 60) return 'Começa em ' + m + ' min';
+  const h = Math.floor(m / 60); if (h < 48) return 'Em ' + h + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : '');
+  return 'Em ' + Math.round(h / 24) + ' dias';
+}
+function renderSched() {
+  const el = $('sched'), list = Object.values(EVC).sort((a, b) => a.at - b.at);
+  el.classList.toggle('hide', !list.length);
+  el.querySelector('.cards').innerHTML = list.map(e => '<div class="rc evc" role="button" tabindex="0" data-ev="' + e.id + '"><b>' + esc(e.title) + '</b><small>' + esc(evWhen(e.at)) + '</small><small class="cd" data-at="' + e.at + '">' + cdText(e.at) + '</small><small>' + e.going.length + (e.going.length === 1 ? ' confirmado' : ' confirmados') + (e.me ? ' (você)' : '') + '</small><span class="go">Abrir</span></div>').join('');
+}
+async function loadSched() {
+  const ids = evIds(); if (!ids.length) { EVC = {}; return renderSched(); }
+  const got = await Promise.all(ids.map(id => api('GET', '/api/events/' + id + '?tok=' + EVTOK).then(r => r.event).catch(e => (/Erro 404|não encontrada/.test(e.message) ? null : undefined))));
+  const keep = []; EVC = {};
+  ids.forEach((id, i) => { if (got[i]) { EVC[id] = got[i]; keep.push(id); } else if (got[i] === undefined) keep.push(id); });
+  evSaveIds(keep); renderSched();
+}
+function icsFor(e) {
+  const z = t => new Date(t).toISOString().replace(/[-:]/g, '').replace(/\.\d+/, ''), q = t => String(t).replace(/([,;\\])/g, '\\$1');
+  const txt = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Cine Sofa//PT', 'BEGIN:VEVENT', 'UID:' + e.id + '@cine-sofa', 'DTSTAMP:' + z(Date.now()), 'DTSTART:' + z(e.at), 'DTEND:' + z(e.at + 2 * 3600e3), 'SUMMARY:' + q('Cine Sofá: ' + e.title), 'DESCRIPTION:' + q('Sala ' + e.room + ' - ' + evLink(e.id)), 'URL:' + evLink(e.id), 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/calendar' })); a.download = 'cine-sofa-' + e.id + '.ics'; document.body.appendChild(a); a.click(); a.remove();
+}
+let evTimer = null;
+function openEvent(e) {
+  const nm = AUTH.user ? AUTH.user.username : ($('name').value || '');
+  const draw = ev => '<h3>Sessão marcada</h3><div class="evbig">' + esc(ev.title) + '</div><p>' + esc(evWhen(ev.at)) + ' <span class="small">(seu horário)</span></p><span class="evcd" id="evcd" data-at="' + ev.at + '">' + cdText(ev.at) + '</span>'
+    + '<p class="small">Sala <b>' + esc(ev.room) + '</b> · marcada por ' + esc(ev.by) + '</p>'
+    + '<div class="evgo" aria-label="Quem vai">' + (ev.going.length ? ev.going.map(n => '<span>' + esc(n) + '</span>').join('') : '<span>ninguém ainda</span>') + '</div>'
+    + '<label class="fld">Seu nome<span class="inp"><input id="evn" maxlength="24" value="' + esc(nm) + '"' + (AUTH.user ? ' readonly' : '') + '></span></label>'
+    + '<div class="evbtns"><button type="button" id="evYes">' + (ev.me ? 'Presença confirmada' : 'Eu vou!') + '</button>' + (ev.me ? '<button type="button" id="evNo" class="sec">Não vou mais</button>' : '') + '<button type="button" id="evEnter" class="sec">Entrar na sala</button></div>'
+    + '<div class="evbtns"><button type="button" id="evCopy" class="sec">Copiar convite</button><button type="button" id="evIcs" class="sec">Adicionar à agenda</button></div>';
+  const wire = ev => {
+    EVC[ev.id] = ev; const ids = evIds(); if (!ids.includes(ev.id)) evSaveIds([ev.id, ...ids]); renderSched();
+    $('evYes').onclick = async () => { const n = $('evn').value.trim(); if (!n) { toast('Diga seu nome para confirmar.'); return $('evn').focus(); } try { const r = await api('PUT', '/api/events/' + ev.id + '/rsvp', { tok: EVTOK, name: n, yes: true }); if (!AUTH.user && !$('name').value) $('name').value = n; modal(draw(r.event)); wire(r.event); toast('Presença confirmada!'); } catch (x) { toast(x.message); } };
+    if ($('evNo')) $('evNo').onclick = async () => { try { const r = await api('PUT', '/api/events/' + ev.id + '/rsvp', { tok: EVTOK, yes: false }); modal(draw(r.event)); wire(r.event); } catch (x) { toast(x.message); } };
+    $('evEnter').onclick = () => { const n = $('evn').value.trim(); if (!n) { toast('Diga seu nome para entrar.'); return $('evn').focus(); } closeModal(); if (!AUTH.user) $('name').value = n; $('code').value = ev.room; $('enter').click(); };
+    $('evCopy').onclick = () => navigator.clipboard.writeText(evLink(ev.id)).then(() => toast('Convite copiado!'), () => toast(evLink(ev.id)));
+    $('evIcs').onclick = () => icsFor(ev);
+    clearInterval(evTimer); evTimer = setInterval(() => { const c = $('evcd'); if (!c) return clearInterval(evTimer); c.textContent = cdText(+c.dataset.at); }, 20000);
+  };
+  modal(draw(e)); wire(e);
+}
+function openSchedNew() {
+  const d = new Date(), pad = n => String(n).padStart(2, '0'), hh = Math.min(23, d.getHours() + 2);
+  const today = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  const nm = AUTH.user ? AUTH.user.username : ($('name').value || '');
+  modal('<h3>Marcar sessão</h3><p class="small">Escolha o dia e a hora. Você recebe um link para mandar aos amigos, e eles confirmam presença.</p>'
+    + '<label class="fld">Nome da sessão<span class="inp"><input id="evt" maxlength="60" placeholder="ex.: Sexta de terror"></span></label>'
+    + '<div class="evrow"><label class="fld">Dia<span class="inp"><input id="evd" type="date" min="' + today + '" value="' + today + '"></span></label><label class="fld">Hora<span class="inp"><input id="evh" type="time" value="' + pad(hh) + ':00"></span></label></div>'
+    + '<label class="fld">Código da sala<span class="inp"><input id="evr" maxlength="30" placeholder="ex.: sexta-de-terror"></span></label>'
+    + '<label class="fld">Seu nome<span class="inp"><input id="evn" maxlength="24" value="' + esc(nm) + '"' + (AUTH.user ? ' readonly' : '') + '></span></label>'
+    + '<div class="evbtns"><button type="button" id="evMk">Marcar e copiar convite</button><button type="button" id="evX" class="sec">Cancelar</button></div>');
+  let touched = false; $('evr').oninput = () => { touched = true; };
+  $('evt').oninput = () => { if (!touched) $('evr').value = $('evt').value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30); };
+  $('evX').onclick = closeModal;
+  $('evMk').onclick = async () => {
+    const at = new Date($('evd').value + 'T' + $('evh').value).getTime();
+    if (!Number.isFinite(at)) return toast('Escolha o dia e a hora.');
+    try {
+      const r = await api('POST', '/api/events', { title: $('evt').value, name: $('evn').value, room: $('evr').value, at, tok: EVTOK });
+      if (!AUTH.user && !$('name').value) $('name').value = $('evn').value.trim();
+      evSaveIds([r.event.id, ...evIds()]); EVC[r.event.id] = r.event; renderSched();
+      const link = evLink(r.event.id); try { await navigator.clipboard.writeText(link); toast('Sessão marcada! Convite copiado.'); } catch (e) { toast('Sessão marcada!'); }
+      openEvent(r.event);
+    } catch (x) { toast(x.message); }
+  };
+  $('evt').focus();
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('#bSched, #bSched0')) return openSchedNew();
+  const c = e.target.closest('.evc'); if (c && EVC[c.dataset.ev]) openEvent(EVC[c.dataset.ev]);
+});
+document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('evc') && EVC[e.target.dataset.ev]) { e.preventDefault(); openEvent(EVC[e.target.dataset.ev]); } });
+setInterval(() => { document.querySelectorAll('#sched .cd').forEach(c => { c.textContent = cdText(+c.dataset.at); }); }, 30000);
+setTimeout(async () => {
+  loadSched();
+  const inv = qs.get('evento'); if (!/^[a-z0-9]{6,12}$/i.test(inv || '')) return;
+  try { history.replaceState(null, '', location.pathname); } catch (e) {}
+  try { openEvent((await api('GET', '/api/events/' + inv.toLowerCase() + '?tok=' + EVTOK)).event); } catch (x) { toast(x.message); }
+}, 0);
 
 /* ---------- animacoes: poeira de luz, entrada dos cartoes, ondinha nos botoes ---------- */
 (() => {
