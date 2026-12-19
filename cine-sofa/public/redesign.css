@@ -342,3 +342,9 @@ body.cine #room {grid-template-columns:1fr;}
 #bJamListen::after {color:var(--on);opacity:.86;}
 #rdEntry .entry-hint,#rdEntry .inv {animation:none;}
 .profile-banner::before {background-image:linear-gradient(90deg,var(--rd-low) 0%,var(--rd-low) 38%,color-mix(in srgb,var(--rd-low) 73%,transparent) 100%),url("/redesign-hero.webp");}
+
+/* No desktop, os atalhos novos da barra lateral substituem os do cabeçalho.
+   Em telas sem barra lateral, o cabeçalho continua dando acesso aos dois. */
+@media (width > 960px) {
+  #nav #bHist, #nav #bLook { display: none !important; }
+}
