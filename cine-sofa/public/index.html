@@ -830,7 +830,7 @@ input[type=date],input[type=time]{color-scheme:dark}
 .pw button.x{flex:none}
 .wsp{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 </style>
-<link rel="stylesheet" href="/redesign.css?v=radio-sofa-1">
+<link rel="stylesheet" href="/redesign.css?v=watchparty-2">
 </head>
 <body>
 <div id="bgphoto" aria-hidden="true"></div><div id="bgveil" aria-hidden="true"></div>
@@ -924,7 +924,7 @@ input[type=date],input[type=time]{color-scheme:dark}
     </div>
   </header>
   <section class="radio-sofa" aria-label="Rádio Sofá">
-    <div class="radio-identity"><span class="radio-icon" aria-hidden="true"><i data-ic="headphones"></i></span><div class="radio-copy"><b>Rádio Sofá</b><span id="radioTrack" aria-live="polite">Música de fundo</span></div></div>
+    <div class="radio-identity"><span class="radio-icon" aria-hidden="true"><i data-ic="headphones"></i></span><div class="radio-copy"><b>Rádio Sofá <span class="radio-eq" aria-hidden="true"><i></i><i></i><i></i></span></b><span id="radioTrack" aria-live="polite">Música de fundo</span></div></div>
     <div class="radio-controls">
       <button type="button" id="radioToggle" aria-label="Ligar Rádio Sofá" title="Ligar rádio"><span aria-hidden="true">▶</span></button>
       <button type="button" class="sec radio-next" id="radioNext" aria-label="Próxima música" title="Próxima música"><span aria-hidden="true"><i data-ic="skip"></i></span></button>
@@ -957,6 +957,12 @@ input[type=date],input[type=time]{color-scheme:dark}
       <button type="button" id="bSched0" class="lnk">Marcar uma sessão para depois</button>
       </div>
     </div>
+  </section>
+  <section class="lobby-pulse" aria-label="Atividade do Cine Sofá">
+    <button type="button" class="pulse-card sec" id="pulseLive"><span class="pulse-icon"><i data-ic="film"></i></span><span><strong id="pulseLiveCount">—</strong><small>Salas públicas agora</small></span><i data-ic="arrow"></i></button>
+    <button type="button" class="pulse-card sec" id="pulseFriends"><span class="pulse-icon green"><i data-ic="user"></i></span><span><strong id="pulseFriendCount">Amigos</strong><small id="pulseFriendHint">Entre para ver a atividade</small></span><i data-ic="arrow"></i></button>
+    <button type="button" class="pulse-card sec" id="pulseSched"><span class="pulse-icon"><i data-ic="calendar"></i></span><span><strong id="pulseSchedCount">0</strong><small>Sessões marcadas</small></span><i data-ic="arrow"></i></button>
+    <button type="button" class="pulse-card sec notice-button" id="pulseNotice"><span class="pulse-icon purple"><i data-ic="bell"></i><span class="notice-dot hide" aria-hidden="true"></span></span><span><strong>Notificações</strong><small id="pulseNoticeHint">Nenhum aviso novo</small></span><i data-ic="arrow"></i></button>
   </section>
   <section id="live" class="rail hide"><h2><span class="live-dot"></span> Salas abertas agora</h2><div class="cards"></div></section>
   <section id="friends" class="rail hide"><h2>Amigos <button type="button" id="bFrAdd" class="sec">Adicionar amigo</button></h2><div class="cards"></div></section>
@@ -991,6 +997,15 @@ input[type=date],input[type=time]{color-scheme:dark}
       <div id="cams" class="hide" aria-label="Câmeras"></div>
       <div id="dtools" class="hide" role="toolbar" aria-label="Ferramentas de desenho"></div>
     </div>
+    <div class="watch-toolbar" aria-label="Controles rápidos de exibição">
+      <span class="watch-status" id="rdWatchStatus"><span class="watch-dot"></span><span id="rdWatchLabel">Aguardando vídeo</span></span>
+      <div class="watch-actions">
+        <button type="button" id="rdCinema" class="sec" aria-pressed="false" title="Modo cinema"><i data-ic="film"></i><span>Cinema</span></button>
+        <button type="button" id="rdFull" class="sec" title="Tela cheia" aria-label="Tela cheia"><i data-ic="screen"></i><span>Tela cheia</span></button>
+        <button type="button" id="roomNotice" class="sec notice-button" aria-label="Notificações" title="Notificações"><i data-ic="bell"></i><span class="notice-dot hide" aria-hidden="true"></span></button>
+      </div>
+    </div>
+    <button type="button" class="sec" id="rdExitCinema"><i data-ic="arrow"></i> Sair do cinema</button>
     <div id="seats" class="hide" role="list" aria-label="Plateia do teatro virtual"></div>
     <div id="reacts"><button>😂</button><button>😱</button><button>❤️</button><button>👏</button><button>🔥</button><button id="bDraw" class="sec" title="Desenhar sobre o vídeo (todos veem)" aria-pressed="false" aria-label="Desenhar sobre o vídeo"><i data-ic="draw"></i><span>Desenhar</span></button><button id="bTheater" class="sec" title="Teatro virtual: todo mundo sentado na plateia, com a câmera de quem ligar" aria-pressed="false">Teatro</button><span class="sg"><button id="bSfx" class="sec" title="Ligar ou silenciar os sons" aria-pressed="false">🔊 Sons</button><input id="sfxVol" type="range" min="0" max="100" step="5" value="80" title="Volume dos sons" aria-label="Volume dos sons"></span></div>
 <div id="mtabs" role="tablist" aria-label="Painéis da sala">
@@ -1026,7 +1041,7 @@ input[type=date],input[type=time]{color-scheme:dark}
       <h4 class="tg">Começar juntos</h4>
       <div class="tr">
         <button id="bCount" class="sec tile" data-hint="Para Netflix, Prime… todos dão play juntos">⏱ Contagem para dar play</button>
-        <button id="bSched" class="sec">📅 Agendar sessão</button>
+        <button id="bSchedRoom" class="sec">📅 Agendar sessão</button>
         <button id="bBreak" class="sec">☕ Intervalo</button>
         <button id="bGo" class="sec" title="Todos pausam, aparece 3-2-1 e o play é dado junto">🎬 Contagem 3-2-1</button>
         <button id="bNotif" class="sec" title="Avisa quando alguém entra ou escreve com a aba em segundo plano">🔔 Avisos: desligados</button>
@@ -1096,7 +1111,7 @@ input[type=date],input[type=time]{color-scheme:dark}
     <input id="srt" type="file" aria-hidden="true" tabindex="-1" accept=".srt,.vtt" class="hide">
   </section>
   <aside aria-label="Chat e pessoas">
-    <div class="chat-heading"><h2><i data-ic="chat"></i> Chat da sala</h2><button type="button" id="rdVoice" class="sec" aria-label="Entrar no áudio"><i data-ic="headphones"></i><span>Entrar no áudio</span></button></div>
+    <div class="chat-heading"><h2><i data-ic="chat"></i> Chat da sala</h2><button type="button" id="rdPeopleToggle" class="sec" title="Recolher lista de pessoas" aria-label="Recolher lista de pessoas" aria-expanded="true" aria-controls="who"><i data-ic="user"></i></button><button type="button" id="rdVoice" class="sec" aria-label="Entrar no áudio"><i data-ic="headphones"></i><span>Entrar no áudio</span></button></div>
     <div id="who"></div>
     <div id="log" aria-live="polite"></div><button id="jump" class="hide" type="button">↓ Novas mensagens</button>
     <div id="typing" class="small" aria-live="polite"></div>
@@ -1975,7 +1990,14 @@ $('bPip').onclick = async () => {
     await el.requestPictureInPicture();
   } catch (e) { toast('Seu navegador não deixou abrir a mini janela.'); }
 };
-$('bCine').onclick = () => document.body.classList.toggle('cine');
+function setCinema(on) { document.body.classList.toggle('cine', on); $('rdCinema').setAttribute('aria-pressed', String(on)); if (on) $('rdExitCinema').focus(); else $('rdCinema').focus(); }
+$('bCine').onclick = $('rdCinema').onclick = () => setCinema(!document.body.classList.contains('cine'));
+$('rdExitCinema').onclick = () => setCinema(false);
+$('rdFull').onclick = () => $('bFull').click();
+$('rdPeopleToggle').onclick = () => { const collapsed = $('room').classList.toggle('people-collapsed'); $('rdPeopleToggle').setAttribute('aria-expanded', String(!collapsed)); $('rdPeopleToggle').setAttribute('aria-label', collapsed ? 'Mostrar pessoas' : 'Recolher lista de pessoas'); $('rdPeopleToggle').title = collapsed ? 'Mostrar pessoas' : 'Recolher lista de pessoas'; };
+addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('cine') && $('modal').classList.contains('hide') && !document.fullscreenElement) setCinema(false); });
+const watchState = () => { const active = $('empty').classList.contains('hide'); $('rdWatchLabel').textContent = active ? 'Sessão em andamento' : 'Aguardando vídeo'; $('rdWatchStatus').classList.toggle('active', active); };
+new MutationObserver(watchState).observe($('empty'), {attributes:true,attributeFilter:['class']});
 /* ---------- Aparencia: cores do tema e foto de fundo (salvas neste navegador) ---------- */
 const THEMES = [
   ['violeta', 'Violeta', '#8B5CF6'], ['azul', 'Azul', '#3b82f6'], ['turquesa', 'Turquesa', '#0d9488'], ['verde', 'Verde', '#16a34a'],
@@ -2850,6 +2872,7 @@ function cdText(at) {
 }
 function renderSched() {
   const el = $('sched'), list = Object.values(EVC).sort((a, b) => a.at - b.at);
+  $('pulseSchedCount').textContent = list.filter(e => e.at >= Date.now()).length;
   el.classList.toggle('hide', !list.length);
   el.querySelector('.cards').innerHTML = list.map(e => '<div class="rc evc" role="button" tabindex="0" data-ev="' + e.id + '"><b>' + esc(e.title) + '</b><small>' + esc(evWhen(e.at)) + '</small><small class="cd" data-at="' + e.at + '">' + cdText(e.at) + '</small><small>' + e.going.length + (e.going.length === 1 ? ' confirmado' : ' confirmados') + (e.me ? ' (você)' : '') + '</small><span class="go">Abrir</span></div>').join('');
 }
@@ -2913,7 +2936,7 @@ function openSchedNew() {
   $('evt').focus();
 }
 document.addEventListener('click', e => {
-  if (e.target.closest('#bSched, #bSched0')) return openSchedNew();
+  if (e.target.closest('#bSched, #bSchedRoom, #bSched0')) return openSchedNew();
   const c = e.target.closest('.evc'); if (c && EVC[c.dataset.ev]) openEvent(EVC[c.dataset.ev]);
 });
 document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('evc') && EVC[e.target.dataset.ev]) { e.preventDefault(); openEvent(EVC[e.target.dataset.ev]); } });
@@ -2930,6 +2953,7 @@ async function remSet(id, on, quiet) {
   remTick();
 }
 async function remNote(title, body, tag) {
+  addNotice(title, body, 'schedule', tag);
   toast(title + ' — ' + body);
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
   const opt = { body, icon: '/icon-192.png', tag, renotify: true, data: { url: '/' } };
@@ -2947,7 +2971,7 @@ function remTick() {
   if (ch) { const ks = Object.keys(fired); if (ks.length > 120) ks.slice(0, ks.length - 120).forEach(k => delete fired[k]); remPut('cs-remfired', fired); }
 }
 setInterval(remTick, 20000);
-setInterval(() => { document.querySelectorAll('#sched .cd').forEach(c => { c.textContent = cdText(+c.dataset.at); }); }, 30000);
+setInterval(() => { if (document.hidden) return; $('pulseSchedCount').textContent = Object.values(EVC).filter(e => e.at >= Date.now()).length; document.querySelectorAll('#sched .cd').forEach(c => { c.textContent = cdText(+c.dataset.at); }); }, 30000);
 setTimeout(async () => {
   loadSched();
   const inv = qs.get('evento'); if (!/^[a-z0-9]{6,12}$/i.test(inv || '')) return;
@@ -3055,6 +3079,8 @@ v.addEventListener('playing', () => { if (chk === v.src) return; chk = v.src; se
 
 /* ---------- Pagina inicial: icones, historico e favoritos (salvos so neste navegador) ---------- */
 const ICONS = {
+  calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>',
+  bell: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',
   skip: '<path d="m5 5 10 7-10 7zM19 5v14"/>',
   volume: '<path d="M3 9h4l5-4v14l-5-4H3zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/>',
 
@@ -3119,13 +3145,18 @@ function renderHome() {
   $('homeEmpty').textContent = all.length ? 'Nenhuma sala encontrada para essa busca.' : 'As salas que você entrar aparecem aqui, só neste navegador.';
 }
 $('find').oninput = renderHome;
+let liveBusy = false, liveSignature = '';
 async function loadLive() {
-  if (document.hidden || $('lobby').classList.contains('hide')) return;
+  if (liveBusy || document.hidden || $('lobby').classList.contains('hide')) return;
+  liveBusy = true;
   try {
     const j = await (await fetch('/api/public-rooms', { cache: 'no-store' })).json(), el = $('live');
+    if (!Array.isArray(j.rooms)) return;
+    $('pulseLiveCount').textContent = j.rooms.length;
+    const signature = JSON.stringify(j.rooms); if (signature === liveSignature) return; liveSignature = signature;
     el.classList.toggle('hide', !j.rooms.length);
     el.querySelector('.cards').innerHTML = j.rooms.map(r => '<div class="rc"><div><b>' + esc(r.code) + (r.pw ? ' 🔒' : '') + '</b><small>' + r.n + (r.n === 1 ? ' pessoa' : ' pessoas') + (r.title ? ' · ' + esc(r.title) : '') + '</small></div><div class="rb"><button class="go" data-go="' + esc(r.code) + '">Entrar ' + ic('arrow') + '</button></div></div>').join('');
-  } catch (e) {}
+  } catch (e) {} finally { liveBusy = false; }
 }
 loadLive(); setInterval(loadLive, 15000);
 $('lobby').addEventListener('click', e => {
@@ -3246,6 +3277,7 @@ $('modal').onclick = e => { if (e.target === $('modal')) closeModal(); };
 addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
 
 function renderAcct() {
+  updateNoticeBadge();
   const el = $('acct'); el.classList.toggle('hide', !AUTH.on);
   if (!AUTH.on) return;
   el.innerHTML = AUTH.user ? '<button class="sec" id="bProfile">' + ava({ ph: AUTH.user.photo, av: AUTH.user.avatar }) + esc(AUTH.user.username) + '</button>'
@@ -3275,17 +3307,74 @@ function showAuth(mode) {
   };
   setTimeout(() => $('aform').querySelector('input').focus(), 0);
 }
+/* ---------- Central de notificações, local e separada por conta ---------- */
+function noticeKey() { return 'cs-notices-v1:' + (AUTH.user ? 'account:' + AUTH.user.username.toLowerCase() : 'guest'); }
+function getNotices() {
+  try { const a = JSON.parse(localStorage.getItem(noticeKey()) || '[]'); return Array.isArray(a) ? a.filter(n => n && typeof n.title === 'string' && typeof n.body === 'string' && Number.isFinite(n.at)).slice(0,40) : []; } catch(e) { return []; }
+}
+function saveNotices(a) { try { localStorage.setItem(noticeKey(), JSON.stringify(a.slice(0,40))); } catch(e) {} updateNoticeBadge(); }
+function updateNoticeBadge() {
+  const count = getNotices().filter(n => !n.read).length;
+  document.querySelectorAll('.notice-dot').forEach(el => { el.classList.toggle('hide', !count); el.textContent = count > 9 ? '9+' : count; });
+  $('pulseNoticeHint').textContent = count ? count + (count === 1 ? ' aviso novo' : ' avisos novos') : 'Nenhum aviso novo';
+  $('roomNotice').setAttribute('aria-label', count ? 'Notificações: ' + count + ' novas' : 'Notificações');
+}
+function addNotice(title, body, kind, key='', rc='') {
+  const list = getNotices();
+  if (key && list.some(n => n.key === key)) return;
+  list.unshift({title:String(title).slice(0,100),body:String(body).slice(0,220),kind,key,rc,at:Date.now(),read:false});
+  saveNotices(list);
+}
+function openNoticeCenter() {
+  const list = getNotices();
+  const rows = list.map((n,i) => '<div class="notice-item' + (n.read ? '' : ' unread') + '"><div><b>' + esc(n.title) + '</b><small>' + esc(new Date(n.at).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})) + '</small></div><p>' + esc(n.body) + '</p>' + (n.kind === 'friends' && AUTH.user ? '<button class="sec" data-notice="'+i+'">Ver amigos</button>' : n.kind === 'invite' && /^[a-z0-9_-]{1,30}$/.test(n.rc) ? '<button class="sec" data-notice="'+i+'">Entrar na sala</button>' : n.kind === 'schedule' ? '<button class="sec" data-notice="'+i+'">Ver sessões</button>' : '') + '</div>').join('');
+  modal('<div class="notice-head"><h3>Notificações</h3>' + (list.some(n => !n.read) ? '<button type="button" id="noticeRead" class="sec">Marcar como lidas</button>' : '') + '</div><div class="notice-list">' + (rows || '<div class="notice-empty">Nenhuma notificação por enquanto.<p>Convites, pedidos de amizade e lembretes aparecem aqui.</p></div>') + '</div><p class="small">Histórico neste navegador.</p>');
+  if ($('noticeRead')) $('noticeRead').onclick = () => { saveNotices(getNotices().map(n => ({...n,read:true}))); openNoticeCenter(); };
+  $('mbody').querySelectorAll('[data-notice]').forEach(b => b.onclick = () => {
+    const n = list[Number(b.dataset.notice)]; if (!n) return;
+    if (n.kind === 'invite' && joinedOnce && room !== n.rc && !confirm('Sair desta sala e entrar na sala ' + n.rc + '?')) return;
+    const a = getNotices(); const match = a.find(x => x.at === n.at && x.title === n.title && x.body === n.body); if (match) match.read = true; saveNotices(a);
+    closeModal();
+    if (n.kind === 'invite' && /^[a-z0-9_-]{1,30}$/.test(n.rc)) {
+      if (joinedOnce && room !== n.rc) location.href = '/?sala=' + encodeURIComponent(n.rc);
+      else if (!joinedOnce) { $('code').value = n.rc; join(); }
+    } else if (n.kind === 'friends') { if (joinedOnce) openFriends(); else showLobbyRail('friends'); }
+    else if (n.kind === 'schedule') { if (joinedOnce) $('bSched0').click(); else if (!$('sched').classList.contains('hide')) showLobbyRail('sched'); else $('bSched0').click(); }
+  });
+  $('mclose').focus();
+}
+function showLobbyRail(id) { $('lobby').classList.remove('entry-open'); $(id).scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'}); }
+$('pulseNotice').onclick = $('roomNotice').onclick = openNoticeCenter;
+$('pulseLive').onclick = () => { if (!$('live').classList.contains('hide')) showLobbyRail('live'); else { $('rdCreateMode').click(); $('lobby').classList.add('entry-open'); $('rdEntry').scrollIntoView({block:'center'}); $('name').focus(); } };
+$('pulseFriends').onclick = () => { if (!AUTH.user) { if (AUTH.on) showAuth('login'); else toast('Contas indisponíveis no momento.'); } else if ($('friends').classList.contains('hide')) openFriends(); else showLobbyRail('friends'); };
+$('pulseSched').onclick = () => { if (!$('sched').classList.contains('hide')) showLobbyRail('sched'); else $('bSched0').click(); };
+updateNoticeBadge();
+addEventListener('storage', e => { if (e.key === noticeKey()) updateNoticeBadge(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !joinedOnce) { loadLive(); if (AUTH.user) loadFriends(); } });
 /* ---------- amigos ---------- */
 let FR = { friends: [], incoming: [], outgoing: [], blocked: [], invisible: false };
-const frAva = u => '<span class="fav">' + (u.photo && PH_OK.test(u.photo) ? '<img alt="" src="' + u.photo + '">' : esc(u.avatar)) + '</span>';
-const frAvaOn = (u, on) => '<span class="fav">' + (u.photo && PH_OK.test(u.photo) ? '<img alt="" src="' + u.photo + '">' : esc(u.avatar)) + '<i class="' + (on ? 'on' : '') + '"></i></span>';
+const frAva = u => '<span class="fav">' + (u.photo && PH_OK.test(u.photo) ? '<img loading="lazy" alt="" src="' + u.photo + '">' : esc(u.avatar)) + '</span>';
+const frAvaOn = (u, on) => '<span class="fav">' + (u.photo && PH_OK.test(u.photo) ? '<img loading="lazy" alt="" src="' + u.photo + '">' : esc(u.avatar)) + '<i class="' + (on ? 'on' : '') + '"></i></span>';
+let friendFlight = null, friendSignature = '';
 async function loadFriends() {
   if (!AUTH.user) { FR = { friends: [], incoming: [], outgoing: [], blocked: [], invisible: false }; return renderFriends(); }
-  try { FR = await api('GET', '/api/friends'); } catch (e) { return; }
-  renderFriends();
+  const account = AUTH.user.username;
+  if (friendFlight && friendFlight.account === account) return friendFlight.promise;
+  const req = { account };
+  req.promise = (async () => {
+    try { const result = await api('GET', '/api/friends'); if (AUTH.user?.username !== account) return; FR = result; renderFriends(); }
+    catch (e) {} finally { if (friendFlight === req) friendFlight = null; }
+  })();
+  friendFlight = req; return req.promise;
 }
 function renderFriends() {
-  const el = $('friends'); el.classList.toggle('hide', !AUTH.user); if (!AUTH.user) return;
+  const el = $('friends'); el.classList.toggle('hide', !AUTH.user);
+  if (!AUTH.user) { friendSignature = ''; $('pulseFriendCount').textContent = 'Amigos'; $('pulseFriendHint').textContent = 'Entre para ver a atividade'; return; }
+  const online = FR.friends.filter(u => u.online).length, watching = FR.friends.filter(u => u.room).length;
+  $('pulseFriendCount').textContent = online + ' online';
+  $('pulseFriendHint').textContent = FR.incoming.length ? FR.incoming.length + ' pedido(s) de amizade' : watching ? watching + (watching === 1 ? ' em uma sala' : ' em salas') : 'Ver seus amigos';
+  FR.incoming.forEach(u => addNotice('Pedido de amizade', u.username + ' quer ser seu amigo.', 'friends', 'request:' + u.username.toLowerCase()));
+  const signature = JSON.stringify([AUTH.user.username,FR]); if (friendSignature === signature) return; friendSignature = signature;
   const inc = FR.incoming.map(u => '<div class="rc fr"><div class="fh">' + frAva(u) + '<div><b>' + esc(u.username) + '</b><small>quer ser seu amigo</small></div></div><div class="rb"><button type="button" data-fa="' + esc(u.username) + '">Aceitar</button><button type="button" class="sec" data-fx="' + esc(u.username) + '">Recusar</button><button type="button" class="x" data-bl="' + esc(u.username) + '" title="Recusar e impedir novos pedidos desta pessoa">Bloquear</button></div></div>').join('');
   const fl = FR.friends.map(u => '<div class="rc fr' + (u.online ? '' : ' off') + '"><div class="fh">' + frAvaOn(u, u.online) + '<div><b>' + esc(u.username) + '</b><small>' + (u.room ? 'na sala ' + esc(u.room) : u.online ? 'online' : 'offline') + '</small></div></div>' + (u.room ? '<div class="rb"><button type="button" class="go" data-go="' + esc(u.room) + '">Entrar na sala</button></div>' : '') + '</div>').join('');
   const empty = !inc && !fl ? '<div class="rc fr"><b>Nenhum amigo ainda</b><small>Toque em "Adicionar amigo" e digite o nome de usuário de quem você quer ter por perto.</small></div>' : '';
@@ -3294,6 +3383,7 @@ function renderFriends() {
 function openFriends() {
   if (!AUTH.user) { toast('Entre na sua conta para usar amigos.'); return showAuth('login'); }
   const draw = () => '<h3>Amigos</h3><form id="frform" class="row"><input id="frn" maxlength="20" placeholder="Nome de usuário do amigo" autocomplete="off" aria-label="Nome de usuário do amigo"><button>Enviar pedido</button></form><p class="err" id="frerr" role="alert"></p>'
+    + (FR.incoming.length ? '<b>Pedidos recebidos</b><div class="frl">' + FR.incoming.map(u => '<div class="frr">' + frAva(u) + '<span class="fn">' + esc(u.username) + '</span><button type="button" data-fa="' + esc(u.username) + '">Aceitar</button><button type="button" class="x" data-fx="' + esc(u.username) + '">Recusar</button><button type="button" class="x" data-bl="' + esc(u.username) + '">Bloquear</button></div>').join('') + '</div>' : '')
     + (FR.outgoing.length ? '<b>Pedidos enviados</b><div class="frl">' + FR.outgoing.map(u => '<div class="frr">' + frAva(u) + '<span class="fn">' + esc(u.username) + '</span><button type="button" class="x" data-fx="' + esc(u.username) + '">Cancelar</button></div>').join('') + '</div>' : '')
     + (FR.friends.length ? '<b>Seus amigos (' + FR.friends.length + ')</b><div class="frl">' + FR.friends.map(u => '<div class="frr">' + frAva(u) + '<span class="fn">' + esc(u.username) + '</span><button type="button" class="x" data-fx="' + esc(u.username) + '" data-rm="1">Remover</button><button type="button" class="x" data-bl="' + esc(u.username) + '">Bloquear</button></div>').join('') + '</div>' : '<p class="small">Você ainda não tem amigos adicionados.</p>')
     + ((FR.blocked || []).length ? '<b>Bloqueados (' + FR.blocked.length + ')</b><div class="frl">' + FR.blocked.map(u => '<div class="frr">' + frAva(u) + '<span class="fn">' + esc(u.username) + '</span><button type="button" class="x" data-ub="' + esc(u.username) + '">Desbloquear</button></div>').join('') + '</div>' : '')
@@ -3324,16 +3414,17 @@ document.addEventListener('click', async e => {
   try {
     if (a) { await api('POST', '/api/friends/accept', { username: a.dataset.fa }); toast('Vocês agora são amigos!'); }
     else { if (x.dataset.rm && !confirm('Remover ' + x.dataset.fx + ' dos seus amigos?')) return; await api('DELETE', '/api/friends/' + encodeURIComponent(x.dataset.fx)); toast(x.dataset.rm ? 'Amigo removido.' : 'Pedido removido.'); }
-    await loadFriends(); if (x && $('frform') && !$('modal').classList.contains('hide')) { closeModal(); setTimeout(openFriends, 220); }
+    await loadFriends(); if ($('frform') && !$('modal').classList.contains('hide')) { closeModal(); setTimeout(openFriends, 220); }
   } catch (er) { toast(er.message); }
 });
 setInterval(() => { if (AUTH.user && !document.hidden && !$('lobby').classList.contains('hide')) loadFriends(); }, 30000);
-sock.on('friend-req', ({ username }) => { toast(username + ' quer ser seu amigo.'); pushNote('Cine Sofá', username + ' quer ser seu amigo', 'friend'); loadFriends(); });
-sock.on('friend-ok', ({ username }) => { toast(username + ' aceitou seu pedido de amizade.'); loadFriends(); });
+sock.on('friend-req', ({ username }) => { if (AUTH.user) addNotice('Pedido de amizade', username + ' quer ser seu amigo.', 'friends', 'request:' + username.toLowerCase()); toast(username + ' quer ser seu amigo.'); pushNote('Cine Sofá', username + ' quer ser seu amigo', 'friend'); loadFriends(); });
+sock.on('friend-ok', ({ username }) => { if (AUTH.user) addNotice('Amizade confirmada', username + ' aceitou seu pedido.', 'friends'); toast(username + ' aceitou seu pedido de amizade.'); loadFriends(); });
 /* convite para a sala */
 let invTimer = 0;
 sock.on('invite', ({ from, room: rc }) => {
   if (!/^[a-z0-9_-]{1,30}$/.test(String(rc))) return;
+  if (AUTH.user) addNotice('Convite para sessão', from + ' convidou você para a sala ' + rc + '.', 'invite', '', rc);
   const bar = $('invbar'); bar.innerHTML = '<span><b>' + esc(from) + '</b> convidou você para a sala <b>' + esc(rc) + '</b></span><button type="button" id="invYes">Entrar</button><button type="button" class="sec" id="invNo">Agora não</button>';
   bar.classList.remove('hide'); clearTimeout(invTimer); invTimer = setTimeout(() => bar.classList.add('hide'), 45000);
   pushNote('Cine Sofá', from + ' convidou você para a sala ' + rc, 'invite');
@@ -3597,13 +3688,19 @@ function stopShare() {
   ];
   const player = $('sofaRadioAudio'), toggle = $('radioToggle'), next = $('radioNext'), volume = $('radioVolume'), level = $('radioLevel'), label = $('radioTrack');
   const allowed = () => !$('lobby').classList.contains('hide') && $('room').classList.contains('hide');
-  let current = null, bag = [], desired = false, failures = 0, generation = 0;
+  let current = null, bag = [], desired = false, failures = 0, generation = 0, targetVolume = .18, fadeFrame = 0, fadeSerial = 0, fadingOut = false, skipping = false;
+  const cancelFade = () => { clearTimeout(fadeFrame); fadeSerial++; };
+  function fadeTo(target, duration, after) {
+    cancelFade(); const serial = fadeSerial, start = performance.now(), from = player.volume;
+    const tick = now => { if (serial !== fadeSerial) return; const f = Math.min(1,(now-start)/duration); player.volume = Math.max(0,Math.min(1,from+(target-from)*f)); if (f < 1) fadeFrame=setTimeout(() => tick(performance.now()), 35); else if (after) after(); };
+    fadeFrame = setTimeout(() => tick(performance.now()), 35);
+  }
   const read = k => { try { return localStorage.getItem(k); } catch(e) { return null; } };
   const write = (k,v) => { try { localStorage.setItem(k,v); } catch(e) {} };
   let stored = read('cs-radio-volume');
   const setVolume = n => {
     n = Math.min(100, Math.max(0, Number.isFinite(+n) ? +n : 18));
-    player.volume = n/100;
+    cancelFade(); targetVolume = n/100; player.volume = targetVolume;
     volume.value = n; level.value = n + '%'; level.textContent = n + '%';
     write('cs-radio-volume', String(n));
   };
@@ -3615,6 +3712,7 @@ function stopShare() {
   }
   function selectTrack() {
     if (!bag.length) fillBag();
+    cancelFade(); fadingOut = false; skipping = false;
     current = tracks[bag.shift()];
     player.src = current.url;
     update();
@@ -3623,6 +3721,7 @@ function stopShare() {
     const active = allowed() && desired && !player.paused;
     const pending = desired && !active;
     toggle.classList.toggle('playing',active);
+    toggle.closest('.radio-sofa').classList.toggle('is-playing', active);
     toggle.setAttribute('aria-pressed',String(desired));
     toggle.setAttribute('aria-label',desired ? 'Pausar Rádio Sofá' : 'Ligar Rádio Sofá');
     toggle.title = desired ? 'Pausar rádio' : 'Ligar rádio';
@@ -3631,9 +3730,9 @@ function stopShare() {
     label.title = label.textContent;
   }
   function stop(forRoom=false) {
-    generation++;
+    generation++; cancelFade(); skipping = false; fadingOut = false;
     desired = false;
-    player.pause();
+    player.pause(); player.volume = targetVolume;
     if (!forRoom) write('cs-radio-enabled','off');
     update();
   }
@@ -3642,13 +3741,14 @@ function stopShare() {
     const request = ++generation;
     desired = true;
     if (!current) selectTrack();
+    player.volume = 0;
     update();
     try {
       await player.play();
       if (request !== generation) { if (!desired || !allowed()) player.pause(); return; }
       if (!allowed() || !desired) { stop(true); return; }
       write('cs-radio-enabled','on');
-      update();
+      fadeTo(targetVolume, 650); update();
     } catch(e) {
       if (request !== generation) return;
       desired=false;
@@ -3661,12 +3761,15 @@ function stopShare() {
   };
   next.onclick = () => {
     if (!allowed()) return;
+    if (skipping) return;
     const wasOn = desired;
-    generation++; player.pause(); selectTrack();
-    if (wasOn) { failures=0; play(); }
-    else update(current.artist + ' · ' + current.title);
+    const advance = () => { generation++; player.pause(); selectTrack(); if (wasOn && allowed() && desired) { failures=0; play(); } else update(current.artist + ' · ' + current.title); };
+    if (wasOn && !player.paused) { skipping=true; fadeTo(0,280,advance); }
+    else advance();
   };
-  volume.oninput = e => setVolume(e.target.value);
+  volume.oninput = e => { if (skipping) { generation++; player.pause(); selectTrack(); if (desired) play(); } setVolume(e.target.value); };
+  player.addEventListener('timeupdate', () => { if (desired && !skipping && !fadingOut && Number.isFinite(player.duration) && player.duration - player.currentTime <= 1.2 && player.duration - player.currentTime > 0) { fadingOut=true; fadeTo(0, Math.max(100,(player.duration-player.currentTime)*1000)); } });
+  player.addEventListener('seeking', () => { if (fadingOut && player.duration-player.currentTime > 1.5) { fadingOut=false; cancelFade(); player.volume=targetVolume; } });
   player.addEventListener('playing', () => {
     if (!allowed() || !desired) { player.pause(); return; }
     failures=0; update();
