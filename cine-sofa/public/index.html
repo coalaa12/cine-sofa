@@ -529,6 +529,8 @@ html.has-bg #lobby::before,html.has-bg #lobby::after{display:none}
 .aud .at{flex:none;font-size:.75rem;color:var(--mute);font-variant-numeric:tabular-nums;min-width:2.6em;text-align:right}
 @media (prefers-reduced-motion:reduce){.rdot{animation:none}}
 
+.legalf{font-size:.85rem;padding-top:0}.legalf a{color:var(--mute);text-decoration:underline;text-underline-offset:3px}.legalf a:hover{color:var(--hi)}
+
 /* ---- Camera, desenho e roleta ---- */
 #cams{position:absolute;top:10px;right:10px;z-index:6;display:flex;flex-direction:column;flex-wrap:wrap-reverse;gap:8px;align-items:flex-end;max-height:calc(100% - 20px)}
 #cams.hide{display:none}
@@ -945,6 +947,7 @@ input[type=date],input[type=time]{color-scheme:dark}
   <section id="topr" class="rail hide"><h2>Mais bem avaliados <button type="button" id="bRate" class="sec">Avaliar um filme</button></h2><div class="cards tops"></div><p class="small tmdbc">Notas dos usuários do Cine Sofá. Dados e capas: OMDb (omdbapi.com).</p></section>
   <section id="live" class="rail hide"><h2><span class="live-dot"></span> Salas abertas agora</h2><div class="cards"></div></section>
   <p id="homeEmpty" class="muted"></p>
+  <p class="muted legalf"><a href="/termos.html" target="_blank" rel="noopener">Termos de uso</a> · <a href="/privacidade.html" target="_blank" rel="noopener">Privacidade</a></p>
 </div>
 
 <div id="room" class="hide" role="main">
@@ -3207,7 +3210,7 @@ function showAuth(mode) {
     (reg ? '<label>Nome de usuário<input name="username" maxlength="20" autocomplete="username" required></label><label>Email<input name="email" type="email" autocomplete="email" required></label>'
          : '<label>Usuário ou email<input name="login" autocomplete="username" required></label>') +
     '<label>Senha<input name="password" type="password" minlength="' + (reg ? 8 : 1) + '" maxlength="128" autocomplete="' + (reg ? 'new-password' : 'current-password') + '" required></label>' +
-    (reg ? '<span class="small">Guardamos seu email e uma versão protegida da senha. No perfil você pode exportar ou excluir seus dados quando quiser.</span>' : '') +
+    (reg ? '<span class="small">Guardamos seu email e uma versão protegida da senha. No perfil você pode exportar ou excluir seus dados quando quiser. Ao criar a conta, você concorda com os <a href="/termos.html" target="_blank" rel="noopener">Termos de uso</a> e a <a href="/privacidade.html" target="_blank" rel="noopener">Política de privacidade</a>.</span>' : '') +
     '<p class="err" id="merr" role="alert"></p><div class="row"><button>' + (reg ? 'Criar conta' : 'Entrar') + '</button><button type="button" class="sec" id="mswitch">' + (reg ? 'Já tenho conta' : 'Criar conta') + '</button></div></form>');
   $('mswitch').onclick = () => showAuth(reg ? 'login' : 'reg');
   $('aform').onsubmit = async e => {
@@ -3220,17 +3223,17 @@ function showAuth(mode) {
   setTimeout(() => $('aform').querySelector('input').focus(), 0);
 }
 /* ---------- amigos ---------- */
-let FR = { friends: [], incoming: [], outgoing: [], invisible: false };
+let FR = { friends: [], incoming: [], outgoing: [], blocked: [], invisible: false };
 const frAva = u => '<span class="fav">' + (u.photo && PH_OK.test(u.photo) ? '<img alt="" src="' + u.photo + '">' : esc(u.avatar)) + '</span>';
 const frAvaOn = (u, on) => '<span class="fav">' + (u.photo && PH_OK.test(u.photo) ? '<img alt="" src="' + u.photo + '">' : esc(u.avatar)) + '<i class="' + (on ? 'on' : '') + '"></i></span>';
 async function loadFriends() {
-  if (!AUTH.user) { FR = { friends: [], incoming: [], outgoing: [], invisible: false }; return renderFriends(); }
+  if (!AUTH.user) { FR = { friends: [], incoming: [], outgoing: [], blocked: [], invisible: false }; return renderFriends(); }
   try { FR = await api('GET', '/api/friends'); } catch (e) { return; }
   renderFriends();
 }
 function renderFriends() {
   const el = $('friends'); el.classList.toggle('hide', !AUTH.user); if (!AUTH.user) return;
-  const inc = FR.incoming.map(u => '<div class="rc fr"><div class="fh">' + frAva(u) + '<div><b>' + esc(u.username) + '</b><small>quer ser seu amigo</small></div></div><div class="rb"><button type="button" data-fa="' + esc(u.username) + '">Aceitar</button><button type="button" class="sec" data-fx="' + esc(u.username) + '">Recusar</button></div></div>').join('');
+  const inc = FR.incoming.map(u => '<div class="rc fr"><div class="fh">' + frAva(u) + '<div><b>' + esc(u.username) + '</b><small>quer ser seu amigo</small></div></div><div class="rb"><button type="button" data-fa="' + esc(u.username) + '">Aceitar</button><button type="button" class="sec" data-fx="' + esc(u.username) + '">Recusar</button><button type="button" class="x" data-bl="' + esc(u.username) + '" title="Recusar e impedir novos pedidos desta pessoa">Bloquear</button></div></div>').join('');
   const fl = FR.friends.map(u => '<div class="rc fr' + (u.online ? '' : ' off') + '"><div class="fh">' + frAvaOn(u, u.online) + '<div><b>' + esc(u.username) + '</b><small>' + (u.room ? 'na sala ' + esc(u.room) : u.online ? 'online' : 'offline') + '</small></div></div>' + (u.room ? '<div class="rb"><button type="button" class="go" data-go="' + esc(u.room) + '">Entrar na sala</button></div>' : '') + '</div>').join('');
   const empty = !inc && !fl ? '<div class="rc fr"><b>Nenhum amigo ainda</b><small>Toque em "Adicionar amigo" e digite o nome de usuário de quem você quer ter por perto.</small></div>' : '';
   el.querySelector('.cards').innerHTML = inc + fl + empty;
@@ -3239,7 +3242,8 @@ function openFriends() {
   if (!AUTH.user) { toast('Entre na sua conta para usar amigos.'); return showAuth('login'); }
   const draw = () => '<h3>Amigos</h3><form id="frform" class="row"><input id="frn" maxlength="20" placeholder="Nome de usuário do amigo" autocomplete="off" aria-label="Nome de usuário do amigo"><button>Enviar pedido</button></form><p class="err" id="frerr" role="alert"></p>'
     + (FR.outgoing.length ? '<b>Pedidos enviados</b><div class="frl">' + FR.outgoing.map(u => '<div class="frr">' + frAva(u) + '<span class="fn">' + esc(u.username) + '</span><button type="button" class="x" data-fx="' + esc(u.username) + '">Cancelar</button></div>').join('') + '</div>' : '')
-    + (FR.friends.length ? '<b>Seus amigos (' + FR.friends.length + ')</b><div class="frl">' + FR.friends.map(u => '<div class="frr">' + frAva(u) + '<span class="fn">' + esc(u.username) + '</span><button type="button" class="x" data-fx="' + esc(u.username) + '" data-rm="1">Remover</button></div>').join('') + '</div>' : '<p class="small">Você ainda não tem amigos adicionados.</p>')
+    + (FR.friends.length ? '<b>Seus amigos (' + FR.friends.length + ')</b><div class="frl">' + FR.friends.map(u => '<div class="frr">' + frAva(u) + '<span class="fn">' + esc(u.username) + '</span><button type="button" class="x" data-fx="' + esc(u.username) + '" data-rm="1">Remover</button><button type="button" class="x" data-bl="' + esc(u.username) + '">Bloquear</button></div>').join('') + '</div>' : '<p class="small">Você ainda não tem amigos adicionados.</p>')
+    + ((FR.blocked || []).length ? '<b>Bloqueados (' + FR.blocked.length + ')</b><div class="frl">' + FR.blocked.map(u => '<div class="frr">' + frAva(u) + '<span class="fn">' + esc(u.username) + '</span><button type="button" class="x" data-ub="' + esc(u.username) + '">Desbloquear</button></div>').join('') + '</div>' : '')
     + '<label class="chk"><input type="checkbox" id="frinv"' + (FR.invisible ? ' checked' : '') + '> Aparecer offline para os amigos <span class="small">(eles não veem se você está online nem em qual sala)</span></label>';
   const wire = () => {
     $('frform').onsubmit = async e => {
@@ -3254,6 +3258,15 @@ function openFriends() {
 }
 $('bFrAdd').onclick = openFriends;
 document.addEventListener('click', async e => {
+  const bl = e.target.closest('[data-bl]'), ub = e.target.closest('[data-ub]');
+  if (bl || ub) {
+    try {
+      if (bl) { if (!confirm('Bloquear ' + bl.dataset.bl + '? A amizade e os pedidos entre vocês somem, e a pessoa não consegue mais enviar pedido nem convite para você.')) return; await api('POST', '/api/friends/block', { username: bl.dataset.bl }); toast(bl.dataset.bl + ' foi bloqueado.'); }
+      else { await api('DELETE', '/api/friends/block/' + encodeURIComponent(ub.dataset.ub)); toast('Desbloqueado.'); }
+      await loadFriends(); if ($('frform') && !$('modal').classList.contains('hide')) { closeModal(); setTimeout(openFriends, 220); }
+    } catch (er) { toast(er.message); }
+    return;
+  }
   const a = e.target.closest('[data-fa]'), x = e.target.closest('[data-fx]'); if (!a && !x) return;
   try {
     if (a) { await api('POST', '/api/friends/accept', { username: a.dataset.fa }); toast('Vocês agora são amigos!'); }
@@ -3317,7 +3330,7 @@ async function showProfile(tab) {
   } else {
     body = '<p>Email: <b>' + esc(u.email) + '</b></p><p class="small">Conta criada em ' + esc(new Date(u.since).toLocaleDateString('pt-BR')) + '</p>' +
       '<div class="row"><a class="btn" href="/api/me/export" download>Exportar meus dados</a><button class="sec" id="bout">Sair da conta</button></div>' +
-      '<p class="small" style="margin-top:18px">Excluir a conta apaga seu perfil, histórico e favoritas. Não dá para desfazer.</p><button class="danger" id="bdel">Excluir minha conta</button>';
+      '<p class="small" style="margin-top:18px">Excluir a conta apaga seu perfil, histórico, favoritas, notas, figurinhas, amigos e bloqueios. Não dá para desfazer.</p><button class="danger" id="bdel">Excluir minha conta</button>';
   }
   modal(head + body);
   $('mbody').querySelectorAll('[data-t]').forEach(b => b.onclick = () => showProfile(b.dataset.t));

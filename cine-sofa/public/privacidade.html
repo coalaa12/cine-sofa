@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0F0D0B">
+<meta name="robots" content="index,follow">
+<title>Política de privacidade · Cine Sofá</title>
+<link rel="icon" href="/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif&display=swap">
+<style>
+:root{--bg:#0F0D0B;--card:#1D1914;--line:#2E2820;--ink:#F3ECDF;--mute:#A39A8C;--lamp:#C99A3F;--hi:#E2BE76}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 Inter,system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:28px 20px 80px}
+a{color:var(--hi)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:28px;font-size:.95rem}
+.top a{text-decoration:none;color:var(--mute)}.top a:hover{color:var(--hi)}
+h1{font:400 clamp(2rem,6vw,3rem)/1.1 "Instrument Serif",Georgia,serif;margin:0 0 6px}
+h2{font:400 1.55rem/1.2 "Instrument Serif",Georgia,serif;margin:2em 0 .4em;color:var(--hi)}
+.upd{color:var(--mute);font-size:.9rem;margin:0 0 20px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:18px 0}
+ul{padding-left:1.2em}li{margin:.3em 0}
+table{width:100%;border-collapse:collapse;font-size:.92rem;margin:10px 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}
+th{color:var(--mute);font-weight:600}
+.small{color:var(--mute);font-size:.88rem}
+@media (max-width:560px){table,thead,tbody,tr,th,td{display:block}thead{display:none}tr{border-bottom:1px solid var(--line);padding:8px 0}td{border:0;padding:2px 0}td:first-child{font-weight:600}}
+</style>
+</head>
+<body><main>
+<div class="top"><a href="/">&larr; Voltar ao Cine Sofá</a><span><a href="/termos.html">Termos de uso</a></span></div>
+<h1>Política de privacidade</h1>
+<p class="upd">Atualizado em 18 de dezembro de 2026</p>
+
+<p>O Cine Sofá é um site para assistir vídeos em sincronia com amigos. Esta página explica, em linguagem simples, quais dados o site usa, para quê, por quanto tempo e como você pode controlá-los (Lei Geral de Proteção de Dados, LGPD).</p>
+<div class="box"><b>Resumo:</b> dá para usar o site <b>sem conta</b>. Quem cria conta compartilha email e um perfil. Mensagens, fotos e áudios das salas ficam na memória do servidor e somem quando a sala fecha (com uma exceção curta explicada abaixo). Não vendemos dados nem mostramos anúncios.</div>
+
+<h2>1. Quem somos</h2>
+<p>O Cine Sofá é mantido por uma pessoa física que administra o site (o &ldquo;operador&rdquo;). É o operador quem decide como os dados descritos aqui são tratados. <span class="ct"></span></p>
+
+<h2>2. Quais dados usamos</h2>
+<table>
+<thead><tr><th>Dado</th><th>Quando</th><th>Onde fica e por quanto tempo</th></tr></thead>
+<tbody>
+<tr><td>Nome na sala e código da sala</td><td>Ao entrar numa sala, com ou sem conta</td><td>Na memória do servidor, enquanto você está na sala.</td></tr>
+<tr><td>Mensagens do chat (últimas 50), fila, votações e estado do vídeo</td><td>Durante a sessão na sala</td><td>Na memória. Uma cópia fica no banco de dados por até 6 horas para a sala voltar caso o servidor reinicie. Depois disso, é apagada.</td></tr>
+<tr><td>Fotos e áudios enviados no chat</td><td>Quando você envia</td><td>Só na memória do servidor, nunca no banco. Somem quando a sala fecha, quando a mensagem sai das últimas 50, quando é apagada ou quando o servidor reinicia.</td></tr>
+<tr><td>Email, nome de usuário e senha</td><td>Ao criar a conta</td><td>No banco de dados, até você excluir a conta. A senha é guardada apenas como um código irreversível (hash scrypt), nunca em texto.</td></tr>
+<tr><td>Perfil: avatar, foto, bio, status</td><td>Se você preencher</td><td>No banco, até você mudar ou excluir a conta. A foto é reduzida (128x128) e é visível para quem está na sala com você.</td></tr>
+<tr><td>Atividade da conta: salas em que entrou (com horários), favoritas, notas de filmes, figurinhas, contagem de mensagens</td><td>Enquanto você está logado</td><td>No banco, até você excluir a conta.</td></tr>
+<tr><td>Amigos, pedidos de amizade, bloqueios e a opção &ldquo;aparecer offline&rdquo;</td><td>Se você usar</td><td>No banco, até remover ou excluir a conta. Seus amigos veem se você está online e em qual sala, a menos que você escolha aparecer offline.</td></tr>
+<tr><td>Sessões marcadas</td><td>Ao marcar ou confirmar presença</td><td>Título, sala, horário, o nome informado e os nomes de quem confirmou ficam no banco até 24 horas depois do horário marcado.</td></tr>
+<tr><td>Cookie de login (<code>cs_sid</code>)</td><td>Ao entrar na conta</td><td>Cookie necessário para manter você logado, por até 30 dias ou até sair da conta. Não usamos cookies de publicidade nem de rastreamento.</td></tr>
+<tr><td>Preferências e histórico no seu navegador (salas recentes, tema, onde você parou, lembretes, códigos das sessões marcadas)</td><td>Ao usar o site</td><td>No armazenamento local do seu navegador (não vai para o servidor). Você apaga limpando os dados do site.</td></tr>
+<tr><td>Endereço IP</td><td>Ao acessar</td><td>Usado na memória para limitar abusos e zerado a cada poucos minutos. A hospedagem pode manter registros técnicos de acesso.</td></tr>
+</tbody></table>
+
+<h2>3. Para que usamos</h2>
+<ul>
+<li>Fazer o site funcionar: sincronizar o vídeo, entregar o chat, manter você logado e lembrar suas preferências.</li>
+<li>Recursos da conta: histórico, favoritas, notas de filmes, amigos e convites.</li>
+<li>Segurança e prevenção de abuso: limites de uso, bloqueio e remoção de pessoas das salas.</li>
+</ul>
+<p>Não usamos seus dados para publicidade, não vendemos e não criamos perfis comerciais.</p>
+
+<h2>4. Com quem os dados passam</h2>
+<p>Para o site funcionar, alguns serviços de terceiros recebem dados técnicos (como seu endereço IP) quando você usa certos recursos:</p>
+<ul>
+<li><b>Render</b>: hospedagem do site e do banco de dados.</li>
+<li><b>Metered</b> e <b>Google (STUN)</b>: ajudam a conectar vocês na tela compartilhada e no áudio/câmera. Quando a conexão direta não é possível, o áudio e o vídeo passam por um servidor de retransmissão (criptografados). O Cine Sofá não grava essas transmissões.</li>
+<li><b>Google Fonts</b>: entrega as fontes do site e recebe o seu IP ao carregar a página.</li>
+<li><b>YouTube, Twitch e Kick</b>: se a sala usa um vídeo desses serviços, o player deles é carregado no seu navegador e vale a política de cada um.</li>
+<li><b>OMDb</b> (busca de filmes) e <b>Amazon</b> (imagens das capas): a busca é feita pelo nosso servidor, sem dados pessoais; as capas são baixadas direto pelo seu navegador.</li>
+</ul>
+<p>Também podemos compartilhar dados se uma lei ou ordem judicial exigir.</p>
+
+<h2>5. Seus direitos</h2>
+<p>Você pode, a qualquer momento: saber quais dados temos, corrigir seu perfil, exportar seus dados, excluir sua conta e se opor ao uso. Dentro do site: <b>Perfil &gt; Conta</b> tem &ldquo;Exportar meus dados&rdquo; (arquivo com seu perfil, histórico, favoritas, notas, amigos e bloqueados) e &ldquo;Excluir minha conta&rdquo; (apaga a conta e tudo que está ligado a ela). <span class="ct"></span></p>
+<p>Quem usa o site sem conta não tem dados cadastrados conosco. As mensagens que você enviou numa sala ficam visíveis para quem estava lá e deixam de existir quando a sala fecha.</p>
+<p class="small">Se achar que seus dados foram tratados de forma incorreta, você também pode procurar a Autoridade Nacional de Proteção de Dados (ANPD).</p>
+
+<h2>6. Segurança</h2>
+<p>Senhas são protegidas com hash, a conexão é criptografada (https), o cookie de login não é acessível por scripts e há limites contra abuso. Nenhum sistema é 100% seguro; se houver um incidente que afete seus dados, avisaremos as pessoas afetadas.</p>
+
+<h2>7. Crianças e adolescentes</h2>
+<p>O site não é voltado a menores de 13 anos e não pedimos a idade de ninguém. Adolescentes devem usar o site com o conhecimento dos responsáveis. Se um responsável quiser excluir os dados de um menor, basta excluir a conta ou entrar em contato.</p>
+
+<h2>8. Mudanças nesta página</h2>
+<p>Se mudarmos algo importante, atualizamos esta página e a data no topo.</p>
+
+<script>
+fetch('/api/config').then(function(r){return r.json()}).then(function(c){
+  document.querySelectorAll('.ct').forEach(function(el){
+    if(c&&c.contact){el.innerHTML='Você também pode escrever para <a href="mailto:'+encodeURI(c.contact)+'">'+c.contact.replace(/[<>&]/g,'')+'</a>.'}
+    else{el.textContent='Você consegue fazer isso sozinho em Perfil > Conta, dentro do site.'}
+  });
+}).catch(function(){document.querySelectorAll('.ct').forEach(function(el){el.textContent='Você consegue fazer isso sozinho em Perfil > Conta, dentro do site.'})});
+</script>
+</main></body></html>
