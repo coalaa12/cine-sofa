@@ -830,7 +830,7 @@ input[type=date],input[type=time]{color-scheme:dark}
 .pw button.x{flex:none}
 .wsp{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 </style>
-<link rel="stylesheet" href="/redesign.css">
+<link rel="stylesheet" href="/redesign.css?v=appearance-2">
 </head>
 <body>
 <div id="bgphoto" aria-hidden="true"></div><div id="bgveil" aria-hidden="true"></div>
@@ -1968,34 +1968,33 @@ $('bPip').onclick = async () => {
 $('bCine').onclick = () => document.body.classList.toggle('cine');
 /* ---------- Aparencia: cores do tema e foto de fundo (salvas neste navegador) ---------- */
 const THEMES = [
-  ['', 'Violeta', '#8B5CF6'], ['azul', 'Azul', '#3b82f6'], ['turquesa', 'Turquesa', '#0d9488'], ['verde', 'Verde', '#16a34a'],
+  ['violeta', 'Violeta', '#8B5CF6'], ['azul', 'Azul', '#3b82f6'], ['turquesa', 'Turquesa', '#0d9488'], ['verde', 'Verde', '#16a34a'],
   ['dourado', 'Dourado', '#d97706'], ['laranja', 'Laranja', '#ea580c'], ['carmim', 'Carmim', '#e11d48'], ['rosa', 'Rosa', '#db2777'],
   ['grafite', 'Grafite', '#64748b'], ['claro', 'Claro', '#f5f4fb']
 ];
 const apGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const apSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
 let bgData = apGet('cs-bg') || '';
-function fitColor(hex) { // evita cores claras demais (o texto dos botoes e branco)
-  const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return '#8B5CF6';
-  const r = parseInt(m[1].slice(0, 2), 16) / 255, g = parseInt(m[1].slice(2, 4), 16) / 255, b = parseInt(m[1].slice(4), 16) / 255;
-  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
-  let hh = 0, l = (mx + mn) / 2, s = d ? d / (1 - Math.abs(2 * l - 1)) : 0;
-  if (d) { hh = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; hh *= 60; if (hh < 0) hh += 360; }
-  s = d ? Math.max(s, .45) : 0; l = Math.min(Math.max(l, .38), .56);
-  return 'hsl(' + Math.round(hh) + ' ' + Math.round(s * 100) + '% ' + Math.round(l * 100) + '%)';
+function colorText(hex) {
+  const rgb = /^#[0-9a-f]{6}$/i.test(hex || '') ? hex.slice(1).match(/../g).map(x => parseInt(x,16)/255) : [0.95,0.75,0.38];
+  const [r,g,b] = rgb.map(v => v <= .04045 ? v/12.92 : ((v+.055)/1.055)**2.4);
+  return .2126*r+.7152*g+.0722*b > .179 ? '#000' : '#fff';
 }
 function setTheme(t, accent) {
   const R = document.documentElement;
   if ((R.dataset.theme || '') !== (t || '') && spDone) { R.classList.add('tt'); clearTimeout(setTheme.t); setTheme.t = setTimeout(() => R.classList.remove('tt'), 520); }
   R.dataset.theme = t || '';
-  if (t === 'custom') { if (accent) apSet('cs-accent', accent); R.style.setProperty('--lamp', fitColor(accent || apGet('cs-accent'))); }
-  else R.style.removeProperty('--lamp');
+  if (t === 'custom') {
+    const col = /^#[0-9a-f]{6}$/i.test(accent || '') ? accent : (/^#[0-9a-f]{6}$/i.test(apGet('cs-accent') || '') ? apGet('cs-accent') : '#F2BE60');
+    apSet('cs-accent', col); R.style.setProperty('--lamp', col); R.style.setProperty('--on', colorText(col));
+  } else { R.style.removeProperty('--lamp'); R.style.removeProperty('--on'); }
   apSet('cs-theme', t || '');
 }
 function applyBg() {
   const R = document.documentElement, ok = /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(bgData);
   $('bgphoto').style.backgroundImage = ok ? 'url(' + bgData + ')' : '';
   R.classList.toggle('has-bg', ok);
+  R.style.setProperty('--ap-hero-photo', ok ? 'url(' + bgData + ')' : 'url(/redesign-hero.webp)');
   R.style.setProperty('--bgveil', (+apGet('cs-veil') || 78) / 100);
   R.style.setProperty('--bgblur', (+apGet('cs-blur') || 0) + 'px');
 }
@@ -2012,33 +2011,98 @@ async function fotoFundo(file) { // reduz a foto (maior lado 1600px) para caber 
     return d;
   } finally { URL.revokeObjectURL(url); }
 }
+const AP_PALETTES = [
+  ['', 'Cinema Âmbar', 'Clima de cinema', ['#17130D','#F2BE60','#C1B4A2']],
+  ['meianoite', 'Meia-Noite Discord', 'Foco em voz e chat', ['#10121C','#5865F2','#A6C8FF']],
+  ['crimson', 'Estreia Crimson', 'Clima de sessão ao vivo', ['#180F11','#E50914','#EBE1D6']]
+];
+const AP_PRESETS = [['Âmbar','#F2BE60'],['Índigo','#5865F2'],['Crimson','#E50914'],['Esmeralda','#23A55A'],['Azul celeste','#A6C8FF']];
+const validColor = c => /^#[0-9a-f]{6}$/i.test(c || '');
+function applyEffects(ambient, cards) {
+  const R = document.documentElement;
+  R.dataset.ambient = ambient ? 'on' : 'off';
+  R.dataset.cardMotion = cards ? 'on' : 'off';
+}
 function abrirAparencia() {
   const cur = document.documentElement.dataset.theme || '';
-  modal('<h3>Aparência</h3><p class="small">As escolhas ficam salvas neste navegador.</p><h4>Cor do tema</h4><div class="sw" role="radiogroup" aria-label="Cor do tema">' +
-    THEMES.map(([id, nm, col]) => '<button type="button" class="swb' + (cur === id ? ' on' : '') + '" data-t="' + id + '" role="radio" aria-checked="' + (cur === id) + '"><i style="background:' + col + '"></i>' + nm + '</button>').join('') +
-    '<label class="swc' + (cur === 'custom' ? ' on' : '') + '"><input type="color" id="apColor" value="' + esc(/^#[0-9a-f]{6}$/i.test(apGet('cs-accent') || '') ? apGet('cs-accent') : '#8b5cf6') + '" aria-label="Escolher qualquer cor">Sua cor</label></div>' +
-    '<h4>Foto de fundo</h4><div class="aprow"><button type="button" class="sec" id="apPick">' + (bgData ? 'Trocar foto' : 'Escolher foto') + '</button>' + (bgData ? '<button type="button" class="sec" id="apDel">Remover foto</button>' : '') + '</div>' +
-    '<label>Camada grafite: <b id="apVv">' + (+apGet('cs-veil') || 78) + '%</b><input type="range" id="apVeil" min="40" max="95" value="' + (+apGet('cs-veil') || 78) + '"></label>' +
-    '<label>Desfoque da foto: <b id="apBv">' + (+apGet('cs-blur') || 0) + ' px</b><input type="range" id="apBlur" min="0" max="12" value="' + (+apGet('cs-blur') || 0) + '"></label>' +
-    '<span class="small">Quanto maior a camada grafite, mais fácil de ler. Ela usa a cor do tema escolhido. A foto é reduzida e fica guardada só neste aparelho.</span>' +
-    '<input id="apFile" type="file" accept="image/*" class="hide">');
-  $('mbody').querySelectorAll('.swb').forEach(b => b.onclick = () => { setTheme(b.dataset.t); abrirAparencia(); });
-  $('apColor').oninput = e => setTheme('custom', e.target.value);
-  $('apColor').onchange = () => abrirAparencia();
+  const standard = AP_PALETTES.some(([id]) => id === cur);
+  const draft = {
+    theme: cur,
+    accent: validColor(apGet('cs-accent')) ? apGet('cs-accent').toUpperCase() : '#F2BE60',
+    ambient: apGet('cs-ambient') !== 'off',
+    cards: apGet('cs-card-motion') !== 'off',
+    photo: bgData, veil: +apGet('cs-veil') || 78, blur: +apGet('cs-blur') || 0
+  };
+  const dots = cs => cs.map(c => '<span style="background:' + c + '"></span>').join('');
+  modal('<div class="ap-view"><header class="ap-heading"><span class="ap-symbol">' + ic('palette') + '</span><div><h3 id="apTitle">Aparência e Temas</h3><p>Personalize o clima da sua sala de cinema</p></div></header>' +
+    '<div class="ap-body"><section class="ap-section"><h4>Paleta da interface</h4><div class="ap-palettes" role="group" aria-label="Paleta da interface">' +
+    AP_PALETTES.map(([id,nm,desc,cs]) => '<button type="button" class="sec ap-palette" data-ap-theme="' + id + '" aria-pressed="false"><span class="ap-dots" aria-hidden="true">' + dots(cs) + '</span><span class="ap-palette-copy"><b>' + nm + '</b><small data-ap-desc="' + desc + '">' + desc + '</small></span></button>').join('') +
+    '</div><details class="ap-more"' + (!standard && cur !== 'custom' ? ' open' : '') + '><summary>Outras cores e tema claro</summary><label for="apLegacy">Escolher outra paleta<select id="apLegacy"><option value="">Selecione uma cor</option>' +
+    THEMES.map(([id,nm]) => '<option value="' + id + '"' + (cur === id ? ' selected' : '') + '>' + nm + '</option>').join('') + '</select></label></details></section>' +
+    '<section class="ap-section"><h4>Cor personalizada</h4><div class="ap-custom"><label class="ap-color-label"><input type="color" id="apColor" value="' + draft.accent + '" aria-label="Escolher cor personalizada"><span><b>Escolher cor de destaque</b><small id="apHex">' + draft.accent + '</small></span></label><div class="ap-presets" role="group" aria-label="Cores de destaque">' +
+    AP_PRESETS.map(([label,c]) => '<button type="button" class="ap-preset" data-ap-color="' + c + '" style="--preset:' + c + '" title="' + label + '" aria-label="' + label + '" aria-pressed="false"></button>').join('') +
+    '</div></div></section><section class="ap-section"><h4>Efeitos e conforto visual</h4><div class="ap-effects">' +
+    '<label class="ap-effect"><span><b>Luz ambiente no player</b><small>Brilho suave nas bordas do vídeo</small></span><input id="apAmbient" type="checkbox"' + (draft.ambient ? ' checked' : '') + '></label>' +
+    '<label class="ap-effect"><span><b>Animações nos cards</b><small>Transições suaves no catálogo</small></span><input id="apCards" type="checkbox"' + (draft.cards ? ' checked' : '') + '></label></div></section>' +
+    '<details class="ap-more ap-photo"><summary>Foto de fundo</summary><div class="ap-photo-row"><div class="ap-thumb" id="apThumb" aria-hidden="true"></div><div class="aprow"><button type="button" class="sec" id="apPick">' + (draft.photo ? 'Trocar foto' : 'Escolher foto') + '</button><button type="button" class="sec' + (draft.photo ? '' : ' hide') + '" id="apDel">Remover foto</button></div></div>' +
+    '<label>Camada grafite: <b id="apVv">' + draft.veil + '%</b><input type="range" id="apVeil" min="40" max="95" value="' + draft.veil + '"></label>' +
+    '<label>Desfoque da foto: <b id="apBv">' + draft.blur + ' px</b><input type="range" id="apBlur" min="0" max="12" value="' + draft.blur + '"></label><input id="apFile" type="file" accept="image/*" class="hide"></details>' +
+    '<p class="ap-local">As escolhas são salvas neste navegador.</p></div><footer class="ap-footer"><button type="button" class="sec" id="apCancel">Cancelar</button><button type="button" id="apApply"><span aria-hidden="true">✓</span> Aplicar tema</button></footer></div>');
+  const view = $('mbody').querySelector('.ap-view'), live = () => view.isConnected && !$('modal').classList.contains('hide') && !$('modal').classList.contains('out');
+  const refresh = () => {
+    view.querySelectorAll('[data-ap-theme]').forEach(b => {
+      const on = b.dataset.apTheme === draft.theme;
+      b.setAttribute('aria-pressed', String(on));
+      const desc = b.querySelector('small');
+      desc.textContent = on ? (draft.theme === cur ? 'Ativo agora' : 'Selecionado') : desc.dataset.apDesc;
+    });
+    $('apLegacy').value = THEMES.some(([id]) => id === draft.theme) ? draft.theme : '';
+    $('apColor').value = draft.accent;
+    $('apHex').textContent = draft.accent;
+    view.querySelectorAll('[data-ap-color]').forEach(b => b.setAttribute('aria-pressed', String(draft.theme === 'custom' && b.dataset.apColor === draft.accent)));
+    view.querySelector('.ap-custom').classList.toggle('selected', draft.theme === 'custom');
+    $('apPick').textContent = draft.photo ? 'Trocar foto' : 'Escolher foto';
+    $('apDel').classList.toggle('hide', !draft.photo);
+    $('apThumb').style.backgroundImage = /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(draft.photo) ? 'url(' + draft.photo + ')' : '';
+    $('apThumb').classList.toggle('hide', !draft.photo);
+  };
+  view.querySelectorAll('[data-ap-theme]').forEach(b => b.onclick = () => { draft.theme = b.dataset.apTheme; refresh(); });
+  $('apLegacy').onchange = e => { if (e.target.value) { draft.theme = e.target.value; refresh(); } };
+  const chooseColor = c => { if (!validColor(c)) return; draft.theme = 'custom'; draft.accent = c.toUpperCase(); refresh(); };
+  $('apColor').oninput = e => chooseColor(e.target.value);
+  $('apColor').onchange = e => chooseColor(e.target.value);
+  view.querySelectorAll('[data-ap-color]').forEach(b => b.onclick = () => chooseColor(b.dataset.apColor));
+  $('apAmbient').onchange = e => draft.ambient = e.target.checked;
+  $('apCards').onchange = e => draft.cards = e.target.checked;
+  $('apVeil').oninput = e => { draft.veil = +e.target.value; $('apVv').textContent = draft.veil + '%'; };
+  $('apBlur').oninput = e => { draft.blur = +e.target.value; $('apBv').textContent = draft.blur + ' px'; };
   $('apPick').onclick = () => $('apFile').click();
-  if ($('apDel')) $('apDel').onclick = () => { bgData = ''; try { localStorage.removeItem('cs-bg'); } catch (e) {} applyBg(); abrirAparencia(); };
+  $('apDel').onclick = () => { draft.photo = ''; refresh(); };
   $('apFile').onchange = async e => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-    try {
-      bgData = await fotoFundo(f);
-      if (!apSet('cs-bg', bgData)) toast('A foto foi aplicada, mas não coube na memória do navegador e some ao recarregar.');
-      applyBg(); abrirAparencia();
-    } catch (err) { toast(err.message); }
+    $('apApply').disabled = true;
+    try { const photo = await fotoFundo(f); if (live()) { draft.photo = photo; refresh(); } }
+    catch (err) { if (live()) toast(err.message); }
+    finally { if (live()) $('apApply').disabled = false; }
   };
-  $('apVeil').oninput = e => { apSet('cs-veil', e.target.value); $('apVv').textContent = e.target.value + '%'; applyBg(); };
-  $('apBlur').oninput = e => { apSet('cs-blur', e.target.value); $('apBv').textContent = e.target.value + ' px'; applyBg(); };
+  $('apCancel').onclick = closeModal;
+  $('apApply').onclick = () => {
+    setTheme(draft.theme, draft.accent);
+    apSet('cs-ambient', draft.ambient ? 'on' : 'off');
+    apSet('cs-card-motion', draft.cards ? 'on' : 'off');
+    applyEffects(draft.ambient, draft.cards);
+    apSet('cs-veil', String(draft.veil)); apSet('cs-blur', String(draft.blur));
+    if (draft.photo !== bgData) {
+      bgData = draft.photo;
+      if (bgData) { if (!apSet('cs-bg', bgData)) toast('A foto foi aplicada, mas não coube na memória do navegador.'); }
+      else { try { localStorage.removeItem('cs-bg'); } catch (e) {} }
+    }
+    applyBg(); closeModal(); toast('Aparência atualizada.');
+  };
+  refresh();
 }
 setTheme(apGet('cs-theme') || '');
+applyEffects(apGet('cs-ambient') !== 'off', apGet('cs-card-motion') !== 'off');
 applyBg();
 $('bTheme').onclick = $('bLook').onclick = abrirAparencia;
 
