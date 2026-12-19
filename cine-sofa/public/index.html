@@ -22,7 +22,7 @@
 <link rel="icon" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800&family=Instrument+Serif:ital@0;1&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800&family=Instrument+Serif:ital@0;1&family=Alatsi&family=Instrument+Sans:wght@400;500;600;700&display=swap">
 <style>
 :root{--bg:#0F0D0B;--panel:#16130F;--card:#1D1914;--line:#2E2820;--ink:#F3ECDF;--mute:#A39A8C;--lamp:#C99A3F;--blue:#C99A3F;--hi:#E2BE76;--red:#b4233a;--nl:68%;--on:#18120A}
 html[data-theme]:not([data-theme=""]){--on:#fff}
@@ -830,6 +830,7 @@ input[type=date],input[type=time]{color-scheme:dark}
 .pw button.x{flex:none}
 .wsp{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 </style>
+<link rel="stylesheet" href="/redesign.css">
 </head>
 <body>
 <div id="bgphoto" aria-hidden="true"></div><div id="bgveil" aria-hidden="true"></div>
@@ -904,6 +905,13 @@ input[type=date],input[type=time]{color-scheme:dark}
   <rect x="1720" y="990" width="80" height="70" rx="10" fill="#362B1F"/>
 </g>
 </svg></div><div id="dust" aria-hidden="true"></div>
+  <nav class="side-rail" aria-label="Acesso rápido">
+    <button type="button" class="rail-brand" id="rdHome" aria-label="Início"><img src="/logo-sofa.png" alt=""></button>
+    <span class="rail-divider"></span>
+    <div id="rdRooms" class="rail-rooms" aria-label="Salas recentes"></div>
+    <button type="button" class="rail-add" id="rdNew" title="Criar ou entrar em sala" aria-label="Criar ou entrar em sala"><i data-ic="plus"></i></button>
+    <div class="rail-bottom"><button type="button" class="rail-action" id="rdHistory" title="Histórico" aria-label="Histórico"><i data-ic="film"></i></button><button type="button" class="rail-action" id="rdAppearance" title="Aparência" aria-label="Aparência"><i data-ic="palette"></i></button></div>
+  </nav>
   <header id="nav">
     <div class="logo"><img src="logo-sofa.png" alt="" width="46" height="31"><span>Cine <b>Sofá</b></span></div>
     <label class="search"><i data-ic="search"></i><input id="find" placeholder="Buscar nas suas salas..." aria-label="Buscar nas suas salas" autocomplete="off"></label>
@@ -915,20 +923,20 @@ input[type=date],input[type=time]{color-scheme:dark}
       <div id="acct" class="hide"></div>
     </div>
   </header>
-  <section id="cover" aria-label="Boas-vindas ao Cine Sofá">
-    <div id="wall" aria-hidden="true"></div>
-    <div class="cv-in">
-      <div class="cv-logo"><img src="logo-sofa.png" alt=""><b>Cine <i>Sofá</i></b></div>
-      <p>Filmes, séries e vídeos em sincronia com quem você gosta, cada um no seu sofá.</p>
-      <button id="cvGo" type="button">Começar</button>
-      <small>Grátis. Entre sem cadastro.</small>
-    </div>
-  </section>
-  <section class="hero">
-    <h1>Cinema com os <em>amigos</em>,<br>cada um no <span>seu sofá.</span></h1>
-    <p>Vídeo sincronizado, chat por voz, reações e tela compartilhada. Crie uma sala e assista junto agora!</p>
-    <div class="chips"><span class="chip"><b>+</b> Sincronização em tempo real</span><span class="chip"><b>+</b> Chat &amp; Áudio</span><span class="chip"><b>+</b> Reações ao vivo</span></div>
-    <div class="form">
+  <section class="hero" aria-label="Boas-vindas e entrada em sala">
+    <div class="hero-inner">
+      <div class="hero-copy">
+        <h1>Cinema com os amigos, cada um no <span>seu sofá.</span></h1>
+        <p>Vídeo sincronizado, chat por voz, reações ao vivo e tela compartilhada. Crie uma sala e comece a sessão em segundos.</p>
+        <div class="chips"><span class="chip"><i data-ic="sync"></i> Sincronização em tempo real</span><span class="chip"><i data-ic="headphones"></i> Chat &amp; áudio</span><span class="chip"><i data-ic="music"></i> Reações &amp; Jam</span></div>
+        <div class="mobile-entry-actions"><button type="button" id="rdMobileEntry" class="mobile-entry">Criar ou entrar em sala <i data-ic="arrow"></i></button><button type="button" id="rdMobileSched" class="sec">Marcar sessão</button></div>
+      </div>
+      <div class="form" id="rdEntry">
+        <button type="button" class="sec entry-back" id="rdEntryBack">← Voltar ao início</button><div class="entry-head"><h2>Entrar ou criar sala</h2><span>Sem cadastro</span></div>
+        <div class="entry-modes" role="group" aria-label="Tipo de acesso">
+          <button type="button" id="rdJoinMode" class="on" aria-pressed="true"><i data-ic="arrow"></i> Entrar com código</button>
+          <button type="button" id="rdCreateMode" aria-pressed="false"><i data-ic="plus"></i> Criar sala</button>
+        </div>
       <p id="inv" class="inv hide"></p>
       <label class="fld">Seu nome<span class="inp"><i data-ic="user"></i><input id="name" maxlength="24" autocomplete="nickname" placeholder="Como te chamamos?"></span></label>
       <label class="fld">Código da sala<span class="inp"><i data-ic="hash"></i><input id="code" maxlength="30" placeholder="ex.: noite-de-filme"></span></label>
@@ -936,28 +944,32 @@ input[type=date],input[type=time]{color-scheme:dark}
         <button id="enter"><i data-ic="arrow"></i> Entrar na sala</button>
         <button id="create" class="sec"><i data-ic="plus"></i> Criar sala nova</button>
       </div>
+      <p id="rdEntryHint" class="entry-hint">Use o código compartilhado por quem criou a sala.</p>
       <button type="button" id="bSched0" class="lnk">Marcar uma sessão para depois</button>
+      </div>
     </div>
   </section>
+  <section id="live" class="rail hide"><h2><span class="live-dot"></span> Salas abertas agora</h2><div class="cards"></div></section>
   <section id="friends" class="rail hide"><h2>Amigos <button type="button" id="bFrAdd" class="sec">Adicionar amigo</button></h2><div class="cards"></div></section>
   <section id="sched" class="rail hide"><h2>Sessões marcadas <button type="button" id="bSched" class="sec">Marcar sessão</button></h2><div class="cards"></div></section>
   <section id="recent" class="rail hide"><h2>Salas recentes</h2><div class="cards"></div></section>
   <section id="favs" class="rail hide"><h2><i data-ic="star"></i> Favoritas</h2><div class="cards"></div></section>
   <section id="resume" class="rail hide"><h2>▶ Continuar assistindo <button class="x" id="resClear" title="Esquecer tudo neste navegador">Limpar</button></h2><div class="cards"></div></section>
   <section id="topr" class="rail hide"><h2>Mais bem avaliados <button type="button" id="bRate" class="sec">Avaliar um filme</button></h2><div class="cards tops"></div><p class="small tmdbc">Notas dos usuários do Cine Sofá. Dados e capas: OMDb (omdbapi.com).</p></section>
-  <section id="live" class="rail hide"><h2><span class="live-dot"></span> Salas abertas agora</h2><div class="cards"></div></section>
   <p id="homeEmpty" class="muted"></p>
   <p class="muted legalf"><a href="/termos.html" target="_blank" rel="noopener">Termos de uso</a> · <a href="/privacidade.html" target="_blank" rel="noopener">Privacidade</a></p>
 </div>
 
 <div id="room" class="hide" role="main">
-  <section>
     <div class="top">
+      <img class="room-logo" src="/logo-sofa.png" alt="Cine Sofá">
+      <i class="room-hash" data-ic="hash"></i>
       <b id="roomName"></b><span id="count"></span><span class="sp"></span>
       <button id="bFav" class="sec ic" title="Favoritar sala" aria-label="Favoritar sala"></button>
       <button id="invite" class="sec" aria-label="Copiar convite"><i data-ic="link"></i><span class="lbl"> Copiar convite</span></button>
       <button id="bLeave" class="sec" aria-label="Sair da sala"><i data-ic="out"></i><span class="lbl"> Sair</span></button>
     </div>
+  <section class="theater-column" aria-label="Vídeo e ferramentas">
     <div class="stage">
       <video id="v" controls playsinline class="hide"></video>
       <video id="s" autoplay playsinline controls class="hide"></video>
@@ -971,7 +983,7 @@ input[type=date],input[type=time]{color-scheme:dark}
       <div id="dtools" class="hide" role="toolbar" aria-label="Ferramentas de desenho"></div>
     </div>
     <div id="seats" class="hide" role="list" aria-label="Plateia do teatro virtual"></div>
-    <div id="reacts"><button>😂</button><button>😱</button><button>❤️</button><button>👏</button><button>🔥</button><button id="bDraw" class="sec" title="Desenhar sobre o vídeo (todos veem)" aria-pressed="false" aria-label="Desenhar sobre o vídeo">✏️</button><button id="bTheater" class="sec" title="Teatro virtual: todo mundo sentado na plateia, com a câmera de quem ligar" aria-pressed="false">Teatro</button><span class="sg"><button id="bSfx" class="sec" title="Ligar ou silenciar os sons" aria-pressed="false">🔊 Sons</button><input id="sfxVol" type="range" min="0" max="100" step="5" value="80" title="Volume dos sons" aria-label="Volume dos sons"></span></div>
+    <div id="reacts"><button>😂</button><button>😱</button><button>❤️</button><button>👏</button><button>🔥</button><button id="bDraw" class="sec" title="Desenhar sobre o vídeo (todos veem)" aria-pressed="false" aria-label="Desenhar sobre o vídeo"><i data-ic="draw"></i><span>Desenhar</span></button><button id="bTheater" class="sec" title="Teatro virtual: todo mundo sentado na plateia, com a câmera de quem ligar" aria-pressed="false">Teatro</button><span class="sg"><button id="bSfx" class="sec" title="Ligar ou silenciar os sons" aria-pressed="false">🔊 Sons</button><input id="sfxVol" type="range" min="0" max="100" step="5" value="80" title="Volume dos sons" aria-label="Volume dos sons"></span></div>
 <div id="mtabs" role="tablist" aria-label="Painéis da sala">
       <button role="tab" id="mtChat" data-m="chat" class="on" aria-selected="true">Chat <span id="unread" class="nx hide"></span></button>
       <button role="tab" id="mtPeople" data-m="people" aria-selected="false">Pessoas</button>
@@ -980,14 +992,14 @@ input[type=date],input[type=time]{color-scheme:dark}
     <div id="note" class="note hide"></div>
     <div id="brk" class="note hide"></div>
     <div id="panel">
-    <div id="tabs" role="tablist" aria-label="Ferramentas da sala"><button data-g="assistir" class="on">Assistir</button><button data-g="sala">Sessão</button><button data-g="votos">Diversão</button><button data-g="jam">Jam</button><button data-g="tela">Tela</button></div>
+    <div id="tabs" role="tablist" aria-label="Ferramentas da sala"><button data-g="assistir" class="on"><i data-ic="film"></i>Assistir</button><button data-g="sala"><i data-ic="headphones"></i>Sessão</button><button data-g="votos"><i data-ic="star"></i>Diversão</button><button data-g="jam"><i data-ic="music"></i>Jam</button><button data-g="tela"><i data-ic="screen"></i>Tela</button></div>
     <div class="tools" data-g="assistir">
       <h4 class="tg">Como vocês vão assistir?</h4>
       <div class="tr tiles">
-        <button id="bLink" class="tile" data-hint="YouTube, Twitch, Kick ou .mp4">Colar link</button>
-        <button id="bFile" class="sec tile" data-hint="Cada um escolhe o mesmo arquivo">💻 Arquivo do PC</button>
-        <button id="bCast" class="sec tile" data-hint="Só você precisa ter o filme">📡 Transmitir arquivo</button>
-        <button id="bShare" class="sec tile" data-hint="Mostra sua tela e o som">🖥️ Compartilhar tela</button>
+        <button id="bLink" class="tile" data-hint="YouTube, Twitch, Kick ou .mp4"><i data-ic="link"></i> Colar link</button>
+        <button id="bFile" class="sec tile" data-hint="Cada um escolhe o mesmo arquivo"><i data-ic="folder"></i> Arquivo do PC</button>
+        <button id="bCast" class="sec tile" data-hint="Só você precisa ter o filme"><i data-ic="cast"></i> Transmitir arquivo</button>
+        <button id="bShare" class="sec tile" data-hint="Mostra sua tela e o som"><i data-ic="screen"></i> Compartilhar tela</button>
       </div>
       <h4 class="tg">Fila de filmes</h4>
       <div class="tr">
@@ -1074,7 +1086,8 @@ input[type=date],input[type=time]{color-scheme:dark}
     <input id="castfile" type="file" aria-hidden="true" tabindex="-1" accept="video/*" class="hide">
     <input id="srt" type="file" aria-hidden="true" tabindex="-1" accept=".srt,.vtt" class="hide">
   </section>
-  <aside>
+  <aside aria-label="Chat e pessoas">
+    <div class="chat-heading"><h2><i data-ic="chat"></i> Chat da sala</h2><button type="button" id="rdVoice" class="sec" aria-label="Entrar no áudio"><i data-ic="headphones"></i><span>Entrar no áudio</span></button></div>
     <div id="who"></div>
     <div id="log" aria-live="polite"></div><button id="jump" class="hide" type="button">↓ Novas mensagens</button>
     <div id="typing" class="small" aria-live="polite"></div>
@@ -1154,8 +1167,8 @@ $('create').onclick = () => { $('code').value = slug(); join(); };
 $('enter').onclick = join;
 function join() {
   const name = $('name').value.trim(), code = $('code').value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30);
-  if (!name) { $('name').focus(); return toast('Digite seu nome'); }
-  if (!code) { $('code').focus(); return toast('Digite o código da sala'); }
+  if (!name) { $('lobby').classList.add('entry-open'); $('name').focus(); return toast('Digite seu nome'); }
+  if (!code) { $('lobby').classList.add('entry-open'); $('code').focus(); return toast('Digite o código da sala'); }
   try { localStorage.setItem('cs-name', name); } catch (e) {}
   room = code;
   history.replaceState(null, '', '?sala=' + encodeURIComponent(code));
@@ -2748,53 +2761,6 @@ document.addEventListener('pointermove', e => {
   const r = c.getBoundingClientRect(); c.style.setProperty('--mx', (e.clientX - r.left) + 'px'); c.style.setProperty('--my', (e.clientY - r.top) + 'px');
 }, { passive: true });
 
-/* ---------- tela de abertura: mural de cartazes que troca sozinho ---------- */
-(() => {
-  const cover = $('cover'), wall = $('wall'); if (!cover || !wall) return;
-  try { if (localStorage.getItem('cs-name')) cover.classList.add('short'); } catch (e) {}
-  const IMG = 'https://m.media-amazon.com/images/M/', RM = matchMedia('(prefers-reduced-motion:reduce)').matches;
-  const TONES = [['#3a2813', '#9a6a22'], ['#2b1c12', '#7a4521'], ['#16262a', '#35635c'], ['#2c1520', '#86384f'], ['#171d33', '#40508f'], ['#2a2210', '#b08a2e'], ['#1d1d1d', '#5a5248'], ['#2a1810', '#a14b2a']];
-  let items = ['Matrix', 'Titanic', 'Up', 'Shrek', 'Alien', 'Coco', 'Interestelar', 'Barbie', 'Parasita', 'Duna', 'Gladiador', 'Frozen', 'Tubarão', 'Coringa', 'Ratatouille', 'Avatar', 'Psicose', 'Casablanca', 'Oppenheimer', 'Cidade de Deus'].map(t => ({ t, p: null }));
-  let cells = [], shown = new Set(), timer = null, vis = true, cols = 0;
-  const pool = () => { const w = items.map((x, i) => x.p ? i : -1).filter(i => i >= 0); return w.length >= 24 ? w : items.map((_, i) => i); };
-  const pick = () => { const pl = pool().filter(i => !shown.has(i)); const a = pl.length ? pl : pool(); return a[Math.floor(Math.random() * a.length)]; };
-  function paint(layer, idx, done) {
-    const it = items[idx], typo = () => { layer.className = 'pf t'; layer.style.backgroundImage = ''; const g = TONES[idx % TONES.length]; layer.style.background = 'linear-gradient(160deg,' + g[0] + ',' + g[1] + ')'; layer.innerHTML = '<span>' + esc(it.t) + '</span>'; done(); };
-    if (!it.p) return typo();
-    const im = new Image(); im.onload = () => { layer.className = 'pf'; layer.innerHTML = ''; layer.style.background = ''; layer.style.backgroundImage = 'url("' + IMG + it.p + '")'; done(); }; im.onerror = typo; im.src = IMG + it.p;
-  }
-  function setCell(c, idx, instant) {
-    const next = c.front ? c.b : c.a, prev = c.front ? c.a : c.b;
-    paint(next, idx, () => {
-      if (c.idx != null) shown.delete(c.idx); c.idx = idx; shown.add(idx);
-      if (instant) next.style.transition = 'none';
-      next.classList.add('on'); prev.classList.remove('on'); c.front = !c.front;
-      if (instant) requestAnimationFrame(() => { next.style.transition = ''; });
-    });
-  }
-  function build() {
-    const W = wall.clientWidth || innerWidth; cols = W > 1500 ? 8 : W > 1100 ? 7 : W > 760 ? 5 : 3;
-    wall.innerHTML = ''; cells = []; shown.clear();
-    const g = parseFloat(getComputedStyle(cover).getPropertyValue('--g')) || 10, cw = (W - g * (cols - 1)) / cols, ch = cw * 1.5, H = cover.clientHeight + 120, rows = Math.ceil(H / (ch + g)) + 1;
-    for (let k = 0; k < cols; k++) {
-      const col = document.createElement('div'); col.className = 'pcol'; col.style.marginTop = (-ch * [.15, .55, .3, .7, .2, .5, .35, .62][k % 8]).toFixed(0) + 'px';
-      for (let r = 0; r < rows; r++) {
-        const d = document.createElement('div'); d.className = 'pc'; const a = document.createElement('div'), b = document.createElement('div'); a.className = b.className = 'pf'; d.append(a, b); col.appendChild(d);
-        const c = { a, b, front: false, idx: null }; cells.push(c); setCell(c, pick(), true);
-      }
-      wall.appendChild(col);
-    }
-  }
-  const tick = () => { if (!vis || document.hidden || $('lobby').classList.contains('hide') || !cells.length) return; for (let n = 0; n < (cols > 5 ? 2 : 1); n++) setCell(cells[Math.floor(Math.random() * cells.length)], pick(), false); };
-  function loop() { clearInterval(timer); if (!RM) timer = setInterval(tick, 1700); }
-  let lw = 0, rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (Math.abs(innerWidth - lw) > 80) { lw = innerWidth; build(); } }, 250); });
-  if ('IntersectionObserver' in window) new IntersectionObserver(e => { vis = e[0].isIntersecting; }, { threshold: 0 }).observe(cover);
-  const load = async () => { try { const r = await fetch('/api/wall'); if (!r.ok) return; const j = await r.json(); if (Array.isArray(j.items) && j.items.length > 8) { const first = items.length < 30; items = j.items.map(x => ({ t: String(x.t || ''), p: /^[\w@.,%-]{5,200}$/.test(x.p || '') ? x.p : null })); if (first) { build(); } return items.filter(x => x.p).length; } } catch (e) {} return 0; };
-  lw = innerWidth; build(); loop();
-  load().then(n => { let tries = 0; const again = () => { if (tries++ >= 6 || items.filter(x => x.p).length >= items.length * .8) return; setTimeout(() => load().then(again), 8000 + 7000 * tries); }; again(); });
-  $('cvGo').onclick = () => { const n = $('name'), t = n.value && !n.readOnly ? $('code') : (n.readOnly ? $('code') : n); n.scrollIntoView({ block: 'center', behavior: RM ? 'auto' : 'smooth' }); setTimeout(() => (n.value ? $('code') : n).focus({ preventScroll: true }), RM ? 0 : 600); };
-})();
-
 /* ---------- sessoes marcadas ---------- */
 const EVTOK = (() => { try { let t = localStorage.getItem('cs-tok'); if (!/^[a-z0-9]{12,40}$/i.test(t || '')) { t = [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(36).padStart(2, '0')).join('').slice(0, 20); localStorage.setItem('cs-tok', t); } return t; } catch (e) { return 'x' + Math.random().toString(36).slice(2, 16); } })();
 const evIds = () => { try { return JSON.parse(localStorage.getItem('cs-events') || '[]').filter(x => /^[a-z0-9]{6,12}$/.test(x)).slice(0, 20); } catch (e) { return []; } };
@@ -3015,6 +2981,15 @@ v.addEventListener('playing', () => { if (chk === v.src) return; chk = v.src; se
 
 /* ---------- Pagina inicial: icones, historico e favoritos (salvos so neste navegador) ---------- */
 const ICONS = {
+  sync: '<path d="M20 7h-5V2M4 17h5v5"/><path d="M20 7a9 9 0 0 0-16 3M4 17a9 9 0 0 0 16-3"/>',
+  headphones: '<path d="M3 14v-3a9 9 0 0 1 18 0v3"/><rect x="3" y="12" width="4" height="8" rx="2"/><rect x="17" y="12" width="4" height="8" rx="2"/>',
+  music: '<path d="M9 18V5l12-2v13"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="18" cy="16" rx="3" ry="2"/>',
+  chat: '<path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l1.5-4A8.5 8.5 0 1 1 21 11.5Z"/>',
+  folder: '<path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>',
+  cast: '<path d="M3 5h18v14h-6M3 19h.01M3 15a4 4 0 0 1 4 4M3 11a8 8 0 0 1 8 8"/>',
+  screen: '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v4M7 21h10"/>',
+  draw: '<path d="m15 5 4 4M4 20l4-1 12-12a2.8 2.8 0 0 0-4-4L4 15Z"/>',
+
   film: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M7 3v18M3 7.5h4M3 12h18M3 16.5h4M17 3v18M17 7.5h4M17 16.5h4"/>',
   search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
   star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
@@ -3062,6 +3037,7 @@ function renderHome() {
     '<div class="rf">' + peopleStack(r.people) + '<button class="go" data-go="' + esc(r.code) + '">Entrar ' + ic('arrow') + '</button></div></div>';
   const fill = (id, arr) => { const el = $(id); el.classList.toggle('hide', !arr.length); el.querySelector('.cards').innerHTML = arr.map(card).join(''); };
   fill('favs', list.filter(r => r.fav)); fill('recent', list.filter(r => !r.fav));
+  $('rdRooms').innerHTML = all.slice(0, 6).map(r => '<button type="button" class="rail-room" data-go="' + esc(r.code) + '" title="' + esc(r.code) + '" aria-label="Entrar na sala ' + esc(r.code) + '">' + esc(r.code.slice(0, 2).toUpperCase()) + (r.fav ? '<span aria-hidden="true">★</span>' : '') + '</button>').join('');
   $('homeEmpty').classList.toggle('hide', !!list.length);
   $('homeEmpty').textContent = all.length ? 'Nenhuma sala encontrada para essa busca.' : 'As salas que você entrar aparecem aqui, só neste navegador.';
 }
@@ -3081,7 +3057,7 @@ $('lobby').addEventListener('click', e => {
   if (b.dataset.rx) { delete RES[b.dataset.rx]; resStore(); return renderResume(); }
   if (b.id === 'resClear') { if (confirm('Esquecer onde você parou em todos os vídeos?')) { RES = {}; resStore(); renderResume(); } return; }
   const a = getRooms();
-  if (b.dataset.go) { $('code').value = b.dataset.go; if ($('name').value.trim()) join(); else { $('name').focus(); toast('Digite seu nome para entrar.'); } return; }
+  if (b.dataset.go) { $('code').value = b.dataset.go; if ($('name').value.trim()) join(); else { $('lobby').classList.add('entry-open'); $('name').focus(); toast('Digite seu nome para entrar.'); } return; }
   if (b.dataset.fav) {
     const r = a.find(x => x.code === b.dataset.fav);
     if (r) { r.fav = !r.fav; if (AUTH.user) api(r.fav ? 'POST' : 'DELETE', '/api/me/favorites', { code: r.code }).catch(() => {}); }
@@ -3288,7 +3264,7 @@ sock.on('invite', ({ from, room: rc }) => {
   $('invYes').onclick = () => {
     bar.classList.add('hide');
     if (joinedOnce && room !== rc) { if (!confirm('Sair desta sala e entrar na sala ' + rc + '?')) return; location.href = location.pathname + '?sala=' + encodeURIComponent(rc); return; }
-    if (!joinedOnce) { $('code').value = rc; if ($('name').value.trim()) join(); else { $('name').focus(); toast('Digite seu nome para entrar.'); } }
+    if (!joinedOnce) { $('code').value = rc; if ($('name').value.trim()) join(); else { $('lobby').classList.add('entry-open'); $('name').focus(); toast('Digite seu nome para entrar.'); } }
   };
 });
 sock.on('invite-sent', ({ username, n }) => { const b = document.querySelector('#minv [data-iv="' + username.toLowerCase() + '"]'); if (b) { b.textContent = n ? 'Convite enviado' : 'Não está online'; b.disabled = true; } });
@@ -3311,7 +3287,7 @@ async function pullFavs() {
 async function showProfile(tab) {
   let me; try { me = await api('GET', '/api/me'); } catch (e) { AUTH.user = null; renderAcct(); return showAuth('login'); }
   const u = me.user, st = me.stats, T = { perfil: 'Perfil', historico: 'Histórico', favoritas: 'Favoritas', conta: 'Conta' };
-  const head = '<h3>' + ava({ ph: u.photo, av: u.avatar }) + esc(u.username) + '</h3><div class="mt">' + Object.keys(T).map(t => '<button class="sec' + (t === tab ? ' on' : '') + '" data-t="' + t + '">' + T[t] + '</button>').join('') + '</div>';
+  const head = '<div class="profile-banner"><div class="profile-identity">' + (u.photo && PH_OK.test(u.photo) ? '<img class="profile-avatar" src="' + u.photo + '" alt="">' : '<span class="profile-avatar">' + esc(u.avatar) + '</span>') + '<div><h3>' + esc(u.username) + '</h3><p>@' + esc(u.username) + (u.status ? ' · ' + esc(u.status) : '') + '</p></div></div>' + (u.bio ? '<p class="profile-bio">' + esc(u.bio) + '</p>' : '') + '<div class="profile-actions"><button type="button" class="sec" id="rdProfileFriends">Amigos</button><button type="button" class="sec" id="rdProfileLook">Aparência</button></div></div><div class="mt">' + Object.keys(T).map(t => '<button class="sec' + (t === tab ? ' on' : '') + '" data-t="' + t + '">' + T[t] + '</button>').join('') + '</div>';
   let body = '';
   if (tab === 'perfil') {
     body = '<div class="stats"><div><b>' + st.sessions + '</b>sessões</div><div><b>' + st.minutes + '</b>minutos</div><div><b>' + st.rooms + '</b>salas</div><div><b>' + st.messages + '</b>mensagens</div></div>' +
@@ -3332,7 +3308,9 @@ async function showProfile(tab) {
       '<div class="row"><a class="btn" href="/api/me/export" download>Exportar meus dados</a><button class="sec" id="bout">Sair da conta</button></div>' +
       '<p class="small" style="margin-top:18px">Excluir a conta apaga seu perfil, histórico, favoritas, notas, figurinhas, amigos e bloqueios. Não dá para desfazer.</p><button class="danger" id="bdel">Excluir minha conta</button>';
   }
-  modal(head + body);
+  modal('<div class="profile-view">' + head + '<div class="profile-content">' + body + '</div></div>');
+  $('rdProfileFriends').onclick = openFriends;
+  $('rdProfileLook').onclick = () => $('bLook').click();
   $('mbody').querySelectorAll('[data-t]').forEach(b => b.onclick = () => showProfile(b.dataset.t));
   if (tab === 'perfil') {
     $('phpick').onclick = () => $('phfile').click();
@@ -3531,6 +3509,51 @@ function stopShare() {
   fileCast = false; $('bCast').textContent = '📡 Transmitir arquivo';
   sock.emit('share-stop'); $('bShare').textContent = '🖥️ Compartilhar tela'; note('');
 }
+/* Redesign: atalhos chamam os mesmos controles; nenhuma ação paralela de rede. */
+(() => {
+  const entry = $('rdEntry');
+  const chooseEntry = (create) => {
+    entry.classList.toggle('create-mode', create);
+    $('rdJoinMode').classList.toggle('on', !create);
+    $('rdCreateMode').classList.toggle('on', create);
+    $('rdJoinMode').setAttribute('aria-pressed', String(!create));
+    $('rdCreateMode').setAttribute('aria-pressed', String(create));
+    $('rdEntryHint').textContent = create ? 'O Cine Sofá gera um código e você pode compartilhar o convite.' : 'Use o código compartilhado por quem criou a sala.';
+  };
+  $('rdJoinMode').onclick = () => { chooseEntry(false); $('code').focus(); };
+  for (const id of ['name','code']) $(id).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); (entry.classList.contains('create-mode') ? $('create') : $('enter')).click(); } });
+  $('rdCreateMode').onclick = () => { chooseEntry(true); ($('name').readOnly ? $('create') : $('name')).focus(); };
+  // Links de convite e atalhos preenchem o código; mantêm a opção de entrar acessível.
+  $('code').addEventListener('focus', () => chooseEntry(false));
+  const openEntry = () => $('lobby').classList.add('entry-open');
+  $('lobby').addEventListener('click', e => { if (e.target.closest('[data-go],[data-rs]')) { openEntry(); chooseEntry(false); } }, true);
+  // Links de convite precisam mostrar o formulário mesmo no celular.
+  if (new URLSearchParams(location.search).has('sala')) openEntry();
+  $('rdEntryBack').onclick = () => { $('lobby').classList.remove('entry-open'); window.scrollTo(0,0); $('rdMobileEntry').focus(); };
+  $('rdMobileSched').onclick = () => $('bSched0').click();
+  const focusEntry = create => {
+    openEntry(); chooseEntry(create);
+    entry.scrollIntoView({block:'center', behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+    ($('name').value && !create ? $('code') : ($('name').readOnly && create ? $('create') : $('name'))).focus({preventScroll:true});
+  };
+  $('rdNew').onclick = () => focusEntry(true);
+  $('rdMobileEntry').onclick = () => focusEntry(false);
+  $('rdHome').onclick = () => window.scrollTo({top:0,behavior:'auto'});
+  $('rdHistory').onclick = () => $('bHist').click();
+  $('rdAppearance').onclick = () => $('bLook').click();
+  $('rdVoice').onclick = () => $('bVoice').click();
+  const syncVoice = () => {
+    const active = !$('bMic').classList.contains('hide');
+    const btn = $('rdVoice');
+    btn.querySelector('span').textContent = active ? 'Sair do áudio' : 'Entrar no áudio';
+    btn.setAttribute('aria-label', active ? 'Sair do áudio' : 'Entrar no áudio');
+    btn.classList.toggle('active', active);
+    btn.disabled = $('bVoice').disabled;
+  };
+  new MutationObserver(syncVoice).observe($('bVoice'),{childList:true,subtree:true,attributes:true});
+  new MutationObserver(syncVoice).observe($('bMic'),{attributes:true});
+  syncVoice();
+})();
 </script>
 <div id="invbar" class="hide" role="alert"></div>
 </body>
