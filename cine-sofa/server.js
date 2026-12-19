@@ -2,6 +2,7 @@ const express = require('express');
 const http = require('http');
 const fs = require('fs');
 const crypto = require('crypto');
+const { createBackup } = require('./backup');
 const { Server } = require('socket.io');
 let Pool; try { ({ Pool } = require('pg')); } catch (e) { Pool = null; }
 const AVATARS = ['🎬', '🍿', '🎥', '📽️', '🦊', '🐼', '🐙', '🦄', '🐸', '🐯', '🦉', '🐧', '🚀', '🎮', '🎧', '⭐', '🔥', '🌙', '🌈', '🍕', '🧛', '🤖', '👻', '🐳'];
@@ -375,7 +376,11 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
   }
   const sha = t => crypto.createHash('sha256').update(t).digest('hex');
   const q = (t, p) => pool.query(t, p);
-  const pubUser = u => ({ id: u.id, username: u.username, avatar: AVATARS[+u.avatar] || AVATARS[0], avatarIdx: +u.avatar || 0, bio: u.bio, status: u.status, photo: photoUrl(u) });
+  // Both values must be configured and match the authenticated DB account.
+  const isAdmin = u => !!(u && /^[1-9]\d*$/.test(process.env.ADMIN_USER_ID || '') &&
+    String(u.id) === process.env.ADMIN_USER_ID && process.env.ADMIN_USERNAME &&
+    u.username_lc === process.env.ADMIN_USERNAME.toLowerCase());
+  const pubUser = u => ({ isAdmin: isAdmin(u), id: u.id, username: u.username, avatar: AVATARS[+u.avatar] || AVATARS[0], avatarIdx: +u.avatar || 0, bio: u.bio, status: u.status, photo: photoUrl(u) });
   async function userFromCookie(h) {
     const m = String(h || '').match(/(?:^|;\s*)cs_sid=([a-f0-9]{64})/);
     if (!m || !dbOk) return null;
@@ -421,6 +426,33 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
     next();
   });
   api.get('/config', wrap(async (req, res) => { await ready; res.json({ accounts: dbOk, avatars: AVATARS, contact: /^[^\s@<>"']{1,64}@[^\s@<>"']{1,200}$/.test(process.env.CONTACT_EMAIL || '') ? process.env.CONTACT_EMAIL : '' }); }));
+  api.get('/movies/discover', wrap(async (req,res) => {
+    if (!limitIp(req.ip,'discover',20,60000)) return res.status(429).json({error:'Espere um pouco para atualizar.'});
+    if (!omdbOn()) return res.json({movies:CATALOG.map(([id,title])=>({id,title,year:'',poster:null})),provider:false});
+    const movies = await Promise.all(CATALOG.map(async ([id,title]) => {
+      try { return {...await catalogDetails(id), title}; } catch (_) { return {id,title,year:'',poster:wallPosters.get(id)||null}; }
+    }));
+    res.json({movies,provider:true});
+  }));
+  api.get('/movies/details/:id', wrap(async (req,res) => {
+    if (!limitIp(req.ip,'movie-details',30,60000)) return res.status(429).json({error:'Muitas consultas. Tente novamente em instantes.'});
+    const id=Number(req.params.id);
+    if (!Number.isSafeInteger(id) || id<1 || id>=1e9) return res.status(400).json({error:'Filme inválido.'});
+    if (!omdbOn()) return res.status(503).json({error:'Consulta de filmes indisponível.'});
+    try { res.json({movie:await catalogDetails(id)}); }
+    catch (_) { res.status(502).json({error:'Não foi possível consultar os detalhes agora.'}); }
+  }));
+  api.get('/movies/search', wrap(async (req, res) => {
+    if (!limitIp(req.ip, 'msearch', 30, 60000)) return res.status(429).json({ error: 'Muitas buscas. Espere um pouco.' });
+    const term = txt(req.query.q, 80); if (term.length < 2) return res.json({ results: [] });
+    if (!omdbOn()) return res.status(503).json({ error: 'A busca de filmes ainda não foi configurada pelo dono do site.' });
+    const type = req.query.type === 'series' ? 'series' : req.query.type === 'all' ? '' : 'movie';
+    try {
+      const j = await cachedOmdb({ s: term.toLowerCase(), ...(type ? {type} : {}) });
+      if(j.Response !== 'True' && !/not found|too many results/i.test(String(j.Error))) return res.status(502).json({error:'A consulta de filmes está indisponível. Tente mais tarde.'});
+      res.json({ results: j.Response === 'True' ? (j.Search || []).filter(m=>['movie','series'].includes(m.Type)).map(m=>({...movieOut(m),type:m.Type})).filter(m => m.id && m.title).slice(0, 10) : [] });
+    } catch (e) { res.status(502).json({ error: 'Não consegui buscar agora. Tente de novo.' }); }
+  }));
   api.use(wrap(async (req, res, next) => {
     await ready;
     if (!dbOk) return res.status(503).json({ error: 'Contas indisponíveis no momento.' });
@@ -428,6 +460,41 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
   }));
   const need = (req, res, next) => req.user ? next() : res.status(401).json({ error: 'Faça login.' });
 
+  const needAdmin = (req,res,next) => !req.user ? res.status(401).json({error:'Faça login.'}) :
+    !isAdmin(req.user) ? res.status(403).json({error:'Acesso restrito.'}) : next();
+  api.get('/admin/overview', needAdmin, wrap(async (req,res) => {
+    if (!limitIp(req.ip,'admin-overview',20,60000)) return res.status(429).json({error:'Espere um pouco.'});
+    const {rows} = await q(`SELECT
+      (SELECT count(*)::int FROM users) AS registered,
+      (SELECT count(*)::int FROM users WHERE created_at > now()-interval '7 days') AS new_users,
+      (SELECT count(*)::int FROM history) AS sessions,
+      (SELECT count(*)::int FROM ratings) AS ratings,
+      pg_database_size(current_database())::bigint AS database_bytes`);
+    const active = Object.keys(rooms).filter(code => io.sockets.adapter.rooms.get(code)?.size);
+    res.json({ ...rows[0], online_accounts: [...presence.values()].filter(set=>set.size>0).length,
+      connected: io.sockets.sockets.size, active_rooms: active.length,
+      public_rooms: active.filter(code=>rooms[code].public).length,
+      database_expiry: /^\d{4}-\d{2}-\d{2}$/.test(process.env.ADMIN_DB_EXPIRY || '') ? process.env.ADMIN_DB_EXPIRY : null,
+      backup: 'manual_encrypted' });
+  }));
+  let backupBusy = false;
+  api.post('/admin/backup', needAdmin, wrap(async (req,res) => {
+    if (!req.secure && !/^localhost(?::\d+)?$|^127\.0\.0\.1(?::\d+)?$/.test(req.get('host') || '')) return res.status(403).json({error:'Use uma conexão HTTPS.'});
+    if (!limitIp('admin:'+req.user.id,'backup-auth',5,15*60000)) return res.status(429).json({error:'Muitas tentativas. Aguarde 15 minutos.'});
+    const {password,backupPassword} = req.body || {};
+    if (typeof password!=='string' || password.length>128 || typeof backupPassword!=='string' || backupPassword.length<16 || backupPassword.length>256 || password===backupPassword)
+      return res.status(400).json({error:'Use a senha da conta e uma senha de backup diferente, com pelo menos 16 caracteres.'});
+    if (!(await checkPw(password,req.user.pass_hash))) return res.status(403).json({error:'Senha da conta incorreta.'});
+    if (backupBusy) return res.status(409).json({error:'Já existe um backup em andamento.'});
+    backupBusy = true;
+    try {
+      const bytes = await createBackup(pool,backupPassword);
+      const name = 'cine-sofa-' + new Date().toISOString().replace(/[:.]/g,'-') + '.csbackup';
+      res.set({'Content-Type':'application/octet-stream','Content-Disposition':'attachment; filename="'+name+'"','Cache-Control':'no-store, private','X-Content-Type-Options':'nosniff'});
+      res.send(bytes);
+    } catch (_) { res.status(503).json({error:'Não consegui gerar a cópia. Tente novamente ou exporte pelo pg_dump.'}); }
+    finally { backupBusy=false; }
+  }));
   api.post('/register', wrap(async (req, res) => {
     if (!limitIp(req.ip, 'reg', 20, 3600000)) return res.status(429).json({ error: 'Muitas contas criadas por aqui. Tente mais tarde.' });
     const b = req.body || {}, username = String(b.username || '').trim(), email = String(b.email || '').trim().toLowerCase(), pw = String(b.password || '');
@@ -541,6 +608,32 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
   const omdbOn = () => !!process.env.OMDB_KEY;
   const imdbNum = x => { const m = /^tt(\d{1,9})$/.exec(String(x || '')); return m ? Number(m[1]) : 0; };
   const POSTER_RE = /^https:\/\/m\.media-amazon\.com\/images\/M\/([\w@.,%-]{5,200})$/;
+  // Bound and coalesce the new catalog requests to protect the configured OMDb quota.
+  const movieCache = new Map(), moviePending = new Map();
+  let catalogDay='', catalogCalls=0;
+  async function cachedOmdb(params) {
+    const key=JSON.stringify(params), cached=movieCache.get(key);
+    if (cached && Date.now()-cached.at<6*3600e3) return cached.data;
+    if (moviePending.has(key)) return moviePending.get(key);
+    const day=new Date().toISOString().slice(0,10); if(day!==catalogDay){catalogDay=day;catalogCalls=0;}
+    if(catalogCalls>=250 || moviePending.size>=20) throw new Error('Catálogo temporariamente ocupado.');
+    catalogCalls++;
+    const promise = omdb(params).then(data=>{
+      if(data.Response==='True' || /not found/i.test(String(data.Error))){
+        if(movieCache.size>=200) movieCache.delete(movieCache.keys().next().value);
+        movieCache.set(key,{at:Date.now(),data});
+      }
+      return data;
+    }).finally(()=>moviePending.delete(key));
+    moviePending.set(key,promise); return promise;
+  }
+  const CATALOG = [[133093,'Matrix'],[1375666,'A Origem'],[816692,'Interestelar'],[468569,'Batman: O Cavaleiro das Trevas'],[6751668,'Parasita'],[15398776,'Oppenheimer'],[4633694,'Homem-Aranha no Aranhaverso'],[245429,'A Viagem de Chihiro']];
+  async function catalogDetails(id) {
+    const j=await cachedOmdb({i:'tt'+String(id).padStart(7,'0'),plot:'short'});
+    if(j.Response!=='True' || imdbNum(j.imdbID)!==id || !j.Title) throw new Error('Filme não encontrado.');
+    const field=(v,n)=>v && v!=='N/A'?txt(v,n):'';
+    return {...movieOut(j),type:j.Type==='series'?'series':'movie',plot:field(j.Plot,650),genre:field(j.Genre,100),runtime:field(j.Runtime,30),director:field(j.Director,120),actors:field(j.Actors,140),imdb:field(j.imdbRating,10)};
+  }
   const movieOut = m => { const p = POSTER_RE.exec(String(m.Poster || '')); return { id: imdbNum(m.imdbID), title: txt(m.Title, 150), year: /^\d{4}/.test(m.Year || '') ? String(m.Year).slice(0, 4) : '', poster: p ? p[1] : null }; };
   /* ---------- sessoes marcadas: evento com link, contagem e confirmacao de presenca ---------- */
   const evOut = (e, tok) => ({ id: e.id, title: e.title, room: e.room, at: e.at, by: e.by, going: Object.values(e.rsvp).filter(r => r.y).map(r => r.n), me: !!(tok && e.rsvp[tok] && e.rsvp[tok].y) });
@@ -599,15 +692,6 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
   });
 
   let topCache = null;
-  api.get('/movies/search', wrap(async (req, res) => {
-    if (!limitIp(req.ip, 'msearch', 40, 60000)) return res.status(429).json({ error: 'Muitas buscas. Espere um pouco.' });
-    const term = txt(req.query.q, 80); if (term.length < 2) return res.json({ results: [] });
-    if (!omdbOn()) return res.status(503).json({ error: 'A busca de filmes ainda não foi configurada pelo dono do site.' });
-    try {
-      const j = await omdb({ s: term, type: 'movie' });
-      res.json({ results: j.Response === 'True' ? (j.Search || []).map(movieOut).filter(m => m.id && m.title).slice(0, 8) : [] });
-    } catch (e) { res.status(502).json({ error: 'Não consegui buscar agora. Tente de novo.' }); }
-  }));
   api.put('/ratings', need, wrap(async (req, res) => {
     if (!limitIp(req.ip, 'rate', 60, 60000)) return res.status(429).json({ error: 'Muitas notas de uma vez. Espere um pouco.' });
     const id = Number((req.body || {}).movie), stars = Number((req.body || {}).stars);

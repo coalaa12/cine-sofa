@@ -1,3 +1,8 @@
 node_modules
 *.log
 .env
+# Never commit backup data or machine credentials
+*.csbackup
+*.csbackup.partial
+.env.*
+backup-config.xml
