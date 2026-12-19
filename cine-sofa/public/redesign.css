@@ -432,3 +432,40 @@ html[data-card-motion=off] #lobby .rc *,html[data-card-motion=off] #lobby .mc * 
 @media(prefers-reduced-motion:reduce) {
   html[data-card-motion=on] #lobby .rc,html[data-card-motion=on] #lobby .mc,.ap-view .ap-palette {animation:none!important;transition:none!important;}
 }
+
+/* Rádio Sofá — faixa discreta de áudio, somente no lobby. */
+.radio-sofa {display:flex;align-items:center;justify-content:flex-end;gap:12px;padding:7px var(--rd-space);border-bottom:1px solid var(--line);background:var(--rd-low);min-height:48px;min-width:0;}
+.radio-identity {display:flex;align-items:center;gap:9px;min-width:0;}
+.radio-icon {display:grid;place-items:center;width:31px;height:31px;flex:0 0 31px;color:var(--hi);background:color-mix(in srgb,var(--lamp) 13%,transparent);border-radius:8px;}
+.radio-icon i {display:grid;place-items:center;}
+.radio-copy {display:flex;flex-direction:column;min-width:0;}
+.radio-copy b {font-size:.83rem;font-weight:650;color:var(--ink);line-height:1.3;white-space:nowrap;}
+#radioTrack {color:var(--mute);font-size:.72rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:260px;line-height:1.35;}
+.radio-controls {display:flex;align-items:center;gap:6px;flex:none;}
+.radio-controls button {display:grid;place-items:center;min-height:32px;width:32px;height:32px;padding:0;border-radius:8px;font-size:.95rem;flex:0 0 32px;}
+#radioToggle {background:var(--lamp);color:var(--on);}
+#radioToggle.playing {background:color-mix(in srgb,var(--lamp) 85%,var(--ink));}
+.radio-volume {display:flex;align-items:center;gap:5px;margin:0;color:var(--mute);font-size:.74rem;}
+.radio-volume input {appearance:auto;width:80px;min-width:0;min-height:24px;height:24px;padding:0;margin:0;border:0;background:none;accent-color:var(--lamp);cursor:pointer;}
+.radio-volume output {min-width:34px;text-align:right;font-variant-numeric:tabular-nums;}
+.radio-sr {position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
+@media(max-width:600px) {
+  .radio-sofa {justify-content:space-between;gap:7px;padding:7px 14px;}
+  .radio-identity {gap:5px;flex:1;}
+  .radio-icon {width:24px;height:24px;flex-basis:24px;}
+  .radio-icon svg {width:15px;height:15px;}
+  #radioTrack {max-width:100%;}
+  .radio-copy {overflow:hidden;}
+  .radio-volume input {width:53px;}
+  .radio-volume output {min-width:30px;}
+  .radio-controls {gap:4px;}
+  .radio-controls button {width:32px;min-height:32px;}
+  .radio-volume>span:not(.radio-sr) {display:none;}
+}
+@media(max-width:350px) {
+  .radio-sofa {padding-inline:8px;gap:5px;}
+  .radio-icon {display:none;}
+  .radio-volume input {width:49px;}
+}
+.radio-next i,.radio-volume i {display:grid;place-items:center;}
+.radio-volume svg {width:15px;height:15px;}

@@ -830,7 +830,7 @@ input[type=date],input[type=time]{color-scheme:dark}
 .pw button.x{flex:none}
 .wsp{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 </style>
-<link rel="stylesheet" href="/redesign.css?v=appearance-2">
+<link rel="stylesheet" href="/redesign.css?v=radio-sofa-1">
 </head>
 <body>
 <div id="bgphoto" aria-hidden="true"></div><div id="bgveil" aria-hidden="true"></div>
@@ -923,6 +923,15 @@ input[type=date],input[type=time]{color-scheme:dark}
       <div id="acct" class="hide"></div>
     </div>
   </header>
+  <section class="radio-sofa" aria-label="Rádio Sofá">
+    <div class="radio-identity"><span class="radio-icon" aria-hidden="true"><i data-ic="headphones"></i></span><div class="radio-copy"><b>Rádio Sofá</b><span id="radioTrack" aria-live="polite">Música de fundo</span></div></div>
+    <div class="radio-controls">
+      <button type="button" id="radioToggle" aria-label="Ligar Rádio Sofá" title="Ligar rádio"><span aria-hidden="true">▶</span></button>
+      <button type="button" class="sec radio-next" id="radioNext" aria-label="Próxima música" title="Próxima música"><span aria-hidden="true"><i data-ic="skip"></i></span></button>
+      <label class="radio-volume" for="radioVolume"><span aria-hidden="true"><i data-ic="volume"></i></span><span class="radio-sr">Volume da Rádio Sofá</span><input id="radioVolume" type="range" min="0" max="100" step="1" value="18" aria-label="Volume da Rádio Sofá"><output id="radioLevel" for="radioVolume">18%</output></label>
+    </div>
+    <audio id="sofaRadioAudio" preload="none" hidden></audio>
+  </section>
   <section class="hero" aria-label="Boas-vindas e entrada em sala">
     <div class="hero-inner">
       <div class="hero-copy">
@@ -1179,6 +1188,7 @@ sock.on('joined', ({ id, state, users: list, host, mods, locked: lk, pw, public:
   joinedOnce = true; (voice || []).forEach(i => vin.add(i));
   hostId = host; modIds = mods || []; locked = lk; isPublic = !!pub; hasPw = !!pw; $('log').innerHTML = ''; atBottom = true; newBelow = 0; $('jump').classList.add('hide'); loadingHist = true; (chat || []).forEach(showMsg); loadingHist = false; renderQueue(queue || []); renderPoll(poll || []); renderQuick(qk);
   users = {}; list.forEach(u => { users[u.id] = u.name; meta[u.id] = { av: u.av, ph: u.ph, acct: u.acct }; });
+  $('sofaRadioAudio').pause(); // Rádio Sofá nunca toca dentro da sala.
   $('lobby').classList.add('hide'); $('room').classList.remove('hide'); requestAnimationFrame(inkTabs);
   { const toEnd = () => { const l = $('log'); l.scrollTop = l.scrollHeight; atBottom = true; }; toEnd(); requestAnimationFrame(toEnd); setTimeout(toEnd, 250); } // o historico foi montado com a sala escondida: vai para o fim agora que ela apareceu
   $('roomName').textContent = 'Sala ' + room + (hasPw ? ' 🔒' : '');
@@ -3045,6 +3055,9 @@ v.addEventListener('playing', () => { if (chk === v.src) return; chk = v.src; se
 
 /* ---------- Pagina inicial: icones, historico e favoritos (salvos so neste navegador) ---------- */
 const ICONS = {
+  skip: '<path d="m5 5 10 7-10 7zM19 5v14"/>',
+  volume: '<path d="M3 9h4l5-4v14l-5-4H3zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/>',
+
   sync: '<path d="M20 7h-5V2M4 17h5v5"/><path d="M20 7a9 9 0 0 0-16 3M4 17a9 9 0 0 0 16-3"/>',
   headphones: '<path d="M3 14v-3a9 9 0 0 1 18 0v3"/><rect x="3" y="12" width="4" height="8" rx="2"/><rect x="17" y="12" width="4" height="8" rx="2"/>',
   music: '<path d="M9 18V5l12-2v13"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="18" cy="16" rx="3" ry="2"/>',
@@ -3573,6 +3586,109 @@ function stopShare() {
   fileCast = false; $('bCast').textContent = '📡 Transmitir arquivo';
   sock.emit('share-stop'); $('bShare').textContent = '🖥️ Compartilhar tela'; note('');
 }
+/* Rádio Sofá: áudio local ao navegador, independente das salas, do Jam e da voz. */
+(() => {
+  const tracks = [
+    {title:'Trance',artist:'Metro Boomin, Travis Scott, Young Thug',url:'/radio/trance.mp3'},
+    {title:'Vogue',artist:'Don Toliver, Tame Impala, FKA twigs',url:'/radio/vogue.mp3'},
+    {title:'ARE WE STILL FRIENDS?',artist:'Tyler, The Creator',url:'/radio/are-we-still-friends.mp3'},
+    {title:'Dark Thoughts',artist:'Lil Tecca',url:'/radio/dark-thoughts.mp3'},
+    {title:'Earrings',artist:'Malcolm Todd',url:'/radio/earrings.mp3'}
+  ];
+  const player = $('sofaRadioAudio'), toggle = $('radioToggle'), next = $('radioNext'), volume = $('radioVolume'), level = $('radioLevel'), label = $('radioTrack');
+  const allowed = () => !$('lobby').classList.contains('hide') && $('room').classList.contains('hide');
+  let current = null, bag = [], desired = false, failures = 0, generation = 0;
+  const read = k => { try { return localStorage.getItem(k); } catch(e) { return null; } };
+  const write = (k,v) => { try { localStorage.setItem(k,v); } catch(e) {} };
+  let stored = read('cs-radio-volume');
+  const setVolume = n => {
+    n = Math.min(100, Math.max(0, Number.isFinite(+n) ? +n : 18));
+    player.volume = n/100;
+    volume.value = n; level.value = n + '%'; level.textContent = n + '%';
+    write('cs-radio-volume', String(n));
+  };
+  setVolume(stored === null ? 18 : stored);
+  function fillBag() {
+    bag = tracks.map((_,i)=>i);
+    for (let i=bag.length-1; i>0; i--) { const j=Math.floor(Math.random()*(i+1)); [bag[i],bag[j]]=[bag[j],bag[i]]; }
+    if (bag.length>1 && current && tracks[bag[0]]===current) [bag[0],bag[1]]=[bag[1],bag[0]];
+  }
+  function selectTrack() {
+    if (!bag.length) fillBag();
+    current = tracks[bag.shift()];
+    player.src = current.url;
+    update();
+  }
+  function update(message) {
+    const active = allowed() && desired && !player.paused;
+    const pending = desired && !active;
+    toggle.classList.toggle('playing',active);
+    toggle.setAttribute('aria-pressed',String(desired));
+    toggle.setAttribute('aria-label',desired ? 'Pausar Rádio Sofá' : 'Ligar Rádio Sofá');
+    toggle.title = desired ? 'Pausar rádio' : 'Ligar rádio';
+    toggle.firstElementChild.textContent = desired ? 'Ⅱ' : '▶';
+    label.textContent = message || (current && (active || pending) ? current.artist + ' · ' + current.title : 'Música de fundo');
+    label.title = label.textContent;
+  }
+  function stop(forRoom=false) {
+    generation++;
+    desired = false;
+    player.pause();
+    if (!forRoom) write('cs-radio-enabled','off');
+    update();
+  }
+  async function play() {
+    if (!allowed()) return stop(true);
+    const request = ++generation;
+    desired = true;
+    if (!current) selectTrack();
+    update();
+    try {
+      await player.play();
+      if (request !== generation) { if (!desired || !allowed()) player.pause(); return; }
+      if (!allowed() || !desired) { stop(true); return; }
+      write('cs-radio-enabled','on');
+      update();
+    } catch(e) {
+      if (request !== generation) return;
+      desired=false;
+      update(e && e.name === 'NotAllowedError' ? 'Toque para ligar a rádio' : 'Não foi possível tocar. Tente novamente.');
+    }
+  }
+  toggle.onclick = () => {
+    if (desired) stop(false);
+    else { failures=0; play(); }
+  };
+  next.onclick = () => {
+    if (!allowed()) return;
+    const wasOn = desired;
+    generation++; player.pause(); selectTrack();
+    if (wasOn) { failures=0; play(); }
+    else update(current.artist + ' · ' + current.title);
+  };
+  volume.oninput = e => setVolume(e.target.value);
+  player.addEventListener('playing', () => {
+    if (!allowed() || !desired) { player.pause(); return; }
+    failures=0; update();
+  });
+  player.addEventListener('pause', () => update());
+  player.addEventListener('ended', () => {
+    if (desired && allowed()) { selectTrack(); play(); }
+  });
+  player.addEventListener('error', () => {
+    if (!desired || !allowed()) return;
+    if (++failures < tracks.length) { selectTrack(); play(); }
+    else { stop(false); update('Rádio indisponível no momento'); }
+  });
+  // Bloqueia inclusive uma tentativa de reprodução ainda pendente ao entrar na sala.
+  const observer = new MutationObserver(() => { if (!allowed()) stop(true); });
+  observer.observe($('lobby'),{attributes:true,attributeFilter:['class']});
+  observer.observe($('room'),{attributes:true,attributeFilter:['class']});
+  window.addEventListener('pagehide', () => stop(true));
+  update();
+  if (read('cs-radio-enabled')==='on' && allowed()) play();
+})();
+
 /* Redesign: atalhos chamam os mesmos controles; nenhuma ação paralela de rede. */
 (() => {
   const entry = $('rdEntry');
