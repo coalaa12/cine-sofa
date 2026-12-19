@@ -105,7 +105,8 @@ const EXTRA = { suggest: [5, 60000], 'suggest-movie': [6, 60000], 'queue-add': [
 
 /* ---------- fotos no chat (so em memoria, somem quando a sala fecha) ---------- */
 const PHOTO_MAX = 500 * 1024, PHOTO_PER_ROOM = 50, PHOTO_TOTAL = 150 * 1024 * 1024;
-const gcPhotos = r => { // descarta fotos cujas mensagens ja sairam do chat
+const gcPhotos = r => { // descarta fotos (e audios) cujas mensagens ja sairam do chat
+  gcAudios(r);
   if (!r.photos) return;
   const keep = new Set(r.chat.filter(m => m.im).map(m => m.im.split('/').pop()));
   for (const k of r.photos.keys()) if (!keep.has(k)) r.photos.delete(k);
@@ -124,14 +125,54 @@ app.post('/photo', express.raw({ type: 'image/jpeg', limit: PHOTO_MAX }), (req, 
   r.photos.set(key, b);
   const rid = String(req.get('x-reply') || ''), rp = rid && r.chat.find(x => x.id === rid);
   let cap = ''; try { cap = decodeURIComponent(String(req.get('x-cap') || '')).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 200); } catch (e) {}
-  const m = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t: Date.now(), reply: rp ? { id: rp.id, name: rp.name, text: rp.st ? '🖼️ Figurinha' : rp.im ? '📷 Foto' : rp.text.slice(0, 80) } : null, rx: {}, name: s.name, text: cap, im: '/photo/' + s.room + '/' + key, av: s.user ? AVATARS[+s.user.avatar] || AVATARS[0] : '', ph: photoUrl(s.user) };
+  const m = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t: Date.now(), reply: rp ? { id: rp.id, name: rp.name, text: rp.st ? '🖼️ Figurinha' : rp.au ? '🎤 Áudio' : rp.im ? '📷 Foto' : rp.text.slice(0, 80) } : null, rx: {}, name: s.name, text: cap, im: '/photo/' + s.room + '/' + key, av: s.user ? AVATARS[+s.user.avatar] || AVATARS[0] : '', ph: photoUrl(s.user) };
   if (s.user) s.msgs = (s.msgs || 0) + 1;
   r.chat.push(m); r.stats.msgs[s.name] = (r.stats.msgs[s.name] || 0) + 1; r.chat = r.chat.slice(-50);
   gcPhotos(r);
   io.to(s.room).emit('chat', m);
   res.json({ ok: true });
 });
-app.use((err, req, res, next) => (req.path === '/photo' || req.path === '/subs') ? res.status(err.status === 413 ? 413 : 400).json({ error: err.status === 413 ? 'Arquivo grande demais.' : 'Arquivo inválido.' }) : next(err));
+/* ---------- mensagens de audio no chat (so em memoria, somem quando a sala fecha) ---------- */
+const AUDIO_MAX = 600 * 1024, AUDIO_PER_ROOM = 30, AUDIO_TOTAL = 80 * 1024 * 1024, AUDIO_SECS = 60;
+const audioKind = b => { // confere o conteudo de verdade, sem confiar no tipo informado
+  if (!Buffer.isBuffer(b) || b.length < 200) return null;
+  if (b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3) return 'audio/webm';
+  if (b.toString('latin1', 0, 4) === 'OggS') return 'audio/ogg';
+  if (b.toString('latin1', 4, 8) === 'ftyp') return 'audio/mp4';
+  return null;
+};
+const gcAudios = r => {
+  if (!r.audios) return;
+  const keep = new Set(r.chat.filter(m => m.au).map(m => m.au.split('/').pop()));
+  for (const k of r.audios.keys()) if (!keep.has(k)) r.audios.delete(k);
+};
+const audioBytes = () => { let n = 0; for (const r of Object.values(rooms)) if (r.audios) for (const a of r.audios.values()) n += a.b.length; return n; };
+app.post('/audio', express.raw({ type: q => /^audio\/(webm|ogg|mp4)/i.test(q.headers['content-type'] || ''), limit: AUDIO_MAX }), (req, res) => {
+  if (!limitIp(req.ip, 'audio', 12, 60000)) return res.status(429).json({ error: 'Muitos áudios de uma vez. Espere um pouco.' });
+  const s = io.sockets.sockets.get(String(req.get('x-sid') || '')), r = s && rooms[s.room], b = req.body;
+  if (!r || s.room !== String(req.get('x-room') || '')) return res.status(403).json({ error: 'Entre na sala para enviar áudios.' });
+  const mime = audioKind(b); if (!mime) return res.status(400).json({ error: 'Áudio inválido.' });
+  const dur = Math.round(Number(req.get('x-dur')));
+  if (!Number.isFinite(dur) || dur < 1 || dur > AUDIO_SECS + 2) return res.status(400).json({ error: 'O áudio pode ter até ' + AUDIO_SECS + ' segundos.' });
+  if (!limit(s, 'audio', 6, 60000)) return res.status(429).json({ error: 'Muitos áudios de uma vez. Espere um pouco.' });
+  r.audios = r.audios || new Map(); gcAudios(r);
+  if (r.audios.size >= AUDIO_PER_ROOM || audioBytes() + b.length > AUDIO_TOTAL) return res.status(507).json({ error: 'Limite de áudios da sala atingido. Apague algum áudio antigo.' });
+  const key = crypto.randomBytes(16).toString('hex'); r.audios.set(key, { b, mime });
+  const rid = String(req.get('x-reply') || ''), rp = rid && r.chat.find(x => x.id === rid);
+  const m = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t: Date.now(), reply: rp ? { id: rp.id, name: rp.name, text: rp.st ? '🖼️ Figurinha' : rp.au ? '🎤 Áudio' : rp.im ? '📷 Foto' : rp.text.slice(0, 80) } : null, rx: {}, name: s.name, text: '', au: '/audio/' + s.room + '/' + key, dur: Math.min(AUDIO_SECS, dur), av: s.user ? AVATARS[+s.user.avatar] || AVATARS[0] : '', ph: photoUrl(s.user) };
+  if (s.user) s.msgs = (s.msgs || 0) + 1;
+  r.chat.push(m); r.stats.msgs[s.name] = (r.stats.msgs[s.name] || 0) + 1; r.chat = r.chat.slice(-50);
+  gcAudios(r); gcPhotos(r);
+  io.to(s.room).emit('chat', m);
+  res.json({ ok: true });
+});
+app.get(/^\/audio\/([a-z0-9_-]{1,30})\/([a-f0-9]{32})$/, (req, res) => {
+  if (!limitIp(req.ip, 'audioget', 600, 60000)) return res.sendStatus(429);
+  const r = rooms[req.params[0]], a = r && r.audios && r.audios.get(req.params[1]);
+  if (!a) return res.sendStatus(404);
+  res.set({ 'Content-Type': a.mime, 'Content-Length': a.b.length, 'Cache-Control': 'private, max-age=86400, immutable' }).send(a.b);
+});
+app.use((err, req, res, next) => (req.path === '/photo' || req.path === '/audio' || req.path === '/subs') ? res.status(err.status === 413 ? 413 : 400).json({ error: err.status === 413 ? 'Arquivo grande demais.' : 'Arquivo inválido.' }) : next(err));
 app.get(/^\/photo\/([a-z0-9_-]{1,30})\/([a-f0-9]{32})$/, (req, res) => {
   if (!limitIp(req.ip, 'photoget', 600, 60000)) return res.sendStatus(429);
   const r = rooms[req.params[0]], b = r && r.photos && r.photos.get(req.params[1]);
@@ -265,7 +306,7 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
     return {
       state: st ? { ...st, time: st.playing ? st.time + (now - st.at) / 1000 : st.time, playing: false, at: now } : null,
       locked: !!r.locked, public: !!r.public, pass: r.pass ? r.pass.toString('hex') : null,
-      chat: r.chat.filter(m => !m.im).slice(-50), queue: r.queue, poll: r.poll, score: r.score, stats: r.stats,
+      chat: r.chat.filter(m => !m.im && !m.au).slice(-50), queue: r.queue, poll: r.poll, score: r.score, stats: r.stats,
       jam: j ? { q: j.q, cur: c ? { ...c, playing: false, pos: c.playing ? c.pos + (now - c.at) / 1000 : c.pos, at: now } : null } : null,
     };
   }
@@ -700,7 +741,7 @@ io.on('connection', s => {
     const r = rooms[s.room], o = (p && typeof p === 'object') ? p : { t: p }, t = String(o.t || '').trim().slice(0, 500);
     if (!r || !t) return;
     const q = o.reply && r.chat.find(x => x.id === String(o.reply));
-    const m = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t: Date.now(), reply: q ? { id: q.id, name: q.name, text: q.st ? '🖼️ Figurinha' : q.im ? '📷 Foto' : q.text.slice(0, 80) } : null, rx: {}, name: s.name, text: t, av: s.user ? AVATARS[+s.user.avatar] || AVATARS[0] : '', ph: photoUrl(s.user) };
+    const m = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t: Date.now(), reply: q ? { id: q.id, name: q.name, text: q.st ? '🖼️ Figurinha' : q.au ? '🎤 Áudio' : q.im ? '📷 Foto' : q.text.slice(0, 80) } : null, rx: {}, name: s.name, text: t, av: s.user ? AVATARS[+s.user.avatar] || AVATARS[0] : '', ph: photoUrl(s.user) };
     if (s.user) s.msgs = (s.msgs || 0) + 1;
     r.chat.push(m); r.stats.msgs[s.name] = (r.stats.msgs[s.name] || 0) + 1; r.chat = r.chat.slice(-50);
     io.to(s.room).emit('chat', m);
@@ -714,7 +755,7 @@ io.on('connection', s => {
     let ok; try { ok = await q('SELECT 1 FROM stickers WHERE key = $1 AND user_id = $2', [key, s.user.id]); } catch (e) { return; }
     if (!ok.rows.length || !rooms[s.room]) return;
     const rp = p.reply && r.chat.find(x => x.id === String(p.reply));
-    const m = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t: Date.now(), reply: rp ? { id: rp.id, name: rp.name, text: rp.st ? '🖼️ Figurinha' : rp.im ? '📷 Foto' : rp.text.slice(0, 80) } : null, rx: {}, name: s.name, text: '', st: '/sticker/' + key, av: AVATARS[+s.user.avatar] || AVATARS[0], ph: photoUrl(s.user) };
+    const m = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t: Date.now(), reply: rp ? { id: rp.id, name: rp.name, text: rp.st ? '🖼️ Figurinha' : rp.au ? '🎤 Áudio' : rp.im ? '📷 Foto' : rp.text.slice(0, 80) } : null, rx: {}, name: s.name, text: '', st: '/sticker/' + key, av: AVATARS[+s.user.avatar] || AVATARS[0], ph: photoUrl(s.user) };
     s.msgs = (s.msgs || 0) + 1;
     r.chat.push(m); r.stats.msgs[s.name] = (r.stats.msgs[s.name] || 0) + 1; r.chat = r.chat.slice(-50);
     io.to(s.room).emit('chat', m);
@@ -730,7 +771,7 @@ io.on('connection', s => {
   s.on('msg-edit', p => { // so o autor edita
     const { id, t } = p || {}, r = rooms[s.room]; if (!r) return;
     const m = r.chat.find(x => x.id === String(id)), txt = String(t || '').trim().slice(0, 500);
-    if (!m || m.st || m.im || !txt || m.name !== s.name) return;
+    if (!m || m.st || m.im || m.au || !txt || m.name !== s.name) return;
     m.text = txt; m.edited = true; delete m.lt; io.to(s.room).emit('msg-edit', { id: m.id, text: txt });
   });
   s.on('msg-del', id => { // o autor ou o anfitriao apagam
