@@ -53,7 +53,17 @@ function build(pool) {
 const app = express();
 app.set('trust proxy', true);
 const server = http.createServer(app);
-const io = new Server(server, { maxHttpBufferSize: 1e5 });
+app.disable('x-powered-by');
+// Browsers must connect from this site; same-origin GET polling may omit Origin.
+function sameSocketOrigin(req) {
+  if (!req.headers.origin) return req.headers['sec-fetch-site'] !== 'cross-site';
+  try {
+    const origin = new URL(req.headers.origin);
+    return ['https:', 'http:'].includes(origin.protocol) && origin.host === req.headers.host &&
+      req.headers['sec-fetch-site'] !== 'cross-site';
+  } catch (_) { return false; }
+}
+const io = new Server(server, { maxHttpBufferSize: 1e5, allowRequest: (req, cb) => cb(null, sameSocketOrigin(req)) });
 
 const QUEUE_MAX = 50; // videos na fila de cada sala
 const MAX_ROOMS = 300, MAX_USERS = 40, MAX_VOICE = 15;
@@ -69,6 +79,7 @@ app.use((req, res, next) => {
 const listBans = r => [...(r.banned || new Map()).values()].map(b => ({ key: b.key, name: b.name }));
 app.get('/healthz', (req, res) => res.send('ok'));
 app.get('/', (req, res) => {
+  res.setHeader('Cache-Control', 'no-cache');
   const host = /^[a-z0-9.\-:]{1,100}$/i.test(req.get('host') || '') ? req.get('host') : 'localhost';
   const sala = /^[a-z0-9_-]{1,30}$/i.test(String(req.query.sala || '')) ? String(req.query.sala) : '';
   const ev = /^[a-z0-9]{6,12}$/i.test(String(req.query.evento || '')) ? events.get(String(req.query.evento).toLowerCase()) : null;
@@ -81,9 +92,15 @@ app.get('/', (req, res) => {
   const desc = sala ? 'Cine Sofá: vídeo sincronizado, voz, reações e câmera. Toque para entrar na sala.' : 'Cinema com os amigos, cada um no seu sofá. Vídeo sincronizado, voz, reações e tela compartilhada.';
   res.type('html').send(INDEX.replace(/__ORIGIN__/g, req.protocol + '://' + host).replace(/__OGTITLE__/g, title).replace(/__OGDESC__/g, desc));
 });
-app.use(express.static(__dirname + '/public'));
+app.use(express.static(__dirname + '/public', {
+  setHeaders(res, file) {
+    if (/\.(mp3|ogg|wav|webp|png|svg)$/i.test(file)) res.setHeader('Cache-Control', 'public, max-age=86400');
+    else if (file.endsWith('/redesign.css')) res.setHeader('Cache-Control', 'public, max-age=3600');
+  }
+}));
+app.use('/api', (req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
 
-const rooms = {};
+const rooms = Object.create(null);
 const events = new Map(); // sessoes marcadas: id -> {id,title,room,at,by,rsvp:{token:{n,y}}}
 const hash = p => crypto.createHash('sha256').update(String(p)).digest();
 
@@ -337,7 +354,10 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
           state: d.state || null, host: null, restored: Date.now(), locked: !!d.locked, public: !!d.public,
           chat: Array.isArray(d.chat) ? d.chat : [], queue: Array.isArray(d.queue) ? d.queue : [], poll: Array.isArray(d.poll) ? d.poll : [],
           pass: /^[0-9a-f]{64}$/.test(d.pass || '') ? Buffer.from(d.pass, 'hex') : null,
-          quick: null, score: d.score || {}, stats: d.stats && d.stats.react ? d.stats : { react: {}, msgs: {}, watched: [] },
+          quick: null, score: Object.assign(Object.create(null), d.score || {}), stats: {
+            react: d.stats?.react || {}, msgs: Object.assign(Object.create(null), d.stats?.msgs || {}),
+            watched: Array.isArray(d.stats?.watched) ? d.stats.watched : []
+          },
           sharer: null, voice: new Set(), lastCtl: null,
           ...(j ? { jam: { q: Array.isArray(j.q) ? j.q : [], cur: j.cur || null, skips: new Set() } } : {}),
         };
@@ -723,8 +743,9 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
 
 io.on('connection', s => {
   if (s.user) { if (!presence.has(s.user.id)) presence.set(s.user.id, new Set()); presence.get(s.user.id).add(s); }
-  s.use(([ev], next) => {
-    const x = EXTRA[ev];
+  s.use(([ev, payload], next) => {
+    if (['join','queue-move','break','signal','vsignal'].includes(ev) && payload !== undefined && (payload === null || typeof payload !== 'object' || Array.isArray(payload))) return next(new Error('invalid payload'));
+    const x = Object.prototype.hasOwnProperty.call(EXTRA, ev) ? EXTRA[ev] : null;
     if (x && !limit(s, ev, x[0], x[1])) return next(new Error('rate'));
     if (!limit(s, HEAVY.has(ev) ? 'heavy' : 'all', HEAVY.has(ev) ? 300 : 40, 5000)) return next(new Error('rate'));
     next();
@@ -749,7 +770,7 @@ io.on('connection', s => {
     s.room = room; s.join(room);
     const r = (rooms[room] = ex || {
       state: null, host: s.id, locked: false, chat: [], queue: [], poll: [], pass: pass ? hash(pass) : null,
-      quick: null, score: {}, stats: { react: {}, msgs: {}, watched: [] }, sharer: null, voice: new Set(), lastCtl: null,
+      quick: null, score: Object.create(null), stats: { react: {}, msgs: Object.create(null), watched: [] }, sharer: null, voice: new Set(), lastCtl: null,
     });
     if (r.restored) { delete r.restored; r.host = s.id; }
     let state = r.state;
