@@ -12,6 +12,8 @@ const SCHEMA = [ // so cria o que nao existe; nunca apaga nada
   `CREATE TABLE IF NOT EXISTS events (id TEXT PRIMARY KEY, data JSONB NOT NULL, start_at TIMESTAMPTZ NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS room_snap (code TEXT PRIMARY KEY, data JSONB NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT now())`,
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS photo TEXT NOT NULL DEFAULT ''`,
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS invisible BOOLEAN NOT NULL DEFAULT false`,
+  `CREATE TABLE IF NOT EXISTS friendships (a INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, b INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, requester INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'pending', created_at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (a, b), CHECK (a < b))`,
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS photo_key TEXT NOT NULL DEFAULT ''`,
   `CREATE TABLE IF NOT EXISTS stickers (id SERIAL PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), key TEXT NOT NULL UNIQUE, mime TEXT NOT NULL, size INTEGER NOT NULL, data BYTEA NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now())`,
   `CREATE INDEX IF NOT EXISTS stickers_user ON stickers (user_id)`,
@@ -99,7 +101,7 @@ function limitIp(ip, key, max, ms) {
 setInterval(() => ipHits.clear(), 10 * 60 * 1000).unref();
 const ipOf = s => String(s.handshake.headers['x-forwarded-for'] || s.handshake.address || '').split(',')[0].trim();
 const HEAVY = new Set(['signal', 'vsignal', 'ctl', 'lag', 'draw']);
-const EXTRA = { suggest: [5, 60000], 'suggest-movie': [6, 60000], 'queue-add': [10, 60000], 'queue-add-many': [3, 60000], 'queue-clear': [3, 10000], react: [15, 5000], sfx: [4, 10000], count: [2, 30000], break: [3, 60000], 'quick-new': [4, 60000], chat: [8, 10000], 'queue-vote': [20, 10000], 'queue-move': [20, 10000], 'queue-remove': [10, 10000], 'queue-play': [5, 10000], astat: [10, 10000], 'msg-react': [20, 10000], 'msg-edit': [8, 10000], 'msg-del': [10, 10000], typing: [6, 10000], sticker: [8, 10000], 'sync-to': [6, 10000], 'set-public': [4, 10000], 'jam-add': [6, 30000], 'jam-remove': [20, 10000], 'jam-ended': [10, 10000], 'jam-skip': [10, 10000], 'jam-ctl': [20, 10000], 'jam-play': [10, 10000], roulette: [4, 30000], go321: [3, 10000], 'bans-get': [10, 10000], unban: [10, 10000], cam: [10, 10000], 'draw-clear': [10, 10000] };
+const EXTRA = { suggest: [5, 60000], 'suggest-movie': [6, 60000], 'queue-add': [10, 60000], 'queue-add-many': [3, 60000], 'queue-clear': [3, 10000], react: [15, 5000], sfx: [4, 10000], count: [2, 30000], break: [3, 60000], 'quick-new': [4, 60000], chat: [8, 10000], 'queue-vote': [20, 10000], 'queue-move': [20, 10000], 'queue-remove': [10, 10000], 'queue-play': [5, 10000], astat: [10, 10000], 'msg-react': [20, 10000], 'msg-edit': [8, 10000], 'msg-del': [10, 10000], typing: [6, 10000], sticker: [8, 10000], 'sync-to': [6, 10000], 'set-public': [4, 10000], 'jam-add': [6, 30000], 'jam-remove': [20, 10000], 'jam-ended': [10, 10000], 'jam-skip': [10, 10000], 'jam-ctl': [20, 10000], 'jam-play': [10, 10000], roulette: [4, 30000], go321: [3, 10000], 'bans-get': [10, 10000], unban: [10, 10000], cam: [10, 10000], 'draw-clear': [10, 10000], invite: [10, 60000] };
 
 /* ---------- fotos no chat (so em memoria, somem quando a sala fecha) ---------- */
 const PHOTO_MAX = 500 * 1024, PHOTO_PER_ROOM = 50, PHOTO_TOTAL = 150 * 1024 * 1024;
@@ -454,7 +456,8 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
     const his = (await q('SELECT room, joined_at, left_at FROM history WHERE user_id = $1 ORDER BY joined_at DESC LIMIT 5000', [u.id])).rows;
     const avs = (await q('SELECT m.title, m.year, r.stars, r.updated_at FROM ratings r JOIN movies m ON m.id = r.movie_id WHERE r.user_id = $1 ORDER BY r.updated_at DESC', [u.id])).rows;
     res.set('Content-Disposition', 'attachment; filename="cine-sofa-meus-dados.json"');
-    res.json({ conta: { usuario: u.username, email: u.email, avatar: AVATARS[+u.avatar] || AVATARS[0], bio: u.bio, status: u.status, foto_perfil: u.photo || null, mensagens_enviadas: u.msg_count, criada_em: u.created_at }, favoritas: fav, historico: his, avaliacoes: avs });
+    const ami = (await q("SELECT x.username, f.status FROM friendships f JOIN users x ON x.id = CASE WHEN f.a = $1 THEN f.b ELSE f.a END WHERE f.a = $1 OR f.b = $1 ORDER BY x.username_lc", [u.id])).rows;
+    res.json({ conta: { usuario: u.username, email: u.email, avatar: AVATARS[+u.avatar] || AVATARS[0], bio: u.bio, status: u.status, foto_perfil: u.photo || null, mensagens_enviadas: u.msg_count, criada_em: u.created_at }, favoritas: fav, historico: his, avaliacoes: avs, amigos: ami.map(x => ({ usuario: x.username, situacao: x.status === 'accepted' ? 'amigo' : 'pedido pendente' })) });
   }));
   api.delete('/me', need, wrap(async (req, res) => { // exclusao da conta (LGPD)
     if (!limitIp(req.ip, 'del', 5, 600000)) return res.status(429).json({ error: 'Muitas tentativas. Espere alguns minutos.' });
@@ -567,6 +570,70 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
       ORDER BY ((s.n::float / (s.n + 3)) * s.avg + (3.0 / (s.n + 3)) * g.c) DESC, s.n DESC LIMIT 20`);
     topCache = { t: Date.now(), rows: r.rows }; res.json({ movies: r.rows });
   }));
+  /* ---------- amigos: pedidos, lista com online e convite para a sala ---------- */
+  const presence = new Map(); // id da conta -> sockets conectados (em qualquer tela do site)
+  const sockOf = uid => [...(presence.get(uid) || [])];
+  const notify = (uid, ev, d) => sockOf(uid).forEach(k => k.emit(ev, d));
+  const pair = (x, y) => (x < y ? [x, y] : [y, x]);
+  const FRIEND_MAX = 100, UNAME = /^[a-zA-Z0-9_]{3,20}$/;
+  const frOut = (u, extra) => ({ username: u.username, avatar: AVATARS[+u.avatar] || AVATARS[0], photo: photoUrl(u), ...extra });
+  api.get('/friends', need, wrap(async (req, res) => {
+    const me = req.user.id;
+    const r = await q('SELECT f.requester, f.status, u.id, u.username, u.avatar, u.photo, u.invisible FROM friendships f JOIN users u ON u.id = CASE WHEN f.a = $1 THEN f.b ELSE f.a END WHERE f.a = $1 OR f.b = $1 ORDER BY u.username_lc', [me]);
+    const friends = [], incoming = [], outgoing = [];
+    for (const x of r.rows) {
+      if (x.status === 'accepted') {
+        const ss = x.invisible ? [] : sockOf(x.id), inRoom = ss.find(k => k.room && rooms[k.room]);
+        friends.push(frOut(x, { online: ss.length > 0, room: inRoom ? inRoom.room : null }));
+      } else if (+x.requester === me) outgoing.push(frOut(x));
+      else incoming.push(frOut(x));
+    }
+    friends.sort((x, y) => (y.online - x.online) || (!!y.room - !!x.room));
+    res.json({ friends, incoming, outgoing, invisible: !!req.user.invisible });
+  }));
+  api.post('/friends/request', need, wrap(async (req, res) => {
+    if (!limitIp(req.ip, 'frq', 30, 3600 * 1000)) return res.status(429).json({ error: 'Muitos pedidos. Tente mais tarde.' });
+    const me = req.user.id, uname = txt((req.body || {}).username, 20).replace(/^@/, '');
+    if (!UNAME.test(uname)) return res.status(400).json({ error: 'Digite o nome de usuário do seu amigo.' });
+    const t = (await q('SELECT id, username FROM users WHERE username_lc = $1', [uname.toLowerCase()])).rows[0];
+    if (!t) return res.status(404).json({ error: 'Não encontrei ninguém com esse nome de usuário.' });
+    if (t.id === me) return res.status(400).json({ error: 'Esse é você mesmo.' });
+    const [a, b] = pair(me, t.id), ex = (await q('SELECT requester, status FROM friendships WHERE a = $1 AND b = $2', [a, b])).rows[0];
+    if (ex) {
+      if (ex.status === 'accepted') return res.status(409).json({ error: 'Vocês já são amigos.' });
+      if (+ex.requester === me) return res.status(409).json({ error: 'Você já enviou o pedido. Aguarde a resposta.' });
+      await q("UPDATE friendships SET status = 'accepted' WHERE a = $1 AND b = $2", [a, b]); // ele ja tinha pedido: vira amizade
+      notify(t.id, 'friend-ok', { username: req.user.username });
+      return res.json({ ok: true, status: 'accepted', username: t.username });
+    }
+    const c = (await q("SELECT count(*)::int AS n, count(*) FILTER (WHERE status = 'pending' AND requester = $1)::int AS p FROM friendships WHERE a = $1 OR b = $1", [me])).rows[0];
+    if (c.n >= FRIEND_MAX) return res.status(400).json({ error: 'Você chegou ao limite de ' + FRIEND_MAX + ' amigos.' });
+    if (c.p >= 30) return res.status(400).json({ error: 'Muitos pedidos pendentes. Espere alguém responder.' });
+    await q('INSERT INTO friendships(a, b, requester) VALUES($1, $2, $3)', [a, b, me]);
+    notify(t.id, 'friend-req', { username: req.user.username });
+    res.json({ ok: true, status: 'pending', username: t.username });
+  }));
+  api.post('/friends/accept', need, wrap(async (req, res) => {
+    const me = req.user.id, uname = txt((req.body || {}).username, 20);
+    const t = UNAME.test(uname) && (await q('SELECT id, username FROM users WHERE username_lc = $1', [uname.toLowerCase()])).rows[0];
+    if (!t) return res.status(404).json({ error: 'Pessoa não encontrada.' });
+    const [a, b] = pair(me, t.id);
+    const r = await q("UPDATE friendships SET status = 'accepted' WHERE a = $1 AND b = $2 AND status = 'pending' AND requester <> $3", [a, b, me]);
+    if (!r.rowCount) return res.status(404).json({ error: 'Esse pedido não existe mais.' });
+    notify(t.id, 'friend-ok', { username: req.user.username });
+    res.json({ ok: true });
+  }));
+  api.delete('/friends/:username', need, wrap(async (req, res) => { // remove amigo, recusa pedido ou cancela pedido enviado
+    const uname = txt(req.params.username, 20), t = UNAME.test(uname) && (await q('SELECT id FROM users WHERE username_lc = $1', [uname.toLowerCase()])).rows[0];
+    if (!t) return res.status(404).json({ error: 'Pessoa não encontrada.' });
+    const [a, b] = pair(req.user.id, t.id); await q('DELETE FROM friendships WHERE a = $1 AND b = $2', [a, b]);
+    res.json({ ok: true });
+  }));
+  api.put('/friends/settings', need, wrap(async (req, res) => {
+    const inv = !!(req.body || {}).invisible; await q('UPDATE users SET invisible = $1 WHERE id = $2', [inv, req.user.id]);
+    res.json({ ok: true, invisible: inv });
+  }));
+
   api.use((err, req, res, next) => res.status(400).json({ error: 'Requisição inválida.' }));
   app.use('/api', api);
   // a foto e entregue por um endereco com chave aleatoria (so quem esta na sala recebe o endereco) e fica em cache no navegador
@@ -592,6 +659,7 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
   });
 
 io.on('connection', s => {
+  if (s.user) { if (!presence.has(s.user.id)) presence.set(s.user.id, new Set()); presence.get(s.user.id).add(s); }
   s.use(([ev], next) => {
     const x = EXTRA[ev];
     if (x && !limit(s, ev, x[0], x[1])) return next(new Error('rate'));
@@ -953,7 +1021,21 @@ io.on('connection', s => {
   });
   s.on('draw-clear', () => { if (s.room && rooms[s.room]) s.to(s.room).emit('draw-clear', s.id); });
 
+  s.on('invite', async uname => { // convida um amigo (online e visivel) para a sala em que estou
+    if (!pool || !s.user || !s.room || !rooms[s.room]) return;
+    const name = String(uname || '').slice(0, 20).toLowerCase(); if (!/^[a-z0-9_]{3,20}$/.test(name)) return;
+    try {
+      const t = (await q('SELECT id, username, invisible FROM users WHERE username_lc = $1', [name])).rows[0];
+      if (!t || t.invisible || !limit(s, 'inv' + t.id, 2, 60000)) return;
+      const [a, b] = pair(s.user.id, t.id);
+      if (!(await q("SELECT 1 FROM friendships WHERE a = $1 AND b = $2 AND status = 'accepted'", [a, b])).rows.length) return;
+      const ss = sockOf(t.id).filter(k => k.room !== s.room);
+      ss.forEach(k => k.emit('invite', { from: s.user.username, room: s.room }));
+      s.emit('invite-sent', { username: t.username, n: ss.length });
+    } catch (e) {}
+  });
   s.on('disconnect', () => {
+    if (s.user && presence.has(s.user.id)) { const st = presence.get(s.user.id); st.delete(s); if (!st.size) presence.delete(s.user.id); }
     if (pool && s.user) {
       if (s.hid) pool.query('UPDATE history SET left_at = now() WHERE id = $1', [s.hid]).catch(() => {});
       if (s.msgs) pool.query('UPDATE users SET msg_count = msg_count + $1 WHERE id = $2', [s.msgs, s.user.id]).catch(() => {});
