@@ -83,7 +83,8 @@ html.has-bg .form,html.has-bg .rc,html.has-bg .note{background:color-mix(in srgb
 #rxpick button{background:transparent;font-size:1.3rem;padding:.2em .35em}
 #room[data-m=people] #typing,#room[data-m=people] #rbar{display:none}
 .stk{display:block;max-width:160px;max-height:160px;border-radius:10px;margin-top:2px}
-#bSticker,#bPhoto{padding:.5em .7em;font-size:1.1rem}
+#bSticker,#bPhoto,#bRec{padding:.5em .7em;font-size:1.1rem}
+#msg{min-width:0}
 @keyframes inFade{from{opacity:0}to{opacity:1}}
 
 .pic{display:block;max-width:min(260px,100%);max-height:240px;border-radius:10px;margin-top:2px;cursor:zoom-in;background:var(--card)}
@@ -513,6 +514,20 @@ html.has-bg #lobby::before,html.has-bg #lobby::after{display:none}
 .invb{margin-left:8px}
 #invbar{position:fixed;left:0;right:0;margin:0 auto;width:fit-content;bottom:76px;z-index:60;display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;max-width:min(92vw,520px);padding:12px 16px;border-radius:16px;background:var(--card);border:1px solid var(--lamp);box-shadow:0 18px 50px #000b;animation:popIn .4s var(--ease) both}
 #invbar.hide{display:none}
+
+/* ---- Audio no chat ---- */
+#recbar{display:none;flex:1;align-items:center;gap:10px;min-width:0}
+#chat.rec>:not(#recbar){display:none}
+#chat.rec #recbar{display:flex}
+#recbar .small{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rdot{flex:none;width:10px;height:10px;border-radius:50%;background:#e5484d;animation:rdot 1s ease-in-out infinite}
+@keyframes rdot{50%{opacity:.25}}
+.aud{display:flex;align-items:center;gap:10px;min-width:190px;max-width:min(280px,100%);padding:6px 10px 6px 6px;border-radius:99px;background:var(--card);border:1px solid var(--line)}
+.aud .ap{flex:none;width:34px;height:34px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;font-size:.8rem;background:var(--lamp);color:var(--on);border:0}
+.aud .abar{flex:1;height:6px;border-radius:99px;background:var(--line);overflow:hidden;cursor:pointer}
+.aud .abar i{display:block;height:100%;width:0;background:var(--hi);border-radius:99px}
+.aud .at{flex:none;font-size:.75rem;color:var(--mute);font-variant-numeric:tabular-nums;min-width:2.6em;text-align:right}
+@media (prefers-reduced-motion:reduce){.rdot{animation:none}}
 
 /* ---- Camera, desenho e roleta ---- */
 #cams{position:absolute;top:10px;right:10px;z-index:6;display:flex;flex-direction:column;flex-wrap:wrap-reverse;gap:8px;align-items:flex-end;max-height:calc(100% - 20px)}
@@ -1061,7 +1076,7 @@ input[type=date],input[type=time]{color-scheme:dark}
     <div id="log" aria-live="polite"></div><button id="jump" class="hide" type="button">↓ Novas mensagens</button>
     <div id="typing" class="small" aria-live="polite"></div>
     <div id="rbar" class="hide"><span id="rtxt"></span><button type="button" class="ic" id="rcancel" aria-label="Cancelar">✕</button></div>
-    <form id="chat"><input id="msg" placeholder="Escreva uma mensagem" autocomplete="off"><button type="button" class="sec" id="bPhoto" title="Enviar foto" aria-label="Enviar foto">📷</button><input type="file" id="photoFile" accept="image/*" class="hide"><button type="button" class="sec" id="bSticker" title="Figurinhas e GIFs" aria-label="Figurinhas e GIFs">🖼️</button><button>Enviar</button></form>
+    <form id="chat"><input id="msg" placeholder="Escreva uma mensagem" autocomplete="off"><button type="button" class="sec" id="bPhoto" title="Enviar foto" aria-label="Enviar foto">📷</button><input type="file" id="photoFile" accept="image/*" class="hide"><button type="button" class="sec" id="bRec" title="Gravar áudio" aria-label="Gravar áudio">🎤</button><div id="recbar"><i class="rdot"></i><b id="rtime">0:00</b><span class="small">Gravando… (máx. 1 min)</span><button type="button" class="sec" id="rcan">Cancelar</button><button type="button" id="rsend">Enviar</button></div><button type="button" class="sec" id="bSticker" title="Figurinhas e GIFs" aria-label="Figurinhas e GIFs">🖼️</button><button>Enviar</button></form>
   </aside>
 </div>
 
@@ -1261,13 +1276,13 @@ function avBig(m) {
 const rxHtml = rx => Object.entries(rx || {}).map(([e, a]) => '<button type="button" class="rx' + (a.includes(myName()) ? ' on' : '') + '" data-e="' + esc(e) + '" title="' + esc(a.join(', ')) + '">' + esc(e) + ' ' + a.length + '</button>').join('');
 function msgHtml(m, grp, hit) {
   const mine = m.name === myName(), mod = mine || isMod(sock.id);
-  return '<div class="msg' + (grp ? '' : ' first') + (hit ? ' me' : '') + '" data-id="' + esc(m.id || '') + '" data-name="' + esc(m.name) + '" data-t="' + (+m.t || 0) + '" data-text="' + esc(m.st ? '🖼️ Figurinha' : m.im ? '📷 Foto' : m.text) + '">' +
+  return '<div class="msg' + (grp ? '' : ' first') + (hit ? ' me' : '') + '" data-id="' + esc(m.id || '') + '" data-name="' + esc(m.name) + '" data-t="' + (+m.t || 0) + '" data-text="' + esc(m.st ? '🖼️ Figurinha' : m.au ? '🎤 Áudio' : m.im ? '📷 Foto' : m.text) + '">' +
     '<div class="mav">' + (grp ? '' : avBig(m)) + '</div><div class="mbody">' +
     (grp ? '' : '<div class="mhead"><b style="' + nameCol(m.name) + '">' + esc(m.name) + '</b><time>' + hhmm(m.t) + '</time></div>') +
     (m.reply ? '<div class="rq" data-go="' + esc(m.reply.id) + '"><span>↩</span> <b style="' + nameCol(m.reply.name) + '">' + esc(m.reply.name) + '</b> ' + esc(m.reply.text) + '</div>' : '') +
-    '<div class="mtext">' + (stOk(m.st) ? '<img class="stk" loading="lazy" alt="figurinha" src="' + m.st + '">' : imOk(m.im) ? '<img class="pic" loading="lazy" alt="foto" src="' + m.im + '">' + (m.text ? '<div class="cap">' + linkify(esc(m.text)) + '</div>' : '') : linkify(esc(m.text)) + (m.edited ? ' <small>(editado)</small>' : '')) + '</div>' + ltHtml(m) + '<div class="mrx">' + rxHtml(m.rx) + '</div></div>' +
+    '<div class="mtext">' + (auOk(m.au) ? audHtml(m) : stOk(m.st) ? '<img class="stk" loading="lazy" alt="figurinha" src="' + m.st + '">' : imOk(m.im) ? '<img class="pic" loading="lazy" alt="foto" src="' + m.im + '">' + (m.text ? '<div class="cap">' + linkify(esc(m.text)) + '</div>' : '') : linkify(esc(m.text)) + (m.edited ? ' <small>(editado)</small>' : '')) + '</div>' + ltHtml(m) + '<div class="mrx">' + rxHtml(m.rx) + '</div></div>' +
     '<div class="acts"><button type="button" data-a="rx" title="Reagir">😀</button><button type="button" data-a="re" title="Responder">↩</button>' +
-    (mine && !m.st && !m.im ? '<button type="button" data-a="ed" title="Editar">✏️</button>' : '') + (mod ? '<button type="button" data-a="del" title="Apagar">🗑️</button>' : '') + '</div></div>';
+    (mine && !m.st && !m.im && !m.au ? '<button type="button" data-a="ed" title="Editar">✏️</button>' : '') + (mod ? '<button type="button" data-a="del" title="Apagar">🗑️</button>' : '') + '</div></div>';
 }
 let atBottom = true, newBelow = 0;
 $('log').addEventListener('scroll', () => {
@@ -1290,13 +1305,13 @@ function showMsg(m) {
   if (isMob() && $('room').dataset.m !== 'chat') { unread++; $('unread').textContent = unread; $('unread').classList.remove('hide'); }
   if (hit && m.name !== my) { try { ding(); } catch (e) {} }
   if (!loadingHist && document.hidden && m.name !== myName()) { tabUnread++; setTabTitle(); if (!hit) { try { if (sfxOn) ding(); } catch (e) {} } }
-  if (ovOn) { const p = document.createElement('p'); p.innerHTML = '<b style="' + nameCol(m.name) + '">' + ava(m) + esc(m.name) + ':</b> ' + esc(m.st ? '🖼️ figurinha' : m.im ? '📷 foto' : m.text); $('ov').appendChild(p); setTimeout(() => p.remove(), 7000); }
+  if (ovOn) { const p = document.createElement('p'); p.innerHTML = '<b style="' + nameCol(m.name) + '">' + ava(m) + esc(m.name) + ':</b> ' + esc(m.st ? '🖼️ figurinha' : m.au ? '🎤 áudio' : m.im ? '📷 foto' : m.text); $('ov').appendChild(p); setTimeout(() => p.remove(), 7000); }
 }
 const baseTitle = document.title;
 function setTabTitle() { document.title = tabUnread ? '(' + tabUnread + ') ' + baseTitle : baseTitle; }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { tabUnread = 0; setTabTitle(); } });
 addEventListener('focus', () => { tabUnread = 0; setTabTitle(); });
-sock.on('chat', m => { showMsg(m); if (m && m.name !== myName() && !(typeof muted !== 'undefined' && muted.has(m.name))) pushNote(m.name, m.text || (m.im ? '📷 Foto' : m.st ? 'Figurinha' : ''), 'chat'); });
+sock.on('chat', m => { showMsg(m); if (m && m.name !== myName() && !(typeof muted !== 'undefined' && muted.has(m.name))) pushNote(m.name, m.text || (m.au ? '🎤 Áudio' : m.im ? '📷 Foto' : m.st ? 'Figurinha' : ''), 'chat'); });
 sock.on('msg-lt', ({ id, lt }) => { const r = rowById(id); if (r && !r.querySelector('.lt')) r.querySelector('.mtext').insertAdjacentHTML('afterend', '<div class="lt">▶ ' + esc(lt) + '</div>'); });
 sock.on('msg-rx', ({ id, rx }) => { const r = rowById(id); if (r) r.querySelector('.mrx').innerHTML = rxHtml(rx); });
 sock.on('msg-del', id => { const r = rowById(id); if (r) r.remove(); if (comp && comp.id === id) cancelComp(); });
@@ -1425,6 +1440,73 @@ async function enviarFoto(f, cap) {
     cancelComp(); $('toast').classList.add('hide');
   } catch (err) { toast(err.message || 'Não deu para enviar a foto.'); }
 }
+/* ---------- audio no chat ---------- */
+const auOk = s => /^\/audio\/[a-z0-9_-]{1,30}\/[a-f0-9]{32}$/.test(s || '');
+const fmtDur = n => Math.floor(n / 60) + ':' + String(Math.round(n % 60)).padStart(2, '0');
+const audHtml = m => '<div class="aud" data-src="' + m.au + '" data-dur="' + (Math.min(60, +m.dur || 0)) + '"><button type="button" class="ap" aria-label="Tocar áudio">▶</button><div class="abar" aria-hidden="true"><i></i></div><span class="at">' + fmtDur(Math.min(60, +m.dur || 0)) + '</span></div>';
+let auEl = null, auBox = null;
+function auStop() {
+  if (auEl) { auEl.onended = auEl.onerror = auEl.ontimeupdate = null; auEl.pause(); auEl = null; }
+  if (auBox) { auBox.querySelector('.ap').textContent = '▶'; auBox.querySelector('.abar i').style.width = '0'; auBox.querySelector('.at').textContent = fmtDur(+auBox.dataset.dur); }
+  auBox = null;
+}
+document.addEventListener('click', e => {
+  const bar = e.target.closest('.aud .abar');
+  if (bar) { const box = bar.closest('.aud'); if (auBox === box && auEl) { const d = +box.dataset.dur, r = e.offsetX / bar.clientWidth; try { auEl.currentTime = Math.max(0, Math.min(d, r * d)); } catch (er) {} } return; }
+  const b = e.target.closest('.aud .ap'); if (!b) return;
+  const box = b.closest('.aud');
+  if (auBox === box && auEl) { if (auEl.paused) { auEl.play().catch(() => {}); b.textContent = '❚❚'; } else { auEl.pause(); b.textContent = '▶'; } return; }
+  auStop(); auBox = box; const a = auEl = new Audio(box.dataset.src), d = +box.dataset.dur;
+  a.ontimeupdate = () => { box.querySelector('.abar i').style.width = Math.min(100, a.currentTime / (d || a.duration || 1) * 100) + '%'; box.querySelector('.at').textContent = fmtDur(a.currentTime); };
+  a.onended = auStop;
+  a.onerror = () => { toast('Não deu para tocar este áudio neste aparelho.'); if (auEl === a) auStop(); };
+  b.textContent = '❚❚'; a.play().catch(() => { if (auEl === a) { toast('Não deu para tocar este áudio neste aparelho.'); auStop(); } });
+});
+let rec = null;
+const RMIMES = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4'];
+async function recStart() {
+  if (rec) return;
+  if (!joinInfo) return toast('Entre numa sala primeiro.');
+  if (!(window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) return toast('Seu navegador não grava áudio aqui (precisa de https).');
+  let st; try { st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true }, video: false }); }
+  catch (e) { return toast('Não consegui usar o microfone. Libere a permissão no navegador.'); }
+  if (rec) { st.getTracks().forEach(x => x.stop()); return; }
+  const mt = RMIMES.find(x => MediaRecorder.isTypeSupported(x)) || '';
+  let mr; try { mr = new MediaRecorder(st, Object.assign({ audioBitsPerSecond: 32000 }, mt ? { mimeType: mt } : {})); }
+  catch (e) { st.getTracks().forEach(x => x.stop()); return toast('Seu navegador não consegue gravar áudio.'); }
+  const r = rec = { mr, st, chunks: [], t0: Date.now(), send: false, tm: 0 };
+  mr.ondataavailable = ev => { if (ev.data && ev.data.size) r.chunks.push(ev.data); };
+  mr.onstop = () => onRecStop(r);
+  mr.start(1000); $('chat').classList.add('rec'); $('rtime').textContent = '0:00';
+  r.tm = setInterval(() => { const s = (Date.now() - r.t0) / 1000; $('rtime').textContent = fmtDur(s); if (s >= 60) recFinish(true); }, 250);
+}
+function recFinish(send) {
+  const r = rec; if (!r || r.done) return; r.done = true; r.send = send; clearInterval(r.tm);
+  try { if (r.mr.state !== 'inactive') r.mr.stop(); else onRecStop(r); } catch (e) { onRecStop(r); }
+  r.st.getTracks().forEach(x => x.stop()); $('chat').classList.remove('rec');
+}
+async function onRecStop(r) {
+  if (rec === r) rec = null; if (!r.send || r.sent) return; r.sent = true;
+  const dur = Math.round((Date.now() - r.t0) / 1000);
+  if (dur < 1 || !r.chunks.length) return toast('Áudio muito curto. Grave um pouco mais.');
+  const blob = new Blob(r.chunks, { type: String(r.mr.mimeType || 'audio/webm').split(';')[0] });
+  if (blob.size > 580 * 1024) return toast('Áudio grande demais. Grave um pouco menos.');
+  await enviarAudio(blob, Math.min(60, dur));
+}
+async function enviarAudio(blob, dur) {
+  if (!joinInfo) return toast('Entre numa sala primeiro.');
+  try {
+    toast('Enviando áudio…');
+    const reply = comp && comp.mode === 'reply' ? comp.id : '';
+    const r = await fetch('/audio', { method: 'POST', headers: { 'Content-Type': blob.type || 'audio/webm', 'x-sid': sock.id, 'x-room': joinInfo.room, 'x-reply': reply, 'x-dur': String(dur) }, body: blob });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'Não deu para enviar o áudio.');
+    cancelComp(); $('toast').classList.add('hide');
+  } catch (err) { toast(err.message || 'Não deu para enviar o áudio.'); }
+}
+$('bRec').onclick = recStart;
+$('rcan').onclick = () => recFinish(false);
+$('rsend').onclick = () => recFinish(true);
 $('bPhoto').onclick = () => $('photoFile').click();
 $('bPhoto').title = 'Enviar foto (o texto digitado vira a legenda)';
 async function enviarFotos(fs) { // o texto digitado vira a legenda da primeira foto
