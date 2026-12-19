@@ -495,6 +495,25 @@ html.has-bg #lobby::before,html.has-bg #lobby::after{display:none}
 @media (max-width:700px){.seat{width:60px}.sface{width:44px;height:44px;font-size:1.2rem}.seat::before{top:9px;height:38px;left:4px;right:4px}.seat small{font-size:.64rem}.seat.big{width:112px}.seat.big .sface{width:92px;height:92px}#seats{gap:4px 6px;padding-top:10px;max-height:150px;overflow:hidden}}
 @media (prefers-reduced-motion:reduce){.sfloat{animation:none;opacity:0}.seat{animation:none}}
 
+/* ---- Amigos ---- */
+.fr .fh{display:flex;align-items:center;gap:10px;min-width:0}
+.fr .fh>div{min-width:0}
+.fav{position:relative;flex:none;width:42px;height:42px;border-radius:50%;background:var(--panel);border:1px solid var(--line);display:grid;place-items:center;font-size:1.35rem}
+.fav img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+.fav i{position:absolute;right:-1px;bottom:-1px;width:12px;height:12px;border-radius:50%;background:var(--mute);border:2px solid var(--card)}
+.fav i.on{background:#5fbf7a}
+.fr .rb{display:flex;gap:8px;flex-wrap:wrap}
+.fr.off{opacity:.72}
+.frl{display:grid;gap:8px;margin:10px 0}
+.frl .frr{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.frl .frr>.fn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chk{display:flex;align-items:flex-start;gap:8px;margin-top:12px;font-size:.9rem;color:var(--mute);line-height:1.35}
+.chk input{width:auto;flex:none;margin-top:3px}
+.frl .frr .x{flex:none}
+.invb{margin-left:8px}
+#invbar{position:fixed;left:0;right:0;margin:0 auto;width:fit-content;bottom:76px;z-index:60;display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;max-width:min(92vw,520px);padding:12px 16px;border-radius:16px;background:var(--card);border:1px solid var(--lamp);box-shadow:0 18px 50px #000b;animation:popIn .4s var(--ease) both}
+#invbar.hide{display:none}
+
 /* ---- Camera, desenho e roleta ---- */
 #cams{position:absolute;top:10px;right:10px;z-index:6;display:flex;flex-direction:column;flex-wrap:wrap-reverse;gap:8px;align-items:flex-end;max-height:calc(100% - 20px)}
 #cams.hide{display:none}
@@ -903,6 +922,7 @@ input[type=date],input[type=time]{color-scheme:dark}
       <button type="button" id="bSched0" class="lnk">Marcar uma sessão para depois</button>
     </div>
   </section>
+  <section id="friends" class="rail hide"><h2>Amigos <button type="button" id="bFrAdd" class="sec">Adicionar amigo</button></h2><div class="cards"></div></section>
   <section id="sched" class="rail hide"><h2>Sessões marcadas <button type="button" id="bSched" class="sec">Marcar sessão</button></h2><div class="cards"></div></section>
   <section id="recent" class="rail hide"><h2>Salas recentes</h2><div class="cards"></div></section>
   <section id="favs" class="rail hide"><h2><i data-ic="star"></i> Favoritas</h2><div class="cards"></div></section>
@@ -1164,7 +1184,7 @@ function renderUsers() {
   $('mtPeople').textContent = 'Pessoas (' + n + ')'; renderQueue(lastQ);
   $('who').innerHTML = Object.entries(users).map(([id, nm]) => '<span class="pp' + (seenPP.has(id) ? '' : ' new') + '">' + (id === hostId ? '👑 ' : modIds.includes(id) ? '🛡️ ' : '') + (vin.has(id) ? '🎙️ ' : '') + (lag.has(id) ? '⚠️ ' : '') + ava(meta[id]) + esc(nm) + (lag.has(id) && (me || id === sock.id) ? ' <button class="x" data-sy="' + id + '" title="Sincronizar com a sala">🔄</button>' : '') + (meta[id] && meta[id].acct ? ' <small title="Conta cadastrada">✓</small>' : '') +
     (id !== sock.id ? ' <button class="x" data-m="' + esc(nm) + '" title="Silenciar no chat">' + (muted.has(nm) ? '🔈' : '🔇') + '</button>' : '') +
-    (me && id !== sock.id && id !== hostId ? (host ? ' <button class="x" data-h="' + id + '" title="Passar anfitrião">👑</button> <button class="x" data-mod="' + id + '" data-on="' + (modIds.includes(id) ? 0 : 1) + '" title="' + (modIds.includes(id) ? 'Tirar co-anfitrião' : 'Tornar co-anfitrião (pode controlar o vídeo, a fila e remover pessoas)') + '">🛡️</button>' : '') + (host || !modIds.includes(id) ? ' <button class="x" data-id="' + id + '" title="Remover da sala">✕</button>' : '') : '') + '</span>').join('');
+    (me && id !== sock.id && id !== hostId ? (host ? ' <button class="x" data-h="' + id + '" title="Passar anfitrião">👑</button> <button class="x" data-mod="' + id + '" data-on="' + (modIds.includes(id) ? 0 : 1) + '" title="' + (modIds.includes(id) ? 'Tirar co-anfitrião' : 'Tornar co-anfitrião (pode controlar o vídeo, a fila e remover pessoas)') + '">🛡️</button>' : '') + (host || !modIds.includes(id) ? ' <button class="x" data-id="' + id + '" title="Remover da sala">✕</button>' : '') : '') + '</span>').join('') + (AUTH.user ? '<button type="button" class="sec invb" id="bInvite">Convidar amigos</button>' : '');
   Object.keys(users).forEach(id => seenPP.add(id));
 }
 $('who').onclick = e => {
@@ -3093,6 +3113,7 @@ function renderAcct() {
   el.innerHTML = AUTH.user ? '<button class="sec" id="bProfile">' + ava({ ph: AUTH.user.photo, av: AUTH.user.avatar }) + esc(AUTH.user.username) + '</button>'
     : '<button class="sec" id="bLogin">Entrar</button><button id="bSignup">Criar conta</button>';
   $('name').readOnly = !!AUTH.user; if (AUTH.user) $('name').value = AUTH.user.username;
+  if (typeof loadFriends === 'function') loadFriends();
 }
 $('acct').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -3116,6 +3137,74 @@ function showAuth(mode) {
   };
   setTimeout(() => $('aform').querySelector('input').focus(), 0);
 }
+/* ---------- amigos ---------- */
+let FR = { friends: [], incoming: [], outgoing: [], invisible: false };
+const frAva = u => '<span class="fav">' + (u.photo && PH_OK.test(u.photo) ? '<img alt="" src="' + u.photo + '">' : esc(u.avatar)) + '</span>';
+const frAvaOn = (u, on) => '<span class="fav">' + (u.photo && PH_OK.test(u.photo) ? '<img alt="" src="' + u.photo + '">' : esc(u.avatar)) + '<i class="' + (on ? 'on' : '') + '"></i></span>';
+async function loadFriends() {
+  if (!AUTH.user) { FR = { friends: [], incoming: [], outgoing: [], invisible: false }; return renderFriends(); }
+  try { FR = await api('GET', '/api/friends'); } catch (e) { return; }
+  renderFriends();
+}
+function renderFriends() {
+  const el = $('friends'); el.classList.toggle('hide', !AUTH.user); if (!AUTH.user) return;
+  const inc = FR.incoming.map(u => '<div class="rc fr"><div class="fh">' + frAva(u) + '<div><b>' + esc(u.username) + '</b><small>quer ser seu amigo</small></div></div><div class="rb"><button type="button" data-fa="' + esc(u.username) + '">Aceitar</button><button type="button" class="sec" data-fx="' + esc(u.username) + '">Recusar</button></div></div>').join('');
+  const fl = FR.friends.map(u => '<div class="rc fr' + (u.online ? '' : ' off') + '"><div class="fh">' + frAvaOn(u, u.online) + '<div><b>' + esc(u.username) + '</b><small>' + (u.room ? 'na sala ' + esc(u.room) : u.online ? 'online' : 'offline') + '</small></div></div>' + (u.room ? '<div class="rb"><button type="button" class="go" data-go="' + esc(u.room) + '">Entrar na sala</button></div>' : '') + '</div>').join('');
+  const empty = !inc && !fl ? '<div class="rc fr"><b>Nenhum amigo ainda</b><small>Toque em "Adicionar amigo" e digite o nome de usuário de quem você quer ter por perto.</small></div>' : '';
+  el.querySelector('.cards').innerHTML = inc + fl + empty;
+}
+function openFriends() {
+  if (!AUTH.user) { toast('Entre na sua conta para usar amigos.'); return showAuth('login'); }
+  const draw = () => '<h3>Amigos</h3><form id="frform" class="row"><input id="frn" maxlength="20" placeholder="Nome de usuário do amigo" autocomplete="off" aria-label="Nome de usuário do amigo"><button>Enviar pedido</button></form><p class="err" id="frerr" role="alert"></p>'
+    + (FR.outgoing.length ? '<b>Pedidos enviados</b><div class="frl">' + FR.outgoing.map(u => '<div class="frr">' + frAva(u) + '<span class="fn">' + esc(u.username) + '</span><button type="button" class="x" data-fx="' + esc(u.username) + '">Cancelar</button></div>').join('') + '</div>' : '')
+    + (FR.friends.length ? '<b>Seus amigos (' + FR.friends.length + ')</b><div class="frl">' + FR.friends.map(u => '<div class="frr">' + frAva(u) + '<span class="fn">' + esc(u.username) + '</span><button type="button" class="x" data-fx="' + esc(u.username) + '" data-rm="1">Remover</button></div>').join('') + '</div>' : '<p class="small">Você ainda não tem amigos adicionados.</p>')
+    + '<label class="chk"><input type="checkbox" id="frinv"' + (FR.invisible ? ' checked' : '') + '> Aparecer offline para os amigos <span class="small">(eles não veem se você está online nem em qual sala)</span></label>';
+  const wire = () => {
+    $('frform').onsubmit = async e => {
+      e.preventDefault(); const n = $('frn').value.trim(); if (!n) return;
+      try { const r = await api('POST', '/api/friends/request', { username: n }); toast(r.status === 'accepted' ? 'Vocês agora são amigos!' : 'Pedido enviado para ' + r.username + '.'); await loadFriends(); modal(draw()); wire(); }
+      catch (er) { $('frerr').textContent = er.message; }
+    };
+    $('frinv').onchange = async () => { try { await api('PUT', '/api/friends/settings', { invisible: $('frinv').checked }); FR.invisible = $('frinv').checked; toast(FR.invisible ? 'Você aparece offline para os amigos.' : 'Seus amigos veem quando você está online.'); } catch (er) { toast(er.message); $('frinv').checked = FR.invisible; } };
+    $('frn').focus();
+  };
+  modal(draw()); wire(); loadFriends().then(() => { if (!$('modal').classList.contains('hide') && $('frform')) { const v = $('frn').value, c = $('frinv').checked; modal(draw()); wire(); $('frn').value = v; } });
+}
+$('bFrAdd').onclick = openFriends;
+document.addEventListener('click', async e => {
+  const a = e.target.closest('[data-fa]'), x = e.target.closest('[data-fx]'); if (!a && !x) return;
+  try {
+    if (a) { await api('POST', '/api/friends/accept', { username: a.dataset.fa }); toast('Vocês agora são amigos!'); }
+    else { if (x.dataset.rm && !confirm('Remover ' + x.dataset.fx + ' dos seus amigos?')) return; await api('DELETE', '/api/friends/' + encodeURIComponent(x.dataset.fx)); toast(x.dataset.rm ? 'Amigo removido.' : 'Pedido removido.'); }
+    await loadFriends(); if (x && $('frform') && !$('modal').classList.contains('hide')) { closeModal(); setTimeout(openFriends, 220); }
+  } catch (er) { toast(er.message); }
+});
+setInterval(() => { if (AUTH.user && !document.hidden && !$('lobby').classList.contains('hide')) loadFriends(); }, 30000);
+sock.on('friend-req', ({ username }) => { toast(username + ' quer ser seu amigo.'); pushNote('Cine Sofá', username + ' quer ser seu amigo', 'friend'); loadFriends(); });
+sock.on('friend-ok', ({ username }) => { toast(username + ' aceitou seu pedido de amizade.'); loadFriends(); });
+/* convite para a sala */
+let invTimer = 0;
+sock.on('invite', ({ from, room: rc }) => {
+  if (!/^[a-z0-9_-]{1,30}$/.test(String(rc))) return;
+  const bar = $('invbar'); bar.innerHTML = '<span><b>' + esc(from) + '</b> convidou você para a sala <b>' + esc(rc) + '</b></span><button type="button" id="invYes">Entrar</button><button type="button" class="sec" id="invNo">Agora não</button>';
+  bar.classList.remove('hide'); clearTimeout(invTimer); invTimer = setTimeout(() => bar.classList.add('hide'), 45000);
+  pushNote('Cine Sofá', from + ' convidou você para a sala ' + rc, 'invite');
+  $('invNo').onclick = () => bar.classList.add('hide');
+  $('invYes').onclick = () => {
+    bar.classList.add('hide');
+    if (joinedOnce && room !== rc) { if (!confirm('Sair desta sala e entrar na sala ' + rc + '?')) return; location.href = location.pathname + '?sala=' + encodeURIComponent(rc); return; }
+    if (!joinedOnce) { $('code').value = rc; if ($('name').value.trim()) join(); else { $('name').focus(); toast('Digite seu nome para entrar.'); } }
+  };
+});
+sock.on('invite-sent', ({ username, n }) => { const b = document.querySelector('#minv [data-iv="' + username.toLowerCase() + '"]'); if (b) { b.textContent = n ? 'Convite enviado' : 'Não está online'; b.disabled = true; } });
+document.addEventListener('click', async e => {
+  if (!e.target.closest('#bInvite')) return;
+  let d; try { d = await api('GET', '/api/friends'); } catch (er) { return toast(er.message); }
+  FR = d; const on = d.friends.filter(u => u.online && u.room !== room);
+  modal('<h3>Convidar amigos</h3>' + (on.length ? '<div class="frl" id="minv">' + on.map(u => '<div class="frr">' + frAvaOn(u, true) + '<span class="fn">' + esc(u.username) + (u.room ? ' <small class="small">(em outra sala)</small>' : '') + '</span><button type="button" data-iv="' + esc(u.username.toLowerCase()) + '">Convidar</button></div>').join('') + '</div>'
+    : '<p class="small">Nenhum amigo online agora.' + (d.friends.length ? '' : ' Adicione amigos na página inicial.') + ' Você também pode copiar o link da sala e mandar por mensagem.</p>'));
+  const box = $('minv'); if (box) box.onclick = ev => { const b = ev.target.closest('[data-iv]'); if (!b || b.disabled) return; sock.emit('invite', b.dataset.iv); b.textContent = 'Enviando…'; b.disabled = true; setTimeout(() => { if (b.textContent === 'Enviando…') { b.textContent = 'Convidar'; b.disabled = false; } }, 4000); };
+});
 async function pullFavs() {
   try {
     const srv = (await api('GET', '/api/me/favorites')).rooms, a = getRooms();
@@ -3348,5 +3437,6 @@ function stopShare() {
   sock.emit('share-stop'); $('bShare').textContent = '🖥️ Compartilhar tela'; note('');
 }
 </script>
+<div id="invbar" class="hide" role="alert"></div>
 </body>
 </html>
