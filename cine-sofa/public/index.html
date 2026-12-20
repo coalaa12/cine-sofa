@@ -938,6 +938,7 @@ input[type=date],input[type=time]{color-scheme:dark}
         <p>Vídeo sincronizado, chat por voz, reações ao vivo e tela compartilhada. Crie uma sala e comece a sessão em segundos.</p>
         <div class="chips"><span class="chip"><i data-ic="sync"></i> Sincronização em tempo real</span><span class="chip"><i data-ic="headphones"></i> Chat &amp; áudio</span><span class="chip"><i data-ic="music"></i> Reações &amp; Jam</span></div>
         <div class="mobile-entry-actions"><button type="button" id="rdMobileEntry" class="mobile-entry">Criar ou entrar em sala <i data-ic="arrow"></i></button><button type="button" id="rdMobileSched" class="sec">Marcar sessão</button></div>
+        <button type="button" id="guideLobby" class="sec guide-trigger"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.7 9a2.4 2.4 0 0 1 4.7.5c0 1.6-2.4 1.9-2.4 3.5m0 3h.01"/></svg><span>Como usar</span></button>
       </div>
       <div class="form" id="rdEntry">
         <button type="button" class="sec entry-back" id="rdEntryBack">← Voltar ao início</button><div class="entry-head"><h2>Entrar ou criar sala</h2><span>Sem cadastro</span></div>
@@ -988,6 +989,7 @@ input[type=date],input[type=time]{color-scheme:dark}
       <b id="roomName"></b><span id="count"></span><span class="sp"></span>
       <button id="bFav" class="sec ic" title="Favoritar sala" aria-label="Favoritar sala"></button>
       <button id="invite" class="sec" aria-label="Copiar convite"><i data-ic="link"></i><span class="lbl"> Copiar convite</span></button>
+      <button type="button" id="guideRoom" class="sec guide-trigger" aria-label="Como usar a sala" title="Como usar a sala"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.7 9a2.4 2.4 0 0 1 4.7.5c0 1.6-2.4 1.9-2.4 3.5m0 3h.01"/></svg></button>
       <button id="bLeave" class="sec" aria-label="Sair da sala"><i data-ic="out"></i><span class="lbl"> Sair</span></button>
     </div>
   <section class="theater-column" aria-label="Vídeo e ferramentas">
@@ -3924,5 +3926,7 @@ function stopShare() {
 })();
 </script>
 <div id="invbar" class="hide" role="alert"></div>
+<p id="guideStatus" class="guide-status" role="status" hidden></p>
+<script defer src="/cine-guide.js"></script>
 </body>
 </html>
