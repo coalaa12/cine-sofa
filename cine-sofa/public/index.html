@@ -924,10 +924,9 @@ input[type=date],input[type=time]{color-scheme:dark}
     </div>
   </header>
   <section class="radio-sofa" aria-label="Rádio Sofá">
-    <div class="radio-identity"><span class="radio-icon" aria-hidden="true"><i data-ic="headphones"></i></span><div class="radio-copy"><b>Rádio Sofá <span class="radio-eq" aria-hidden="true"><i></i><i></i><i></i></span></b><span id="radioTrack" aria-live="polite">Música de fundo</span></div></div>
+    <div class="radio-identity"><span class="radio-icon" aria-hidden="true"><i data-ic="headphones"></i></span><div class="radio-copy"><b>Rádio Sofá <span class="radio-eq" aria-hidden="true"><i></i><i></i><i></i></span></b><span id="radioTrack" aria-live="polite">Vogue · Don Toliver, Tame Impala, FKA twigs</span></div></div>
     <div class="radio-controls">
       <button type="button" id="radioToggle" aria-label="Ligar Rádio Sofá" title="Ligar rádio"><span aria-hidden="true">▶</span></button>
-      <button type="button" class="sec radio-next" id="radioNext" aria-label="Próxima música" title="Próxima música"><span aria-hidden="true"><i data-ic="skip"></i></span></button>
       <label class="radio-volume" for="radioVolume"><span aria-hidden="true"><i data-ic="volume"></i></span><span class="radio-sr">Volume da Rádio Sofá</span><input id="radioVolume" type="range" min="0" max="100" step="1" value="18" aria-label="Volume da Rádio Sofá"><output id="radioLevel" for="radioVolume">18%</output></label>
     </div>
     <audio id="sofaRadioAudio" preload="none" hidden></audio>
@@ -3797,16 +3796,11 @@ function stopShare() {
 }
 /* Rádio Sofá: áudio local ao navegador, independente das salas, do Jam e da voz. */
 (() => {
-  const tracks = [
-    {title:'Trance',artist:'Metro Boomin, Travis Scott, Young Thug',url:'/radio/trance.mp3'},
-    {title:'Vogue',artist:'Don Toliver, Tame Impala, FKA twigs',url:'/radio/vogue.mp3'},
-    {title:'ARE WE STILL FRIENDS?',artist:'Tyler, The Creator',url:'/radio/are-we-still-friends.mp3'},
-    {title:'Dark Thoughts',artist:'Lil Tecca',url:'/radio/dark-thoughts.mp3'},
-    {title:'Earrings',artist:'Malcolm Todd',url:'/radio/earrings.mp3'}
-  ];
-  const player = $('sofaRadioAudio'), toggle = $('radioToggle'), next = $('radioNext'), volume = $('radioVolume'), level = $('radioLevel'), label = $('radioTrack');
+  const track = {title:'Vogue',artist:'Don Toliver, Tame Impala, FKA twigs',url:'/radio/vogue.mp3'};
+  const player = $('sofaRadioAudio'), toggle = $('radioToggle'), volume = $('radioVolume'), level = $('radioLevel'), label = $('radioTrack');
   const allowed = () => !$('lobby').classList.contains('hide') && $('room').classList.contains('hide');
-  let current = null, bag = [], desired = false, failures = 0, generation = 0, targetVolume = .18, fadeFrame = 0, fadeSerial = 0, fadingOut = false, skipping = false;
+  let desired = false, generation = 0, targetVolume = .18, fadeFrame = 0, fadeSerial = 0;
+  player.loop = true;
   const cancelFade = () => { clearTimeout(fadeFrame); fadeSerial++; };
   function fadeTo(target, duration, after) {
     cancelFade(); const serial = fadeSerial, start = performance.now(), from = player.volume;
@@ -3823,32 +3817,19 @@ function stopShare() {
     write('cs-radio-volume', String(n));
   };
   setVolume(stored === null ? 18 : stored);
-  function fillBag() {
-    bag = tracks.map((_,i)=>i);
-    for (let i=bag.length-1; i>0; i--) { const j=Math.floor(Math.random()*(i+1)); [bag[i],bag[j]]=[bag[j],bag[i]]; }
-    if (bag.length>1 && current && tracks[bag[0]]===current) [bag[0],bag[1]]=[bag[1],bag[0]];
-  }
-  function selectTrack() {
-    if (!bag.length) fillBag();
-    cancelFade(); fadingOut = false; skipping = false;
-    current = tracks[bag.shift()];
-    player.src = current.url;
-    update();
-  }
   function update(message) {
     const active = allowed() && desired && !player.paused;
-    const pending = desired && !active;
     toggle.classList.toggle('playing',active);
     toggle.closest('.radio-sofa').classList.toggle('is-playing', active);
     toggle.setAttribute('aria-pressed',String(desired));
     toggle.setAttribute('aria-label',desired ? 'Pausar Rádio Sofá' : 'Ligar Rádio Sofá');
     toggle.title = desired ? 'Pausar rádio' : 'Ligar rádio';
     toggle.firstElementChild.textContent = desired ? 'Ⅱ' : '▶';
-    label.textContent = message || (current && (active || pending) ? current.artist + ' · ' + current.title : 'Música de fundo');
+    label.textContent = message || track.title + ' · ' + track.artist;
     label.title = label.textContent;
   }
   function stop(forRoom=false) {
-    generation++; cancelFade(); skipping = false; fadingOut = false;
+    generation++; cancelFade();
     desired = false;
     player.pause(); player.volume = targetVolume;
     if (!forRoom) write('cs-radio-enabled','off');
@@ -3858,7 +3839,7 @@ function stopShare() {
     if (!allowed()) return stop(true);
     const request = ++generation;
     desired = true;
-    if (!current) selectTrack();
+    if (!player.getAttribute('src') || player.error) player.src = track.url;
     player.volume = 0;
     update();
     try {
@@ -3875,31 +3856,17 @@ function stopShare() {
   }
   toggle.onclick = () => {
     if (desired) stop(false);
-    else { failures=0; play(); }
+    else play();
   };
-  next.onclick = () => {
-    if (!allowed()) return;
-    if (skipping) return;
-    const wasOn = desired;
-    const advance = () => { generation++; player.pause(); selectTrack(); if (wasOn && allowed() && desired) { failures=0; play(); } else update(current.artist + ' · ' + current.title); };
-    if (wasOn && !player.paused) { skipping=true; fadeTo(0,280,advance); }
-    else advance();
-  };
-  volume.oninput = e => { if (skipping) { generation++; player.pause(); selectTrack(); if (desired) play(); } setVolume(e.target.value); };
-  player.addEventListener('timeupdate', () => { if (desired && !skipping && !fadingOut && Number.isFinite(player.duration) && player.duration - player.currentTime <= 1.2 && player.duration - player.currentTime > 0) { fadingOut=true; fadeTo(0, Math.max(100,(player.duration-player.currentTime)*1000)); } });
-  player.addEventListener('seeking', () => { if (fadingOut && player.duration-player.currentTime > 1.5) { fadingOut=false; cancelFade(); player.volume=targetVolume; } });
+  volume.oninput = e => setVolume(e.target.value);
   player.addEventListener('playing', () => {
     if (!allowed() || !desired) { player.pause(); return; }
-    failures=0; update();
+    update();
   });
   player.addEventListener('pause', () => update());
-  player.addEventListener('ended', () => {
-    if (desired && allowed()) { selectTrack(); play(); }
-  });
   player.addEventListener('error', () => {
     if (!desired || !allowed()) return;
-    if (++failures < tracks.length) { selectTrack(); play(); }
-    else { stop(false); update('Rádio indisponível no momento'); }
+    stop(false); update('Rádio indisponível no momento');
   });
   // Bloqueia inclusive uma tentativa de reprodução ainda pendente ao entrar na sala.
   const observer = new MutationObserver(() => { if (!allowed()) stop(true); });
