@@ -44,3 +44,23 @@ html[data-motion=off] .cat-image {transform:none!important;}
   .cat-card,.cat-image {transition:none!important;transform:none!important;}
   .catalog-grid.cs-carousel {scroll-behavior:auto!important;}
 }
+
+/* Original CineSofá opening: a warm projector glow, emblem and wordmark. */
+#splash .sp-light {display:none;pointer-events:none;}
+#splash.sp-opening {background:#080705;color:#f9e7c9;isolation:isolate;overflow:hidden;gap:22px;}
+#splash.sp-opening .sp-light {display:block;position:absolute;inset:-15%;z-index:-1;background:
+  radial-gradient(ellipse at 50% 52%,#a563273b 0%,#4c29191f 22%,transparent 60%),
+  conic-gradient(from 145deg at 50% 18%,transparent 0deg,#dc9a5624 23deg,transparent 39deg,transparent 320deg,#dba75e1a 338deg,transparent 360deg);
+  animation:cs-projector 1.85s cubic-bezier(.2,.7,.25,1) both;}
+#splash.sp-opening .sp-logo {flex-direction:column;gap:18px;font-family:var(--rd-display,serif);font-size:clamp(2.6rem,8vw,5.4rem);font-weight:400;letter-spacing:-.045em;animation:none;}
+#splash.sp-opening .sp-logo img {width:clamp(100px,17vw,190px);height:auto;filter:drop-shadow(0 8px 32px #f3b45a55);animation:cs-emblem 1.05s cubic-bezier(.2,.8,.2,1) both;}
+#splash.sp-opening .sp-logo span {display:block;animation:cs-wordmark .85s .28s cubic-bezier(.2,.8,.2,1) both;}
+#splash.sp-opening .sp-logo b {color:#f4bf6b;font-weight:inherit;}
+#splash.sp-opening .sp-bar,#splash.sp-opening #spTxt {position:absolute;opacity:0;pointer-events:none;}
+#spSkip {position:absolute;bottom:max(22px,env(safe-area-inset-bottom));right:max(24px,env(safe-area-inset-right));background:#15110d;color:#cfbda2;border:1px solid #443421;font-size:.8rem;padding:9px 14px;}
+#spSkip:focus-visible {outline:2px solid #f4bf6b;outline-offset:3px;}
+#splash.out {transition:opacity .42s ease;}
+@keyframes cs-projector {0%{opacity:0;transform:scale(.94)} 40%{opacity:1} 100%{opacity:.85;transform:scale(1.05)}}
+@keyframes cs-emblem {0%{opacity:0;transform:translateY(14px) scale(.84);filter:brightness(.65) drop-shadow(0 0 0 #0000)} 50%{opacity:1} 100%{opacity:1;transform:translateY(0) scale(1);filter:drop-shadow(0 8px 32px #f3b45a55)}}
+@keyframes cs-wordmark {0%{opacity:0;transform:translateY(12px);letter-spacing:.03em} 100%{opacity:1;transform:translateY(0);letter-spacing:-.045em}}
+@media(prefers-reduced-motion:reduce) {#splash .sp-light,#splash .sp-logo,#splash .sp-logo img,#splash .sp-logo span {animation:none!important;}#splash.out {transition:none!important;}}

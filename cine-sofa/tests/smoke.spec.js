@@ -40,7 +40,7 @@ test('two visitors: radio, emojis, safe chat and HLS', async({browser})=>{
     await p.goto(base);
   }
   await expect(pa.locator('#radioTrack')).toContainText('Vogue');
-  await pa.locator('#radioToggle').click();
+  if(await pa.locator('#sofaRadioAudio').evaluate(e=>e.paused)) await pa.locator('#radioToggle').click();
   await expect.poll(()=>pa.locator('#sofaRadioAudio').evaluate(e=>!e.paused && e.loop)).toBe(true);
   await pa.locator('#radioVolume').fill('35');
   await expect.poll(()=>pa.locator('#sofaRadioAudio').evaluate(e=>e.volume)).toBe(.35);
@@ -122,4 +122,43 @@ test('featured carousel, appearance settings and reduced motion',async({browser}
   await p.locator('#name').fill('Visual');await p.locator('#code').fill('visual-disabled');await p.locator('#enter').click();
   await expect(p.locator('#room')).toBeVisible();await expect(p.locator('.cs-curtain')).toHaveCount(0);
   expect(errors).toEqual([]);await ctx.close();
+});
+
+test('opening once, quiet autoplay fallback and pause preference',async({browser})=>{
+  const ctx=await browser.newContext();
+  const p=await ctx.newPage();
+  await p.addInitScript(()=>{
+    const real=HTMLMediaElement.prototype.play;
+    window.radioAttempts=0;
+    HTMLMediaElement.prototype.play=function(){
+      if(this.id==='sofaRadioAudio'){
+        window.radioAttempts++;
+        if(!navigator.userActivation.hasBeenActive) return Promise.reject(new DOMException('Blocked for test','NotAllowedError'));
+      }
+      return real.call(this);
+    };
+  });
+  await p.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());
+  await p.goto(base,{waitUntil:'domcontentloaded'});
+  await expect(p.locator('#splash')).toHaveClass(/sp-opening/);
+  await expect.poll(()=>p.evaluate(()=>window.radioAttempts)).toBeGreaterThan(0);
+  await expect(p.locator('#radioTrack')).toContainText('Vogue');
+  await expect(p.locator('#radioVolume')).toHaveValue('8');
+  await p.locator('#spSkip').click();
+  await expect(p.locator('#splash')).toBeHidden();
+  await expect.poll(()=>p.locator('#sofaRadioAudio').evaluate(e=>!e.paused)).toBe(true);
+  await expect.poll(()=>p.locator('#sofaRadioAudio').evaluate(e=>e.volume)).toBe(.08);
+  await p.locator('#radioToggle').click();
+  await expect.poll(()=>p.locator('#sofaRadioAudio').evaluate(e=>e.paused)).toBe(true);
+  await p.reload({waitUntil:'domcontentloaded'});
+  await expect(p.locator('#splash')).not.toHaveClass(/sp-opening/);
+  await expect(p.locator('#splash')).toBeHidden();
+  await expect.poll(()=>p.evaluate(()=>window.radioAttempts)).toBe(0);
+  await ctx.close();
+  const reduced=await browser.newContext({reducedMotion:'reduce'});
+  const r=await reduced.newPage();
+  await r.route('**/*',route=>route.request().url().startsWith(base+'/')?route.continue():route.abort());
+  await r.goto(base,{waitUntil:'domcontentloaded'});
+  await expect(r.locator('#splash')).not.toHaveClass(/sp-opening/);
+  await reduced.close();
 });

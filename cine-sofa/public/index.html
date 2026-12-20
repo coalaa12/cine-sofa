@@ -832,12 +832,24 @@ input[type=date],input[type=time]{color-scheme:dark}
 </style>
 <link rel="stylesheet" href="/redesign.css?v=plugins-1">
 <link rel="stylesheet" href="/vendor/swiper-14.5.0.css">
-<link rel="stylesheet" href="/visual-effects.css?v=1">
+<link rel="stylesheet" href="/visual-effects.css?v=2">
 </head>
 <body>
 <div id="bgphoto" aria-hidden="true"></div><div id="bgveil" aria-hidden="true"></div>
 
-<div id="splash" role="status"><div class="sp-logo"><img src="logo-sofa.png" alt="" width="69" height="46"><span>Cine <b>Sofá</b></span></div><div class="sp-bar"><i></i></div><p id="spTxt">Conectando ao servidor…</p><button id="spRetry" class="sec hide">Tentar de novo</button></div>
+<div id="splash" role="status"><div class="sp-light" aria-hidden="true"></div><div class="sp-logo"><img src="logo-sofa.png" alt="" width="69" height="46"><span>Cine <b>Sofá</b></span></div><div class="sp-bar"><i></i></div><p id="spTxt">Conectando ao servidor…</p><button type="button" id="spSkip" class="sec hide">Pular abertura</button><button id="spRetry" class="sec hide">Tentar de novo</button></div>
+<script>
+(() => {
+  try {
+    if (sessionStorage.getItem('cs-opening-v1') || matchMedia('(prefers-reduced-motion: reduce)').matches || ['off','subtle'].includes(localStorage.getItem('cs-motion'))) return;
+    sessionStorage.setItem('cs-opening-v1','1');
+  } catch (_) { return; }
+  const splash=document.getElementById('splash');
+  splash.classList.add('sp-opening');
+  document.getElementById('spSkip').classList.remove('hide');
+  window.csOpeningUntil=performance.now()+1850;
+})();
+</script>
 <div id="offline" class="hide" role="alert">📡 Sem conexão. Tentando reconectar…</div>
 
 <div id="lobby" role="main"><div id="scene" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMaxYMid slice">
@@ -929,7 +941,7 @@ input[type=date],input[type=time]{color-scheme:dark}
     <div class="radio-identity"><span class="radio-icon" aria-hidden="true"><i data-ic="headphones"></i></span><div class="radio-copy"><b>Rádio Sofá <span class="radio-eq" aria-hidden="true"><i></i><i></i><i></i></span></b><span id="radioTrack" aria-live="polite">Vogue · Don Toliver, Tame Impala, FKA twigs</span></div></div>
     <div class="radio-controls">
       <button type="button" id="radioToggle" aria-label="Ligar Rádio Sofá" title="Ligar rádio"><span aria-hidden="true">▶</span></button>
-      <label class="radio-volume" for="radioVolume"><span aria-hidden="true"><i data-ic="volume"></i></span><span class="radio-sr">Volume da Rádio Sofá</span><input id="radioVolume" type="range" min="0" max="100" step="1" value="18" aria-label="Volume da Rádio Sofá"><output id="radioLevel" for="radioVolume">18%</output></label>
+      <label class="radio-volume" for="radioVolume"><span aria-hidden="true"><i data-ic="volume"></i></span><span class="radio-sr">Volume da Rádio Sofá</span><input id="radioVolume" type="range" min="0" max="100" step="1" value="8" aria-label="Volume da Rádio Sofá"><output id="radioLevel" for="radioVolume">8%</output></label>
     </div>
     <audio id="sofaRadioAudio" preload="none" hidden></audio>
   </section>
@@ -1180,8 +1192,25 @@ async function loadIce() { try { const j = await (await fetch('/api/ice', { cach
 loadIce(); setInterval(loadIce, 5 * 3600e3);
 
 /* ---------- Tela de carregamento (servidor acordando) ---------- */
-let spDone = false;
-function hideSplash() { if (spDone) return; spDone = true; $('splash').classList.add('out'); setTimeout(() => $('splash').classList.add('hide'), 550); }
+let spDone = false, spConnected = false;
+function finishOpening() {
+  window.csOpeningUntil = 0;
+  $('spSkip').classList.add('hide');
+  if (spConnected) hideSplash();
+  else $('splash').classList.remove('sp-opening');
+}
+function hideSplash() {
+  spConnected = true;
+  if (spDone || (window.csOpeningUntil || 0) > performance.now()) return;
+  spDone = true;
+  $('splash').classList.add('out');
+  setTimeout(() => { $('splash').classList.add('hide'); $('splash').classList.remove('sp-opening'); }, 480);
+}
+$('spSkip').onclick = finishOpening;
+if (window.csOpeningUntil) {
+  setTimeout(finishOpening, Math.max(0,window.csOpeningUntil-performance.now()));
+  matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', e=>{if(e.matches) finishOpening();});
+}
 if (sock.connected) hideSplash();
 else {
   sock.on('connect', hideSplash);
@@ -3891,7 +3920,7 @@ function stopShare() {
   const track = {title:'Vogue',artist:'Don Toliver, Tame Impala, FKA twigs',url:'/radio/vogue.mp3'};
   const player = $('sofaRadioAudio'), toggle = $('radioToggle'), volume = $('radioVolume'), level = $('radioLevel'), label = $('radioTrack');
   const allowed = () => !$('lobby').classList.contains('hide') && $('room').classList.contains('hide');
-  let desired = false, generation = 0, targetVolume = .18, fadeFrame = 0, fadeSerial = 0;
+  let desired = false, retryOnGesture = false, generation = 0, targetVolume = .08, fadeFrame = 0, fadeSerial = 0;
   player.loop = true;
   const cancelFade = () => { clearTimeout(fadeFrame); fadeSerial++; };
   function fadeTo(target, duration, after) {
@@ -3902,13 +3931,15 @@ function stopShare() {
   const read = k => { try { return localStorage.getItem(k); } catch(e) { return null; } };
   const write = (k,v) => { try { localStorage.setItem(k,v); } catch(e) {} };
   let stored = read('cs-radio-volume');
+  // The former default was 18%; lower it once while retaining other chosen levels.
+  if (!read('cs-radio-quiet-v1')) { if(stored==='18') stored='8'; write('cs-radio-quiet-v1','1'); }
   const setVolume = n => {
-    n = Math.min(100, Math.max(0, Number.isFinite(+n) ? +n : 18));
+    n = Math.min(100, Math.max(0, Number.isFinite(+n) ? +n : 8));
     cancelFade(); targetVolume = n/100; player.volume = targetVolume;
     volume.value = n; level.value = n + '%'; level.textContent = n + '%';
     write('cs-radio-volume', String(n));
   };
-  setVolume(stored === null ? 18 : stored);
+  setVolume(stored === null ? 8 : stored);
   function update(message) {
     const active = allowed() && desired && !player.paused;
     toggle.classList.toggle('playing',active);
@@ -3922,34 +3953,45 @@ function stopShare() {
   }
   function stop(forRoom=false) {
     generation++; cancelFade();
-    desired = false;
+    desired = false; retryOnGesture = false;
     player.pause(); player.volume = targetVolume;
     if (!forRoom) write('cs-radio-enabled','off');
     update();
   }
-  async function play() {
+  async function play(manual=false) {
     if (!allowed()) return stop(true);
     const request = ++generation;
     desired = true;
     if (!player.getAttribute('src') || player.error) player.src = track.url;
     player.volume = 0;
+    // iOS can ignore element.volume. Never start unexpectedly loud there.
+    if (!manual && player.volume > .01) { desired=false; retryOnGesture=false; update('Vogue · ajuste o volume do aparelho e toque para ligar'); return; }
     update();
     try {
       await player.play();
       if (request !== generation) { if (!desired || !allowed()) player.pause(); return; }
       if (!allowed() || !desired) { stop(true); return; }
+      retryOnGesture=false;
       write('cs-radio-enabled','on');
-      fadeTo(targetVolume, 650); update();
+      fadeTo(targetVolume, 900); update();
     } catch(e) {
       if (request !== generation) return;
       desired=false;
-      update(e && e.name === 'NotAllowedError' ? 'Toque para ligar a rádio' : 'Não foi possível tocar. Tente novamente.');
+      retryOnGesture = e?.name === 'NotAllowedError' && read('cs-radio-enabled')!=='off';
+      update(retryOnGesture ? 'Vogue · começa ao interagir com o site' : 'Não foi possível tocar. Tente novamente.');
     }
   }
   toggle.onclick = () => {
     if (desired) stop(false);
-    else play();
+    else play(true);
   };
+  // A trusted interaction can unlock audible playback if autoplay was blocked.
+  const unlock = e => {
+    if (!e.isTrusted || e.target.closest?.('#radioToggle') || !allowed() || read('cs-radio-enabled')==='off') return;
+    if (retryOnGesture || (desired && player.paused)) { retryOnGesture=false; play(); }
+  };
+  document.addEventListener('pointerup',unlock,true);
+  document.addEventListener('keydown',unlock,true);
   volume.oninput = e => setVolume(e.target.value);
   player.addEventListener('playing', () => {
     if (!allowed() || !desired) { player.pause(); return; }
@@ -3958,7 +4000,7 @@ function stopShare() {
   player.addEventListener('pause', () => update());
   player.addEventListener('error', () => {
     if (!desired || !allowed()) return;
-    stop(false); update('Rádio indisponível no momento');
+    stop(true); update('Rádio indisponível no momento');
   });
   // Bloqueia inclusive uma tentativa de reprodução ainda pendente ao entrar na sala.
   const observer = new MutationObserver(() => { if (!allowed()) stop(true); });
@@ -3966,7 +4008,7 @@ function stopShare() {
   observer.observe($('room'),{attributes:true,attributeFilter:['class']});
   window.addEventListener('pagehide', () => stop(true));
   update();
-  if (read('cs-radio-enabled')==='on' && allowed()) play();
+  if (read('cs-radio-enabled')!=='off' && allowed()) play();
 })();
 
 /* Redesign: atalhos chamam os mesmos controles; nenhuma ação paralela de rede. */
