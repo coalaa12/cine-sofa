@@ -110,3 +110,31 @@ html[data-ambient=on] #room .stage {box-shadow:0 0 28px -17px color-mix(in srgb,
   .lobby-pulse .pulse-card {min-height:61px;padding:9px 8px;}
   .pulse-icon,.pulse-icon.green,.pulse-icon.purple {width:26px;}
 }
+
+/* 2.0: preparation tools, live acknowledgements and profile milestones. */
+.session-desk {display:flex;justify-content:space-between;align-items:center;gap:14px;margin:14px 0 8px;padding:13px 0;border-block:1px solid var(--line);}
+.session-info {min-width:0;display:grid;gap:3px;}
+.session-kicker {font-size:.74rem;color:var(--mute);}
+.session-info strong {font-size:1.04rem;font-weight:650;}
+.session-ready-list {display:flex;gap:6px 12px;flex-wrap:wrap;max-height:54px;overflow:auto;font-size:.77rem;color:var(--mute);}
+.ready-person {overflow-wrap:anywhere;}
+.ready-person.is-ready {color:var(--hi);}
+.session-actions {display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;align-items:center;}
+.session-actions button {font-size:.78rem;padding:7px 10px;min-height:38px;}
+#sessionReady[aria-pressed=true] {color:var(--hi);border-color:var(--lamp);}
+#brk:not(.hide) {display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;}
+#brk>div {display:flex;align-items:center;gap:15px;}
+#breakClock {font-variant-numeric:tabular-nums;font-size:1.35rem;}
+.break-options {display:flex;gap:8px;margin:8px 0 14px;}
+#breakForm label {display:grid;gap:5px;}
+.profile-milestones {margin:16px 0 22px;}
+.profile-milestones h4 {margin:0 0 10px;font-size:1rem;}
+.milestone-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
+.milestone {display:grid;gap:5px;padding:10px 0;border-top:1px solid var(--line);min-width:0;}
+.milestone b {font-size:.83rem;}
+.milestone span {color:var(--mute);font-size:.75rem;}
+.milestone progress {width:100%;height:5px;accent-color:var(--lamp);}
+.milestone.unlocked b {color:var(--hi);}
+.radio-cover {background:linear-gradient(140deg,var(--card),var(--rd-low));border:1px solid var(--line);border-radius:5px;}
+body.cine .session-desk {display:none;}
+@media(max-width:860px){.session-desk {flex-direction:column;align-items:stretch;margin:8px 0;padding:9px 0;gap:7px;}.session-actions{justify-content:flex-start;}.session-actions button{flex:1;min-width:0;font-size:.74rem;padding-inline:5px;}.session-info{display:grid;grid-template-columns:1fr auto;}.session-ready-list{grid-column:1/-1;}.session-kicker{align-self:center;}.session-info strong{font-size:.9rem;}}

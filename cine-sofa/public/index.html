@@ -832,7 +832,7 @@ input[type=date],input[type=time]{color-scheme:dark}
 </style>
 <link rel="stylesheet" href="/redesign.css?v=plugins-1">
 <link rel="stylesheet" href="/vendor/swiper-14.5.0.css">
-<link rel="stylesheet" href="/visual-effects.css?v=3">
+<link rel="stylesheet" href="/visual-effects.css?v=4">
 </head>
 <body>
 <div id="bgphoto" aria-hidden="true"></div><div id="bgveil" aria-hidden="true"></div>
@@ -949,7 +949,7 @@ input[type=date],input[type=time]{color-scheme:dark}
     </div>
   </header>
   <section class="radio-sofa" aria-label="Rádio Sofá">
-    <div class="radio-identity"><span class="radio-icon" aria-hidden="true"><i data-ic="headphones"></i></span><div class="radio-copy"><b>Rádio Sofá <span class="radio-eq" aria-hidden="true"><i></i><i></i><i></i></span></b><span id="radioTrack" aria-live="polite">Vogue · Don Toliver, Tame Impala, FKA twigs</span></div></div>
+    <div class="radio-identity"><span class="radio-icon radio-cover" aria-hidden="true"><i data-ic="music"></i></span><div class="radio-copy"><b>Rádio Sofá <span class="radio-eq" aria-hidden="true"><i></i><i></i><i></i></span></b><span id="radioTrack" aria-live="polite">Vogue · Don Toliver, Tame Impala, FKA twigs</span></div></div>
     <div class="radio-controls">
       <button type="button" id="radioToggle" aria-label="Ligar Rádio Sofá" title="Ligar rádio"><span aria-hidden="true">▶</span></button>
       <label class="radio-volume" for="radioVolume"><span aria-hidden="true"><i data-ic="volume"></i></span><span class="radio-sr">Volume da Rádio Sofá</span><input id="radioVolume" type="range" min="0" max="100" step="1" value="8" aria-label="Volume da Rádio Sofá"><output id="radioLevel" for="radioVolume">8%</output></label>
@@ -1038,6 +1038,10 @@ input[type=date],input[type=time]{color-scheme:dark}
         <button type="button" id="roomNotice" class="sec notice-button" aria-label="Notificações" title="Notificações"><i data-ic="bell"></i><span class="notice-dot hide" aria-hidden="true"></span></button>
       </div>
     </div>
+    <section id="sessionDesk" class="session-desk" aria-label="Preparação da sessão">
+      <div class="session-info"><span class="session-kicker">Preparação da sessão</span><strong id="sessionReadyCount" aria-live="polite">0 de 1 prontos</strong><div id="sessionReadyList" class="session-ready-list"></div></div>
+      <div class="session-actions"><button type="button" id="sessionReady" class="sec" aria-pressed="false">Estou pronto</button><button type="button" id="sessionStart">Iniciar 3-2-1</button><button type="button" id="sessionBreak" class="sec">Intervalo</button></div>
+    </section>
     <button type="button" class="sec" id="rdExitCinema"><i data-ic="arrow"></i> Sair do cinema</button>
     <div id="seats" class="hide" role="list" aria-label="Plateia do teatro virtual"></div>
     <div id="reacts"><button>😂</button><button>😱</button><button>❤️</button><button>👏</button><button>🔥</button><button id="bDraw" class="sec" title="Desenhar sobre o vídeo (todos veem)" aria-pressed="false" aria-label="Desenhar sobre o vídeo"><i data-ic="draw"></i><span>Desenhar</span></button><button id="bTheater" class="sec" title="Teatro virtual: todo mundo sentado na plateia, com a câmera de quem ligar" aria-pressed="false">Teatro</button><span class="sg"><button id="bSfx" class="sec" title="Ligar ou silenciar os sons" aria-pressed="false">🔊 Sons</button><input id="sfxVol" type="range" min="0" max="100" step="5" value="80" title="Volume dos sons" aria-label="Volume dos sons"></span></div>
@@ -1288,8 +1292,21 @@ function savePeople() {
   }, 1500);
 }
 const seenPP = new Set();
+let readyIds=new Set();
+function renderReady(){
+  const ids=Object.keys(users), n=ids.filter(id=>readyIds.has(id)).length, own=readyIds.has(sock.id);
+  $('sessionReadyCount').textContent=n+' de '+ids.length+' prontos';
+  $('sessionReady').textContent=own?'Pronto ✓':'Estou pronto';
+  $('sessionReady').setAttribute('aria-pressed',String(own));
+  $('sessionReadyList').textContent='';
+  ids.forEach(id=>{const item=document.createElement('span');item.className=readyIds.has(id)?'ready-person is-ready':'ready-person';item.textContent=(readyIds.has(id)?'✓ ':'○ ')+users[id];$('sessionReadyList').append(item);});
+}
+sock.on('room-ready', ids=>{readyIds=new Set(Array.isArray(ids)?ids:[]);renderReady();});
+$('sessionReady').onclick=()=>sock.emit('room-ready',!readyIds.has(sock.id));
+$('sessionStart').onclick=()=> $('bGo').click();
+$('sessionBreak').onclick=()=> $('bBreak').click();
 function renderUsers() {
-  savePeople(); try { camRender(); } catch (e) {}
+  renderReady(); savePeople(); try { camRender(); } catch (e) {}
   const me = isMod(sock.id), host = sock.id === hostId, n = Object.keys(users).length;
   { const c = $('count'), t = n + (n === 1 ? ' pessoa' : ' pessoas'); if (c.textContent !== t) { const first = !c.textContent; c.textContent = t; if (!first) { c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); } } }
   $('mtPeople').textContent = 'Pessoas (' + n + ')'; renderQueue(lastQ);
@@ -2089,7 +2106,8 @@ v.onerror = () => toast('Não foi possível abrir o vídeo. Confira se o link é
 function applyLock() {
   const me = isMod(sock.id), host = sock.id === hostId, lock = locked && !me;
   v.controls = !lock; $('ytbox').style.pointerEvents = lock ? 'none' : '';
-  ['bLink', 'bFile', 'bCast', 'bShare', 'bQNext', 'bSync', 'bBreak', 'bSched', 'bGo'].forEach(i => $(i).disabled = lock);
+  ['bLink', 'bFile', 'bCast', 'bShare', 'bQNext', 'bSync', 'bBreak', 'bSched', 'bGo', 'sessionStart', 'sessionBreak'].forEach(i => $(i).disabled = lock);
+  if($('breakCancel')) $('breakCancel').disabled=lock;
   $('bLock').classList.toggle('hide', !host); $('bBans').classList.toggle('hide', !me); $('bBet').classList.toggle('hide', !me); $('bRecap').classList.toggle('hide', !me);
   $('bLock').textContent = locked ? 'Liberar controles' : 'Só eu controlo';
   $('bPublic').classList.toggle('hide', !host); $('bPublic').textContent = isPublic ? '🌐 Sala pública: ligada' : '🌐 Sala pública: desligada';
@@ -2648,22 +2666,26 @@ sock.on('lag', ({ id, on }) => {
   renderUsers();
 });
 
-let brkT = null;
-function countdown(secs, label) {
-  clearInterval(brkT); const el = $('brk'); el.classList.remove('hide');
-  const done = label === 'Intervalo' ? 'Hora de voltar!' : 'Hora de começar!'; let n = secs;
-  const tick = () => {
-    if (n <= 0) { clearInterval(brkT); el.innerHTML = '<b>' + done + '</b>'; setTimeout(() => el.classList.add('hide'), 8000); return; }
-    el.innerHTML = esc(label) + ' <b>' + String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0') + '</b>'; n--;
-  };
-  tick(); brkT = setInterval(tick, 1000);
+let brkT=null,brkHide=null;
+function clearBreak(){clearInterval(brkT);clearTimeout(brkHide);$('brk').classList.add('hide');}
+function countdown(secs,label,endsAt,serverNow) {
+  clearBreak();const el=$('brk');el.classList.remove('hide');
+  const deadline=performance.now()+Math.max(0,Number.isFinite(endsAt)&&Number.isFinite(serverNow)?endsAt-serverNow:secs*1000);
+  const done=label==='Intervalo'?'Hora de voltar!':'Hora de começar!';
+  el.innerHTML='<div><span>'+esc(label)+'</span><b id="breakClock" aria-label="Tempo restante"></b></div><button type="button" id="breakCancel" class="sec">Encerrar</button>';
+  $('breakCancel').disabled=locked&&!isMod(sock.id);
+  $('breakCancel').onclick=()=>sock.emit('break-cancel');
+  const tick=()=>{const n=Math.max(0,Math.ceil((deadline-performance.now())/1000));if(!n){clearInterval(brkT);el.textContent=done;brkHide=setTimeout(clearBreak,8000);return;}
+    $('breakClock').textContent=String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');};
+  brkT=setInterval(tick,250);tick();
 }
-sock.on('break', ({ secs, label }) => {
+sock.on('break-cancel',clearBreak);
+sock.on('break', ({ secs, label, endsAt, serverNow }) => {
   if (label === 'Intervalo') {
     applying = true; if (mode === 'yt' && ytp && ytp.pauseVideo) ytp.pauseVideo(); else if (mode === 'tw' && twp && twVod && twReady) twp.pause(); else if (mode !== 'ext' && mode !== 'tw') v.pause();
     setTimeout(() => applying = false, 800);
   }
-  countdown(secs, label);
+  countdown(secs, label, endsAt, serverNow);
 });
 let c321T = 0;
 sock.on('go321', ({ by }) => {
@@ -2695,7 +2717,11 @@ $('bNotif').onclick = async () => {
   notifOn = true; try { localStorage.setItem('cs-notif', '1'); } catch (e) {} notifSync(); toast('Pronto! Você será avisado com a aba em segundo plano.');
 };
 notifSync();
-$('bBreak').onclick = () => { const m = +prompt('Quantos minutos de intervalo?', '10'); if (m > 0) sock.emit('break', { secs: Math.round(m * 60), label: 'Intervalo' }); };
+$('bBreak').onclick=()=>{
+  modal('<h3>Intervalo da sessão</h3><p class="small">O vídeo compatível com sincronização pausa para todos. Lives e fontes externas podem exigir pausa manual.</p><form id="breakForm"><label>Duração em minutos<input name="minutes" type="number" min="1" max="120" value="5" required></label><div class="break-options"><button type="button" class="sec" data-min="3">3 min</button><button type="button" class="sec" data-min="5">5 min</button><button type="button" class="sec" data-min="10">10 min</button></div><button type="submit">Iniciar intervalo</button></form>');
+  const f=$('breakForm');f.querySelectorAll('[data-min]').forEach(b=>b.onclick=()=>{f.elements.minutes.value=b.dataset.min;});
+  f.onsubmit=e=>{e.preventDefault();const m=Number(f.elements.minutes.value);if(m>=1&&m<=120){sock.emit('break',{secs:Math.round(m*60),label:'Intervalo'});closeModal();}};
+};
 $('bSched').onclick = () => { const m = +prompt('A sessão começa em quantos minutos?', '10'); if (m > 0) sock.emit('break', { secs: Math.round(m * 60), label: 'Sessão começa em' }); };
 
 function renderQuick(q) {
@@ -3707,7 +3733,9 @@ async function showProfile(tab) {
   const head = '<div class="profile-banner"><div class="profile-identity">' + (u.photo && PH_OK.test(u.photo) ? '<img class="profile-avatar" src="' + u.photo + '" alt="">' : '<span class="profile-avatar">' + esc(u.avatar) + '</span>') + '<div><h3>' + esc(u.username) + '</h3><p>@' + esc(u.username) + (u.status ? ' · ' + esc(u.status) : '') + '</p></div></div>' + (u.bio ? '<p class="profile-bio">' + esc(u.bio) + '</p>' : '') + '<div class="profile-actions"><button type="button" class="sec" id="rdProfileFriends">Amigos</button><button type="button" class="sec" id="rdProfileLook">Aparência</button>' + (u.isAdmin ? '<button type="button" class="sec admin-link" id="rdAdmin"><i>⚙</i> Administração</button>' : '') + '</div></div><div class="mt">' + Object.keys(T).map(t => '<button class="sec' + (t === tab ? ' on' : '') + '" data-t="' + t + '">' + T[t] + '</button>').join('') + '</div>';
   let body = '';
   if (tab === 'perfil') {
-    body = '<div class="stats"><div><b>' + st.sessions + '</b>sessões</div><div><b>' + st.minutes + '</b>minutos</div><div><b>' + st.rooms + '</b>salas</div><div><b>' + st.messages + '</b>mensagens</div></div>' +
+    const sessions=Math.max(0,Number(st.sessions)||0),minutes=Math.max(0,Number(st.minutes)||0),rooms=Math.max(0,Number(st.rooms)||0);
+    const milestones=[['Primeira sessão',sessions,1],['Companhia de cinema',sessions,10],['Maratona',minutes,300],['Explorador de salas',rooms,5]];
+    body = '<div class="stats"><div><b>' + sessions + '</b>sessões</div><div><b>' + minutes + '</b>minutos em salas</div><div><b>' + rooms + '</b>salas</div><div><b>' + Math.max(0,Number(st.messages)||0) + '</b>mensagens</div></div><section class="profile-milestones"><h4>Conquistas</h4><div class="milestone-grid">'+milestones.map(([title,value,goal])=>'<div class="milestone '+(value>=goal?'unlocked':'')+'"><b>'+esc(title)+'</b><span>'+Math.min(value,goal)+' / '+goal+(title==='Maratona'?' min':'')+'</span><progress max="'+goal+'" value="'+Math.min(value,goal)+'" aria-label="'+esc(title)+'"></progress></div>').join('')+'</div></section>' +
       phBlock(u) + '<form id="pform"><div class="avs" role="radiogroup" aria-label="Avatar">' + AUTH.avatars.map((a, i) => '<button type="button" class="sec' + (i === u.avatarIdx ? ' on' : '') + '" data-av="' + i + '" role="radio" aria-checked="' + (i === u.avatarIdx) + '">' + esc(a) + '</button>').join('') + '</div>' +
       '<label>Status<input name="status" maxlength="40" value="' + esc(u.status) + '" placeholder="ex.: maratonando séries"></label>' +
       '<label>Bio<textarea name="bio" rows="3" maxlength="160">' + esc(u.bio) + '</textarea></label><p class="err" id="merr"></p><button>Salvar perfil</button></form>';

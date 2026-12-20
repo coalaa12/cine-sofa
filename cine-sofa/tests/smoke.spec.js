@@ -162,3 +162,37 @@ test('opening once, quiet autoplay fallback and pause preference',async({browser
   await expect(r.locator('#splash')).not.toHaveClass(/sp-opening/);
   await reduced.close();
 });
+
+test('session preparation, synchronized break and late arrivals',async({browser})=>{
+  const contexts=[],pages=[],errors=[];
+  const room='session-'+Date.now();
+  try {
+    async function join(name){
+      const ctx=await browser.newContext({reducedMotion:'reduce'});contexts.push(ctx);
+      const p=await ctx.newPage();pages.push(p);p.on('pageerror',e=>errors.push(e.message));
+      await p.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());
+      await p.goto(base);await p.locator('#name').fill(name);await p.locator('#code').fill(room);await p.locator('#enter').click();
+      await expect(p.locator('#room')).toBeVisible();return p;
+    }
+    const a=await join('Alice'),b=await join('Bob');
+    for(const p of [a,b])await expect(p.locator('#sessionReadyCount')).toHaveText('0 de 2 prontos');
+    await a.locator('#sessionReady').click();await b.locator('#sessionReady').click();
+    for(const p of [a,b])await expect(p.locator('#sessionReadyCount')).toHaveText('2 de 2 prontos');
+    await a.locator('#sessionBreak').click();
+    await a.locator('#breakForm [data-min="3"]').click();
+    await a.locator('#breakForm button[type=submit]').click();
+    for(const p of [a,b])await expect(p.locator('#breakClock')).toHaveText(/0[23]:[0-5][0-9]/);
+    await a.locator('#tabs button[data-g="sala"]').click();
+    await a.locator('#bLock').click();
+    await expect(b.locator('#sessionBreak')).toBeDisabled();
+    await expect(b.locator('#breakCancel')).toBeDisabled();
+    const c=await join('Carol');
+    await expect(c.locator('#sessionReadyCount')).toHaveText('2 de 3 prontos');
+    await expect(c.locator('#breakClock')).toBeVisible();
+    await a.locator('#breakCancel').click();
+    for(const p of [a,b,c])await expect(p.locator('#brk')).toBeHidden();
+    await contexts[2].close();
+    for(const p of [a,b])await expect(p.locator('#sessionReadyCount')).toHaveText('2 de 2 prontos');
+    expect(errors).toEqual([]);
+  }finally{ for(const ctx of contexts)await ctx.close().catch(()=>{}); }
+});
