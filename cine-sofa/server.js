@@ -18,6 +18,7 @@ const SCHEMA = [ // so cria o que nao existe; nunca apaga nada
   `CREATE TABLE IF NOT EXISTS room_snap (code TEXT PRIMARY KEY, data JSONB NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT now())`,
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS photo TEXT NOT NULL DEFAULT ''`,
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS invisible BOOLEAN NOT NULL DEFAULT false`,
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS share_profile BOOLEAN NOT NULL DEFAULT false`,
   `CREATE TABLE IF NOT EXISTS friendships (a INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, b INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, requester INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'pending', created_at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (a, b), CHECK (a < b))`,
   `CREATE TABLE IF NOT EXISTS blocks (blocker INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, blocked INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, created_at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (blocker, blocked))`,
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS photo_key TEXT NOT NULL DEFAULT ''`,
@@ -406,7 +407,7 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
   const isAdmin = u => !!(u && /^[1-9]\d*$/.test(process.env.ADMIN_USER_ID || '') &&
     String(u.id) === process.env.ADMIN_USER_ID && process.env.ADMIN_USERNAME &&
     u.username_lc === process.env.ADMIN_USERNAME.toLowerCase());
-  const pubUser = u => ({ isAdmin: isAdmin(u), id: u.id, username: u.username, avatar: AVATARS[+u.avatar] || AVATARS[0], avatarIdx: +u.avatar || 0, bio: u.bio, status: u.status, photo: photoUrl(u) });
+  const pubUser = u => ({ shareProfile: !!u.share_profile, isAdmin: isAdmin(u), id: u.id, username: u.username, avatar: AVATARS[+u.avatar] || AVATARS[0], avatarIdx: +u.avatar || 0, bio: u.bio, status: u.status, photo: photoUrl(u) });
   async function userFromCookie(h) {
     const m = String(h || '').match(/(?:^|;\s*)cs_sid=([a-f0-9]{64})/);
     if (!m || !dbOk) return null;
@@ -560,7 +561,7 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
   api.patch('/me', need, wrap(async (req, res) => {
     const b = req.body || {}, av = +b.avatar;
     if (!Number.isInteger(av) || av < 0 || av >= AVATARS.length) return res.status(400).json({ error: 'Avatar inválido.' });
-    const r = await q('UPDATE users SET bio = $1, status = $2, avatar = $3 WHERE id = $4 RETURNING *', [txt(b.bio, 160), txt(b.status, 40), String(av), req.user.id]);
+    const r = await q('UPDATE users SET bio = $1, status = $2, avatar = $3, share_profile = COALESCE($5, share_profile) WHERE id = $4 RETURNING *', [txt(b.bio, 160), txt(b.status, 40), String(av), req.user.id, typeof b.shareProfile === 'boolean' ? b.shareProfile : null]);
     res.json({ user: pubUser(r.rows[0]) });
   }));
   api.put('/me/photo', need, wrap(async (req, res) => { // foto de perfil: JPEG pequeno (o navegador reduz para 128x128)
@@ -621,7 +622,7 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
     res.set('Content-Disposition', 'attachment; filename="cine-sofa-meus-dados.json"');
     const ami = (await q("SELECT x.username, f.status FROM friendships f JOIN users x ON x.id = CASE WHEN f.a = $1 THEN f.b ELSE f.a END WHERE f.a = $1 OR f.b = $1 ORDER BY x.username_lc", [u.id])).rows;
     const blk = (await q('SELECT x.username FROM blocks b JOIN users x ON x.id = b.blocked WHERE b.blocker = $1 ORDER BY x.username_lc', [u.id])).rows;
-    res.json({ conta: { usuario: u.username, email: u.email, avatar: AVATARS[+u.avatar] || AVATARS[0], bio: u.bio, status: u.status, foto_perfil: u.photo || null, mensagens_enviadas: u.msg_count, criada_em: u.created_at }, favoritas: fav, historico: his, avaliacoes: avs, bloqueados: blk.map(x => x.username), amigos: ami.map(x => ({ usuario: x.username, situacao: x.status === 'accepted' ? 'amigo' : 'pedido pendente' })) });
+    res.json({ conta: { usuario: u.username, email: u.email, avatar: AVATARS[+u.avatar] || AVATARS[0], bio: u.bio, status: u.status, foto_perfil: u.photo || null, compartilhar_perfil: !!u.share_profile, mensagens_enviadas: u.msg_count, criada_em: u.created_at }, favoritas: fav, historico: his, avaliacoes: avs, bloqueados: blk.map(x => x.username), amigos: ami.map(x => ({ usuario: x.username, situacao: x.status === 'accepted' ? 'amigo' : 'pedido pendente' })) });
   }));
   api.delete('/me', need, wrap(async (req, res) => { // exclusao da conta (LGPD)
     if (!limitIp(req.ip, 'del', 5, 600000)) return res.status(429).json({ error: 'Muitas tentativas. Espere alguns minutos.' });
@@ -760,7 +761,7 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
   const frOut = (u, extra) => ({ username: u.username, avatar: AVATARS[+u.avatar] || AVATARS[0], photo: photoUrl(u), ...extra });
   api.get('/friends', need, wrap(async (req, res) => {
     const me = req.user.id;
-    const r = await q('SELECT f.requester, f.status, u.id, u.username, u.avatar, u.photo, u.invisible FROM friendships f JOIN users u ON u.id = CASE WHEN f.a = $1 THEN f.b ELSE f.a END WHERE f.a = $1 OR f.b = $1 ORDER BY u.username_lc', [me]);
+    const r = await q('SELECT f.requester, f.status, u.id, u.username, u.avatar, u.photo_key, u.invisible FROM friendships f JOIN users u ON u.id = CASE WHEN f.a = $1 THEN f.b ELSE f.a END WHERE f.a = $1 OR f.b = $1 ORDER BY u.username_lc', [me]);
     const friends = [], incoming = [], outgoing = [];
     for (const x of r.rows) {
       if (x.status === 'accepted') {
@@ -770,8 +771,22 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
       else incoming.push(frOut(x));
     }
     friends.sort((x, y) => (y.online - x.online) || (!!y.room - !!x.room));
-    const bl = (await q('SELECT u.username, u.avatar, u.photo FROM blocks b JOIN users u ON u.id = b.blocked WHERE b.blocker = $1 ORDER BY u.username_lc', [me])).rows.map(u => frOut(u));
+    const bl = (await q('SELECT u.username, u.avatar, u.photo_key FROM blocks b JOIN users u ON u.id = b.blocked WHERE b.blocker = $1 ORDER BY u.username_lc', [me])).rows.map(u => frOut(u));
     res.json({ friends, incoming, outgoing, blocked: bl, invisible: !!req.user.invisible });
+  }));
+  // Apenas amizades aceitas podem consultar um perfil compartilhado por escolha explícita.
+  api.get('/friends/profile/:username', need, wrap(async (req,res) => {
+    if (!limitIp(req.ip,'friend-profile',60,60000)) return res.status(429).json({error:'Muitas consultas. Aguarde um pouco.'});
+    const name=String(req.params.username||'');
+    if (!UNAME.test(name)) return res.status(404).json({error:'Perfil indisponível.'});
+    const {rows}=await q(`SELECT u.id,u.username,u.avatar,u.photo_key,u.bio,u.status,u.msg_count
+      FROM users u JOIN friendships f ON f.a=LEAST(u.id,$1) AND f.b=GREATEST(u.id,$1)
+      WHERE u.username_lc=$2 AND f.status='accepted' AND u.share_profile=true
+      AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker=$1 AND b.blocked=u.id) OR (b.blocker=u.id AND b.blocked=$1))`,[req.user.id,name.toLowerCase()]);
+    const u=rows[0];if(!u)return res.status(404).json({error:'Esse perfil não está compartilhado com você.'});
+    const movies=(await q('SELECT m.id,m.title,m.year,m.poster,r.stars FROM ratings r JOIN movies m ON m.id=r.movie_id WHERE r.user_id=$1 ORDER BY r.updated_at DESC LIMIT 12',[u.id])).rows;
+    const {sessions,minutes,rooms}=await stats(u.id,u.msg_count);
+    res.json({user:frOut(u,{bio:u.bio,status:u.status}),stats:{sessions,minutes,rooms},movies});
   }));
   api.post('/friends/request', need, wrap(async (req, res) => {
     if (!limitIp(req.ip, 'frq', 30, 3600 * 1000)) return res.status(429).json({ error: 'Muitos pedidos. Tente mais tarde.' });

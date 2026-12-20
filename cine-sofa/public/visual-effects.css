@@ -138,3 +138,16 @@ html[data-ambient=on] #room .stage {box-shadow:0 0 28px -17px color-mix(in srgb,
 .radio-cover {background:linear-gradient(140deg,var(--card),var(--rd-low));border:1px solid var(--line);border-radius:5px;}
 body.cine .session-desk {display:none;}
 @media(max-width:860px){.session-desk {flex-direction:column;align-items:stretch;margin:8px 0;padding:9px 0;gap:7px;}.session-actions{justify-content:flex-start;}.session-actions button{flex:1;min-width:0;font-size:.74rem;padding-inline:5px;}.session-info{display:grid;grid-template-columns:1fr auto;}.session-ready-list{grid-column:1/-1;}.session-kicker{align-self:center;}.session-info strong{font-size:.9rem;}}
+
+/* Accessible social profiles and reviews */
+.tmdbc a { color:var(--text,#f0ece4); text-decoration:underline; text-underline-offset:3px; }
+.personal-ratings {display:grid;gap:0;margin:10px 0 18px;}
+.personal-rating {display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);min-width:0;}
+.personal-rating>div:not(.personal-poster) {flex:1;min-width:0;overflow-wrap:anywhere;}
+.personal-rating small {display:block;color:var(--muted);}
+.personal-poster {width:36px;height:52px;object-fit:cover;border-radius:4px;background:var(--card);flex:none;display:grid;place-items:center;}
+.personal-score {color:var(--accent);font-weight:650;white-space:nowrap;}
+.social-share {margin-top:12px;}
+#modal :focus-visible {outline:2px solid var(--accent);outline-offset:3px;}
+.profile-content .stats {margin-bottom:16px;}
+@media(max-width:620px){.frr {flex-wrap:wrap;}.personal-rating {gap:8px;}.personal-rating b {font-size:.9rem;}}

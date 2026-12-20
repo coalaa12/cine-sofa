@@ -832,7 +832,7 @@ input[type=date],input[type=time]{color-scheme:dark}
 </style>
 <link rel="stylesheet" href="/redesign.css?v=plugins-1">
 <link rel="stylesheet" href="/vendor/swiper-14.5.0.css">
-<link rel="stylesheet" href="/visual-effects.css?v=4">
+<link rel="stylesheet" href="/visual-effects.css?v=5">
 </head>
 <body>
 <div id="bgphoto" aria-hidden="true"></div><div id="bgveil" aria-hidden="true"></div>
@@ -933,11 +933,11 @@ input[type=date],input[type=time]{color-scheme:dark}
   <nav class="side-rail" aria-label="Acesso rápido">
     <button type="button" class="rail-brand" id="rdHome" aria-label="Início"><img src="/logo-sofa.png" alt=""></button>
     <span class="rail-divider"></span>
-    <div id="rdRooms" class="rail-rooms" aria-label="Salas recentes"></div>
+    <div id="rdRooms" class="rail-rooms" role="group" aria-label="Salas recentes"></div>
     <button type="button" class="rail-add" id="rdNew" title="Criar ou entrar em sala" aria-label="Criar ou entrar em sala"><i data-ic="plus"></i></button>
     <div class="rail-bottom"><button type="button" class="rail-action" id="rdHistory" title="Histórico" aria-label="Histórico"><i data-ic="film"></i></button><button type="button" class="rail-action" id="rdAppearance" title="Aparência" aria-label="Aparência"><i data-ic="palette"></i></button></div>
   </nav>
-  <header id="nav">
+  <div id="nav" role="group" aria-label="Cabeçalho">
     <div class="logo"><img src="logo-sofa.png" alt="" width="46" height="31"><span>Cine <b>Sofá</b></span></div>
     <label class="search"><i data-ic="search"></i><input id="find" placeholder="Buscar nas suas salas..." aria-label="Buscar nas suas salas" autocomplete="off"></label>
     <div class="navr">
@@ -947,7 +947,7 @@ input[type=date],input[type=time]{color-scheme:dark}
       <span id="conn" class="pill load">Conectando ao servidor…</span>
       <div id="acct" class="hide"></div>
     </div>
-  </header>
+  </div>
   <section class="radio-sofa" aria-label="Rádio Sofá">
     <div class="radio-identity"><span class="radio-icon radio-cover" aria-hidden="true"><i data-ic="music"></i></span><div class="radio-copy"><b>Rádio Sofá <span class="radio-eq" aria-hidden="true"><i></i><i></i><i></i></span></b><span id="radioTrack" aria-live="polite">Vogue · Don Toliver, Tame Impala, FKA twigs</span></div></div>
     <div class="radio-controls">
@@ -2785,7 +2785,7 @@ function inkTabs() {
   t.style.setProperty('--ix', b.offsetLeft + 'px'); t.style.setProperty('--iw', b.offsetWidth + 'px');
 }
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => {
-  document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('#tabs button').forEach(x => {x.classList.toggle('on', x === b);x.setAttribute('aria-checked',String(x===b));});
   document.querySelectorAll('.tools').forEach(g => g.classList.toggle('hide', g.dataset.g !== b.dataset.g));
   inkTabs(); try { b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: RM()?'auto':'smooth' }); } catch (e) {}
 });
@@ -3430,14 +3430,32 @@ async function api(method, path, body) {
   return j;
 }
 const reconnect = () => { sock.disconnect(); sock.connect(); };
-const modal = h => { clearTimeout(closeModal.t); $('mbody').innerHTML = h; $('modal').classList.remove('hide', 'out'); };
+let modalReturnFocus=null;
+const modal = h => {
+  const m=$('modal');if(m.classList.contains('hide')) modalReturnFocus=document.activeElement;
+  clearTimeout(closeModal.t);$('mbody').innerHTML=h;m.classList.remove('hide','out');
+  const box=m.querySelector('.mbox'),title=$('mbody').querySelector('h2,h3');
+  if(title){if(!title.id)title.id='csDialogTitle';box.setAttribute('aria-labelledby',title.id);box.removeAttribute('aria-label');}
+  else{box.removeAttribute('aria-labelledby');box.setAttribute('aria-label','Janela do CineSofá');}
+  $('mclose').focus({preventScroll:true});
+};
+
 const closeModal = () => {
   const m = $('modal'); if (m.classList.contains('hide') || m.classList.contains('out')) return;
-  m.classList.add('out'); closeModal.t = setTimeout(() => { m.classList.add('hide'); m.classList.remove('out'); }, 180);
+  m.classList.add('out'); closeModal.t = setTimeout(() => { m.classList.add('hide'); m.classList.remove('out');if(modalReturnFocus?.isConnected && modalReturnFocus.getClientRects().length)modalReturnFocus.focus({preventScroll:true});modalReturnFocus=null; }, 180);
 };
 $('mclose').onclick = closeModal;
 $('modal').onclick = e => { if (e.target === $('modal')) closeModal(); };
-addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+addEventListener('keydown',e=>{
+  const m=$('modal');if(m.classList.contains('hide')||m.classList.contains('out'))return;
+  if(e.key==='Escape'){e.preventDefault();closeModal();return;}
+  if(e.key!=='Tab')return;
+  const items=[...m.querySelectorAll('button:not(:disabled),a[href],input:not(:disabled),select:not(:disabled),textarea:not(:disabled),[tabindex="0"]')].filter(n=>n.getClientRects().length);
+  if(!items.length)return;
+  const first=items[0],last=items[items.length-1];
+  if(e.shiftKey&&(document.activeElement===first||!m.contains(document.activeElement))){e.preventDefault();last.focus();}
+  else if(!e.shiftKey&&(document.activeElement===last||!m.contains(document.activeElement))){e.preventDefault();first.focus();}
+});
 
 /* ---------- Catálogo público e lista pessoal neste navegador ---------- */
 const CAT = { featured:[], results:[], mode:'featured', loading:false, started:false, seq:0, error:'' };
@@ -3468,7 +3486,7 @@ function renderCatalog() {
   }
   el.innerHTML=movies.map(m=>{
     const yes=saved.has(m.id), type=m.type==='series'?'Série':'Filme';
-    return '<article class="cat-card"><button type="button" class="cat-open" data-cat="'+m.id+'" aria-label="Ver detalhes de '+esc(m.title)+'"><div class="cat-poster">'+poster(m,'cat-image')+'</div><span class="cat-name">'+esc(m.title)+'</span><span class="cat-year">'+esc(m.year||type)+(m.year?' · '+type:'')+'</span></button><button class="cat-bookmark sec'+(yes?' saved':'')+'" type="button" data-save-cat="'+m.id+'" aria-label="'+(yes?'Remover da lista':'Adicionar à lista')+': '+esc(m.title)+'" aria-pressed="'+yes+'" title="'+(yes?'Remover da lista':'Salvar para depois')+'">'+(yes?'✓':'+')+'</button></article>';
+    return '<article class="cat-card"><button type="button" class="cat-open" data-cat="'+m.id+'"><div class="cat-poster" aria-hidden="true">'+poster(m,'cat-image')+'</div><span class="cat-name">'+esc(m.title)+'</span><span class="cat-year">'+esc(m.year||type)+(m.year?' · '+type:'')+'</span></button><button class="cat-bookmark sec'+(yes?' saved':'')+'" type="button" data-save-cat="'+m.id+'" aria-label="'+(yes?'Remover da lista':'Adicionar à lista')+': '+esc(m.title)+'" aria-pressed="'+yes+'" title="'+(yes?'Remover da lista':'Salvar para depois')+'">'+(yes?'✓':'+')+'</button></article>';
   }).join('');
   if(CAT.mode==='featured') window.CineVisual?.startCarousel(el);
 }
@@ -3651,7 +3669,7 @@ function renderFriends() {
   FR.incoming.forEach(u => addNotice('Pedido de amizade', u.username + ' quer ser seu amigo.', 'friends', 'request:' + u.username.toLowerCase()));
   const signature = JSON.stringify([AUTH.user.username,FR]); if (friendSignature === signature) return; friendSignature = signature;
   const inc = FR.incoming.map(u => '<div class="rc fr"><div class="fh">' + frAva(u) + '<div><b>' + esc(u.username) + '</b><small>quer ser seu amigo</small></div></div><div class="rb"><button type="button" data-fa="' + esc(u.username) + '">Aceitar</button><button type="button" class="sec" data-fx="' + esc(u.username) + '">Recusar</button><button type="button" class="x" data-bl="' + esc(u.username) + '" title="Recusar e impedir novos pedidos desta pessoa">Bloquear</button></div></div>').join('');
-  const fl = FR.friends.map(u => '<div class="rc fr' + (u.online ? '' : ' off') + '"><div class="fh">' + frAvaOn(u, u.online) + '<div><b>' + esc(u.username) + '</b><small>' + (u.room ? 'na sala ' + esc(u.room) : u.online ? 'online' : 'offline') + '</small></div></div>' + (u.room ? '<div class="rb"><button type="button" class="go" data-go="' + esc(u.room) + '">Entrar na sala</button></div>' : '') + '</div>').join('');
+  const fl = FR.friends.map(u => '<div class="rc fr' + (u.online ? '' : ' off') + '"><div class="fh">' + frAvaOn(u, u.online) + '<div><b>' + esc(u.username) + '</b><small>' + (u.room ? 'na sala ' + esc(u.room) : u.online ? 'online' : 'offline') + '</small></div></div><div class="rb"><button type="button" class="sec" data-fprofile="' + esc(u.username) + '">Ver perfil</button>' + (u.room ? '<button type="button" class="go" data-go="' + esc(u.room) + '">Entrar na sala</button>' : '') + '</div></div>').join('');
   const empty = !inc && !fl ? '<div class="rc fr"><b>Nenhum amigo ainda</b><small>Toque em "Adicionar amigo" e digite o nome de usuário de quem você quer ter por perto.</small></div>' : '';
   el.querySelector('.cards').innerHTML = inc + fl + empty;
 }
@@ -3660,7 +3678,7 @@ function openFriends() {
   const draw = () => '<h3>Amigos</h3><form id="frform" class="row"><input id="frn" maxlength="20" placeholder="Nome de usuário do amigo" autocomplete="off" aria-label="Nome de usuário do amigo"><button>Enviar pedido</button></form><p class="err" id="frerr" role="alert"></p>'
     + (FR.incoming.length ? '<b>Pedidos recebidos</b><div class="frl">' + FR.incoming.map(u => '<div class="frr">' + frAva(u) + '<span class="fn">' + esc(u.username) + '</span><button type="button" data-fa="' + esc(u.username) + '">Aceitar</button><button type="button" class="x" data-fx="' + esc(u.username) + '">Recusar</button><button type="button" class="x" data-bl="' + esc(u.username) + '">Bloquear</button></div>').join('') + '</div>' : '')
     + (FR.outgoing.length ? '<b>Pedidos enviados</b><div class="frl">' + FR.outgoing.map(u => '<div class="frr">' + frAva(u) + '<span class="fn">' + esc(u.username) + '</span><button type="button" class="x" data-fx="' + esc(u.username) + '">Cancelar</button></div>').join('') + '</div>' : '')
-    + (FR.friends.length ? '<b>Seus amigos (' + FR.friends.length + ')</b><div class="frl">' + FR.friends.map(u => '<div class="frr">' + frAva(u) + '<span class="fn">' + esc(u.username) + '</span><button type="button" class="x" data-fx="' + esc(u.username) + '" data-rm="1">Remover</button><button type="button" class="x" data-bl="' + esc(u.username) + '">Bloquear</button></div>').join('') + '</div>' : '<p class="small">Você ainda não tem amigos adicionados.</p>')
+    + (FR.friends.length ? '<b>Seus amigos (' + FR.friends.length + ')</b><div class="frl">' + FR.friends.map(u => '<div class="frr">' + frAva(u) + '<span class="fn">' + esc(u.username) + '</span><button type="button" class="sec" data-fprofile="' + esc(u.username) + '">Perfil</button><button type="button" class="x" data-fx="' + esc(u.username) + '" data-rm="1">Remover</button><button type="button" class="x" data-bl="' + esc(u.username) + '">Bloquear</button></div>').join('') + '</div>' : '<p class="small">Você ainda não tem amigos adicionados.</p>')
     + ((FR.blocked || []).length ? '<b>Bloqueados (' + FR.blocked.length + ')</b><div class="frl">' + FR.blocked.map(u => '<div class="frr">' + frAva(u) + '<span class="fn">' + esc(u.username) + '</span><button type="button" class="x" data-ub="' + esc(u.username) + '">Desbloquear</button></div>').join('') + '</div>' : '')
     + '<label class="chk"><input type="checkbox" id="frinv"' + (FR.invisible ? ' checked' : '') + '> Aparecer offline para os amigos <span class="small">(eles não veem se você está online nem em qual sala)</span></label>';
   const wire = () => {
@@ -3727,9 +3745,25 @@ async function pullFavs() {
     setRooms(a); renderHome();
   } catch (e) {}
 }
+function ratingRows(movies) {
+  return movies.length ? '<div class="personal-ratings">'+movies.map(m=>'<div class="personal-rating">'+poster(m,'personal-poster')+'<div><b>'+esc(m.title)+'</b><small>'+esc(m.year||'')+'</small></div><span class="personal-score" aria-label="Nota '+Number(m.stars)+' de 5">★ '+Number(m.stars)+'/5</span></div>').join('')+'</div>' : '<p class="small">Nenhuma avaliação ainda.</p>';
+}
+async function openFriendProfile(name){
+  if(!AUTH.user)return;
+  const account=AUTH.user.id;
+  modal('<h3>Perfil de '+esc(name)+'</h3><p id="friendProfileLoad" role="status">Carregando…</p>');
+  const marker=$('friendProfileLoad');
+  const back=()=>{const b=$('friendProfileBack');if(b)b.onclick=openFriends;};
+  try{
+    const d=await api('GET','/api/friends/profile/'+encodeURIComponent(name));
+    if($('friendProfileLoad')!==marker||$('modal').classList.contains('hide')||AUTH.user?.id!==account)return;
+    modal('<div class="profile-view"><div class="profile-banner"><div class="profile-identity">'+frAva(d.user)+'<div><h3>'+esc(d.user.username)+'</h3><p>'+esc(d.user.status||'')+'</p></div></div>'+(d.user.bio?'<p class="profile-bio">'+esc(d.user.bio)+'</p>':'')+'</div><div class="profile-content"><div class="stats"><div><b>'+Number(d.stats.sessions)+'</b>sessões</div><div><b>'+Number(d.stats.minutes)+'</b>minutos</div><div><b>'+Number(d.stats.rooms)+'</b>salas</div></div><h4>Avaliações recentes</h4>'+ratingRows(d.movies)+'<button class="sec" id="friendProfileBack">Voltar aos amigos</button></div></div>');back();
+  }catch(e){if($('friendProfileLoad')===marker&&!$('modal').classList.contains('hide')){modal('<h3>Perfil de '+esc(name)+'</h3><p>'+esc(e.message)+'</p><button id="friendProfileBack" class="sec">Voltar aos amigos</button>');back();}}
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-fprofile]');if(b)openFriendProfile(b.dataset.fprofile);});
 async function showProfile(tab) {
   let me; try { me = await api('GET', '/api/me'); } catch (e) { AUTH.user = null; renderAcct(); return showAuth('login'); }
-  const u = me.user, st = me.stats, T = { perfil: 'Perfil', historico: 'Histórico', favoritas: 'Favoritas', conta: 'Conta' };
+  const u = me.user, st = me.stats, T = { perfil: 'Perfil', historico: 'Histórico', favoritas: 'Favoritas', notas: 'Avaliações', conta: 'Conta' };
   const head = '<div class="profile-banner"><div class="profile-identity">' + (u.photo && PH_OK.test(u.photo) ? '<img class="profile-avatar" src="' + u.photo + '" alt="">' : '<span class="profile-avatar">' + esc(u.avatar) + '</span>') + '<div><h3>' + esc(u.username) + '</h3><p>@' + esc(u.username) + (u.status ? ' · ' + esc(u.status) : '') + '</p></div></div>' + (u.bio ? '<p class="profile-bio">' + esc(u.bio) + '</p>' : '') + '<div class="profile-actions"><button type="button" class="sec" id="rdProfileFriends">Amigos</button><button type="button" class="sec" id="rdProfileLook">Aparência</button>' + (u.isAdmin ? '<button type="button" class="sec admin-link" id="rdAdmin"><i>⚙</i> Administração</button>' : '') + '</div></div><div class="mt">' + Object.keys(T).map(t => '<button class="sec' + (t === tab ? ' on' : '') + '" data-t="' + t + '">' + T[t] + '</button>').join('') + '</div>';
   let body = '';
   if (tab === 'perfil') {
@@ -3738,7 +3772,7 @@ async function showProfile(tab) {
     body = '<div class="stats"><div><b>' + sessions + '</b>sessões</div><div><b>' + minutes + '</b>minutos em salas</div><div><b>' + rooms + '</b>salas</div><div><b>' + Math.max(0,Number(st.messages)||0) + '</b>mensagens</div></div><section class="profile-milestones"><h4>Conquistas</h4><div class="milestone-grid">'+milestones.map(([title,value,goal])=>'<div class="milestone '+(value>=goal?'unlocked':'')+'"><b>'+esc(title)+'</b><span>'+Math.min(value,goal)+' / '+goal+(title==='Maratona'?' min':'')+'</span><progress max="'+goal+'" value="'+Math.min(value,goal)+'" aria-label="'+esc(title)+'"></progress></div>').join('')+'</div></section>' +
       phBlock(u) + '<form id="pform"><div class="avs" role="radiogroup" aria-label="Avatar">' + AUTH.avatars.map((a, i) => '<button type="button" class="sec' + (i === u.avatarIdx ? ' on' : '') + '" data-av="' + i + '" role="radio" aria-checked="' + (i === u.avatarIdx) + '">' + esc(a) + '</button>').join('') + '</div>' +
       '<label>Status<input name="status" maxlength="40" value="' + esc(u.status) + '" placeholder="ex.: maratonando séries"></label>' +
-      '<label>Bio<textarea name="bio" rows="3" maxlength="160">' + esc(u.bio) + '</textarea></label><p class="err" id="merr"></p><button>Salvar perfil</button></form>';
+      '<label>Bio<textarea name="bio" rows="3" maxlength="160">' + esc(u.bio) + '</textarea></label><label class="chk social-share"><input type="checkbox" name="shareProfile"' + (u.shareProfile ? ' checked' : '') + '> Compartilhar perfil e avaliações com amigos</label><p class="small">Só amigos confirmados poderão ver suas informações e avaliações recentes.</p><p class="err" id="merr"></p><button>Salvar perfil</button></form>';
   } else if (tab === 'historico') {
     const h = (await api('GET', '/api/me/history')).items;
     body = h.length ? h.map(x => { const m = x.left_at ? Math.max(1, Math.round((new Date(x.left_at) - new Date(x.joined_at)) / 60000)) : null;
@@ -3748,6 +3782,9 @@ async function showProfile(tab) {
     const f = (await api('GET', '/api/me/favorites')).rooms;
     body = f.length ? f.map(c => '<div class="hl"><b>' + esc(c) + '</b><span><button class="sec" data-go="' + esc(c) + '">Entrar</button> <button class="x" data-rm="' + esc(c) + '" aria-label="Remover">✕</button></span></div>').join('')
       : '<p class="small">Nenhuma sala favorita ainda. Use a estrela dentro da sala ou na página inicial.</p>';
+  } else if (tab === 'notas') {
+    try{const d=await api('GET','/api/ratings/mine');body='<h4>Minhas avaliações</h4>'+ratingRows(d.movies)+'<button id="profileRate" class="sec">Avaliar outro filme</button>';}
+    catch(e){body='<p class="err">'+esc(e.message)+'</p>';}
   } else {
     body = '<p>Email: <b>' + esc(u.email) + '</b></p><p class="small">Conta criada em ' + esc(new Date(u.since).toLocaleDateString('pt-BR')) + '</p>' +
       '<div class="row"><a class="btn" href="/api/me/export" download>Exportar meus dados</a><button class="sec" id="bout">Sair da conta</button></div>' +
@@ -3770,13 +3807,14 @@ async function showProfile(tab) {
     };
     if ($('phdel')) $('phdel').onclick = () => savePh('');
     let sel = u.avatarIdx;
-    $('mbody').querySelectorAll('[data-av]').forEach(b => b.onclick = () => { sel = +b.dataset.av; $('mbody').querySelectorAll('[data-av]').forEach(x => x.classList.toggle('on', x === b)); });
+    $('mbody').querySelectorAll('[data-av]').forEach(b => b.onclick = () => { sel = +b.dataset.av; $('mbody').querySelectorAll('[data-av]').forEach(x => {x.classList.toggle('on', x === b);x.setAttribute('aria-checked',String(x===b));}); });
     $('pform').onsubmit = async e => {
       e.preventDefault(); const f = Object.fromEntries(new FormData(e.target));
-      try { AUTH.user = (await api('PATCH', '/api/me', { avatar: sel, bio: f.bio, status: f.status })).user; renderAcct(); reconnect(); toast('Perfil salvo.'); showProfile('perfil'); }
+      try { AUTH.user = (await api('PATCH', '/api/me', { avatar: sel, bio: f.bio, status: f.status, shareProfile:f.shareProfile==='on' })).user; renderAcct(); reconnect(); toast('Perfil salvo.'); showProfile('perfil'); }
       catch (err) { $('merr').textContent = err.message; }
     };
   }
+  if($('profileRate'))$('profileRate').onclick=()=>openRate('');
   if (tab === 'favoritas') {
     $('mbody').querySelectorAll('[data-go]').forEach(b => b.onclick = () => { closeModal(); $('code').value = b.dataset.go; join(); });
     $('mbody').querySelectorAll('[data-rm]').forEach(b => b.onclick = async () => {

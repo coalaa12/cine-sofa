@@ -3,6 +3,8 @@ const {AxeBuilder} = require('@axe-core/playwright');
 const build = require('../server');
 const {execFileSync} = require('node:child_process');
 const fs = require('node:fs');
+const crypto = require('node:crypto');
+const socialCookie='a'.repeat(64), tokenHash=crypto.createHash('sha256').update(socialCookie).digest('hex');
 const path = require('node:path');
 let server, base;
 const fixture = path.join(__dirname,'../public/__test');
@@ -10,7 +12,15 @@ test.beforeAll(async () => {
   fs.mkdirSync(fixture,{recursive:true});
   execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-y','-f','lavfi','-i','testsrc=size=160x90:rate=10','-t','5','-c:v','libx264','-pix_fmt','yuv420p','-g','10','-f','hls','-hls_time','1','-hls_list_size','0',path.join(fixture,'test.m3u8')]);
   // All account queries are fake and never reach production.
-  server=build({ query: async()=>({rows:[]}) });
+  server=build({query:async(sql,args=[])=>{
+    if(sql.includes('FROM sessions s JOIN users u')&&args[0]===tokenHash)return {rows:[{id:1,username:'Alice',username_lc:'alice',avatar:'0',bio:'',status:'',email:'test@example.invalid',msg_count:0,created_at:new Date(),share_profile:false}]};
+    if(sql.includes('u.share_profile=true')){
+      expect(sql).toContain("f.status='accepted'");expect(sql).toContain('NOT EXISTS');expect(args[0]).toBe(1);
+      return {rows:args[1]==='bob'?[{id:2,username:'Bob',avatar:'1',bio:'Cinema',status:'',msg_count:0}]:[]};
+    }
+    if(sql.includes('FROM ratings r JOIN movies m')&&args[0]===2)return{rows:[{id:42,title:'Filme de teste',year:'2024',stars:5}]};
+    return {rows:[]};
+  }});
   await new Promise(r=>server.listen(0,'127.0.0.1',r));
   base='http://127.0.0.1:'+server.address().port;
 });
@@ -45,7 +55,8 @@ test('two visitors: radio, emojis, safe chat and HLS', async({browser})=>{
   await pa.locator('#radioVolume').fill('35');
   await expect.poll(()=>pa.locator('#sofaRadioAudio').evaluate(e=>e.volume)).toBe(.35);
   const result=await new AxeBuilder({page:pa}).analyze();
-  console.log('Axe lobby issues (report only):',result.violations.map(v=>v.id).join(', ') || 'none');
+  console.log('Axe lobby:',JSON.stringify(result.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))})))) ;
+  expect(result.violations).toEqual([]);
   const room='local-test-'+Date.now();
   for(const [p,name] of [[pa,'Alice'],[pb,'Bob']]){
     await p.locator('#name').fill(name); await p.locator('#code').fill(room);await p.locator('#enter').click();
@@ -195,4 +206,33 @@ test('session preparation, synchronized break and late arrivals',async({browser}
     for(const p of [a,b])await expect(p.locator('#sessionReadyCount')).toHaveText('2 de 2 prontos');
     expect(errors).toEqual([]);
   }finally{ for(const ctx of contexts)await ctx.close().catch(()=>{}); }
+});
+
+test('shared friend profile requires login and accepted opt-in friendship',async({request})=>{
+  const endpoint=base+'/api/friends/profile/';
+  expect((await request.get(endpoint+'Bob')).status()).toBe(401);
+  const options={headers:{Cookie:'cs_sid='+socialCookie}};
+  const visible=await request.get(endpoint+'Bob',options);
+  expect(visible.status()).toBe(200);
+  const payload=await visible.json();
+  expect(payload.user.username).toBe('Bob');
+  expect(payload.user).not.toHaveProperty('email');
+  expect(payload.user).not.toHaveProperty('id');
+  expect(payload.movies[0].stars).toBe(5);
+  for(const name of ['Carol','Blocked','Private'])expect((await request.get(endpoint+name,options)).status()).toBe(404);
+});
+test('keyboard dialog focus is contained and restored',async({browser})=>{
+  const ctx=await browser.newContext({reducedMotion:'reduce'});
+  try{
+    const p=await ctx.newPage();
+    await p.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());
+    await p.goto(base);
+    await p.locator('#rdAppearance').click();
+    await expect(p.locator('#modal .mbox')).toHaveAttribute('aria-labelledby',/.+/);
+    await p.locator('#mclose').focus();await p.keyboard.press('Shift+Tab');
+    expect(await p.evaluate(()=>document.querySelector('#modal').contains(document.activeElement))).toBe(true);
+    await p.keyboard.press('Escape');
+    await expect(p.locator('#modal')).toBeHidden();
+    await expect(p.locator('#rdAppearance')).toBeFocused();
+  }finally{await ctx.close();}
 });
