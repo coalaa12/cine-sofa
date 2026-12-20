@@ -1234,7 +1234,16 @@ if (require.main === module) {
   let pool = null;
   const url = process.env.DATABASE_URL;
   if (url && Pool) {
-    pool = new Pool({ connectionString: url, ssl: /localhost|127\.0\.0\.1/.test(url) ? false : { rejectUnauthorized: false }, max: 5 });
+    const dbUrl = new URL(url);
+    const ca = process.env.DATABASE_CA_CERT;
+    let ssl = ['localhost', '127.0.0.1', '[::1]'].includes(dbUrl.hostname) ? false : { rejectUnauthorized: false };
+    if (ca && dbUrl.hostname.endsWith('.aivencloud.com')) {
+      // pg-connection-string replaces explicit SSL options when these URL parameters are present.
+      // Use the Aiven project CA, validating both the certificate chain and the server hostname.
+      for (const key of ['sslmode', 'sslrootcert', 'sslcert', 'sslkey', 'uselibpqcompat']) dbUrl.searchParams.delete(key);
+      ssl = { ca, rejectUnauthorized: true };
+    }
+    pool = new Pool({ connectionString: dbUrl.toString(), ssl, max: 5 });
     pool.on('error', e => console.error('pg:', e.message));
   } else console.log('Contas desativadas (sem DATABASE_URL ou sem o pacote pg).');
   const PORT = process.env.PORT || 3000;
