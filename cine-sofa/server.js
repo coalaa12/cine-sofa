@@ -95,7 +95,10 @@ const vendorFiles = {
   'hls-1.7.5.js': 'hls.js/dist/hls.light.min.js',
   'emoji-5.6.0.js': 'emoji-mart/dist/browser.js',
   'emoji-data-1.2.1.json': '@emoji-mart/data/sets/15/native.json',
-  'emoji-pt-1.2.1.json': '@emoji-mart/data/i18n/pt.json'
+  'emoji-pt-1.2.1.json': '@emoji-mart/data/i18n/pt.json',
+  'motion-mini-15.0.3.js': 'framer-motion/dist/dom-mini.js',
+  'swiper-14.5.0.js': 'swiper/swiper-bundle.min.js',
+  'swiper-14.5.0.css': 'swiper/swiper-bundle.min.css'
 };
 for (const [name, file] of Object.entries(vendorFiles))
   app.get('/vendor/' + name, (req, res) => res.sendFile(path.join(__dirname, 'node_modules', file), { maxAge: '1d' }));

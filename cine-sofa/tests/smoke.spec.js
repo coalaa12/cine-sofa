@@ -90,3 +90,36 @@ test('mobile lobby and chat emoji picker',async({browser})=>{
   await expect(p.locator('#msg')).not.toHaveValue('');
   await ctx.close();
 });
+test('featured carousel, appearance settings and reduced motion',async({browser})=>{
+  const ctx=await browser.newContext({viewport:{width:1280,height:800}});
+  const p=await ctx.newPage();const errors=[];
+  p.on('pageerror',e=>errors.push(e.message));
+  const movies=Array.from({length:12},(_,i)=>({id:1000+i,title:'Filme de teste '+(i+1),year:'2024',type:'movie',...(i===0?{poster:'/visual-fallback.jpg'}:{})}));
+  await p.route('**/*',r=>{
+    const url=r.request().url();
+    if(url.includes('/api/movies/discover')||url.includes('/api/movies/search'))return r.fulfill({json:{movies,results:movies.slice(0,3)}});
+    return url.startsWith(base+'/')?r.continue():r.abort();
+  });
+  await p.goto(base);await p.locator('#catalog').scrollIntoViewIfNeeded();
+  await expect(p.locator('#catGrid .cat-card')).toHaveCount(12);
+  await expect(p.locator('#catGrid .cat-card').first().locator('.cat-image.np')).toBeVisible();
+  await expect(p.locator('#catGrid')).toHaveClass(/swiper-ready/);
+  await expect(p.locator('#catNext')).toBeEnabled();
+  await p.locator('#catNext').click();
+  await expect.poll(()=>p.locator('#catGrid').evaluate(e=>e.swiper.activeIndex)).toBeGreaterThan(0);
+  await p.locator('#catPrev').click();
+  await expect.poll(()=>p.locator('#catGrid').evaluate(e=>e.swiper.activeIndex)).toBe(0);
+  await p.locator('#catQuery').fill('Filme');await p.locator('#catForm').press('Enter');
+  await expect(p.locator('#catGrid .cat-card')).toHaveCount(3);await expect(p.locator('#catGrid')).not.toHaveClass(/swiper-ready/);
+  await p.locator('#catQuery').fill('');
+  await expect(p.locator('#catGrid .cat-card')).toHaveCount(12);
+  await p.locator('#rdAppearance').click();
+  await expect(p.locator('#apMotion')).toBeVisible();
+  await p.locator('#apMotion').selectOption('off');await p.locator('#apApply').click();
+  await expect(p.locator('html')).toHaveAttribute('data-motion','off');
+  await p.reload();await expect(p.locator('html')).toHaveAttribute('data-motion','off');
+  // The setting and system preference both bypass the room curtain.
+  await p.locator('#name').fill('Visual');await p.locator('#code').fill('visual-disabled');await p.locator('#enter').click();
+  await expect(p.locator('#room')).toBeVisible();await expect(p.locator('.cs-curtain')).toHaveCount(0);
+  expect(errors).toEqual([]);await ctx.close();
+});

@@ -1,0 +1,46 @@
+/* Cinematic motion layer: one authored entrance, quiet feedback, and an accessible shelf. */
+#catNav {display:flex;align-items:center;gap:5px;flex:none;}
+#catNav button {display:grid;place-items:center;width:34px;height:34px;min-height:34px;padding:0;border:1px solid var(--line);background:var(--panel);color:var(--ink);}
+#catNav button:disabled {opacity:.38;cursor:default;}
+.catalog-meta .cat-meta-right {display:flex;align-items:center;justify-content:flex-end;gap:10px;min-width:0;}
+.catalog-grid.cs-carousel {display:block;min-width:0;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:2px;overscroll-behavior-inline:contain;}
+.catalog-grid.cs-carousel .swiper-wrapper {display:flex;align-items:stretch;gap:12px;width:max-content;height:auto;}
+.catalog-grid.cs-carousel .swiper-slide {flex:0 0 auto;scroll-snap-align:start;width:clamp(136px,13.5vw,194px);height:auto;min-width:0;}
+.catalog-grid.cs-carousel.swiper-ready {overflow:hidden;scroll-snap-type:none;}
+.catalog-grid.cs-carousel.swiper-ready .swiper-wrapper {gap:0;width:100%;box-sizing:content-box;transition-property:transform;}
+.catalog-grid.cs-carousel.swiper-ready .swiper-slide {scroll-snap-align:none;flex-shrink:0;}
+.cat-open:focus-visible,.cat-bookmark:focus-visible,#catNav button:focus-visible {outline:2px solid var(--hi);outline-offset:-3px;}
+.cat-image {transition:transform .3s cubic-bezier(.16,1,.3,1);}
+.cat-card {transition:border-color .18s ease;}
+@media(hover:hover) and (pointer:fine) {
+  html[data-card-motion=on]:not([data-motion=off]) .cat-card:hover .cat-image {transform:scale(1.045);}
+}
+html[data-motion=subtle] .cat-image {transition-duration:.15s;}
+html[data-card-motion=off] .cat-card,html[data-card-motion=off] .cat-image {transition:none!important;transform:none!important;}
+.stage:has(.cs-curtain) {isolation:isolate;z-index:12;}
+.cs-curtain {position:absolute;inset:0;display:flex;z-index:20;overflow:hidden;pointer-events:none;border-radius:inherit;}
+.cs-curtain>div {width:50%;height:100%;background:linear-gradient(90deg,#170e0b 0%,#4a231a 42%,#692f21 76%,#291611 100%);box-shadow:inset 0 0 40px #0009;}
+.cs-curtain .cs-curtain-left {border-right:1px solid #a56b47;}
+.cs-curtain .cs-curtain-right {border-left:1px solid #a56b47;background:linear-gradient(270deg,#170e0b 0%,#4a231a 42%,#692f21 76%,#291611 100%);}
+html[data-theme=claro] .cs-curtain>div {filter:brightness(1.25);}
+html[data-motion=off] .cs-curtain,html[data-motion=subtle] .cs-curtain {display:none;}
+html[data-motion=off] #lobby *,html[data-motion=off] #room *,html[data-motion=off] #modal *,html[data-motion=off] #lobby::before,html[data-motion=off] #lobby::after {animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important;}
+html[data-motion=off] .radio-eq i {animation:none!important;transform:scaleY(.7);}
+html[data-motion=subtle] .radio-eq i {animation-duration:1.6s!important;}
+html[data-motion=off] .fl {animation:fade 1.6s ease-out forwards!important;animation-duration:1.6s!important;bottom:40%;}
+html[data-motion=off] .cat-image {transform:none!important;}
+.ap-motion-field {display:flex;flex-direction:column;gap:5px;grid-column:1/-1;}
+.ap-motion-field select {width:100%;max-width:100%;min-height:40px;border:1px solid var(--line);background:var(--rd-low);color:var(--ink);border-radius:8px;padding:8px 10px;font:inherit;}
+.ap-motion-field small {color:var(--mute);}
+@media(max-width:600px) {
+  .catalog-grid.cs-carousel .swiper-slide {width:clamp(132px,39vw,168px);}
+  .catalog-meta .cat-meta-right {gap:6px;}
+  #catNav button {width:32px;height:32px;min-height:32px;}
+  #catStatus {max-width:110px;white-space:normal;overflow-wrap:anywhere;}
+}
+@media(prefers-reduced-motion:reduce) {
+  .cs-curtain {display:none!important;}
+  .radio-eq i {animation:none!important;transform:scaleY(.7);}
+  .cat-card,.cat-image {transition:none!important;transform:none!important;}
+  .catalog-grid.cs-carousel {scroll-behavior:auto!important;}
+}

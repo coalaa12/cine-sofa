@@ -16,8 +16,11 @@
     "express-rate-limit": "8.7.6",
     "helmet": "8.3.1",
     "hls.js": "1.7.5",
+    "lucide-static": "1.94.0",
+    "motion": "15.0.3",
     "pg": "^8.23.1",
-    "socket.io": "^4.7.5"
+    "socket.io": "^4.7.5",
+    "swiper": "14.5.0"
   },
   "engines": {
     "node": ">=18"
