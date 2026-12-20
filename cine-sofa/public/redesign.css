@@ -166,10 +166,10 @@ html[data-theme=claro] .hero::before {background:linear-gradient(90deg,#fff8f3 0
 .mav {width:34px;height:34px;}
 .mhead b {font-family:var(--rd-body);font-size:.89rem;}
 .mtext {font-size:.88rem;}
-#chat {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;padding:10px;}
+#chat {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;padding:10px;}
 #chat #msg {grid-column:1/-1;width:100%;min-height:39px;}
 #chat button {min-height:34px;padding:4px 6px;font-size:.86rem;}
-#chat #bPhoto,#chat #bRec,#chat #bSticker {font-size:1.05rem;}
+#chat #bEmoji,#chat #bPhoto,#chat #bRec,#chat #bSticker {font-size:1.05rem;}
 #chat.rec #recbar {grid-column:1/-1;flex-wrap:wrap;}
 #chat.rec #recbar .small {flex:1 1 100%;}
 #jump {bottom:112px;}
@@ -263,7 +263,7 @@ html[data-theme=claro] .hero::before {background:linear-gradient(90deg,#fff8f3 0
   #chat {display:flex;flex-wrap:nowrap;gap:4px;padding:6px;}
   #chat #msg {flex:1 1 0;width:auto;min-width:0;font-size:16px;}
   #chat button {flex:none;padding:4px 6px;min-height:38px;font-size:.78rem;}
-  #chat #bPhoto,#chat #bRec,#chat #bSticker {font-size:1rem;}
+  #chat #bEmoji,#chat #bPhoto,#chat #bRec,#chat #bSticker {font-size:1rem;}
   #chat.rec {flex-wrap:wrap;}
   #jump {bottom:75px;}
   #dtools {padding:5px 7px;gap:5px;bottom:5px;}

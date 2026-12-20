@@ -4,14 +4,26 @@
   "description": "Assista filmes com os amigos",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "playwright test"
   },
   "dependencies": {
+    "@emoji-mart/data": "1.2.1",
+    "compression": "1.8.2",
+    "dompurify": "3.5.2",
+    "emoji-mart": "5.6.0",
     "express": "^4.19.2",
+    "express-rate-limit": "8.7.6",
+    "helmet": "8.3.1",
+    "hls.js": "1.7.5",
     "pg": "^8.23.1",
     "socket.io": "^4.7.5"
   },
   "engines": {
     "node": ">=18"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.1"
   }
 }

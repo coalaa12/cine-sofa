@@ -1,0 +1,92 @@
+const {test, expect} = require('@playwright/test');
+const {AxeBuilder} = require('@axe-core/playwright');
+const build = require('../server');
+const {execFileSync} = require('node:child_process');
+const fs = require('node:fs');
+const path = require('node:path');
+let server, base;
+const fixture = path.join(__dirname,'../public/__test');
+test.beforeAll(async () => {
+  fs.mkdirSync(fixture,{recursive:true});
+  execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-y','-f','lavfi','-i','testsrc=size=160x90:rate=10','-t','5','-c:v','libx264','-pix_fmt','yuv420p','-g','10','-f','hls','-hls_time','1','-hls_list_size','0',path.join(fixture,'test.m3u8')]);
+  // All account queries are fake and never reach production.
+  server=build({ query: async()=>({rows:[]}) });
+  await new Promise(r=>server.listen(0,'127.0.0.1',r));
+  base='http://127.0.0.1:'+server.address().port;
+});
+test.afterAll(async()=>{ server?.closeAllConnections();server?.close();fs.rmSync(fixture,{force:true,recursive:true}); });
+test('headers, compression and account throttling',async({request})=>{
+  const home=await request.get(base+'/',{headers:{'Accept-Encoding':'gzip'}});
+  expect(home.status()).toBe(200);
+  expect(home.headers()['content-encoding']).toBe('gzip');
+  expect(home.headers()['x-content-type-options']).toBe('nosniff');
+  expect(home.headers()['x-frame-options']).toBe('SAMEORIGIN');
+  const config=await request.get(base+'/api/config'); expect((await config.json()).accounts).toBe(true);
+  expect(config.headers()['cache-control']).toBe('no-store');
+  for(let i=0;i<11;i++){
+    const response=await request.post(base+'/api/login',{headers:{'x-cs':'1'},data:{login:'local-test',password:'wrong-test'}});
+    expect(response.status()).toBe(i<10?401:429);
+  }
+  expect((await request.get(base+'/vendor/purify-3.5.2.js')).status()).toBe(200);
+  expect((await request.get(base+'/vendor/package.json')).status()).toBe(404);
+});
+test('two visitors: radio, emojis, safe chat and HLS', async({browser})=>{
+  const a=await browser.newContext(), b=await browser.newContext();
+  const pa=await a.newPage(), pb=await b.newPage();
+  const errors=[];
+  for(const p of [pa,pb]){
+    p.on('pageerror', e=>errors.push(e.message));
+    await p.route('**/*', r=> r.request().url().startsWith(base+'/') ? r.continue() : r.abort());
+    await p.goto(base);
+  }
+  await expect(pa.locator('#radioTrack')).toContainText('Vogue');
+  await pa.locator('#radioToggle').click();
+  await expect.poll(()=>pa.locator('#sofaRadioAudio').evaluate(e=>!e.paused && e.loop)).toBe(true);
+  await pa.locator('#radioVolume').fill('35');
+  await expect.poll(()=>pa.locator('#sofaRadioAudio').evaluate(e=>e.volume)).toBe(.35);
+  const result=await new AxeBuilder({page:pa}).analyze();
+  console.log('Axe lobby issues (report only):',result.violations.map(v=>v.id).join(', ') || 'none');
+  const room='local-test-'+Date.now();
+  for(const [p,name] of [[pa,'Alice'],[pb,'Bob']]){
+    await p.locator('#name').fill(name); await p.locator('#code').fill(room);await p.locator('#enter').click();
+    await expect(p.locator('#room')).toBeVisible();
+  }
+  await expect.poll(()=>pa.locator('#sofaRadioAudio').evaluate(e=>e.paused)).toBe(true);
+  await pa.locator('#bEmoji').click();
+  await expect(pa.locator('#csEmojiPicker em-emoji-picker')).toBeVisible();
+  await pa.locator('#csEmojiPicker em-emoji-picker').locator('button[aria-posinset]').first().click();
+  await expect(pa.locator('#msg')).not.toHaveValue('');
+  await pa.locator('#msg').fill('Olá! <img src=x onerror=alert(1)> https://example.org');
+  await pa.locator('#msg').press('Enter');
+  await expect(pb.locator('#log .mtext').last()).toContainText('<img src=x onerror=alert(1)>');
+  await expect(pb.locator('#log .mtext img')).toHaveCount(0);
+  await expect(pb.locator('#log .mtext a').last()).toHaveAttribute('href','https://example.org');
+  pa.once('dialog',d=>d.accept(base+'/__test/test.m3u8'));
+  await pa.locator('#bLink').click();
+  for (const p of [pa,pb]){
+    await expect.poll(()=>p.locator('#v').evaluate(v=>v.readyState),{timeout:20000}).toBeGreaterThan(0);
+  }
+  await pa.locator('#v').evaluate(v=>v.play());
+  await expect.poll(()=>pb.locator('#v').evaluate(v=>v.paused),{timeout:10000}).toBe(false);
+  await pa.locator('#v').evaluate(v=>v.pause());
+  await expect.poll(()=>pb.locator('#v').evaluate(v=>v.paused),{timeout:10000}).toBe(true);
+  expect(errors).toEqual([]);
+  await a.close(); await b.close();
+});
+test('mobile lobby and chat emoji picker',async({browser})=>{
+  const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  const p=await ctx.newPage();
+  await p.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());
+  await p.goto(base);
+  if(await p.locator('#rdMobileEntry').isVisible()) await p.locator('#rdMobileEntry').click();
+  await p.locator('#name').fill('Mobile');await p.locator('#code').fill('local-mobile');await p.locator('#enter').click();
+  await expect(p.locator('#room')).toBeVisible();
+  await p.locator('#mtChat').click();
+  await p.locator('#bEmoji').click();
+  await expect(p.locator('#csEmojiPicker em-emoji-picker')).toBeVisible();
+  const box=await p.locator('#csEmojiPicker').boundingBox();
+  expect(box.x).toBeGreaterThanOrEqual(0);expect(box.x+box.width).toBeLessThanOrEqual(391);
+  await p.locator('#csEmojiPicker em-emoji-picker').locator('button[aria-posinset]').first().click();
+  await expect(p.locator('#msg')).not.toHaveValue('');
+  await ctx.close();
+});

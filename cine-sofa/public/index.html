@@ -830,7 +830,7 @@ input[type=date],input[type=time]{color-scheme:dark}
 .pw button.x{flex:none}
 .wsp{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 </style>
-<link rel="stylesheet" href="/redesign.css?v=catalog-admin-3">
+<link rel="stylesheet" href="/redesign.css?v=plugins-1">
 </head>
 <body>
 <div id="bgphoto" aria-hidden="true"></div><div id="bgveil" aria-hidden="true"></div>
@@ -1028,7 +1028,7 @@ input[type=date],input[type=time]{color-scheme:dark}
     <div class="tools" data-g="assistir">
       <h4 class="tg">Como vocês vão assistir?</h4>
       <div class="tr tiles">
-        <button id="bLink" class="tile" data-hint="YouTube, Twitch, Kick ou .mp4"><i data-ic="link"></i> Colar link</button>
+        <button id="bLink" class="tile" data-hint="YouTube, Twitch, Kick, MP4 ou HLS"><i data-ic="link"></i> Colar link</button>
         <button id="bFile" class="sec tile" data-hint="Cada um escolhe o mesmo arquivo"><i data-ic="folder"></i> Arquivo do PC</button>
         <button id="bCast" class="sec tile" data-hint="Só você precisa ter o filme"><i data-ic="cast"></i> Transmitir arquivo</button>
         <button id="bShare" class="sec tile" data-hint="Mostra sua tela e o som"><i data-ic="screen"></i> Compartilhar tela</button>
@@ -1124,18 +1124,20 @@ input[type=date],input[type=time]{color-scheme:dark}
     <div id="log" aria-live="polite"></div><button id="jump" class="hide" type="button">↓ Novas mensagens</button>
     <div id="typing" class="small" aria-live="polite"></div>
     <div id="rbar" class="hide"><span id="rtxt"></span><button type="button" class="ic" id="rcancel" aria-label="Cancelar">✕</button></div>
-    <form id="chat"><input id="msg" placeholder="Escreva uma mensagem" autocomplete="off"><button type="button" class="sec" id="bPhoto" title="Enviar foto" aria-label="Enviar foto">📷</button><input type="file" id="photoFile" accept="image/*" class="hide"><button type="button" class="sec" id="bRec" title="Gravar áudio" aria-label="Gravar áudio">🎤</button><div id="recbar"><i class="rdot"></i><b id="rtime">0:00</b><span class="small">Gravando… (máx. 1 min)</span><button type="button" class="sec" id="rcan">Cancelar</button><button type="button" id="rsend">Enviar</button></div><button type="button" class="sec" id="bSticker" title="Figurinhas e GIFs" aria-label="Figurinhas e GIFs">🖼️</button><button>Enviar</button></form>
+    <form id="chat"><input id="msg" placeholder="Escreva uma mensagem" autocomplete="off"><button type="button" class="sec" id="bEmoji" title="Emojis" aria-label="Inserir emoji" aria-expanded="false">😀</button><button type="button" class="sec" id="bPhoto" title="Enviar foto" aria-label="Enviar foto">📷</button><input type="file" id="photoFile" accept="image/*" class="hide"><button type="button" class="sec" id="bRec" title="Gravar áudio" aria-label="Gravar áudio">🎤</button><div id="recbar"><i class="rdot"></i><b id="rtime">0:00</b><span class="small">Gravando… (máx. 1 min)</span><button type="button" class="sec" id="rcan">Cancelar</button><button type="button" id="rsend">Enviar</button></div><button type="button" class="sec" id="bSticker" title="Figurinhas e GIFs" aria-label="Figurinhas e GIFs">🖼️</button><button>Enviar</button></form>
   </aside>
 </div>
 
 <div id="jamMini" class="hide"><div class="pl"><div id="jamdiv"></div></div><div class="mb"><span class="eq"><i></i><i></i><i></i></span><span class="mt" id="jamTitle">Jam</span><button class="sec" id="jamKick" title="Tocar neste aparelho">▶</button><button class="sec" id="jamClose" title="Parar de ouvir" aria-label="Parar de ouvir">✕</button></div><div class="mb"><span>🔊</span><input id="jamVol" type="range" min="0" max="100" value="70" aria-label="Volume do Jam"></div></div>
 <div id="toast" class="hide" role="status"></div>
 <div id="stpick" class="hide"></div>
+<div id="csEmojiPicker" class="hide" role="dialog" aria-label="Escolher emoji" style="position:fixed;z-index:10000;right:12px;bottom:76px;max-width:calc(100vw - 24px);max-height:calc(100dvh - 100px);overflow:auto"></div>
 <input id="stfile" type="file" aria-hidden="true" tabindex="-1" accept="image/gif,image/png,image/jpeg,image/webp" multiple class="hide">
 <div id="rxpick" class="hide" role="menu"></div>
 <div id="modal" class="hide"><div class="mbox" role="dialog" aria-modal="true"><button class="ic" id="mclose" aria-label="Fechar">✕</button><div id="mbody"></div></div></div>
 
 <script src="/socket.io/socket.io.js"></script>
+<script src="/vendor/purify-3.5.2.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const sock = io();
@@ -1310,7 +1312,57 @@ function ding() {
 }
 /* ---- Chat estilo Discord: responder, reagir, editar, apagar, "digitando..." ---- */
 const stOk = s => /^\/sticker\/[a-f0-9]{32}$/.test(s || '');
-const linkify = h => h.replace(/\bhttps?:\/\/[^\s<]+/g, u => { const c = u.replace(/[.,;:!?)\]]+$/, ''); return '<a href="' + c + '" target="_blank" rel="noopener noreferrer nofollow">' + c + '</a>' + u.slice(c.length); });
+const rawLinkify = h => h.replace(/\bhttps?:\/\/[^\s<]+/g, u => { const c = u.replace(/[.,;:!?)\]]+$/, ''); return '<a href="' + c + '" target="_blank" rel="noopener noreferrer nofollow">' + c + '</a>' + u.slice(c.length); });
+const linkify = h => {
+  const html = rawLinkify(h);
+  return window.DOMPurify ? DOMPurify.sanitize(html, { ALLOWED_TAGS: ['a'], ALLOWED_ATTR: ['href','target','rel'], ALLOW_DATA_ATTR: false }) : h;
+};
+// Load larger optional player/chat resources only when needed.
+const vendorLoads = new Map();
+function lazyVendor(src) {
+  if (!vendorLoads.has(src)) {
+    vendorLoads.set(src, new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = src; script.onload = resolve;
+      script.onerror = () => { script.remove(); vendorLoads.delete(src); reject(new Error('Biblioteca indisponível')); };
+      document.head.appendChild(script);
+    }));
+  }
+  return vendorLoads.get(src);
+}
+(() => {
+  const button = $('bEmoji'), picker = $('csEmojiPicker'), field = $('msg');
+  let open = false, loaded = false, loading = null, selection = [0,0];
+  const close = () => { open = false; picker.classList.add('hide'); button.setAttribute('aria-expanded','false'); };
+  button.addEventListener('pointerdown', () => { selection = [field.selectionStart, field.selectionEnd]; });
+  button.onclick = async () => {
+    if (open) return close();
+    open = true; picker.classList.remove('hide'); button.setAttribute('aria-expanded','true');
+    selection = [field.selectionStart,field.selectionEnd];
+    if (loaded) return;
+    if (!loading) {
+      picker.textContent = 'Carregando emojis…';
+      loading = Promise.all([
+        lazyVendor('/vendor/emoji-5.6.0.js'),
+        fetch('/vendor/emoji-data-1.2.1.json').then(r => { if (!r.ok) throw Error(); return r.json(); }),
+        fetch('/vendor/emoji-pt-1.2.1.json').then(r => { if (!r.ok) throw Error(); return r.json(); })
+      ]).then(([,data,i18n]) => {
+        const widget = new EmojiMart.Picker({ data, i18n, locale:'pt', theme:'auto', set:'native',
+          previewPosition:'none', perLine: Math.max(6, Math.min(9, Math.floor((innerWidth-50)/36))),
+          onEmojiSelect: item => {
+            if (!item.native) return;
+            field.setRangeText(item.native,selection[0],selection[1],'end');
+            field.dispatchEvent(new Event('input',{bubbles:true})); close(); field.focus();
+          }
+        });
+        picker.replaceChildren(widget); loaded = true;
+      }).catch(() => { close(); toast('Não consegui carregar os emojis. Tente novamente.'); }).finally(() => { loading = null; });
+    }
+    await loading;
+  };
+  document.addEventListener('pointerdown', e => { if (open && !e.composedPath().includes(picker) && !e.composedPath().includes(button)) close(); });
+  document.addEventListener('keydown', e => { if (open && e.key === 'Escape') { close(); button.focus(); } });
+})();
 const ltHtml = m => m.lt ? '<div class="lt">▶ ' + esc(m.lt) + '</div>' : '';
 const imOk = s => /^\/photo\/[a-z0-9_-]{1,30}\/[a-f0-9]{32}$/.test(s || '');
 const myName = () => users[sock.id] || $('name').value.trim();
@@ -1592,6 +1644,30 @@ addEventListener('pointerdown', e => { if (!e.target.closest('#stpick') && !e.ta
 
 /* ---------- Player sincronizado ---------- */
 let ytp = null, mode = 'v', ytTimer = null, lastT = 0;
+let hlsPlayer = null, videoRequest = 0;
+function clearHls() {
+  videoRequest++;
+  if (hlsPlayer) { hlsPlayer.destroy(); hlsPlayer = null; v.removeAttribute('src'); v.load(); }
+}
+function setVideoSource(url) {
+  clearHls();
+  let hlsUrl = false;
+  try { hlsUrl = /\.m3u8$/i.test(new URL(url, location.href).pathname); } catch (_) {}
+  if (!hlsUrl || v.canPlayType('application/vnd.apple.mpegurl')) { v.src = url; return; }
+  const request = videoRequest;
+  v.removeAttribute('src'); v.load();
+  lazyVendor('/vendor/hls-1.7.5.js').then(() => {
+    if (request !== videoRequest || mode !== 'v') return;
+    if (!window.Hls || !Hls.isSupported()) { v.src = url; return; }
+    const hls = hlsPlayer = new Hls({ maxBufferLength: 25, maxMaxBufferLength: 45 });
+    hls.on(Hls.Events.ERROR, (_, info) => {
+      if (info.fatal && hlsPlayer === hls) {
+        clearHls(); toast('Não foi possível abrir esta transmissão HLS. Confira o link e a permissão CORS.');
+      }
+    });
+    hls.loadSource(url); hls.attachMedia(v);
+  }).catch(() => { if (request === videoRequest) toast('Não foi possível carregar o player HLS.'); });
+}
 function showPlayer() {
   mode = 'v'; stopExt(); if (ytp && ytp.pauseVideo) ytp.pauseVideo();
   $('ytbox').classList.add('hide'); v.classList.remove('hide'); scr.classList.add('hide'); $('empty').classList.add('hide');
@@ -1648,7 +1724,7 @@ async function loadPlaylist(list, playNow) { // playNow: o 1o video toca agora e
 }
 const ytId = u => { const m = u.match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/); return m && m[1]; };
 function showYt(id) {
-  mode = 'yt'; stopExt(); v.pause(); v.classList.add('hide'); scr.classList.add('hide'); $('empty').classList.add('hide');
+  mode = 'yt'; clearHls(); stopExt(); v.pause(); v.classList.add('hide'); scr.classList.add('hide'); $('empty').classList.add('hide');
   $('ytbox').classList.remove('hide');
   loadYtApi(() => {
     if (ytp && ytp.cueVideoById) { ytp.cueVideoById(id); return; }
@@ -1705,7 +1781,7 @@ function mkFrame(box, url) {
   const f = document.createElement('iframe'); f.src = url; f.allow = 'autoplay; fullscreen'; f.allowFullscreen = true; f.setAttribute('scrolling', 'no'); box.appendChild(f);
 }
 function showExt(src) { // Twitch (live/VOD/clipe) e Kick (live)
-  lastExt = src; stopExt(); mode = 'ext'; v.pause(); v.classList.add('hide'); scr.classList.add('hide'); $('empty').classList.add('hide');
+  lastExt = src; stopExt(); mode = 'ext'; clearHls(); v.pause(); v.classList.add('hide'); scr.classList.add('hide'); $('empty').classList.add('hide');
   if (ytp && ytp.pauseVideo) ytp.pauseVideo(); $('ytbox').classList.add('hide');
   const box = $('extbox'); box.classList.remove('hide');
   if (src.kind === 'kick') {
@@ -1871,7 +1947,7 @@ function offerResume(x) { // "Da ultima vez voce parou em ..." (so para quem pod
 }
 function startSaved(e) { // "Retomar" da pagina inicial: abre o video salvo e vai direto ao ponto em que parou
   const x = e.src; wantFile = false; note(''); curSrc = x;
-  if (x.kind === 'yt') showYt(x.id); else if (x.kind === 'twitch') showExt(x); else { v.src = x.url; showPlayer(); }
+  if (x.kind === 'yt') showYt(x.id); else if (x.kind === 'twitch') showExt(x); else { setVideoSource(x.url); showPlayer(); }
   sock.emit('source', x); pendingCtl = { playing: true, time: e.t }; sock.emit('ctl', { playing: true, time: e.t, type: 'seek' });
   toast('Retomando de ' + fmtT(e.t) + '.');
 }
@@ -1895,7 +1971,7 @@ function applySource(src, noOffer) {
   } else if (src.kind === 'twitch' || src.kind === 'kick') {
     curSrc = src; wantFile = false; note(''); showExt(src); if (!noOffer && src.type === 'video') offerResume(src);
   } else if (src.kind === 'url') {
-    curSrc = src; note(''); v.src = src.url; showPlayer(); if (!noOffer) offerResume(src);
+    curSrc = src; note(''); setVideoSource(src.url); showPlayer(); if (!noOffer) offerResume(src);
   } else {
     curSrc = src; wantFile = true;
     note('Seu amigo escolheu o arquivo <b>' + esc(src.name) + '</b>. Escolha o mesmo arquivo no seu PC para assistirem juntos. <button id="pick">Escolher arquivo</button>');
@@ -1906,7 +1982,7 @@ sock.on('source', src => applySource(src));
 
 $('eLink').onclick = () => $('bLink').click();
 $('bLink').onclick = () => {
-  const url = (prompt('Cole o link do YouTube (vídeo ou playlist), da Twitch, do Kick ou o link direto de um vídeo (.mp4, .webm):') || '').trim();
+  const url = (prompt('Cole o link do YouTube (vídeo ou playlist), da Twitch, do Kick ou o link direto de um vídeo (.mp4, .webm, .m3u8):') || '').trim();
   if (!url) return;
   const pli = playlistId(url);
   if (pli && (!pli.hasVideo || confirm('Esse link faz parte de uma playlist.\n\nOK = carregar a playlist inteira\nCancelar = só este vídeo'))) return loadPlaylist(pli.list, true);
@@ -1914,13 +1990,13 @@ $('bLink').onclick = () => {
   if (src && src.error) return toast(src.error);
   wantFile = false; note('');
   if (src) { curSrc = src; if (src.kind === 'yt') showYt(src.id); else showExt(src); sock.emit('source', src); if (src.kind === 'yt' || src.type === 'video') offerResume(src); return; }
-  v.src = url; showPlayer(); curSrc = { kind: 'url', url };
+  setVideoSource(url); showPlayer(); curSrc = { kind: 'url', url };
   sock.emit('source', { kind: 'url', url }); offerResume(curSrc);
 };
 $('bFile').onclick = () => { wantFile = false; $('file').click(); };
 $('file').onchange = e => {
   const f = e.target.files[0]; if (!f) return;
-  v.src = URL.createObjectURL(f); showPlayer(); note('');
+  setVideoSource(URL.createObjectURL(f)); showPlayer(); note('');
   if (!wantFile) sock.emit('source', { kind: 'file', name: f.name });
   wantFile = false; e.target.value = ''; curSrc = { kind: 'file', name: f.name }; offerResume(curSrc);
 };
@@ -2260,7 +2336,7 @@ $('bSug').onclick = () => {
   $('wx').onclick = closeModal; $('wq').focus();
 };
 $('bQAdd').onclick = () => {
-  const u = (prompt('Cole o link do YouTube (vídeo ou playlist), Twitch, Kick ou de um vídeo (.mp4):') || '').trim(); if (!u) return;
+  const u = (prompt('Cole o link do YouTube (vídeo ou playlist), Twitch, Kick ou de um vídeo (.mp4, .m3u8):') || '').trim(); if (!u) return;
   const pli = playlistId(u);
   if (pli && (!pli.hasVideo || confirm('Esse link faz parte de uma playlist.\n\nOK = colocar a playlist inteira na fila\nCancelar = só este vídeo'))) return loadPlaylist(pli.list, false);
   const src = parseLink(u); if (src && src.error) return toast(src.error);
@@ -3668,7 +3744,7 @@ $('bCast').onclick = () => {
 };
 $('castfile').onchange = e => {
   const f = e.target.files[0]; if (!f) return;
-  fileCast = true; v.src = URL.createObjectURL(f); showPlayer(); e.target.value = '';
+  fileCast = true; setVideoSource(URL.createObjectURL(f)); showPlayer(); e.target.value = '';
   note('Dê play no vídeo para começar a transmitir. Seus amigos recebem imagem e som. Deixe esta aba aberta.');
   v.addEventListener('playing', () => {
     if (!fileCast || stream) return;

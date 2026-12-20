@@ -6,3 +6,10 @@ node_modules
 *.csbackup.partial
 .env.*
 backup-config.xml
+
+# Automated tests and local audit output
+/test-results/
+/playwright-report/
+/.lighthouseci/
+/lighthouse-report/
+/public/__test/

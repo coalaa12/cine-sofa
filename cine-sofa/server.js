@@ -1,4 +1,8 @@
 const express = require('express');
+const helmet = require('helmet');
+const compression = require('compression');
+const { rateLimit } = require('express-rate-limit');
+const path = require('path');
 const http = require('http');
 const fs = require('fs');
 const crypto = require('crypto');
@@ -73,10 +77,28 @@ const EMOJIS = ['😂', '😱', '❤️', '👏', '🔥'];
 const SFX_RE = /^[a-z0-9_-]{1,24}$/; // o cliente so toca o que existe na lista dele; aqui so se valida o formato
 const INDEX = fs.readFileSync(__dirname + '/public/index.html', 'utf8');
 
-app.use((req, res, next) => {
-  res.set({ 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Frame-Options': 'SAMEORIGIN' });
-  next();
-});
+// The inline legacy UI and external players need a separate CSP migration.
+app.use(helmet({
+  contentSecurityPolicy: false,
+  crossOriginEmbedderPolicy: false,
+  crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
+  referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+  strictTransportSecurity: process.env.RENDER ? { maxAge: 15552000, includeSubDomains: false } : false
+}));
+// Do not compress authenticated API responses or byte-range media.
+app.use(compression({ threshold: 1024, filter: (req, res) =>
+  !req.path.startsWith('/api/') && !req.headers.range && compression.filter(req, res)
+}));
+// Only these fixed browser assets are exposed, never the node_modules directory.
+const vendorFiles = {
+  'purify-3.5.2.js': 'dompurify/dist/purify.min.js',
+  'hls-1.7.5.js': 'hls.js/dist/hls.light.min.js',
+  'emoji-5.6.0.js': 'emoji-mart/dist/browser.js',
+  'emoji-data-1.2.1.json': '@emoji-mart/data/sets/15/native.json',
+  'emoji-pt-1.2.1.json': '@emoji-mart/data/i18n/pt.json'
+};
+for (const [name, file] of Object.entries(vendorFiles))
+  app.get('/vendor/' + name, (req, res) => res.sendFile(path.join(__dirname, 'node_modules', file), { maxAge: '1d' }));
 const listBans = r => [...(r.banned || new Map()).values()].map(b => ({ key: b.key, name: b.name }));
 app.get('/healthz', (req, res) => res.send('ok'));
 app.get('/', (req, res) => {
@@ -507,9 +529,17 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
     await startSession(req, res, r.rows[0].id);
     res.json({ user: pubUser(r.rows[0]) });
   }));
-  api.post('/login', wrap(async (req, res) => {
+  // The existing per-IP limiter stays in place; normalized account keys also
+  // stop distributed attempts independently of proxy-address configuration.
+  const accountLoginLimit = rateLimit({
+    windowMs: 15 * 60000, limit: 10, standardHeaders: 'draft-8', legacyHeaders: false,
+    keyGenerator: req => 'account:' + String((req.body || {}).login || '').trim().toLowerCase().slice(0, 254),
+    skipSuccessfulRequests: true,
+    message: { error: 'Muitas tentativas. Espere alguns minutos.' }
+  });
+  api.post('/login', accountLoginLimit, wrap(async (req, res) => {
     const b = req.body || {}, login = String(b.login || '').trim().toLowerCase().slice(0, 254), pw = String(b.password || '').slice(0, 128);
-    if (!limitIp(req.ip, 'login', 30, 600000) || !limitIp(login, 'acct', 10, 900000)) return res.status(429).json({ error: 'Muitas tentativas. Espere alguns minutos.' });
+    if (!limitIp(req.ip, 'login', 30, 600000)) return res.status(429).json({ error: 'Muitas tentativas. Espere alguns minutos.' });
     const u = (await q('SELECT * FROM users WHERE username_lc = $1 OR email = $1', [login])).rows[0];
     const ok = await checkPw(pw, u ? u.pass_hash : DUMMY);
     if (!u || !ok) return res.status(401).json({ error: 'Usuário ou senha incorretos.' });
