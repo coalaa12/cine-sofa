@@ -830,7 +830,7 @@ input[type=date],input[type=time]{color-scheme:dark}
 .pw button.x{flex:none}
 .wsp{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 </style>
-<link rel="stylesheet" href="/redesign.css?v=mobile-chat-2">
+<link rel="stylesheet" href="/redesign.css?v=share-reconnect-3">
 <link rel="stylesheet" href="/vendor/swiper-14.5.0.css">
 <link rel="stylesheet" href="/visual-effects.css?v=8">
 </head>
@@ -1022,6 +1022,7 @@ input[type=date],input[type=time]{color-scheme:dark}
     <div class="stage">
       <video id="v" controls playsinline class="hide"></video>
       <video id="s" autoplay playsinline controls class="hide"></video>
+      <div id="shareOverlay" class="hide" role="status"><strong id="shareOverlayText"></strong><button type="button" id="shareOverlayAction" class="sec">Reconectar transmissão</button></div>
       <div id="ytbox" class="hide"><div id="ytdiv"></div></div>
       <div id="extbox" class="hide"></div>
       <div id="empty" class="empty"><div class="eIc"><i data-ic="film"></i></div><b>Nenhum vídeo ainda</b><span>Cole um link, escolha um arquivo ou compartilhe a tela.</span><button id="eLink">Colar link</button></div>
@@ -1034,6 +1035,7 @@ input[type=date],input[type=time]{color-scheme:dark}
     <div class="watch-toolbar" aria-label="Controles rápidos de exibição">
       <span class="watch-status" id="rdWatchStatus"><span class="watch-dot"></span><span id="rdWatchLabel">Aguardando vídeo</span></span>
       <div class="watch-actions">
+        <button type="button" id="rdShareRetry" class="sec hide" title="Reconectar somente meu vídeo" aria-label="Reconectar transmissão"><i data-ic="sync"></i><span>Reconectar</span></button>
         <button type="button" id="rdCinema" class="sec" aria-pressed="false" title="Modo cinema"><i data-ic="film"></i><span>Cinema</span></button>
         <button type="button" id="rdFull" class="sec" title="Tela cheia" aria-label="Tela cheia"><i data-ic="screen"></i><span>Tela cheia</span></button>
         <button type="button" id="roomNotice" class="sec notice-button" aria-label="Notificações" title="Notificações"><i data-ic="bell"></i><span class="notice-dot hide" aria-hidden="true"></span></button>
@@ -2217,7 +2219,7 @@ $('rdExitCinema').onclick = () => setCinema(false);
 $('rdFull').onclick = () => $('bFull').click();
 $('rdPeopleToggle').onclick = () => { const collapsed = $('room').classList.toggle('people-collapsed'); $('rdPeopleToggle').setAttribute('aria-expanded', String(!collapsed)); $('rdPeopleToggle').setAttribute('aria-label', collapsed ? 'Mostrar pessoas' : 'Recolher lista de pessoas'); $('rdPeopleToggle').title = collapsed ? 'Mostrar pessoas' : 'Recolher lista de pessoas'; };
 addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('cine') && $('modal').classList.contains('hide') && !document.fullscreenElement) setCinema(false); });
-const watchState = () => { const active = $('empty').classList.contains('hide'); $('rdWatchLabel').textContent = active ? 'Sessão em andamento' : 'Aguardando vídeo'; $('rdWatchStatus').classList.toggle('active', active); };
+const watchState = () => { if(typeof currentSharer!=='undefined'&&currentSharer&&!stream){const m=shareMeta.get(currentSharer);const active=!!m?.hasFrame&&!m.stalled;$('rdWatchLabel').textContent=active?'Transmissão em andamento':'Aguardando transmissão';$('rdWatchStatus').classList.toggle('active',active);return;} const active = $('empty').classList.contains('hide'); $('rdWatchLabel').textContent = active ? 'Sessão em andamento' : 'Aguardando vídeo'; $('rdWatchStatus').classList.toggle('active', active); };
 new MutationObserver(watchState).observe($('empty'), {attributes:true,attributeFilter:['class']});
 /* ---------- Aparencia: cores do tema e foto de fundo (salvas neste navegador) ---------- */
 const THEMES = [
@@ -4087,7 +4089,7 @@ const sessionId=()=>crypto.randomUUID ? crypto.randomUUID() : Date.now().toStrin
 const valid=m=>shareMeta.get(m.id)===m;
 function closeSharePeer(id){
   const m=shareMeta.get(id);
-  if(m){clearTimeout(m.deadline);clearTimeout(m.disconnect);if(m.playing){scr.removeEventListener('playing',m.playing);scr.removeEventListener('loadeddata',m.playing);}m.pc.ontrack=null;m.pc.onicecandidate=null;m.pc.onconnectionstatechange=null;m.pc.close();shareMeta.delete(id);}
+  if(m){clearTimeout(m.deadline);clearTimeout(m.disconnect);clearInterval(m.monitor);if(m.playing){scr.removeEventListener('playing',m.playing);scr.removeEventListener('loadeddata',m.playing);}m.pc.ontrack=null;m.pc.onicecandidate=null;m.pc.onconnectionstatechange=null;m.pc.close();shareMeta.delete(id);}
   delete peers[id]; pendingOffers.delete(id);
 }
 function closeAllSharePeers(){Object.keys(peers).forEach(closeSharePeer);earlyIce.clear();pendingOffers.clear();}
@@ -4096,36 +4098,55 @@ function shareStatus(text='',action='',handler=null){
   $('shareStatus').classList.toggle('hide',!text);
   $('shareStatusText').textContent=text;
   const b=$('shareAction');b.textContent=action;b.classList.toggle('hide',!action);b.onclick=handler;
+  const watching=!!currentSharer&&!stream, m=shareMeta.get(currentSharer);
+  const waiting=watching&&(!m?.hasFrame||m.stalled||action==='Reproduzir');
+  $('rdShareRetry').classList.toggle('hide',!watching);
+  $('shareOverlay').classList.toggle('hide',!waiting);
+  if(waiting){
+    $('shareOverlayText').textContent=text||'Aguardando imagem…';
+    const ob=$('shareOverlayAction');ob.textContent=action==='Reproduzir'?'Reproduzir':'Reconectar transmissão';
+    ob.onclick=action==='Reproduzir'?handler:()=>requestShareRetry(currentSharer,!m?.relay&&HAS_RELAY);
+  }
+  if(watching){
+    $('rdWatchLabel').textContent=waiting?'Aguardando transmissão':'Transmissão em andamento';
+    $('rdWatchStatus').classList.toggle('active',!waiting);
+  }
 }
+$('rdShareRetry').onclick=()=>{if(currentSharer)requestShareRetry(currentSharer,!shareMeta.get(currentSharer)?.relay&&HAS_RELAY);};
 function requestShareRetry(id,relay){
-  if(currentSharer!==id||stream)return;
+  if(currentSharer!==id||stream||!sock.connected)return;
+  if(Date.now()-lastShareRetry<2500)return;
+  lastShareRetry=Date.now();
   shareRetrying=true;clearTimeout(shareWait);
-  shareStatus(relay?'Reconectando pelo retransmissor…':'Tentando reconectar…');
+  closeSharePeer(id);scr.pause();scr.srcObject=null;scr.classList.add('hide');
+  shareStatus(relay?'Reconectando por TURN…':'Reconectando seu vídeo…');
   sock.emit('signal',{to:id,data:{retry:true,relay:!!relay}});
-  shareWait=setTimeout(()=>{shareRetrying=false;shareFailure(id);},22000);
+  shareWait=setTimeout(()=>{shareRetrying=false;shareFailure(id);},18000);
 }
+let lastShareRetry=0;
 function shareFailure(id){
   if(currentSharer!==id || stream || shareRetrying) return;
   clearTimeout(shareWait);
   const m=shareMeta.get(id);
-  if(m)clearTimeout(m.deadline);
-  // One automatic TURN-only attempt; no repeated traffic in a failed room.
+  if(m){clearTimeout(m.deadline);m.stalled=true;}
+  // Retry only this spectator. The presenter and other viewers keep playing.
   if(!shareRetry && HAS_RELAY && !m?.relay){shareRetry++;requestShareRetry(id,true);return;}
-  shareStatus('A imagem não chegou. Confira a conexão do anfitrião.','Reconectar',()=>requestShareRetry(id,HAS_RELAY&&!m?.relay));
+  shareStatus('Não recebemos imagem nesta conexão. Tente reconectar.','Reconectar',()=>requestShareRetry(id,HAS_RELAY&&!m?.relay));
 }
 function shareActive(id){
   if(!id || id===sock.id || stream)return;
   if(currentSharer!==id){
     if(currentSharer)closeSharePeer(currentSharer);
-    currentSharer=id;shareRetry=0;shareRetrying=false;
+    currentSharer=id;shareRetry=0;shareRetrying=false;lastShareRetry=0;
   }
   shareStatus('Conectando à transmissão…');
-  clearTimeout(shareWait);shareWait=setTimeout(()=>{shareRetrying=false;shareFailure(id);},20000);
+  clearTimeout(shareWait);shareWait=setTimeout(()=>{shareRetrying=false;shareFailure(id);},18000);
 }
 sock.on('share-active',({id})=>shareActive(id));
+addEventListener('online',()=>{if(currentSharer&&!stream&&!shareMeta.get(currentSharer)?.hasFrame)requestShareRetry(currentSharer,false);});
 function mk(id,session,sender,relay=false){
-  relay=!!relay&&HAS_RELAY;
-  const pc=new RTCPeerConnection({iceServers:ICE,iceTransportPolicy:relay?'relay':'all'});
+  relay=!!relay&&(sender||HAS_RELAY);
+  const pc=new RTCPeerConnection({iceServers:ICE,iceTransportPolicy:relay&&!sender?'relay':'all'});
   const m={id,session,sender,relay,pc,pending:[],outgoing:[],sent:false,ready:false,draining:false,remoteStream:new MediaStream()};
   peers[id]=pc;shareMeta.set(id,m);
   const key=id+'|'+session;
@@ -4145,7 +4166,7 @@ function mk(id,session,sender,relay=false){
     }
   };
   if(!sender){
-    m.deadline=setTimeout(()=>{if(valid(m)&&!m.hasFrame)shareFailure(id);},20000);
+    m.deadline=setTimeout(()=>{if(valid(m)&&!m.hasFrame)shareFailure(id);},18000);
     pc.ontrack=e=>{
       if(!valid(m))return;
       if(!m.remoteStream.getTrackById(e.track.id))m.remoteStream.addTrack(e.track);
@@ -4157,14 +4178,25 @@ function mk(id,session,sender,relay=false){
       if(m.started)return;
       m.started=true;
       const playing=()=>{
-        if(!valid(m)||scr.srcObject!==m.remoteStream||!scr.videoWidth||scr.paused)return;
-        m.hasFrame=true;shareRetrying=false;clearTimeout(m.deadline);clearTimeout(shareWait);
+        if(!valid(m)||scr.srcObject!==m.remoteStream||!scr.videoWidth||scr.readyState<2||scr.paused||(m.hasFrame&&!m.stalled))return;
+        m.hasFrame=true;m.stalled=false;shareRetry=0;shareRetrying=false;clearTimeout(m.deadline);clearTimeout(shareWait);
         if(scr.muted)shareStatus('Transmissão conectada.','Ativar som',()=>{scr.muted=false;scr.play().then(()=>shareStatus()).catch(()=>{scr.muted=true;scr.play().catch(()=>{});});});
         else shareStatus();
       };
       m.playing=playing;
-      scr.addEventListener('playing',playing,{once:true});
-      scr.addEventListener('loadeddata',playing,{once:true});
+      scr.addEventListener('playing',playing);
+      scr.addEventListener('loadeddata',playing);
+      let lastFrames=-1,lastProgress=Date.now();
+      m.monitor=setInterval(()=>{
+        if(!valid(m)||scr.srcObject!==m.remoteStream||document.hidden){lastProgress=Date.now();return;}
+        const frames=scr.getVideoPlaybackQuality?.().totalVideoFrames ?? scr.currentTime;
+        if(frames!==lastFrames){
+          lastFrames=frames;lastProgress=Date.now();
+          if(scr.videoWidth&&!scr.paused&&(!m.hasFrame||m.stalled))playing();
+        }else if(m.hasFrame&&!m.stalled&&!scr.paused&&Date.now()-lastProgress>12000){
+          m.stalled=true;shareFailure(id);
+        }
+      },1500);
       scr.muted=touch;scr.volume=1;
       scr.play().then(playing).catch(async()=>{
         if(!valid(m)||scr.srcObject!==m.remoteStream)return;
@@ -4233,7 +4265,7 @@ sock.on('signal',async({from,data})=>{
   try{
     if(data.sdp?.type==='offer'){
       if(stream)return;
-      shareActive(from);shareRetrying=false;closeSharePeer(from);
+      closeSharePeer(from);shareActive(from);shareRetrying=false;
       const key={session};pendingOffers.set(from,key);
       await loadIce();
       if(pendingOffers.get(from)!==key||currentSharer!==from||stream)return;
@@ -4265,6 +4297,7 @@ function clearShareView(){
   if(mode==='yt')$('ytbox').classList.remove('hide');
   else if((mode==='tw'||mode==='ext')&&lastExt)showExt(lastExt);
   else if(v.src)v.classList.remove('hide');else $('empty').classList.remove('hide');
+  watchState();
 }
 sock.on('share-stop',clearShareView);
 $('bShare').onclick=async()=>{

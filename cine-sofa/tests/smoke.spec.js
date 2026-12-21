@@ -490,19 +490,28 @@ test('screen sharing starts, retries over configured relay and stops for mobile 
     await p.locator('#name').fill(name);await p.locator('#code').fill(room);await p.locator('#enter').click();await expect(p.locator('#room')).toBeVisible();return p;
   };
   try{
-    const host=await join(hostCtx,'Host'),viewer=await join(viewerCtx,'Mobile');
+    const host=await join(hostCtx,'Host'),viewer=await join(viewerCtx,'Mobile'),other=await join(hostCtx,'Other');
     await host.locator('#bShare').click();
     await expect(host.locator('#shareStatusText')).toContainText('Transmitindo');
     const state=p=>p.evaluate(()=>({stable:[...shareMeta.values()].some(m=>m.pc.signalingState==='stable'&&m.ready),relay:[...shareMeta.values()].some(m=>m.pc.getConfiguration().iceTransportPolicy==='relay')}));
     await expect.poll(()=>state(viewer)).toEqual({stable:true,relay:false});
     await expect.poll(()=>viewer.locator('#s').evaluate(e=>e.srcObject?.getVideoTracks().length)).toBe(1);
-    await viewer.evaluate(()=>shareFailure(currentSharer));
+    await expect.poll(()=>state(other)).toEqual({stable:true,relay:false});
+    const originalOther=await other.evaluate(()=>shareMeta.get(currentSharer).session);
+    const originalViewer=await viewer.evaluate(()=>shareMeta.get(currentSharer).session);
+    await expect(viewer.locator('#shareOverlay')).toBeVisible();
+    await expect(viewer.locator('#rdWatchLabel')).toHaveText('Aguardando transmissão');
+    await viewer.locator('#shareOverlayAction').click();
     await expect.poll(()=>state(viewer)).toEqual({stable:true,relay:true});
-    await expect.poll(()=>state(host)).toEqual({stable:true,relay:true});
+    await expect.poll(()=>viewer.evaluate(()=>shareMeta.get(currentSharer).session)).not.toBe(originalViewer);
+    await expect.poll(()=>other.evaluate(()=>shareMeta.get(currentSharer).session)).toBe(originalOther);
+    await expect.poll(()=>state(host)).toEqual({stable:true,relay:false});
     // Both sides negotiated the retry; actual TURN media is not available on the isolated test network.
     await host.locator('#shareAction').click();
     await expect(viewer.locator('#s')).toBeHidden();
     await expect(viewer.locator('#shareStatus')).toBeHidden();
+    await expect(viewer.locator('#shareOverlay')).toBeHidden();
+    await expect(viewer.locator('#rdShareRetry')).toBeHidden();
     expect(errs).toEqual([]);
   }finally{await hostCtx.close();await viewerCtx.close();}
 });

@@ -722,3 +722,9 @@ body.cine #room .stage {max-height:calc(100dvh - 50px);width:min(100%,calc((100d
   body.room-open:has(#room:not(.chat-expanded):not(.chat-keyboard)) {overflow:auto;}
   #room:not(.chat-expanded):not(.chat-keyboard)>aside {flex:none;height:65dvh;}
 }
+
+/* The viewer can recover without scrolling away from the picture. */
+#shareOverlay {position:absolute;z-index:8;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;text-align:center;background:rgba(12,14,20,.94);color:#f4f3f0;}
+#shareOverlay strong {font-size:clamp(.82rem,2.5vw,1rem);font-weight:600;max-width:34ch;line-height:1.4}
+#shareOverlayAction {min-height:42px;padding:8px 14px;background:var(--card);border:1px solid var(--line);color:var(--ink)}
+@media(max-width:760px){#rdShareRetry span{display:none}#shareOverlay{gap:8px;padding:12px}#shareOverlayAction{min-height:36px;font-size:.78rem}}
