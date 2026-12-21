@@ -1,0 +1,36 @@
+/* Approved external sources. Identical validation in browser and server. */
+(function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory();else root.CineSources=factory();})(typeof globalThis!=='undefined'?globalThis:this,function(){
+  'use strict';
+  function url(value){
+    if(typeof value!=='string'||value.length>500||/[\u0000-\u0020\u007f]/.test(value))return null;
+    try{const u=new URL(value);return ['https:','http:'].includes(u.protocol)&&!u.username&&!u.password?u:null;}catch(_){return null;}
+  }
+  function secret(u){return [...u.searchParams.keys()].some(k=>/^(?:api[_-]?key|access[_-]?token|token|auth|authorization|password|session|sessionid|signature|sig|x-amz-.+|x-goog-.+)$/i.test(k));}
+  function base(value){
+    const u=url(value);if(!u||u.protocol!=='https:'||u.search||u.hash||!/^\/(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]*\/?$/.test(u.pathname))return '';
+    return u.origin+u.pathname.replace(/\/+$/,'');
+  }
+  function vimeo(value){
+    const u=url(value);if(!u||u.protocol!=='https:'||u.port||u.hash||secret(u))return null;
+    const match=u.hostname==='player.vimeo.com'?u.pathname.match(/^\/video\/(\d{1,12})\/?$/):['vimeo.com','www.vimeo.com'].includes(u.hostname)?u.pathname.match(/^\/(\d{1,12})(?:\/([a-f0-9]{10}))?\/?$/i):null;
+    if(!match)return null;
+    const h=match[2]||u.searchParams.get('h')||'';if(h&&!/^[a-f0-9]{10}$/i.test(h))return null;
+    return {kind:'vimeo',id:match[1],...(h?{hash:h}: {})};
+  }
+  function vimeoSrc(src){
+    if(!src||typeof src.id!=='string'||!/^\d{1,12}$/.test(src.id)|| (src.hash!==undefined&&(typeof src.hash!=='string'||! /^[a-f0-9]{10}$/i.test(src.hash))))return null;
+    return {kind:'vimeo',id:src.id,...(src.hash?{hash:src.hash}:{})};
+  }
+  function jellyfin(value,configured){
+    const u=url(value),b=base(configured);if(!u||!b||u.search||u.protocol!=='https:')return null;
+    const target=b+'/web/index.html';
+    if(u.origin+u.pathname!==target)return null;
+    // Only the detail page item ID/server ID may be shared. Never session data or API keys.
+    const m=u.hash.match(/^#!?\/details\?(.+)$/);if(!m)return null;
+    const p=new URLSearchParams(m[1]),id=p.get('id'),serverId=p.get('serverId');
+    if([...p.keys()].some(k=>!['id','serverId'].includes(k))||!id||!/^[0-9a-f]{32}$/i.test(id)||(serverId&&!/^[0-9a-f]{32}$/i.test(serverId)))return null;
+    return {kind:'jellyfin',url:target+'#!/details?id='+id.toLowerCase()+(serverId?'&serverId='+serverId.toLowerCase():'')};
+  }
+  function direct(value){const u=url(value);return u&&!u.hash&&!secret(u)&&! /\.torrent$/i.test(u.pathname)?u.href:null;}
+  return {url,base,vimeo,vimeoSrc,jellyfin,direct};
+});

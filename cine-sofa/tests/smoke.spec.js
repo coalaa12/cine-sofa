@@ -1,6 +1,8 @@
 const {test, expect} = require('@playwright/test');
 const {AxeBuilder} = require('@axe-core/playwright');
+process.env.JELLYFIN_BASE_URL='https://media.example.test/jellyfin';
 const build = require('../server');
+const sources=require('../public/player-sources');
 const {execFileSync} = require('node:child_process');
 const fs = require('node:fs');
 const crypto = require('node:crypto');
@@ -72,8 +74,9 @@ test('two visitors: radio, emojis, safe chat and HLS', async({browser})=>{
   await expect(pb.locator('#log .mtext').last()).toContainText('<img src=x onerror=alert(1)>');
   await expect(pb.locator('#log .mtext img')).toHaveCount(0);
   await expect(pb.locator('#log .mtext a').last()).toHaveAttribute('href','https://example.org');
-  pa.once('dialog',d=>d.accept(base+'/__test/test.m3u8'));
   await pa.locator('#bLink').click();
+  await pa.locator('#videoSourceUrl').fill(base+'/__test/test.m3u8');
+  await pa.locator('#videoSourceSubmit').click();
   for (const p of [pa,pb]){
     await expect.poll(()=>p.locator('#v').evaluate(v=>v.readyState),{timeout:20000}).toBeGreaterThan(0);
   }
@@ -235,4 +238,41 @@ test('keyboard dialog focus is contained and restored',async({browser})=>{
     await expect(p.locator('#modal')).toBeHidden();
     await expect(p.locator('#rdAppearance')).toBeFocused();
   }finally{await ctx.close();}
+});
+
+
+test('approved sources are validated and credentials are rejected',()=>{
+  expect(sources.vimeo('https://vimeo.com/123456')).toEqual({kind:'vimeo',id:'123456'});
+  expect(sources.vimeo('https://player.vimeo.com/video/123456?h=abcde12345')).toEqual({kind:'vimeo',id:'123456',hash:'abcde12345'});
+  expect(sources.vimeo('https://vimeo.com.evil.test/123456')).toBeNull();
+  expect(sources.vimeoSrc({kind:'vimeo',id:'abc'})).toBeNull();
+  expect(sources.direct('https://example.test/video.mp4?api_key=secret')).toBeNull();
+  expect(sources.direct('https://user:secret@example.test/movie.mp4')).toBeNull();
+  expect(sources.direct('magnet:?xt=urn:btih:123')).toBeNull();
+  expect(sources.direct('https://example.test/file.torrent')).toBeNull();
+  const base='https://media.example.test/jellyfin',id='a'.repeat(32);
+  expect(sources.jellyfin(base+'/web/index.html#!/details?id='+id,base)).toEqual({kind:'jellyfin',url:base+'/web/index.html#!/details?id='+id});
+  expect(sources.jellyfin(base+'/web/index.html#!/details?id='+id+'&api_key=secret',base)).toBeNull();
+  expect(sources.jellyfin('https://other.example.test/web/index.html#!/details?id='+id,base)).toBeNull();
+  expect(sources.jellyfin(base+'/web/index.html#!/details?id='+id,'')).toBeNull();
+});
+test('Vimeo and Jellyfin source selection reaches the whole room',async({browser})=>{
+  const ctxs=[];
+  try{
+    const room='sources-'+Date.now(),pages=[];
+    for(const name of ['Alice','Bob']){
+      const ctx=await browser.newContext({reducedMotion:'reduce'});ctxs.push(ctx);const p=await ctx.newPage();pages.push(p);
+      await p.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());
+      await p.goto(base);await p.locator('#name').fill(name);await p.locator('#code').fill(room);await p.locator('#enter').click();await expect(p.locator('#room')).toBeVisible();
+    }
+    const [a,b]=pages;
+    await a.locator('#bLink').click();await a.locator('#videoSourceKind').selectOption('vimeo');
+    await a.locator('#videoSourceUrl').fill('https://vimeo.com/123456');await a.locator('#videoSourceSubmit').click();
+    for(const p of pages){await expect(p.locator('#extbox iframe')).toHaveAttribute('src','https://player.vimeo.com/video/123456');await expect(p.locator('#note')).toContainText('cada participante');}
+    await a.locator('#bLink').click();await a.locator('#videoSourceKind').selectOption('jellyfin');
+    const j='https://media.example.test/jellyfin/web/index.html#!/details?id='+'a'.repeat(32);
+    await a.locator('#videoSourceUrl').fill(j+'&api_key=secret');await a.locator('#videoSourceSubmit').click();await expect(a.locator('#videoSourceError')).toContainText('inválido');
+    await a.locator('#videoSourceUrl').fill(j);await a.locator('#videoSourceSubmit').click();
+    for(const p of pages){await expect(p.locator('#extbox a')).toHaveAttribute('href',j);await expect(p.locator('#extbox a')).toHaveAttribute('rel','noopener noreferrer');await expect(p.locator('#extbox iframe')).toHaveCount(0);}
+  }finally{for(const c of ctxs)await c.close();}
 });

@@ -832,7 +832,7 @@ input[type=date],input[type=time]{color-scheme:dark}
 </style>
 <link rel="stylesheet" href="/redesign.css?v=plugins-1">
 <link rel="stylesheet" href="/vendor/swiper-14.5.0.css">
-<link rel="stylesheet" href="/visual-effects.css?v=5">
+<link rel="stylesheet" href="/visual-effects.css?v=6">
 </head>
 <body>
 <div id="bgphoto" aria-hidden="true"></div><div id="bgveil" aria-hidden="true"></div>
@@ -1057,7 +1057,7 @@ input[type=date],input[type=time]{color-scheme:dark}
     <div class="tools" data-g="assistir">
       <h4 class="tg">Como vocês vão assistir?</h4>
       <div class="tr tiles">
-        <button id="bLink" class="tile" data-hint="YouTube, Twitch, Kick, MP4 ou HLS"><i data-ic="link"></i> Colar link</button>
+        <button id="bLink" class="tile" data-hint="YouTube, Vimeo, Twitch, Kick, vídeo direto ou Jellyfin"><i data-ic="link"></i> Colar link</button>
         <button id="bFile" class="sec tile" data-hint="Cada um escolhe o mesmo arquivo"><i data-ic="folder"></i> Arquivo do PC</button>
         <button id="bCast" class="sec tile" data-hint="Só você precisa ter o filme"><i data-ic="cast"></i> Transmitir arquivo</button>
         <button id="bShare" class="sec tile" data-hint="Mostra sua tela e o som"><i data-ic="screen"></i> Compartilhar tela</button>
@@ -1168,6 +1168,7 @@ input[type=date],input[type=time]{color-scheme:dark}
 <script src="/socket.io/socket.io.js"></script>
 <script src="/vendor/purify-3.5.2.js"></script>
 <script src="/visual-effects.js?v=1"></script>
+<script src="/player-sources.js?v=1"></script>
 <script>
 const $ = id => document.getElementById(id);
 const sock = io();
@@ -1813,9 +1814,12 @@ function showYt(id) {
 let twp = null, twVod = false, twReady = false, lastExt = null;
 const TW_RES = new Set(['directory', 'videos', 'downloads', 'jobs', 'p', 'settings', 'subscriptions', 'turbo', 'wallet', 'search', 'friends', 'store', 'drops', 'inventory', 'prime', 'moderator', 'popout', 'embed', 'team', 'broadcast', 'login', 'signup']);
 const KICK_RES = new Set(['categories', 'browse', 'video', 'videos', 'clips', 'search', 'following', 'dashboard', 'settings', 'terms-of-service', 'privacy-policy', 'community-guidelines', 'help', 'login', 'signup']);
-function parseLink(u) { // reconhece YouTube, Twitch e Kick; devolve {kind...}, {error} ou null (link direto de video)
+let jellyfinBase='';
+function parseLink(u) { // reconhece provedores autorizados; devolve {kind...}, {error} ou null (link direto de video)
   let x; try { x = new URL(/^https?:\/\//i.test(u) ? u : 'https://' + u); } catch (e) { return null; }
   const h = x.hostname.toLowerCase().replace(/^(www|m)\./, ''), p = x.pathname.split('/').filter(Boolean);
+  if(['vimeo.com','player.vimeo.com'].includes(h))return CineSources.vimeo(x.href)||{error:'Use um link oficial de vídeo Vimeo habilitado para incorporação.'};
+  if(jellyfinBase && x.href.startsWith(jellyfinBase+'/web/'))return CineSources.jellyfin(x.href,jellyfinBase)||{error:'Use o link de detalhes do filme Jellyfin, sem credenciais ou tokens.'};
   if (h === 'twitch.tv') {
     if (p[0] === 'videos' && /^\d{1,12}$/.test(p[1] || '')) return { kind: 'twitch', type: 'video', id: p[1] };
     if (p[1] === 'clip' && /^[\w-]{3,100}$/.test(p[2] || '')) return { kind: 'twitch', type: 'clip', id: p[2] };
@@ -1827,7 +1831,7 @@ function parseLink(u) { // reconhece YouTube, Twitch e Kick; devolve {kind...}, 
     if (p.length === 1 && /^[\w-]{3,30}$/.test(p[0]) && !KICK_RES.has(p[0].toLowerCase())) return { kind: 'kick', id: p[0] };
     return { error: 'No Kick só dá para colar o link de uma live (kick.com/nome-do-canal). VODs e clipes não podem ser incorporados.' };
   }
-  const id = ytId(u); return id ? { kind: 'yt', id } : null;
+  const id = ['youtube.com','youtu.be','youtube-nocookie.com','music.youtube.com'].includes(h)?ytId(u):null; return id ? { kind: 'yt', id } : null;
 }
 function loadTwApi(cb) {
   if (window.Twitch && Twitch.Player) return cb();
@@ -1847,6 +1851,22 @@ function showExt(src) { // Twitch (live/VOD/clipe) e Kick (live)
   lastExt = src; stopExt(); mode = 'ext'; clearHls(); v.pause(); v.classList.add('hide'); scr.classList.add('hide'); $('empty').classList.add('hide');
   if (ytp && ytp.pauseVideo) ytp.pauseVideo(); $('ytbox').classList.add('hide');
   const box = $('extbox'); box.classList.remove('hide');
+  if(src.kind==='vimeo'){
+    const safe=CineSources.vimeoSrc(src);if(!safe)return note('Link Vimeo inválido.');
+    const frame=document.createElement('iframe');
+    frame.src='https://player.vimeo.com/video/'+safe.id+(safe.hash?'?h='+encodeURIComponent(safe.hash):'');
+    frame.title='Player do Vimeo';frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation');frame.allow='fullscreen; picture-in-picture';frame.allowFullscreen=true;
+    frame.referrerPolicy='strict-origin-when-cross-origin';box.appendChild(frame);
+    return note('Vimeo: cada participante controla a própria reprodução. O vídeo precisa permitir incorporação; use a contagem 3-2-1 para começar junto.');
+  }
+  if(src.kind==='jellyfin'){
+    const safe=CineSources.jellyfin(src.url,jellyfinBase);
+    const panel=document.createElement('div');panel.className='external-watch';
+    const title=document.createElement('h3');title.textContent='Jellyfin';panel.append(title);
+    const desc=document.createElement('p');desc.textContent=safe?'Abra o vídeo no seu servidor Jellyfin. Cada pessoa entra com a própria conta e usa a contagem da sala para começar junto.':'O servidor Jellyfin ainda não foi configurado ou o link não é permitido.';panel.append(desc);
+    if(safe){const a=document.createElement('a');a.className='btn';a.href=safe.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Abrir no Jellyfin';panel.append(a);}
+    box.append(panel);return note('Jellyfin: reprodução em uma aba separada, com controles individuais.');
+  }
   if (src.kind === 'kick') {
     mkFrame(box, 'https://player.kick.com/' + encodeURIComponent(src.id));
     return note('📺 Live do Kick: cada pessoa dá play no próprio aparelho (o Kick não permite controle sincronizado).');
@@ -2031,8 +2051,8 @@ function resumeFromHome(key) {
 function applySource(src, noOffer) {
   if (src.kind === 'yt') {
     curSrc = src; note(''); showYt(src.id); if (!noOffer) offerResume(src);
-  } else if (src.kind === 'twitch' || src.kind === 'kick') {
-    curSrc = src; wantFile = false; note(''); showExt(src); if (!noOffer && src.type === 'video') offerResume(src);
+  } else if (src.kind === 'twitch' || src.kind === 'kick' || src.kind === 'vimeo' || src.kind === 'jellyfin') {
+    curSrc = src; wantFile = false; if(src.kind==='vimeo'||src.kind==='jellyfin')pendingCtl=null; note(''); showExt(src); if (!noOffer && src.type === 'video') offerResume(src);
   } else if (src.kind === 'url') {
     curSrc = src; note(''); setVideoSource(src.url); showPlayer(); if (!noOffer) offerResume(src);
   } else {
@@ -2044,18 +2064,39 @@ function applySource(src, noOffer) {
 sock.on('source', src => applySource(src));
 
 $('eLink').onclick = () => $('bLink').click();
-$('bLink').onclick = () => {
-  const url = (prompt('Cole o link do YouTube (vídeo ou playlist), da Twitch, do Kick ou o link direto de um vídeo (.mp4, .webm, .m3u8):') || '').trim();
-  if (!url) return;
-  const pli = playlistId(url);
-  if (pli && (!pli.hasVideo || confirm('Esse link faz parte de uma playlist.\n\nOK = carregar a playlist inteira\nCancelar = só este vídeo'))) return loadPlaylist(pli.list, true);
-  const src = parseLink(url);
-  if (src && src.error) return toast(src.error);
-  wantFile = false; note('');
-  if (src) { curSrc = src; if (src.kind === 'yt') showYt(src.id); else showExt(src); sock.emit('source', src); if (src.kind === 'yt' || src.type === 'video') offerResume(src); return; }
-  setVideoSource(url); showPlayer(); curSrc = { kind: 'url', url };
-  sock.emit('source', { kind: 'url', url }); offerResume(curSrc);
-};
+function openSourcePicker(queue=false){
+  modal('<h3>'+(queue?'Adicionar à fila':'Adicionar vídeo')+'</h3><form id="videoSourceForm" class="source-form"><label>Fonte<select id="videoSourceKind"><option value="auto">Detectar automaticamente</option><option value="video">Link direto MP4, WebM ou HLS</option><option value="vimeo">Vimeo</option><option value="jellyfin">Jellyfin (servidor próprio)</option></select></label><label>Link do vídeo<input id="videoSourceUrl" type="url" placeholder="https://…" maxlength="500" required autocomplete="off"></label><p id="videoSourceHint" class="small"></p><p class="small">O link será compartilhado com a sala. Use conteúdo autorizado; não cole senhas, chaves de API ou links privados com token.</p><p id="videoSourceError" class="err" role="alert"></p><button id="videoSourceSubmit" type="submit">'+(queue?'Adicionar à fila':'Abrir vídeo')+'</button></form>');
+  const select=$('videoSourceKind'),input=$('videoSourceUrl'),hint=$('videoSourceHint'),error=$('videoSourceError'),submit=$('videoSourceSubmit');
+  function describe(){
+    error.textContent='';
+    hint.textContent=select.value==='jellyfin'?(jellyfinBase?'Cole o link de detalhes do seu filme. Cada pessoa usa a própria conta no servidor.':'Jellyfin ainda não configurado. O administrador deve informar o endereço HTTPS do servidor próprio (JELLYFIN_BASE_URL).'):select.value==='vimeo'?'O vídeo deve permitir incorporação. Reprodução manual em cada aparelho.':select.value==='video'?'Use uma URL direta para um arquivo ou transmissão HLS com acesso permitido.':'YouTube, Twitch, Kick, Vimeo ou mídia direta. A sincronização depende da fonte.';
+    submit.disabled=select.value==='jellyfin'&&!jellyfinBase;
+  }
+  select.onchange=describe;describe();
+  $('videoSourceForm').onsubmit=e=>{
+    e.preventDefault();error.textContent='';const value=input.value.trim(),u=CineSources.url(value);
+    if(!u||(location.protocol==='https:'&&u.protocol!=='https:')){error.textContent='Use um endereço HTTPS válido.';return;}
+    let src;
+    if(select.value==='jellyfin')src=CineSources.jellyfin(value,jellyfinBase)||{error:'Link Jellyfin inválido. Use o link de detalhes sem token.'};
+    else if(select.value==='vimeo')src=CineSources.vimeo(value)||{error:'Link Vimeo inválido.'};
+    else if(select.value==='auto'){
+      const pli=playlistId(value);
+      if(pli&&(!pli.hasVideo||confirm('Carregar a playlist inteira?'))){closeModal();return loadPlaylist(pli.list,!queue);}
+      src=parseLink(value);
+    }
+    if(!src){const direct=CineSources.direct(value);if(!direct||/\.torrent$/i.test(u.pathname)){error.textContent='Use um link de vídeo direto, sem credenciais ou tokens.';return;}src={kind:'url',url:direct};}
+    if(src.error){error.textContent=src.error;return;}
+    submit.disabled=true;
+    sock.timeout(6000).emit(queue?'queue-add':'source',src,(err,result)=>{
+      if(err||!result?.ok){if(error.isConnected){error.textContent=result?.error||'Não foi possível confirmar a fonte. Tente novamente.';submit.disabled=false;}return;}
+      if(!queue){wantFile=false;pendingCtl=null;applySource(result.src);sesSrc(result.src);}
+      if(error.isConnected)closeModal();
+      if(queue)toast('Adicionado à fila.');
+    });
+  };
+  input.focus();
+}
+$('bLink').onclick=()=>openSourcePicker(false);
 $('bFile').onclick = () => { wantFile = false; $('file').click(); };
 $('file').onchange = e => {
   const f = e.target.files[0]; if (!f) return;
@@ -2401,13 +2442,7 @@ $('bSug').onclick = () => {
   $('wname').onclick = () => { const t = $('wq').value.trim(); if (t.length < 2) { toast('Escreva o nome do filme na caixa.'); return $('wq').focus(); } sock.emit('suggest', t); closeModal(); };
   $('wx').onclick = closeModal; $('wq').focus();
 };
-$('bQAdd').onclick = () => {
-  const u = (prompt('Cole o link do YouTube (vídeo ou playlist), Twitch, Kick ou de um vídeo (.mp4, .m3u8):') || '').trim(); if (!u) return;
-  const pli = playlistId(u);
-  if (pli && (!pli.hasVideo || confirm('Esse link faz parte de uma playlist.\n\nOK = colocar a playlist inteira na fila\nCancelar = só este vídeo'))) return loadPlaylist(pli.list, false);
-  const src = parseLink(u); if (src && src.error) return toast(src.error);
-  sock.emit('queue-add', src || { kind: 'url', url: u });
-};
+$('bQAdd').onclick=()=>openSourcePicker(true);
 $('bQNext').onclick = () => sock.emit('queue-next');
 v.onended = () => { if (isMod(sock.id)) sock.emit('queue-next'); };
 
@@ -2697,7 +2732,7 @@ sock.on('go321', ({ by }) => {
   const tick = () => {
     if (n > 0) { el.innerHTML = '<b>' + n + '</b>'; beep(520); n--; c321T = setTimeout(tick, 1000); return; }
     el.innerHTML = '<b class="go">▶</b>'; beep(880); setTimeout(() => el.classList.add('hide'), 700);
-    if (by === sock.id) { const c = cur(); sock.emit('ctl', { playing: true, time: c.t, type: 'play' }); applyCtl({ playing: true, time: c.t, type: 'play' }); }
+    if (by === sock.id && !noSync()) { const c = cur(); sock.emit('ctl', { playing: true, time: c.t, type: 'play' }); applyCtl({ playing: true, time: c.t, type: 'play' }); }
   };
   tick();
 });
@@ -3353,7 +3388,7 @@ $('bFav').onclick = () => {
 const SES = { at: 0, names: new Set(), src: [], react: {}, msgs: {} };
 function sesSrc(s) {
   if (!s || typeof s !== 'object') return;
-  const k = s.kind === 'file' ? 'f:' + s.name : s.kind === 'url' ? 'u:' + s.url : (s.kind || '?') + ':' + s.id;
+  const k = s.kind === 'file' ? 'f:' + s.name : (s.kind === 'url'||s.kind==='jellyfin') ? 'u:' + s.url : (s.kind || '?') + ':' + s.id;
   if (!SES.src.some(x => x.k === k)) SES.src.push({ k, s });
 }
 sock.on('joined', ({ users: list, state }) => { if (!SES.at) SES.at = Date.now(); (list || []).forEach(u => { if (u.id !== sock.id) SES.names.add(u.name); }); if (state && state.src) sesSrc(state.src); });
@@ -3365,6 +3400,8 @@ const sesTitle = x => {
   const s = x.s;
   if (s.kind === 'yt') { try { const e = (JSON.parse(localStorage.getItem('cs-resume') || '{}') || {})['yt:' + s.id]; if (e && e.title) return String(e.title).slice(0, 80); } catch (er) {} return ''; }
   if (s.kind === 'file') return cleanTitle(s.name);
+  if(s.kind==='jellyfin')return 'Vídeo do Jellyfin';
+  if(s.kind==='vimeo')return 'Vimeo: '+s.id;
   if (s.kind === 'url') return cleanTitle(decodeURIComponent((s.url || '').split('?')[0].split('/').pop() || '')).slice(0, 80);
   return '';
 };
@@ -3833,7 +3870,7 @@ async function showProfile(tab) {
 }
 (async () => {
   try {
-    const c = await api('GET', '/api/config'); AUTH.on = c.accounts; AUTH.avatars = c.avatars;
+    const c = await api('GET', '/api/config'); AUTH.on = c.accounts; AUTH.avatars = c.avatars; jellyfinBase=CineSources.base(c.jellyfinBase||'');
     if (AUTH.on) { try { AUTH.user = (await api('GET', '/api/me')).user; } catch (e) {} }
   } catch (e) {}
   renderAcct(); if (AUTH.user) pullFavs(); loadTop();

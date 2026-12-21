@@ -7,6 +7,8 @@ const http = require('http');
 const fs = require('fs');
 const crypto = require('crypto');
 const { createBackup } = require('./backup');
+const playerSources=require('./public/player-sources');
+const JELLYFIN_BASE=playerSources.base(process.env.JELLYFIN_BASE_URL||'');
 const { Server } = require('socket.io');
 let Pool; try { ({ Pool } = require('pg')); } catch (e) { Pool = null; }
 const AVATARS = ['🎬', '🍿', '🎥', '📽️', '🦊', '🐼', '🐙', '🦄', '🐸', '🐯', '🦉', '🐧', '🚀', '🎮', '🎧', '⭐', '🔥', '🌙', '🌈', '🍕', '🧛', '🤖', '👻', '🐳'];
@@ -33,12 +35,14 @@ const SCHEMA = [ // so cria o que nao existe; nunca apaga nada
 ];
 async function initDb(pool) { for (const sql of SCHEMA) await pool.query(sql); }
 
-const ql = r => r.queue.map(x => ({ qid: x.qid, kind: x.src.kind, type: x.src.type, id: x.src.id, url: x.src.url, title: x.title, by: x.by, byId: x.byId, voters: x.voters }));
+const ql = r => r.queue.map(x => ({ qid: x.qid, kind: x.src.kind, type: x.src.type, id: x.src.id, url: x.src.url, hash: x.src.hash, title: x.title, by: x.by, byId: x.byId, voters: x.voters }));
 function srcTitle(src) { // nome curto para fila e lista de salas
   if (!src) return '';
   if (src.kind === 'url') return titleFromUrl(src.url);
   if (src.kind === 'twitch') return 'Twitch: ' + (src.type === 'channel' ? 'canal ' : src.type === 'video' ? 'VOD ' : 'clipe ') + src.id;
   if (src.kind === 'kick') return 'Kick: ' + src.id;
+  if (src.kind === 'vimeo') return 'Vimeo: '+src.id;
+  if (src.kind === 'jellyfin') return 'Vídeo do Jellyfin';
   return '';
 }
 function titleFromUrl(u) {
@@ -305,7 +309,9 @@ function cleanSrc(src, allowFile) {
     return re && re.test(id) ? { kind: 'twitch', type: t, id } : null;
   }
   if (src.kind === 'kick') { const id = String(src.id || ''); return /^[\w-]{3,30}$/.test(id) ? { kind: 'kick', id } : null; }
-  if (src.kind === 'url') { const u = String(src.url || '').trim().slice(0, 500); return /^https?:\/\/\S+$/i.test(u) ? { kind: 'url', url: u } : null; }
+  if (src.kind === 'vimeo') return playerSources.vimeoSrc(src);
+  if (src.kind === 'jellyfin') return playerSources.jellyfin(src.url,JELLYFIN_BASE);
+  if (src.kind === 'url') { const u=playerSources.direct(src.url); return u?{kind:'url',url:u}:null; }
   if (allowFile && src.kind === 'file') { const n = String(src.name || '').replace(/[\r\n]/g, ' ').slice(0, 120); return n ? { kind: 'file', name: n } : null; }
   return null;
 }
@@ -379,8 +385,8 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
         if (rooms[code] || !/^[a-z0-9_-]{1,30}$/.test(code) || !d || typeof d !== 'object') continue;
         const j = d.jam;
         rooms[code] = {
-          state: d.state || null, host: null, restored: Date.now(), locked: !!d.locked, public: !!d.public,
-          chat: Array.isArray(d.chat) ? d.chat : [], queue: Array.isArray(d.queue) ? d.queue : [], poll: Array.isArray(d.poll) ? d.poll : [],
+          state: d.state?.src && cleanSrc(d.state.src,true) ? {...d.state,src:cleanSrc(d.state.src,true)} : null, host: null, restored: Date.now(), locked: !!d.locked, public: !!d.public,
+          chat: Array.isArray(d.chat) ? d.chat : [], queue: Array.isArray(d.queue) ? d.queue.filter(x=>x&&cleanSrc(x.src,false)).map(x=>({...x,src:cleanSrc(x.src,false)})) : [], poll: Array.isArray(d.poll) ? d.poll : [],
           pass: /^[0-9a-f]{64}$/.test(d.pass || '') ? Buffer.from(d.pass, 'hex') : null,
           quick: null, score: Object.assign(Object.create(null), d.score || {}), stats: {
             react: d.stats?.react || {}, msgs: Object.assign(Object.create(null), d.stats?.msgs || {}),
@@ -452,7 +458,7 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
     }
     next();
   });
-  api.get('/config', wrap(async (req, res) => { await ready; res.json({ accounts: dbOk, avatars: AVATARS, contact: /^[^\s@<>"']{1,64}@[^\s@<>"']{1,200}$/.test(process.env.CONTACT_EMAIL || '') ? process.env.CONTACT_EMAIL : '' }); }));
+  api.get('/config', wrap(async (req, res) => { await ready; res.json({ accounts: dbOk, avatars: AVATARS, jellyfinBase: JELLYFIN_BASE, contact: /^[^\s@<>"']{1,64}@[^\s@<>"']{1,200}$/.test(process.env.CONTACT_EMAIL || '') ? process.env.CONTACT_EMAIL : '' }); }));
   api.get('/movies/discover', wrap(async (req,res) => {
     if (!limitIp(req.ip,'discover',20,60000)) return res.status(429).json({error:'Espere um pouco para atualizar.'});
     if (!omdbOn()) return res.json({movies:CATALOG.map(([id,title])=>({id,title,year:'',poster:null})),provider:false});
@@ -1009,12 +1015,13 @@ io.on('connection', s => {
     io.to(s.room).emit('host', pub(r));
   });
 
-  s.on('source', src => {
-    if (!can(s)) return;
-    src = cleanSrc(src, true); if (!src) return;
+  s.on('source', (src,ack) => {
+    ack=typeof ack==='function'?ack:()=>{};
+    if (!can(s)) return ack({error:'Controles reservados ao anfitrião.'});
+    src = cleanSrc(src, true); if (!src) return ack({error:'Fonte inválida ou não autorizada.'});
     const r = rooms[s.room];
     r.state = { src, playing: false, time: 0, at: Date.now() }; r.stats.watched.push(src);
-    s.to(s.room).emit('source', src);
+    s.to(s.room).emit('source', src);ack({ok:true,src});
   });
   s.on('ctl', c => {
     if (!can(s) || !c || typeof c !== 'object') return;
@@ -1100,11 +1107,12 @@ io.on('connection', s => {
     const it = j.q.find(x => x.qid === String(qid)); if (!it) return;
     j.q = j.q.filter(x => x !== it); j.q.unshift(it); jamNext(r); jamPush(s.room);
   });
-  s.on('queue-add', src => {
+  s.on('queue-add', (src,ack) => {
+    ack=typeof ack==='function'?ack:()=>{};
     const r = rooms[s.room]; src = cleanSrc(src, false);
-    if (!r || !src || r.queue.length >= QUEUE_MAX) return;
+    if (!r || !src || r.queue.length >= QUEUE_MAX) return ack({error:'Fonte inválida, sala indisponível ou fila cheia.'});
     const it = { qid: Math.random().toString(36).slice(2, 9), src, title: srcTitle(src), by: s.name, byId: s.id, voters: [] };
-    r.queue.push(it); io.to(s.room).emit('queue', ql(r));
+    r.queue.push(it); io.to(s.room).emit('queue', ql(r));ack({ok:true});
     if (src.kind === 'yt') ytTitle(src.id).then(t => { if (t && r.queue.includes(it)) { it.title = t; io.to(s.room).emit('queue', ql(r)); } });
   });
   s.on('queue-add-many', ids => { // playlist do YouTube: o navegador le a lista e manda so os codigos (validados aqui)
