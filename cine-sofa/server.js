@@ -41,6 +41,10 @@ const SCHEMA = [ // so cria o que nao existe; nunca apaga nada
   `CREATE TABLE IF NOT EXISTS club_sessions (id TEXT PRIMARY KEY, club_id TEXT NOT NULL REFERENCES clubs(id) ON DELETE CASCADE, title TEXT NOT NULL, description TEXT NOT NULL DEFAULT '', starts_at TIMESTAMPTZ NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now())`,
   `CREATE INDEX IF NOT EXISTS club_sessions_start ON club_sessions(club_id,starts_at)`,
   `CREATE TABLE IF NOT EXISTS club_session_rsvps (session_id TEXT NOT NULL REFERENCES club_sessions(id) ON DELETE CASCADE, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, PRIMARY KEY(session_id,user_id))`,
+  `CREATE TABLE IF NOT EXISTS film_diary (id TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, title TEXT NOT NULL, day DATE NOT NULL, kind TEXT NOT NULL CHECK(kind IN ('watched','release')), note TEXT NOT NULL DEFAULT '', created_at TIMESTAMPTZ NOT NULL DEFAULT now())`,
+  `CREATE INDEX IF NOT EXISTS film_diary_user ON film_diary(user_id,day DESC)`,
+  `CREATE TABLE IF NOT EXISTS club_posts (id TEXT PRIMARY KEY, club_id TEXT NOT NULL REFERENCES clubs(id) ON DELETE CASCADE, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, body TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now())`,
+  `CREATE INDEX IF NOT EXISTS club_posts_club ON club_posts(club_id,created_at DESC)`,
   `CREATE TABLE IF NOT EXISTS history (id SERIAL PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), room TEXT NOT NULL, joined_at TIMESTAMPTZ NOT NULL DEFAULT now(), left_at TIMESTAMPTZ)`,
 ];
 async function initDb(pool) { for (const sql of SCHEMA) await pool.query(sql); }
@@ -484,7 +488,7 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
     });
   });
   const DUMMY = 'scrypt$' + '00'.repeat(16) + '$' + '00'.repeat(64);
-  const wrap = fn => (req, res, next) => fn(req, res, next).catch(e => { console.error('api:', e.message); res.status(500).json({ error: 'Erro interno.' }); });
+  const wrap = fn => (req, res, next) => fn(req, res, next).catch(e => { console.error('api_error', {method:req.method, route:req.route?.path||'middleware', code:/^[A-Z0-9_]{1,24}$/.test(String(e.code||''))?e.code:'unknown'}); res.status(500).json({ error: 'Erro interno.' }); });
   async function startSession(req, res, uid) {
     const tok = crypto.randomBytes(32).toString('hex');
     await q('INSERT INTO sessions(token_hash, user_id, expires_at) VALUES($1, $2, $3)', [sha(tok), uid, new Date(Date.now() + 30 * 864e5)]);
@@ -674,6 +678,25 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
   api.get('/me/history', need, wrap(async (req, res) => {
     res.json({ items: (await q('SELECT room, joined_at, left_at FROM history WHERE user_id = $1 ORDER BY joined_at DESC LIMIT 50', [req.user.id])).rows });
   }));
+  api.get('/me/diary',need,wrap(async(req,res)=>{
+    const entries=(await q('SELECT id,title,day::text,kind,note FROM film_diary WHERE user_id=$1 ORDER BY day DESC,created_at DESC LIMIT 200',[req.user.id])).rows;
+    res.json({entries});
+  }));
+  api.post('/me/diary',need,wrap(async(req,res)=>{
+    if(!limitIp(req.ip,'diary-write',20,60000))return res.status(429).json({error:'Tente novamente em instantes.'});
+    const title=txt(req.body?.title,100),note=txt(req.body?.note,500),day=req.body?.day,kind=req.body?.kind;
+    const stamp=typeof day==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(day)?Date.parse(day+'T00:00:00Z'):NaN;
+    if(!title||!['watched','release'].includes(kind)||!Number.isFinite(stamp)||new Date(stamp).toISOString().slice(0,10)!==day||day<'1900-01-01'||day>'2100-12-31')return res.status(400).json({error:'Informe título, tipo e data válidos.'});
+    const id=crypto.randomBytes(8).toString('hex');
+    const result=await q('INSERT INTO film_diary(id,user_id,title,day,kind,note) SELECT $1,$2,$3,$4,$5,$6 WHERE (SELECT count(*) FROM film_diary WHERE user_id=$2)<200 RETURNING id',[id,req.user.id,title,day,kind,note]);
+    if(!result.rows.length)return res.status(409).json({error:'Limite de 200 registros atingido.'});
+    res.status(201).json({id});
+  }));
+  api.delete('/me/diary/:id',need,wrap(async(req,res)=>{
+    if(!/^[a-f0-9]{16}$/.test(req.params.id))return res.sendStatus(404);
+    const result=await q('DELETE FROM film_diary WHERE id=$1 AND user_id=$2 RETURNING id',[req.params.id,req.user.id]);
+    if(!result.rows.length)return res.sendStatus(404);res.json({ok:true});
+  }));
   api.get('/me/export', need, wrap(async (req, res) => { // direito de acesso aos dados (LGPD)
     const u = req.user, fav = (await q('SELECT room, created_at FROM favorites WHERE user_id = $1', [u.id])).rows;
     const his = (await q('SELECT room, joined_at, left_at FROM history WHERE user_id = $1 ORDER BY joined_at DESC LIMIT 5000', [u.id])).rows;
@@ -684,7 +707,9 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
     const clubs=(await q("SELECT c.name, CASE WHEN c.owner_id=$1 THEN 'owner' ELSE m.status END AS role FROM clubs c LEFT JOIN club_members m ON m.club_id=c.id AND m.user_id=$1 WHERE c.owner_id=$1 OR m.user_id=$1",[u.id])).rows;
     const programacao=(await q('SELECT s.title,s.description,s.starts_at,c.name AS club FROM club_sessions s JOIN clubs c ON c.id=s.club_id WHERE c.owner_id=$1 ORDER BY s.starts_at DESC',[u.id])).rows;
     const presencas=(await q('SELECT s.title,s.starts_at,c.name AS club FROM club_session_rsvps r JOIN club_sessions s ON s.id=r.session_id JOIN clubs c ON c.id=s.club_id WHERE r.user_id=$1 AND (c.owner_id=$1 OR EXISTS(SELECT 1 FROM club_members m WHERE m.club_id=c.id AND m.user_id=$1 AND m.status=\'accepted\'))',[u.id])).rows;
-    res.json({ programacao, presencas, clubes:clubs, conta: { usuario: u.username, email: u.email, avatar: AVATARS[+u.avatar] || AVATARS[0], bio: u.bio, status: u.status, foto_perfil: u.photo || null, compartilhar_perfil: !!u.share_profile, capa_perfil:profileCover(u.profile_cover), mensagens_enviadas: u.msg_count, criada_em: u.created_at }, favoritas: fav, historico: his, avaliacoes: avs, bloqueados: blk.map(x => x.username), amigos: ami.map(x => ({ usuario: x.username, situacao: x.status === 'accepted' ? 'amigo' : 'pedido pendente' })) });
+    const diario=(await q('SELECT title,day::text,kind,note FROM film_diary WHERE user_id=$1',[u.id])).rows;
+    const mural=(await q('SELECT p.body,p.created_at,c.name AS club FROM club_posts p JOIN clubs c ON c.id=p.club_id WHERE p.user_id=$1',[u.id])).rows;
+    res.json({ diario,mural,programacao, presencas, clubes:clubs, conta: { usuario: u.username, email: u.email, avatar: AVATARS[+u.avatar] || AVATARS[0], bio: u.bio, status: u.status, foto_perfil: u.photo || null, compartilhar_perfil: !!u.share_profile, capa_perfil:profileCover(u.profile_cover), mensagens_enviadas: u.msg_count, criada_em: u.created_at }, favoritas: fav, historico: his, avaliacoes: avs, bloqueados: blk.map(x => x.username), amigos: ami.map(x => ({ usuario: x.username, situacao: x.status === 'accepted' ? 'amigo' : 'pedido pendente' })) });
   }));
   api.delete('/me', need, wrap(async (req, res) => { // exclusao da conta (LGPD)
     if (!limitIp(req.ip, 'del', 5, 600000)) return res.status(429).json({ error: 'Muitas tentativas. Espere alguns minutos.' });
@@ -951,6 +976,24 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
   api.delete('/clubs/:id/sessions/:sid',wrap(async(req,res)=>{
     const id=clubId(req.params.id),sid=clubId(req.params.sid);if(!id||!sid)return clubMissing(res);
     const result=await q('DELETE FROM club_sessions s USING clubs c WHERE s.id=$1 AND c.id=$2 AND s.club_id=c.id AND c.owner_id=$3 RETURNING s.id',[sid,id,req.user.id]);
+    if(!result.rows.length)return clubMissing(res);res.json({ok:true});
+  }));
+  api.get('/clubs/:id/posts',wrap(async(req,res)=>{
+    const c=await clubAccess(req.params.id,req.user.id);if(!c||c.role==='invited')return clubMissing(res);
+    const posts=(await q('SELECT p.id,p.body,p.created_at,u.username,p.user_id=$2 AS mine FROM club_posts p JOIN users u ON u.id=p.user_id WHERE p.club_id=$1 ORDER BY p.created_at DESC LIMIT 50',[c.id,req.user.id])).rows;
+    res.json({posts,owner:c.role==='owner'});
+  }));
+  api.post('/clubs/:id/posts',wrap(async(req,res)=>{
+    const c=await clubAccess(req.params.id,req.user.id);if(!c||c.role==='invited')return clubMissing(res);
+    const body=txt(req.body?.body,500);if(!body)return res.status(400).json({error:'Escreva uma mensagem.'});
+    const id=crypto.randomBytes(8).toString('hex');
+    const result=await q('INSERT INTO club_posts(id,club_id,user_id,body) SELECT $1,$2,$3,$4 WHERE (SELECT count(*) FROM club_posts WHERE club_id=$2)<200 RETURNING id',[id,c.id,req.user.id,body]);
+    if(!result.rows.length)return res.status(409).json({error:'Mural cheio. Exclua uma publicação antiga.'});
+    res.status(201).json({id});
+  }));
+  api.delete('/clubs/:id/posts/:pid',wrap(async(req,res)=>{
+    const c=await clubAccess(req.params.id,req.user.id);if(!c||c.role==='invited'||!clubId(req.params.pid))return clubMissing(res);
+    const result=await q('DELETE FROM club_posts WHERE id=$1 AND club_id=$2 AND (user_id=$3 OR $4) RETURNING id',[req.params.pid,c.id,req.user.id,c.role==='owner']);
     if(!result.rows.length)return clubMissing(res);res.json({ok:true});
   }));
   api.get('/clubs/:id',wrap(async(req,res)=>{

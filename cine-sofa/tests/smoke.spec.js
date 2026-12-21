@@ -10,7 +10,7 @@ const socialCookie='a'.repeat(64), tokenHash=crypto.createHash('sha256').update(
 const bobCookie='b'.repeat(64),bobHash=crypto.createHash('sha256').update(bobCookie).digest('hex');
 const clubFixture={id:'0123456789abcdef',owner_id:1,owner:'Alice',name:'Cine de sexta',description:'Filmes entre amigos',room_info:null,is_public:false,cover:'cinema'};
 let membership='invited',profileCover='cinema';
-const clubSessionFixtures=[],clubRsvps=new Map();
+const clubSessionFixtures=[],clubRsvps=new Map(),diaryFixtures=[],postFixtures=[];
 const path = require('node:path');
 let server, base;
 const fixture = path.join(__dirname,'../public/__test');
@@ -20,6 +20,12 @@ test.beforeAll(async () => {
   // All account queries are fake and never reach production.
   server=build({query:async(sql,args=[])=>{
     if(sql.includes('FROM sessions s JOIN users u')&&args[0]===tokenHash)return {rows:[{id:1,username:'Alice',username_lc:'alice',avatar:'0',bio:'',status:'',email:'test@example.invalid',msg_count:0,created_at:new Date(),share_profile:false,profile_cover:profileCover}]};
+    if(sql.startsWith('SELECT id,title,day::text,kind,note FROM film_diary'))return {rows:diaryFixtures.filter(d=>d.user_id===args[0])};
+    if(sql.startsWith('INSERT INTO film_diary')){const [id,user_id,title,day,kind,note]=args;diaryFixtures.push({id,user_id,title,day,kind,note});return {rows:[{id}]};}
+    if(sql.startsWith('DELETE FROM film_diary')){const i=diaryFixtures.findIndex(x=>x.id===args[0]&&x.user_id===args[1]);if(i<0)return{rows:[]};diaryFixtures.splice(i,1);return {rows:[{id:args[0]}]};}
+    if(sql.startsWith('SELECT p.id,p.body,p.created_at'))return{rows:postFixtures.filter(x=>x.club_id===args[0]).map(x=>({...x,mine:x.user_id===args[1]}))};
+    if(sql.startsWith('INSERT INTO club_posts')){const [id,club_id,user_id,body]=args;postFixtures.push({id,club_id,user_id,body,username:user_id===1?'Alice':'Bob',created_at:new Date()});return{rows:[{id}]};}
+    if(sql.startsWith('DELETE FROM club_posts')){const i=postFixtures.findIndex(x=>x.id===args[0]&&x.club_id===args[1]&&(x.user_id===args[2]||args[3]));if(i<0)return{rows:[]};postFixtures.splice(i,1);return{rows:[{id:args[0]}]};}
     if(sql.includes('UPDATE users SET bio = $1')){profileCover=args[5]||profileCover;return{rows:[{id:1,username:'Alice',username_lc:'alice',avatar:args[2],bio:args[0],status:args[1],profile_cover:profileCover,share_profile:args[4]}]};}
     if(sql.includes('FROM sessions s JOIN users u')&&args[0]===bobHash)return {rows:[{id:2,username:'Bob',username_lc:'bob',avatar:'1',bio:'',status:'',email:'bob@example.invalid',msg_count:0,created_at:new Date()}]};
     if(sql.includes('WHERE c.is_public AND c.owner_id<>$1'))return {rows:clubFixture.is_public&&args[0]===2&&!membership?[{id:clubFixture.id,name:clubFixture.name,description:clubFixture.description,owner:clubFixture.owner,member_count:1}]:[]};
@@ -749,4 +755,25 @@ test('mobile chat mentions select the recipient and voice control is independent
     await bia.locator('#voiceMute').click();await expect.poll(()=>bia.locator('#va-test').evaluate(a=>a.muted)).toBe(true);
     await expect.poll(()=>bia.locator('#v').evaluate(v=>v.muted)).toBe(false);
   }finally{for(const ctx of contexts)await ctx.close();}
+});
+
+test('private diary and club wall: access boundaries and mobile economy preference',async({request,browser})=>{
+  const alice={cookie:'cs_sid='+socialCookie,'x-cs':'1'},bob={cookie:'cs_sid='+bobCookie,'x-cs':'1'};
+  const data={title:'Teste de cinema',day:'2026-12-21',kind:'watched',note:'Privado'};
+  expect((await request.post(base+'/api/me/diary',{headers:alice,data:{...data,day:'2026-02-30'}})).status()).toBe(400);
+  const result=await request.post(base+'/api/me/diary',{headers:alice,data});expect(result.status()).toBe(201);const {id}=await result.json();
+  expect((await (await request.get(base+'/api/me/diary',{headers:bob})).json()).entries).toEqual([]);
+  expect((await request.delete(base+'/api/me/diary/'+id,{headers:bob})).status()).toBe(404);
+  const url=base+'/api/clubs/'+clubFixture.id+'/posts';membership='invited';
+  expect((await request.get(url,{headers:bob})).status()).toBe(404);
+  expect((await request.post(url,{headers:bob,data:{body:'sem acesso'}})).status()).toBe(404);
+  const post=await request.post(url,{headers:alice,data:{body:'Uma sessão em breve'}});expect(post.status()).toBe(201);
+  const pid=(await post.json()).id;membership='accepted';
+  expect((await (await request.get(url,{headers:bob})).json()).posts[0].body).toBe('Uma sessão em breve');
+  expect((await request.delete(url+'/'+pid,{headers:bob})).status()).toBe(404);
+  const ctx=await browser.newContext({viewport:{width:360,height:740},isMobile:true,hasTouch:true,reducedMotion:'reduce'});const errs=[];
+  try{await ctx.addCookies([{name:'cs_sid',value:socialCookie,url:base}]);const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));await p.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());await p.goto(base);await p.locator('#bProfile').click();await p.locator('[data-t="diario"]').click();await expect(p.locator('.journal-row')).toContainText('Teste de cinema');await p.locator('[data-t="retrospectiva"]').click();await expect(p.locator('#mbody')).toContainText('O seu cinema em');await p.locator('#rdProfileLook').click();await p.locator('#apEconomy').selectOption('on');await p.locator('#apApply').click();await expect(p.locator('html')).toHaveAttribute('data-economy','on');await p.reload();await expect(p.locator('html')).toHaveAttribute('data-economy','on');expect(errs).toEqual([]);
+  }finally{await ctx.close();}
+  expect((await request.delete(url+'/'+pid,{headers:alice})).status()).toBe(200);
+  expect((await request.delete(base+'/api/me/diary/'+id,{headers:alice})).status()).toBe(200);
 });
