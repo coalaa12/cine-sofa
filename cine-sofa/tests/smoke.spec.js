@@ -418,3 +418,41 @@ test('session curtains and reduced motion do not delay shared start',async({brow
     await a.locator('#bLeave').click();await expect(a.locator('#lobby')).toBeVisible();
   }finally{for(const ctx of contexts)await ctx.close();}
 });
+
+test('file transmission negotiates with viewers including late join and stops cleanly',async({browser})=>{
+  if(process.env.CS_SIGNAL_ONLY)test.info().annotations.push({type:'limitation',description:'ICE media transport not available in restricted network; only signaling and track setup tested.'});
+  const file=path.join(fixture,'cast.mp4');
+  execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-y','-f','lavfi','-i','testsrc=size=160x90:rate=15','-f','lavfi','-i','sine=frequency=440','-t','45','-c:v','libx264','-pix_fmt','yuv420p','-c:a','aac','-movflags','+faststart',file]);
+  const room='cast-'+Date.now(), contexts=[], errors=[];
+  const visitor=async(name,blockSound=false)=>{
+    const ctx=await browser.newContext();contexts.push(ctx);
+    if(blockSound)await ctx.addInitScript(()=>{
+      const original=HTMLMediaElement.prototype.play;
+      HTMLMediaElement.prototype.play=function(){
+        if(this.id==='s'&&!this.muted&&!navigator.userActivation.isActive)return Promise.reject(new DOMException('autoplay','NotAllowedError'));
+        return original.call(this);
+      };
+    });
+    const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));
+    await p.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());
+    await p.goto(base);await p.locator('#name').fill(name);await p.locator('#code').fill(room);await p.locator('#enter').click();await expect(p.locator('#room')).toBeVisible();return p;
+  };
+  const signaling=p=>expect.poll(()=>p.evaluate(()=>({
+    stable:Object.values(peers).some(pc=>pc.signalingState==='stable'&&pc.localDescription&&pc.remoteDescription),
+    audio:!!scr.srcObject?.getAudioTracks().length,video:!!scr.srcObject?.getVideoTracks().length
+  })),{timeout:15000}).toEqual({stable:true,audio:true,video:true});
+  const frames=p=>expect.poll(()=>p.locator('#s').evaluate(e=>({width:e.videoWidth,playing:!e.paused})),{timeout:25000}).toEqual({width:160,playing:true});
+  try{
+    const host=await visitor('Host'), viewer=await visitor('Viewer',true);
+    await host.locator('#castfile').setInputFiles(file);
+    await host.locator('#v').evaluate(e=>e.play());
+    await signaling(viewer);
+    if(!process.env.CS_SIGNAL_ONLY)await frames(viewer);
+    const late=await visitor('Late');
+    await signaling(late);
+    if(!process.env.CS_SIGNAL_ONLY)await frames(late);
+    await host.locator('#bCast').click();
+    await expect(viewer.locator('#s')).toBeHidden();await expect(late.locator('#s')).toBeHidden();
+    expect(errors).toEqual([]);
+  }finally{await Promise.all(contexts.map(c=>c.close()));}
+});

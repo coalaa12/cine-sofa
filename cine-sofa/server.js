@@ -1042,7 +1042,7 @@ io.on('connection', s => {
     if (r.restored) { delete r.restored; r.host = s.id; }
     let state = r.state;
     if (state && state.playing) state = { ...state, time: state.time + (Date.now() - state.at) / 1000 };
-    s.emit('joined', { id: s.id, state, users: users(room), host: r.host, mods: r.mods ? [...r.mods] : [], locked: r.locked, pw: !!r.pass, public: !!r.public, club:!!r.club, info:roomInfo(r.info), subs: r.subs ? { name: r.subs.name, key: r.subs.key } : null, jam: jamView(r, room), chat: r.chat, queue: ql(r), poll: r.poll, quick: r.quick ? qv(r) : null, voice: [...r.voice] });
+    s.emit('joined', { id: s.id, state, users: users(room), host: r.host, mods: r.mods ? [...r.mods] : [], locked: r.locked, pw: !!r.pass, public: !!r.public, club:!!r.club, info:roomInfo(r.info), subs: r.subs ? { name: r.subs.name, key: r.subs.key } : null, jam: jamView(r, room), chat: r.chat, queue: ql(r), poll: r.poll, quick: r.quick ? qv(r) : null, voice: [...r.voice], sharer: r.sharer });
     io.to(room).emit('room-ready', readyView(r, room));
     if (r.breakState?.endsAt > Date.now()) s.emit('break', {...r.breakState, serverNow: Date.now()});
     s.to(room).emit('user-joined', { id: s.id, name: s.name, av: s.user ? AVATARS[+s.user.avatar] || AVATARS[0] : '', ph: photoUrl(s.user), acct: !!s.user });
@@ -1346,10 +1346,13 @@ io.on('connection', s => {
   });
 
   /* ---------- transmissao de tela/arquivo: so uma pessoa por vez ---------- */
-  s.on('share-start', () => {
-    const r = rooms[s.room]; if (!r) return;
-    if ((r.sharer && r.sharer !== s.id) || !can(s)) return s.emit('share-denied');
+  s.on('share-start', ack => {
+    const r = rooms[s.room], reply = typeof ack === 'function' ? ack : () => {};
+    if (!r || (r.sharer && r.sharer !== s.id) || !can(s)) {
+      reply({ok:false}); return s.emit('share-denied');
+    }
     r.sharer = s.id;
+    reply({ok:true}); s.to(s.room).emit('share-active', {id:s.id});
   });
   s.on('share-stop', () => {
     const r = rooms[s.room];
@@ -1362,6 +1365,7 @@ io.on('connection', s => {
   s.on('signal', ({ to, data } = {}) => {
     const r = rooms[s.room], t = io.sockets.sockets.get(to);
     if (!r || !t || t.room !== s.room || !data || typeof data !== 'object') return;
+    if (r.sharer !== s.id && r.sharer !== to) return;
     if (data.sdp && data.sdp.type === 'offer' && r.sharer !== s.id) return; // so quem transmite pode ofertar
     t.emit('signal', { from: s.id, data });
   });
