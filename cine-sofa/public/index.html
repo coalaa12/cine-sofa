@@ -830,7 +830,7 @@ input[type=date],input[type=time]{color-scheme:dark}
 .pw button.x{flex:none}
 .wsp{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 </style>
-<link rel="stylesheet" href="/redesign.css?v=plugins-1">
+<link rel="stylesheet" href="/redesign.css?v=mobile-chat-2">
 <link rel="stylesheet" href="/vendor/swiper-14.5.0.css">
 <link rel="stylesheet" href="/visual-effects.css?v=8">
 </head>
@@ -1051,6 +1051,7 @@ input[type=date],input[type=time]{color-scheme:dark}
       <button role="tab" id="mtPeople" data-m="people" aria-selected="false">Pessoas</button>
       <button role="tab" id="mtTools" data-m="tools" aria-selected="false">Controles</button>
     </div>
+    <div id="shareStatus" class="hide" role="status"><span id="shareStatusText"></span><button id="shareAction" type="button" class="sec hide"></button></div>
     <div id="note" class="note hide"></div>
     <div id="brk" class="note hide"></div>
     <div id="panel">
@@ -1150,12 +1151,12 @@ input[type=date],input[type=time]{color-scheme:dark}
     <input id="srt" type="file" aria-hidden="true" tabindex="-1" accept=".srt,.vtt" class="hide">
   </section>
   <aside aria-label="Chat e pessoas">
-    <div class="chat-heading"><h2><i data-ic="chat"></i> Chat da sala</h2><button type="button" id="rdPeopleToggle" class="sec" title="Recolher lista de pessoas" aria-label="Recolher lista de pessoas" aria-expanded="true" aria-controls="who"><i data-ic="user"></i></button><button type="button" id="rdVoice" class="sec" aria-label="Entrar no áudio"><i data-ic="headphones"></i><span>Entrar no áudio</span></button></div>
+    <div class="chat-heading"><h2><i data-ic="chat"></i> Chat da sala</h2><button type="button" id="rdPeopleToggle" class="sec" title="Recolher lista de pessoas" aria-label="Recolher lista de pessoas" aria-expanded="true" aria-controls="who"><i data-ic="user"></i></button><button type="button" id="expandChat" class="sec mobile-chat-only" aria-pressed="false" aria-label="Ampliar chat" title="Ampliar chat"><i data-ic="chat"></i><span>Ampliar</span></button><button type="button" id="rdVoice" class="sec" aria-label="Entrar no áudio"><i data-ic="headphones"></i><span>Entrar no áudio</span></button></div>
     <div id="who"></div>
     <div id="log" aria-live="polite"></div><button id="jump" class="hide" type="button">↓ Novas mensagens</button>
     <div id="typing" class="small" aria-live="polite"></div>
     <div id="rbar" class="hide"><span id="rtxt"></span><button type="button" class="ic" id="rcancel" aria-label="Cancelar">✕</button></div>
-    <form id="chat"><input id="msg" placeholder="Escreva uma mensagem" autocomplete="off"><button type="button" class="sec" id="bEmoji" title="Emojis" aria-label="Inserir emoji" aria-expanded="false"><i data-ic="smile"></i></button><button type="button" class="sec" id="bPhoto" title="Enviar foto" aria-label="Enviar foto"><i data-ic="image"></i></button><input type="file" id="photoFile" accept="image/*" class="hide"><button type="button" class="sec" id="bRec" title="Gravar áudio" aria-label="Gravar áudio"><i data-ic="mic"></i></button><div id="recbar"><i class="rdot"></i><b id="rtime">0:00</b><span class="small">Gravando… (máx. 1 min)</span><button type="button" class="sec" id="rcan">Cancelar</button><button type="button" id="rsend">Enviar</button></div><button type="button" class="sec" id="bSticker" title="Figurinhas e GIFs" aria-label="Figurinhas e GIFs"><i data-ic="image"></i></button><button>Enviar</button></form>
+    <form id="chat"><input id="msg" aria-label="Mensagem" placeholder="Mensagem..." autocomplete="off" enterkeyhint="send"><button type="button" class="sec" id="bEmoji" title="Emojis" aria-label="Inserir emoji" aria-expanded="false"><i data-ic="smile"></i></button><button type="button" id="chatMore" class="sec mobile-chat-only" aria-expanded="false" aria-label="Mais opções do chat" title="Mais opções"><i data-ic="plus"></i></button><button type="button" class="sec" id="bPhoto" title="Enviar foto" aria-label="Enviar foto"><i data-ic="image"></i></button><input type="file" id="photoFile" accept="image/*" class="hide"><button type="button" class="sec" id="bRec" title="Gravar áudio" aria-label="Gravar áudio"><i data-ic="mic"></i></button><div id="recbar"><i class="rdot"></i><b id="rtime">0:00</b><span class="small">Gravando… (máx. 1 min)</span><button type="button" class="sec" id="rcan">Cancelar</button><button type="button" id="rsend">Enviar</button></div><button type="button" class="sec" id="bSticker" title="Figurinhas e GIFs" aria-label="Figurinhas e GIFs"><i data-ic="image"></i></button><button id="send" type="submit">Enviar</button></form>
   </aside>
 </div>
 
@@ -1278,7 +1279,7 @@ sock.on('joined', ({ id, state, users: list, host, mods, locked: lk, pw, public:
   hostId = host; modIds = mods || []; locked = lk; isPublic = !!pub; isClub=!!club; hasPw = !!pw; $('log').innerHTML = ''; atBottom = true; newBelow = 0; $('jump').classList.add('hide'); loadingHist = true; (chat || []).forEach(showMsg); loadingHist = false; renderQueue(queue || []); renderPoll(poll || []); renderQuick(qk);
   users = {}; list.forEach(u => { users[u.id] = u.name; meta[u.id] = { av: u.av, ph: u.ph, acct: u.acct }; });
   $('sofaRadioAudio').pause(); // Rádio Sofá nunca toca dentro da sala.
-  $('lobby').classList.add('hide'); $('room').classList.remove('hide'); requestAnimationFrame(inkTabs);
+  $('lobby').classList.add('hide'); $('room').classList.remove('hide'); document.body.classList.add('room-open'); requestAnimationFrame(inkTabs);
   { const toEnd = () => { const l = $('log'); l.scrollTop = l.scrollHeight; atBottom = true; }; toEnd(); requestAnimationFrame(toEnd); setTimeout(toEnd, 250); } // o historico foi montado com a sala escondida: vai para o fim agora que ela apareceu
   renderRoomInfo(info); remember(room); syncFav();
   if(firstArrival)window.CineVisual?.viewArrival('room');
@@ -1524,7 +1525,7 @@ $('msg').addEventListener('keydown', e => { if (e.key === 'Escape' && comp) canc
 
 function jump(id) {
   const t = rowById(id); if (!t) return toast('Essa mensagem não está mais no chat.');
-  t.scrollIntoView({ block: 'center', behavior: RM()?'auto':'smooth' }); t.classList.add('flash'); setTimeout(() => t.classList.remove('flash'), 1600);
+  const l=$('log');l.scrollTo({top:l.scrollTop+t.getBoundingClientRect().top-l.getBoundingClientRect().top-(l.clientHeight-t.offsetHeight)/2,behavior:RM()?'auto':'smooth'}); t.classList.add('flash'); setTimeout(() => t.classList.remove('flash'), 1600);
 }
 const MSG_EMOJIS = ['👍', '❤️', '😂', '😮', '😢', '🔥', '👏'];
 function openPick(btn, id) {
@@ -3296,9 +3297,9 @@ sock.on('draw-clear', id => { for (const k of [...DR.strokes.keys()]) if (k.star
 const touch = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 const canShare = !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia);
 const canCap = !!(HTMLMediaElement.prototype.captureStream || HTMLMediaElement.prototype.mozCaptureStream);
-if (touch || (!canShare && window.isSecureContext)) $('bShare').classList.add('hide'); // sem https o navegador esconde a API: o botao fica e explica
+if (!canShare) $('bShare').dataset.hint='Requer navegador com captura de tela (normalmente no computador)';
 if (touch || !canCap) $('bCast').classList.add('hide');
-if ($('bShare').classList.contains('hide') && $('bCast').classList.contains('hide')) $('qual').classList.add('hide');
+if (!canShare && $('bCast').classList.contains('hide')) $('qual').classList.add('hide');
 function checkAudio() {
   const none = v.webkitAudioDecodedByteCount === 0 || v.mozHasAudio === false;
   if (none && !v.paused && !v.muted && v.volume > 0 && v.currentTime > 2)
@@ -3986,14 +3987,42 @@ function setM(m) {
   $('room').dataset.m = m;
   document.querySelectorAll('#mtabs button').forEach(b => { const on = b.dataset.m === m; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
   if (m === 'chat') { unread = 0; $('unread').classList.add('hide'); $('log').scrollTop = $('log').scrollHeight; }
+  if (m !== 'chat') { setChatExpanded(false); chatMore(false); }
   if (m === 'tools') $('mtTools').classList.remove('dot');
 }
 function ping() { if (isMob() && $('room').dataset.m !== 'tools') $('mtTools').classList.add('dot'); }
 $('mtabs').onclick = e => { const b = e.target.closest('button'); if (b) setM(b.dataset.m); };
-if (window.visualViewport) {
-  const setVh = () => document.documentElement.style.setProperty('--vh', visualViewport.height + 'px');
-  visualViewport.addEventListener('resize', setVh); setVh();
+const chatRoom=$('room'), messageField=$('msg');
+function setChatExpanded(on){
+  chatRoom.classList.toggle('chat-expanded',on);
+  $('expandChat').setAttribute('aria-pressed',String(on));
+  $('expandChat').setAttribute('aria-label',on?'Voltar ao vídeo':'Ampliar chat');
+  $('expandChat').querySelector('span').textContent=on?'Vídeo':'Ampliar';
+  if(atBottom)requestAnimationFrame(()=>$('log').scrollTop=$('log').scrollHeight);
 }
+$('expandChat').onclick=()=>setChatExpanded(!chatRoom.classList.contains('chat-expanded'));
+function chatMore(on){$('chat').classList.toggle('more-open',on);$('chatMore').setAttribute('aria-expanded',String(on));}
+$('chatMore').onclick=()=>chatMore(!$('chat').classList.contains('more-open'));
+messageField.addEventListener('focus',()=>chatMore(false));
+let restingHeight=window.visualViewport?.height||innerHeight, restingWidth=innerWidth;
+function updateMobileViewport(){
+  const vv=window.visualViewport,h=Math.round(vv?.height||innerHeight),width=innerWidth;
+  const focused=document.activeElement===messageField;
+  if(Math.abs(restingWidth-width)>80){restingHeight=h;restingWidth=width;}
+  if(!focused)restingHeight=Math.max(restingHeight,h);
+  const keyboard=isMob()&&focused&&(restingHeight-h>110||h<500);
+  document.documentElement.style.setProperty('--vh',h+'px');
+  document.documentElement.style.setProperty('--vv-top',Math.round(vv?.offsetTop||0)+'px');
+  chatRoom.classList.toggle('chat-keyboard',keyboard);
+  if(atBottom&&focused)requestAnimationFrame(()=>$('log').scrollTop=$('log').scrollHeight);
+}
+window.visualViewport?.addEventListener('resize',updateMobileViewport);
+window.visualViewport?.addEventListener('scroll',updateMobileViewport);
+addEventListener('resize',updateMobileViewport);
+messageField.addEventListener('focus',updateMobileViewport);
+messageField.addEventListener('blur',()=>requestAnimationFrame(updateMobileViewport));
+updateMobileViewport();
+new ResizeObserver(()=>{if(atBottom&&chatRoom.dataset.m==='chat')$('log').scrollTop=$('log').scrollHeight;}).observe($('log'));
 
 /* ---------- Transmitir arquivo (so o anfitriao precisa ter o filme) ---------- */
 let fileCast = false, fileJob = 0, fileURL = null, captureTimer;
@@ -4050,12 +4079,9 @@ sock.on('count', () => {
 });
 
 /* ---------- Tela compartilhada (WebRTC) ---------- */
-async function setLocal(pc, d) {
-  try {
-    await pc.setLocalDescription({ type: d.type, sdp: d.sdp.replace(/a=fmtp:(\d+) ([^\r\n]*useinbandfec=1[^\r\n]*)/g, 'a=fmtp:$1 $2;stereo=1;sprop-stereo=1;maxaveragebitrate=128000') });
-  } catch (e) { await pc.setLocalDescription(d); }
-}
-let sharingActive=false, currentSharer=null, shareWait, shareEpoch=0;
+// Keep the browser's negotiated codecs/SDP intact for mobile compatibility.
+const setLocal=(pc,description)=>pc.setLocalDescription(description);
+let sharingActive=false, currentSharer=null, shareWait, shareEpoch=0, shareRetry=0, shareRetrying=false, sharePicking=false;
 const shareMeta=new Map(), earlyIce=new Map(), pendingOffers=new Map();
 const sessionId=()=>crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36)+Math.random().toString(36).slice(2);
 const valid=m=>shareMeta.get(m.id)===m;
@@ -4066,22 +4092,41 @@ function closeSharePeer(id){
 }
 function closeAllSharePeers(){Object.keys(peers).forEach(closeSharePeer);earlyIce.clear();pendingOffers.clear();}
 function sendShare(m,data){if(valid(m))sock.emit('signal',{to:m.id,data:{...data,session:m.session}});}
+function shareStatus(text='',action='',handler=null){
+  $('shareStatus').classList.toggle('hide',!text);
+  $('shareStatusText').textContent=text;
+  const b=$('shareAction');b.textContent=action;b.classList.toggle('hide',!action);b.onclick=handler;
+}
+function requestShareRetry(id,relay){
+  if(currentSharer!==id||stream)return;
+  shareRetrying=true;clearTimeout(shareWait);
+  shareStatus(relay?'Reconectando pelo retransmissor…':'Tentando reconectar…');
+  sock.emit('signal',{to:id,data:{retry:true,relay:!!relay}});
+  shareWait=setTimeout(()=>{shareRetrying=false;shareFailure(id);},22000);
+}
 function shareFailure(id){
-  if(currentSharer!==id || stream) return;
+  if(currentSharer!==id || stream || shareRetrying) return;
   clearTimeout(shareWait);
-  note('A imagem ainda não chegou. <button id="retry">Reconectar transmissão</button>'+(!HAS_RELAY?' <small>A rede pode exigir um retransmissor TURN.</small>':''));
-  $('retry').onclick=()=>{note('Reconectando à transmissão…');sock.emit('signal',{to:id,data:{retry:true}});clearTimeout(shareWait);shareWait=setTimeout(()=>shareFailure(id),18000);};
+  const m=shareMeta.get(id);
+  if(m)clearTimeout(m.deadline);
+  // One automatic TURN-only attempt; no repeated traffic in a failed room.
+  if(!shareRetry && HAS_RELAY && !m?.relay){shareRetry++;requestShareRetry(id,true);return;}
+  shareStatus('A imagem não chegou. Confira a conexão do anfitrião.','Reconectar',()=>requestShareRetry(id,HAS_RELAY&&!m?.relay));
 }
 function shareActive(id){
   if(!id || id===sock.id || stream)return;
-  if(currentSharer && currentSharer!==id)closeSharePeer(currentSharer);
-  currentSharer=id;note('Conectando à transmissão…');
-  clearTimeout(shareWait);shareWait=setTimeout(()=>shareFailure(id),18000);
+  if(currentSharer!==id){
+    if(currentSharer)closeSharePeer(currentSharer);
+    currentSharer=id;shareRetry=0;shareRetrying=false;
+  }
+  shareStatus('Conectando à transmissão…');
+  clearTimeout(shareWait);shareWait=setTimeout(()=>{shareRetrying=false;shareFailure(id);},20000);
 }
 sock.on('share-active',({id})=>shareActive(id));
-function mk(id,session,sender){
-  const pc=new RTCPeerConnection({iceServers:ICE});
-  const m={id,session,sender,pc,pending:[],outgoing:[],sent:false,ready:false,draining:false,remoteStream:new MediaStream()};
+function mk(id,session,sender,relay=false){
+  relay=!!relay&&HAS_RELAY;
+  const pc=new RTCPeerConnection({iceServers:ICE,iceTransportPolicy:relay?'relay':'all'});
+  const m={id,session,sender,relay,pc,pending:[],outgoing:[],sent:false,ready:false,draining:false,remoteStream:new MediaStream()};
   peers[id]=pc;shareMeta.set(id,m);
   const key=id+'|'+session;
   if(earlyIce.has(key)){m.pending=earlyIce.get(key).items;earlyIce.delete(key);}
@@ -4100,33 +4145,32 @@ function mk(id,session,sender){
     }
   };
   if(!sender){
-    m.deadline=setTimeout(()=>{if(valid(m)&&(!scr.videoWidth||scr.paused))shareFailure(id);},15000);
+    m.deadline=setTimeout(()=>{if(valid(m)&&!m.hasFrame)shareFailure(id);},20000);
     pc.ontrack=e=>{
       if(!valid(m))return;
       if(!m.remoteStream.getTrackById(e.track.id))m.remoteStream.addTrack(e.track);
-      if(scr.srcObject!==m.remoteStream){scr.pause();scr.srcObject=m.remoteStream;m.started=false;}
+      if(!m.remoteStream.getVideoTracks().length)return;
+      if(scr.srcObject!==m.remoteStream){scr.pause();scr.muted=touch;scr.srcObject=m.remoteStream;m.started=false;}
       scr.classList.remove('hide');v.classList.add('hide');$('ytbox').classList.add('hide');$('empty').classList.add('hide');
       if(mode==='tw'||mode==='ext')stopExt();
       v.pause();if(ytp&&ytp.pauseVideo)ytp.pauseVideo();
-      if(!m.remoteStream.getVideoTracks().length || m.started)return;
+      if(m.started)return;
       m.started=true;
       const playing=()=>{
         if(!valid(m)||scr.srcObject!==m.remoteStream||!scr.videoWidth||scr.paused)return;
-        clearTimeout(m.deadline);clearTimeout(shareWait);
-        if(scr.muted){
-          note('Imagem conectada. <button id="unm">Ativar som</button>');
-          $('unm').onclick=()=>{scr.muted=false;scr.play().then(()=>note('')).catch(()=>{scr.muted=true;scr.play().catch(()=>{});});};
-        }else note('');
+        m.hasFrame=true;shareRetrying=false;clearTimeout(m.deadline);clearTimeout(shareWait);
+        if(scr.muted)shareStatus('Transmissão conectada.','Ativar som',()=>{scr.muted=false;scr.play().then(()=>shareStatus()).catch(()=>{scr.muted=true;scr.play().catch(()=>{});});});
+        else shareStatus();
       };
       m.playing=playing;
       scr.addEventListener('playing',playing,{once:true});
       scr.addEventListener('loadeddata',playing,{once:true});
-      scr.muted=false;scr.volume=1;
+      scr.muted=touch;scr.volume=1;
       scr.play().then(playing).catch(async()=>{
         if(!valid(m)||scr.srcObject!==m.remoteStream)return;
         scr.muted=true;
         try{await scr.play();playing();}
-        catch(e){if(!valid(m))return;note('O navegador bloqueou a reprodução. <button id="unm">Iniciar vídeo</button>');$('unm').onclick=()=>{scr.muted=false;scr.play().then(playing).catch(()=>{});};}
+        catch(e){if(!valid(m))return;clearTimeout(m.deadline);clearTimeout(shareWait);shareRetrying=false;shareStatus('Toque para iniciar o vídeo.','Reproduzir',()=>{scr.muted=true;scr.play().then(playing).catch(()=>{});});}
       });
     };
   }
@@ -4140,10 +4184,10 @@ async function drainIce(m){
 }
 function sendDescription(m){
   if(!valid(m))return;
-  sendShare(m,{sdp:m.pc.localDescription});m.sent=true;
+  sendShare(m,{sdp:m.pc.localDescription,relay:m.relay});m.sent=true;
   m.outgoing.splice(0).forEach(ice=>sendShare(m,{ice}));
 }
-async function call(id,force=false){
+async function call(id,force=false,relay=false){
   if(!stream||!sharingActive||id===sock.id||!users[id])return;
   const capture=stream, tracks=capture.getTracks().filter(t=>t.readyState==='live'), signature=tracks.map(t=>t.id).sort().join(',');
   if(!tracks.some(t=>t.kind==='video'))return;
@@ -4155,12 +4199,12 @@ async function call(id,force=false){
   closeSharePeer(id);
   let m;
   try{
-    m=mk(id,sessionId(),true);m.signature=signature;
+    m=mk(id,sessionId(),true,relay);m.signature=signature;
     tracks.forEach(t=>m.pc.addTrack(t,capture));
-    const n=Object.keys(users).length,q=$('qual').value,kbps=q==='auto'?(n<=6?3000:n<=11?1500:800):+q;
+    const n=Object.keys(users).length,q=$('qual').value,kbps=q==='auto'?(n<=3?2200:n<=6?1500:n<=11?1000:650):+q;
     for(const sender of m.pc.getSenders())if(sender.track?.kind==='video'){
       const p=sender.getParameters();if(!p.encodings?.length)p.encodings=[{}];
-      p.encodings[0].maxBitrate=kbps*1000;p.encodings[0].scaleResolutionDownBy=kbps>=2500?1:kbps>=1200?1.5:2;
+      p.encodings[0].maxBitrate=kbps*1000;p.encodings[0].maxFramerate=30;p.encodings[0].scaleResolutionDownBy=kbps>=2200?1:kbps>=1200?1.5:2;
       sender.setParameters(p).catch(()=>{});
     }
     const offer=await m.pc.createOffer();if(!valid(m))return;
@@ -4177,23 +4221,23 @@ async function announceShare(){
     if(stream!==capture||epoch!==shareEpoch)return;
     if(err||!reply?.ok){stopShare();note('Não foi possível iniciar a transmissão. Confira a conexão e tente novamente.');return;}
     sharingActive=true;
-    note('Transmitindo para os participantes. '+(capture.getAudioTracks().length?'Imagem e áudio capturados.':'Sem áudio capturado. Confira o formato ou a opção de compartilhar áudio.'));
+    note('');shareStatus(capture.getAudioTracks().length?'Transmitindo imagem e áudio.':'Transmitindo sem áudio. Confira a opção de compartilhar som.','Parar',stopShare);
     Object.keys(users).forEach(id=>id!==sock.id&&call(id));
   });
 }
 sock.on('signal',async({from,data})=>{
   if(!data||!users[from])return;
-  if(data.retry){if(stream&&sharingActive)call(from,true);return;}
+  if(data.retry){if(stream&&sharingActive)call(from,true,data.relay===true);return;}
   const session=typeof data.session==='string'?data.session:(shareMeta.get(from)?.session||'legacy');
   let m=shareMeta.get(from);
   try{
     if(data.sdp?.type==='offer'){
       if(stream)return;
-      shareActive(from);closeSharePeer(from);
+      shareActive(from);shareRetrying=false;closeSharePeer(from);
       const key={session};pendingOffers.set(from,key);
       await loadIce();
       if(pendingOffers.get(from)!==key||currentSharer!==from||stream)return;
-      pendingOffers.delete(from);m=mk(from,session,false);
+      pendingOffers.delete(from);m=mk(from,session,false,data.relay===true);
       await m.pc.setRemoteDescription(data.sdp);if(!valid(m))return;
       m.ready=true;await drainIce(m);
       const answer=await m.pc.createAnswer();if(!valid(m))return;
@@ -4216,8 +4260,8 @@ sock.on('signal',async({from,data})=>{
   }catch(e){if(m&&valid(m)&&!m.sender)shareFailure(from);}
 });
 function clearShareView(){
-  clearTimeout(shareWait);currentSharer=null;closeAllSharePeers();
-  scr.pause();scr.srcObject=null;scr.classList.add('hide');note('');
+  clearTimeout(shareWait);currentSharer=null;shareRetry=0;shareRetrying=false;closeAllSharePeers();
+  scr.pause();scr.srcObject=null;scr.classList.add('hide');shareStatus();
   if(mode==='yt')$('ytbox').classList.remove('hide');
   else if((mode==='tw'||mode==='ext')&&lastExt)showExt(lastExt);
   else if(v.src)v.classList.remove('hide');else $('empty').classList.remove('hide');
@@ -4225,9 +4269,19 @@ function clearShareView(){
 sock.on('share-stop',clearShareView);
 $('bShare').onclick=async()=>{
   if(stream||fileCast)return stopShare();
-  if(!navigator.mediaDevices?.getDisplayMedia)return toast('Seu navegador não permite compartilhar a tela aqui. Use HTTPS no Chrome ou Edge.');
-  try{stream=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:30},audio:true});}catch(e){return;}
-  stream.getVideoTracks()[0].onended=stopShare;
+  if(sharePicking)return;
+  if(!navigator.mediaDevices?.getDisplayMedia)return toast('Este navegador não permite capturar a tela. Use Chrome ou Edge no computador; no celular, você pode assistir à transmissão normalmente.');
+  sharePicking=true;
+  try{
+    const capture=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:24,max:30},width:{ideal:1280},height:{ideal:720}},audio:true});
+    if(!capture.getVideoTracks().length){capture.getTracks().forEach(t=>t.stop());throw Error('no video');}
+    stream=capture;
+  }catch(e){
+    if(e?.name!=='NotAllowedError')toast('Não foi possível capturar a tela. Verifique se o navegador permite o compartilhamento.');
+    return;
+  }finally{sharePicking=false;}
+  const capture=stream;
+  capture.getVideoTracks()[0].addEventListener('ended',()=>{if(stream===capture)stopShare();},{once:true});
   $('bShare').textContent='⏹ Parar de compartilhar';
   announceShare();
 };
@@ -4239,7 +4293,7 @@ function stopShare(){
   closeAllSharePeers();
   if(fileCast)v.pause();
   fileCast=false;$('bCast').textContent='📡 Transmitir arquivo';
-  sock.emit('share-stop');$('bShare').textContent='🖥️ Compartilhar tela';note('');
+  sock.emit('share-stop');$('bShare').textContent='🖥️ Compartilhar tela';note('');shareStatus();
   if(currentSharer){const id=currentSharer;shareActive(id);sock.emit('signal',{to:id,data:{retry:true}});}
 }
 /* Rádio Sofá: áudio local ao navegador, independente das salas, do Jam e da voz. */

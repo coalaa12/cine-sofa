@@ -669,3 +669,56 @@ body.cine #room .stage {max-height:calc(100dvh - 50px);width:min(100%,calc((100d
 @media (max-width:760px) {
   #guideRoom { min-inline-size:34px; }
 }
+
+/* Mobile room: give the conversation a stable, usable area. */
+.mobile-chat-only {display:none;}
+#shareStatus {display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:.82rem;}
+#shareStatusText {min-width:0;overflow-wrap:anywhere;}
+#shareAction {flex:none;min-height:34px;padding:5px 10px;font-size:.78rem;}
+@media (max-width:860px) {
+  body.room-open {overflow:hidden;overscroll-behavior:none;}
+  #room:not(.hide) {position:fixed;inset:var(--vv-top,0px) 0 auto;height:var(--vh,100dvh);max-height:var(--vh,100dvh);min-height:0;overflow:hidden;gap:5px;}
+  #room .stage {max-height:min(34dvh,calc(var(--vh,100dvh) * .31));}
+  #room[data-m=chat] #sessionDesk,#room[data-m=people] #sessionDesk {display:none;}
+  #room[data-m=tools] #sessionDesk {margin:0;padding:6px 0;}
+  #room[data-m=tools] #sessionReadyList {max-height:32px;}
+  #room #reacts {padding:3px 4px;gap:4px;}
+  #room #reacts button,#room #reacts #bDraw,#room #reacts #bTheater,#room #reacts #bSfx {min-height:32px;padding:4px 7px;}
+  #room #mtabs button {min-height:40px;}
+  #room>aside {flex:1 1 0;min-height:0;max-height:none;overflow:hidden;overscroll-behavior:contain;}
+  #room #log {flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:contain;overflow-anchor:none;-webkit-overflow-scrolling:touch;}
+  #room .chat-heading {flex:none;padding:5px 8px;gap:5px;}
+  #room #typing:empty {display:none;}
+  #room #typing,#room #rbar {flex:none;}
+  #room[data-m=chat] #chat {flex:none;display:grid;grid-template-columns:minmax(0,1fr) 38px 38px auto;gap:5px;padding:6px;align-items:center;}
+  #room #chat #msg {grid-column:1;grid-row:1;min-width:0;width:100%;min-height:44px;padding:7px 9px;}
+  #room #chat #bEmoji {grid-column:2;grid-row:1;}
+  #room #chat #chatMore {grid-column:3;grid-row:1;display:inline-flex;}
+  #room #chat #send {grid-column:4;grid-row:1;}
+  #room #chat button {min-height:42px;padding:4px 8px;}
+  #room #chat:not(.more-open) :is(#bPhoto,#bRec,#bSticker) {display:none;}
+  #room #chat.more-open #bPhoto {grid-row:2;grid-column:1;}
+  #room #chat.more-open #bRec {grid-row:2;grid-column:2;}
+  #room #chat.more-open #bSticker {grid-row:2;grid-column:3;}
+  #room #chat.rec {grid-template-columns:minmax(0,1fr);}
+  #room #chat.rec>:not(#recbar) {display:none;}
+  #room #chat.rec #recbar {grid-column:1;grid-row:1;}
+  #room #chat.rec #recbar .small {flex:1 1 100%;}
+  #expandChat {display:inline-flex;min-height:34px;padding:5px 6px;font-size:.72rem;gap:3px;margin-left:auto;}
+  #expandChat i {display:none;}
+  #room #rdVoice {padding:5px 6px;min-height:34px;font-size:.72rem;}
+  #room #shareStatus {margin:0;padding:4px 8px;font-size:.75rem;flex:none;}
+  #room #note {max-height:70px;overflow:auto;font-size:.78rem;padding:6px 8px;}
+  #room.chat-expanded[data-m=chat] :is(.stage,.watch-toolbar,#reacts,#sessionDesk,#seats,#note,#brk),
+  #room.chat-keyboard[data-m=chat] :is(.stage,.watch-toolbar,#reacts,#sessionDesk,#seats,#note,#brk,#shareStatus) {display:none!important;}
+  #room.chat-keyboard[data-m=chat] .top {display:none;}
+  #room #jump {bottom:66px;}
+  #room:has(#chat.more-open) #jump {bottom:105px;}
+  #csEmojiPicker {max-height:calc(var(--vh,100dvh) - 100px)!important;bottom:calc(max(0px,100vh - var(--vh,100dvh)) + 64px)!important;}
+  body.cine #room:not(.hide) {justify-content:center;}
+}
+@media(max-width:860px) and (orientation:landscape) and (max-height:520px) {
+  #room:not(.hide):not(.chat-expanded):not(.chat-keyboard) {position:static;height:auto;max-height:none;overflow:visible;}
+  body.room-open:has(#room:not(.chat-expanded):not(.chat-keyboard)) {overflow:auto;}
+  #room:not(.chat-expanded):not(.chat-keyboard)>aside {flex:none;height:65dvh;}
+}

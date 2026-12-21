@@ -117,6 +117,19 @@ test('mobile lobby and chat emoji picker',async({browser})=>{
   await p.locator('#name').fill('Mobile');await p.locator('#code').fill('local-mobile');await p.locator('#enter').click();
   await expect(p.locator('#room')).toBeVisible();
   await p.locator('#mtChat').click();
+  await expect(p.locator('#sessionDesk')).toBeHidden();
+  const initial=await p.locator('#log').boundingBox();
+  expect(initial.height).toBeGreaterThan(240);
+  expect((await p.locator('#msg').boundingBox()).width).toBeGreaterThan(160);
+  await p.locator('#chatMore').click();await expect(p.locator('#bPhoto')).toBeVisible();await expect(p.locator('#bRec')).toBeVisible();await expect(p.locator('#bSticker')).toBeVisible();await p.locator('#chatMore').click();
+  await p.locator('#expandChat').click();await expect(p.locator('.stage')).toBeHidden();expect((await p.locator('#log').boundingBox()).height).toBeGreaterThan(initial.height);
+  await p.locator('#expandChat').click();await expect(p.locator('.stage')).toBeVisible();
+  await p.locator('#mtTools').click();await expect(p.locator('#sessionDesk')).toBeVisible();await p.locator('#mtChat').click();
+  await p.locator('#msg').focus();await p.setViewportSize({width:390,height:430});
+  await expect(p.locator('#room')).toHaveClass(/chat-keyboard/);
+  await expect(p.locator('#msg')).toBeInViewport();await expect(p.locator('#send')).toBeInViewport();
+  expect((await p.locator('#log').boundingBox()).height).toBeGreaterThan(150);
+  await p.locator('#msg').blur();await p.setViewportSize({width:390,height:844});
   await p.locator('#bEmoji').click();
   await expect(p.locator('#csEmojiPicker em-emoji-picker')).toBeVisible();
   const box=await p.locator('#csEmojiPicker').boundingBox();
@@ -455,4 +468,41 @@ test('file transmission negotiates with viewers including late join and stops cl
     await expect(viewer.locator('#s')).toBeHidden();await expect(late.locator('#s')).toBeHidden();
     expect(errors).toEqual([]);
   }finally{await Promise.all(contexts.map(c=>c.close()));}
+});
+
+test('screen sharing starts, retries over configured relay and stops for mobile viewers',async({browser})=>{
+  const hostCtx=await browser.newContext(), viewerCtx=await browser.newContext({viewport:{width:360,height:740},isMobile:true,hasTouch:true});
+  await hostCtx.addInitScript(()=>{
+    Object.defineProperty(navigator.mediaDevices,'getDisplayMedia',{configurable:true,value:async()=>{
+      const canvas=document.createElement('canvas');canvas.width=320;canvas.height=180;
+      const paint=canvas.getContext('2d');let frame=0;
+      const timer=setInterval(()=>{paint.fillStyle=frame++%2?'#555':'#ca4';paint.fillRect(0,0,320,180);},80);
+      const capture=canvas.captureStream(12);
+      capture.getVideoTracks()[0].addEventListener('ended',()=>clearInterval(timer),{once:true});
+      return capture;
+    }});
+  });
+  const room='screen-'+Date.now(), errs=[];
+  const join=async(ctx,name)=>{
+    const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));
+    await p.route('**/*',r=>r.request().url().endsWith('/api/ice')?r.fulfill({json:{relay:true,iceServers:[{urls:'turn:127.0.0.1:3478',username:'test',credential:'test'}]}}):r.request().url().startsWith(base+'/')?r.continue():r.abort());
+    await p.goto(base);if(await p.locator('#rdMobileEntry').isVisible())await p.locator('#rdMobileEntry').click();
+    await p.locator('#name').fill(name);await p.locator('#code').fill(room);await p.locator('#enter').click();await expect(p.locator('#room')).toBeVisible();return p;
+  };
+  try{
+    const host=await join(hostCtx,'Host'),viewer=await join(viewerCtx,'Mobile');
+    await host.locator('#bShare').click();
+    await expect(host.locator('#shareStatusText')).toContainText('Transmitindo');
+    const state=p=>p.evaluate(()=>({stable:[...shareMeta.values()].some(m=>m.pc.signalingState==='stable'&&m.ready),relay:[...shareMeta.values()].some(m=>m.pc.getConfiguration().iceTransportPolicy==='relay')}));
+    await expect.poll(()=>state(viewer)).toEqual({stable:true,relay:false});
+    await expect.poll(()=>viewer.locator('#s').evaluate(e=>e.srcObject?.getVideoTracks().length)).toBe(1);
+    await viewer.evaluate(()=>shareFailure(currentSharer));
+    await expect.poll(()=>state(viewer)).toEqual({stable:true,relay:true});
+    await expect.poll(()=>state(host)).toEqual({stable:true,relay:true});
+    // Both sides negotiated the retry; actual TURN media is not available on the isolated test network.
+    await host.locator('#shareAction').click();
+    await expect(viewer.locator('#s')).toBeHidden();
+    await expect(viewer.locator('#shareStatus')).toBeHidden();
+    expect(errs).toEqual([]);
+  }finally{await hostCtx.close();await viewerCtx.close();}
 });
