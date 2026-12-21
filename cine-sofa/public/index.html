@@ -830,7 +830,7 @@ input[type=date],input[type=time]{color-scheme:dark}
 .pw button.x{flex:none}
 .wsp{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 </style>
-<link rel="stylesheet" href="/redesign.css?v=health-chat-1">
+<link rel="stylesheet" href="/redesign.css?v=club-agenda-1">
 <link rel="stylesheet" href="/vendor/swiper-14.5.0.css">
 <link rel="stylesheet" href="/visual-effects.css?v=8">
 </head>
@@ -960,8 +960,7 @@ input[type=date],input[type=time]{color-scheme:dark}
     <div class="hero-inner">
       <div class="hero-copy">
         <h1>Cinema com os amigos.<br><span>Cada um no seu sofá.</span></h1>
-        <p>Crie uma sala, convide os amigos e assistam juntos. A conversa e o filme ficam em sintonia.</p>
-        <div class="chips"><span class="chip"><i data-ic="sync"></i> Sincronização em tempo real</span><span class="chip"><i data-ic="headphones"></i> Chat &amp; áudio</span><span class="chip"><i data-ic="music"></i> Reações &amp; Jam</span></div>
+        <p>Crie uma sala ou entre na sessão dos seus amigos. Assistam juntos, de onde estiverem.</p>
         <div class="mobile-entry-actions"><button type="button" id="rdMobileEntry" class="mobile-entry">Criar ou entrar em sala <i data-ic="arrow"></i></button><button type="button" id="rdMobileSched" class="sec">Marcar sessão</button></div>
         <button type="button" id="guideLobby" class="sec guide-trigger"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.7 9a2.4 2.4 0 0 1 4.7.5c0 1.6-2.4 1.9-2.4 3.5m0 3h.01"/></svg><span>Como usar</span></button>
       </div>
@@ -989,6 +988,7 @@ input[type=date],input[type=time]{color-scheme:dark}
     <button type="button" class="pulse-card sec" id="pulseSched"><span class="pulse-icon"><i data-ic="calendar"></i></span><span><strong id="pulseSchedCount">0</strong><small>Sessões marcadas</small></span><i data-ic="arrow"></i></button>
     <button type="button" class="pulse-card sec notice-button" id="pulseNotice"><span class="pulse-icon purple"><i data-ic="bell"></i><span class="notice-dot hide" aria-hidden="true"></span></span><span><strong>Notificações</strong><small id="pulseNoticeHint">Nenhum aviso novo</small></span><i data-ic="arrow"></i></button>
   </section>
+  <section id="clubCalendar" class="rail club-calendar hide" aria-labelledby="clubCalendarTitle"><div class="club-section-head"><h2 id="clubCalendarTitle">Próximas sessões dos clubes</h2><button type="button" id="clubCalendarOpen" class="sec">Ver agenda</button></div><div id="clubCalendarRows" class="agenda-list"></div></section>
   <section id="clubs" class="rail clubs-rail" aria-labelledby="clubsTitle"><div class="club-section-head"><div><h2 id="clubsTitle">Clubes de cinema</h2><p class="small">Grupos para compartilhar sessões, com uma sala fixa.</p></div><button type="button" id="clubOpen" class="sec">Meus clubes</button></div><div id="clubLobby" class="club-lobby-list" aria-live="polite"><p class="small">Entre na sua conta para criar ou participar de clubes.</p></div></section>
   <section id="live" class="rail hide"><h2><span class="live-dot"></span> Salas abertas agora</h2><div class="cards"></div></section>
   <section id="friends" class="rail hide"><h2>Amigos <button type="button" id="bFrAdd" class="sec">Adicionar amigo</button></h2><div class="cards"></div></section>
@@ -3206,7 +3206,8 @@ document.addEventListener('pointermove', e => {
 const EVTOK = (() => { try { let t = localStorage.getItem('cs-tok'); if (!/^[a-z0-9]{12,40}$/i.test(t || '')) { t = [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(36).padStart(2, '0')).join('').slice(0, 20); localStorage.setItem('cs-tok', t); } return t; } catch (e) { return 'x' + Math.random().toString(36).slice(2, 16); } })();
 const evIds = () => { try { return JSON.parse(localStorage.getItem('cs-events') || '[]').filter(x => /^[a-z0-9]{6,12}$/.test(x)).slice(0, 20); } catch (e) { return []; } };
 const evSaveIds = a => { try { localStorage.setItem('cs-events', JSON.stringify([...new Set(a)].slice(0, 20))); } catch (e) {} };
-let EVC = {};
+let EVC = {}, clubSessions = [];
+function updateSchedCount(){ $('pulseSchedCount').textContent=Object.values(EVC).filter(e=>e.at>=Date.now()).length+clubSessions.filter(e=>Date.parse(e.starts_at)>=Date.now()).length; }
 const evWhen = at => new Date(at).toLocaleString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
 const evLink = id => location.origin + '/?evento=' + id;
 function cdText(at) {
@@ -3217,7 +3218,7 @@ function cdText(at) {
 }
 function renderSched() {
   const el = $('sched'), list = Object.values(EVC).sort((a, b) => a.at - b.at);
-  $('pulseSchedCount').textContent = list.filter(e => e.at >= Date.now()).length;
+  updateSchedCount();
   el.classList.toggle('hide', !list.length);
   el.querySelector('.cards').innerHTML = list.map(e => '<div class="rc evc" role="button" tabindex="0" data-ev="' + e.id + '"><b>' + esc(e.title) + '</b><small>' + esc(evWhen(e.at)) + '</small><small class="cd" data-at="' + e.at + '">' + cdText(e.at) + '</small><small>' + e.going.length + (e.going.length === 1 ? ' confirmado' : ' confirmados') + (e.me ? ' (você)' : '') + '</small><span class="go">Abrir</span></div>').join('');
 }
@@ -3316,7 +3317,7 @@ function remTick() {
   if (ch) { const ks = Object.keys(fired); if (ks.length > 120) ks.slice(0, ks.length - 120).forEach(k => delete fired[k]); remPut('cs-remfired', fired); }
 }
 setInterval(remTick, 20000);
-setInterval(() => { if (document.hidden) return; $('pulseSchedCount').textContent = Object.values(EVC).filter(e => e.at >= Date.now()).length; document.querySelectorAll('#sched .cd').forEach(c => { c.textContent = cdText(+c.dataset.at); }); }, 30000);
+setInterval(() => { if (document.hidden) return; updateSchedCount(); document.querySelectorAll('#sched .cd').forEach(c => { c.textContent = cdText(+c.dataset.at); }); }, 30000);
 setTimeout(async () => {
   loadSched();
   const inv = qs.get('evento'); if (!/^[a-z0-9]{6,12}$/i.test(inv || '')) return;
@@ -3765,8 +3766,61 @@ let clubList=[],clubRequest=0;
 function clubRows(items,modalMode=false){
   return items.map(c=>'<article class="club-row">'+clubCover(c.cover)+'<div class="club-copy"><h3>'+esc(c.name)+'</h3><p>'+esc(c.description|| (c.is_public?'Clube público':'Clube privado'))+'</p><small>'+Number(c.member_count||1)+' '+(Number(c.member_count||1)===1?'membro':'membros')+' · '+esc(c.owner)+' · '+(c.is_public?'Público':'Privado')+(c.role==='invited'?' · Convite pendente':'')+'</small></div><div class="club-actions">'+(c.role==='invited'?'<button type="button" data-club-accept="'+c.id+'">Aceitar</button><button type="button" class="sec" data-club-leave="'+c.id+'">Recusar</button>':'<button type="button" data-club-room="'+esc(c.room)+'">Entrar na sala</button><button type="button" class="sec" data-club-detail="'+c.id+'">Gerenciar</button>')+'</div></article>').join('');
 }
+let clubAgendaSeq=0, clubAgendaAccount=null, clubAgendaError=false;
+function agendaRows(items,detail=false){
+  if(!items.length)return '<p class="agenda-empty small">'+(clubAgendaError?'Não foi possível carregar a agenda. Tente novamente.':'Nenhuma sessão programada ainda.')+'</p>';
+  return items.map(e=>{
+    const date=new Date(e.starts_at), time=date.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}), day=date.toLocaleDateString('pt-BR',{day:'2-digit'}), month=date.toLocaleDateString('pt-BR',{month:'short'}).replace('.',''), weekday=date.toLocaleDateString('pt-BR',{weekday:'short'});
+    const attr=' data-session-club="'+esc(e.club_id)+'" data-session-id="'+esc(e.id)+'"';
+    return '<article class="agenda-row"><time class="agenda-date" datetime="'+esc(date.toISOString())+'"><strong>'+day+'</strong><small>'+esc(month)+'</small></time><div class="agenda-copy"><div class="agenda-time">'+esc(weekday+' · '+time)+'</div><h3>'+esc(e.title)+'</h3><p>'+(!detail?esc(e.club_name)+' · ':'')+Number(e.attendee_count||0)+(Number(e.attendee_count||0)===1?' presença confirmada':' presenças confirmadas')+'</p>'+(e.description?'<p class="agenda-description">'+esc(e.description)+'</p>':'')+'</div><div class="agenda-actions"><button type="button" class="sec agenda-rsvp"'+attr+' data-session-rsvp="'+(!e.attending)+'" aria-pressed="'+!!e.attending+'">'+(e.attending?'Presença confirmada':'Confirmar presença')+'</button>'+(date.getTime()-Date.now()<3600000?'<button type="button" data-club-room="clb-'+esc(e.club_id)+'">Entrar na sala</button>':'')+(detail&&e.role==='owner'?'<button type="button" class="sec"'+attr+' data-session-cancel>Cancelar sessão</button>':'')+'</div></article>';
+  }).join('');
+}
+function renderClubAgenda(){
+  updateSchedCount();
+  $('clubCalendar').classList.toggle('hide',!AUTH.user);
+  const current=clubSessions.filter(e=>Date.parse(e.starts_at)>=Date.now()-3600000);
+  const lobby=$('clubCalendarRows'), list=$('clubAgendaModal'), detail=$('clubDetailAgenda');
+  const replace=(el,html)=>{if(el&&el.innerHTML!==html&&!el.contains(document.activeElement))el.innerHTML=html;};
+  replace(lobby,agendaRows(current.slice(0,3)));
+  replace(list,agendaRows(current));
+  if(detail)replace(detail,agendaRows(current.filter(e=>e.club_id===detail.dataset.club),true));
+}
+async function loadClubSessions(){
+  const seq=++clubAgendaSeq,account=AUTH.user?.id||null;
+  if(clubAgendaAccount!==account){clubAgendaAccount=account;clubSessions=[];clubAgendaError=false;renderClubAgenda();}
+  if(!account){$('clubCalendarRows').replaceChildren();return;}
+  try{const d=await api('GET','/api/clubs/sessions');if(seq!==clubAgendaSeq||AUTH.user?.id!==account)return;clubSessions=d.sessions;clubAgendaError=false;}
+  catch(e){if(seq!==clubAgendaSeq||AUTH.user?.id!==account)return;clubSessions=[];clubAgendaError=true;}
+  renderClubAgenda();
+}
+function openClubAgenda(){
+  if(!AUTH.user)return showAuth('login');
+  modal('<h3>Agenda dos clubes</h3><p class="small">Sessões no seu horário local, visíveis apenas aos integrantes.</p><div id="clubAgendaModal" class="agenda-list"></div><div class="club-detail-actions"><button type="button" class="sec" id="agendaClubs">Meus clubes</button><button type="button" class="sec" id="agendaRetry">Atualizar agenda</button></div>');
+  $('agendaClubs').onclick=openClubs;$('agendaRetry').onclick=loadClubSessions;renderClubAgenda();loadClubSessions();
+}
+$('clubCalendarOpen').onclick=openClubAgenda;
+function openClubSessionForm(c){
+  modal('<h3>Programar sessão</h3><p class="small">'+esc(c.name)+' · somente integrantes</p><form class="source-form" id="clubSessionForm"><label>Título<input name="title" required minlength="3" maxlength="80" placeholder="Ex.: Noite de suspense"></label><label>Data e horário<input name="starts_at" type="datetime-local" required></label><label>Descrição (opcional)<textarea name="description" maxlength="180" rows="2"></textarea></label><p class="err" role="alert" id="clubSessionError"></p><div class="club-detail-actions"><button type="submit">Programar sessão</button><button type="button" class="sec" id="clubSessionBack">Voltar</button></div></form>');
+  const form=$('clubSessionForm'),asLocal=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);
+  form.elements.starts_at.min=asLocal(new Date());
+  form.elements.starts_at.max=asLocal(new Date(Date.now()+365*86400000));
+  form.elements.starts_at.value=asLocal(new Date(Date.now()+3600000));
+  $('clubSessionBack').onclick=()=>openClub(c.id);
+  form.onsubmit=async ev=>{ev.preventDefault();const b=form.querySelector('button[type=submit]');b.disabled=true;try{const data=Object.fromEntries(new FormData(form));data.starts_at=new Date(data.starts_at).toISOString();await api('POST','/api/clubs/'+c.id+'/sessions',data);toast('Sessão programada.');await loadClubSessions();if(form.isConnected)openClub(c.id);}catch(e){if(form.isConnected){$('clubSessionError').textContent=e.message;b.disabled=false;}}};
+}
+document.addEventListener('click',async ev=>{
+  const b=ev.target.closest('[data-session-rsvp],[data-session-cancel]');if(!b||b.disabled)return;
+  const d=b.dataset,cancel=b.hasAttribute('data-session-cancel');
+  if(cancel&&!confirm('Cancelar esta sessão para todos os integrantes?'))return;
+  const path='/api/clubs/'+d.sessionClub+'/sessions/'+d.sessionId;
+  b.disabled=true;
+  try{await api(cancel?'DELETE':'PUT',path+(cancel?'':'/rsvp'),cancel?{}:{attending:d.sessionRsvp==='true'});b.blur();await loadClubSessions();toast(cancel?'Sessão cancelada.':d.sessionRsvp==='true'?'Presença confirmada.':'Confirmação removida.');}
+  catch(e){toast(e.message);}
+  finally{b.disabled=false;}
+});
 async function loadClubs(){
   const seq=++clubRequest,account=AUTH.user?.id;
+  loadClubSessions();
   if(!account){clubList=[];$('clubLobby').innerHTML='<p class="small">Entre na sua conta para criar ou participar de clubes.</p>';return;}
   try{const d=await api('GET','/api/clubs');if(seq!==clubRequest||AUTH.user?.id!==account)return;clubList=d.clubs;$('clubLobby').innerHTML=clubList.length?clubRows(clubList.slice(0,4)):'<p class="small">Crie seu primeiro clube ou aceite um convite de um amigo.</p>';}
   catch(e){if(seq===clubRequest)$('clubLobby').textContent='Não foi possível carregar seus clubes. Tente em Meus clubes.';}
@@ -3799,8 +3853,8 @@ async function openClub(id){
   try{
     const d=await api('GET','/api/clubs/'+id);if(!anchor.isConnected||AUTH.user?.id!==account)return;
     const c=d.club,owner=c.role==='owner';
-    modal('<div class="club-detail">'+clubCover(c.cover,true)+'<h3>'+esc(c.name)+'</h3><p>'+esc(c.description|| (c.is_public?'Clube público':'Clube privado'))+'</p><div class="club-detail-actions"><button type="button" data-club-room="'+esc(c.room)+'">Entrar na sala</button><button type="button" class="sec" id="clubBack">Meus clubes</button></div>'+(owner?'<form id="clubCoverForm" class="source-form">'+coverChoices(c.cover)+'<button type="submit" class="sec">Salvar capa</button></form><form id="clubVisibilityForm" class="source-form"><label>Visibilidade<select name="visibility"><option value="private">Privado</option><option value="public">Público</option></select></label><button type="submit" class="sec">Salvar visibilidade</button></form>':'<p class="small">'+(c.is_public?'Clube público':'Clube privado')+'</p>')+'<h4>Integrantes</h4><div class="club-member"><b>'+esc(c.owner)+'</b><small>Proprietário</small></div>'+d.members.map(m=>'<div class="club-member"><b>'+esc(m.username)+'</b><small>'+ (m.status==='invited'?'Convite pendente':'Membro')+'</small>'+(owner?'<button type="button" class="sec" data-club-remove="'+esc(m.username)+'" data-club-id="'+c.id+'">Remover</button>':'')+'</div>').join('')+(owner?'<form id="clubInviteForm" class="source-form"><label>Convidar amigo<input name="username" required maxlength="20" placeholder="Nome de usuário"></label><button type="submit" class="sec">Enviar convite</button></form><p id="clubDetailError" class="err" role="alert"></p><button type="button" class="danger" data-club-delete="'+c.id+'">Excluir clube</button>':'<button type="button" class="sec" data-club-leave="'+c.id+'">Sair do clube</button>')+'</div>');
-    $('clubBack').onclick=openClubs;if(owner){const cf=$('clubCoverForm');cf.onsubmit=async e=>{e.preventDefault();const b=cf.querySelector('button');b.disabled=true;try{await api('PATCH','/api/clubs/'+c.id+'/cover',Object.fromEntries(new FormData(cf)));await loadClubs();toast('Capa atualizada.');if(cf.isConnected)openClub(c.id);}catch(e){toast(e.message);b.disabled=false;}};const vf=$('clubVisibilityForm');vf.elements.visibility.value=c.is_public?'public':'private';vf.onsubmit=async e=>{e.preventDefault();const b=vf.querySelector('button');b.disabled=true;try{await api('PATCH','/api/clubs/'+c.id,Object.fromEntries(new FormData(vf)));await loadClubs();toast('Visibilidade atualizada.');if(vf.isConnected)openClub(c.id);}catch(e){toast(e.message);b.disabled=false;}};const f=$('clubInviteForm');f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector('button');b.disabled=true;try{await api('POST','/api/clubs/'+c.id+'/invite',Object.fromEntries(new FormData(f)));toast('Convite enviado.');if(f.isConnected)openClub(c.id);}catch(e){if(f.isConnected){$('clubDetailError').textContent=e.message;b.disabled=false;}}};}
+    modal('<div class="club-detail">'+clubCover(c.cover,true)+'<h3>'+esc(c.name)+'</h3><p>'+esc(c.description|| (c.is_public?'Clube público':'Clube privado'))+'</p><div class="club-detail-actions"><button type="button" data-club-room="'+esc(c.room)+'">Entrar na sala</button><button type="button" class="sec" id="clubBack">Meus clubes</button></div><section class="club-agenda"><div class="club-section-head"><h4>Programação</h4>'+(owner?'<button type="button" class="sec" id="clubSessionNew">Programar sessão</button>':'')+'</div><div id="clubDetailAgenda" class="agenda-list" data-club="'+esc(c.id)+'"></div></section>'+(owner?'<form id="clubCoverForm" class="source-form">'+coverChoices(c.cover)+'<button type="submit" class="sec">Salvar capa</button></form><form id="clubVisibilityForm" class="source-form"><label>Visibilidade<select name="visibility"><option value="private">Privado</option><option value="public">Público</option></select></label><button type="submit" class="sec">Salvar visibilidade</button></form>':'<p class="small">'+(c.is_public?'Clube público':'Clube privado')+'</p>')+'<h4>Integrantes</h4><div class="club-member"><b>'+esc(c.owner)+'</b><small>Proprietário</small></div>'+d.members.map(m=>'<div class="club-member"><b>'+esc(m.username)+'</b><small>'+ (m.status==='invited'?'Convite pendente':'Membro')+'</small>'+(owner?'<button type="button" class="sec" data-club-remove="'+esc(m.username)+'" data-club-id="'+c.id+'">Remover</button>':'')+'</div>').join('')+(owner?'<form id="clubInviteForm" class="source-form"><label>Convidar amigo<input name="username" required maxlength="20" placeholder="Nome de usuário"></label><button type="submit" class="sec">Enviar convite</button></form><p id="clubDetailError" class="err" role="alert"></p><button type="button" class="danger" data-club-delete="'+c.id+'">Excluir clube</button>':'<button type="button" class="sec" data-club-leave="'+c.id+'">Sair do clube</button>')+'</div>');
+    $('clubBack').onclick=openClubs;renderClubAgenda();loadClubSessions();if(owner){$('clubSessionNew').onclick=()=>openClubSessionForm(c);const cf=$('clubCoverForm');cf.onsubmit=async e=>{e.preventDefault();const b=cf.querySelector('button');b.disabled=true;try{await api('PATCH','/api/clubs/'+c.id+'/cover',Object.fromEntries(new FormData(cf)));await loadClubs();toast('Capa atualizada.');if(cf.isConnected)openClub(c.id);}catch(e){toast(e.message);b.disabled=false;}};const vf=$('clubVisibilityForm');vf.elements.visibility.value=c.is_public?'public':'private';vf.onsubmit=async e=>{e.preventDefault();const b=vf.querySelector('button');b.disabled=true;try{await api('PATCH','/api/clubs/'+c.id,Object.fromEntries(new FormData(vf)));await loadClubs();toast('Visibilidade atualizada.');if(vf.isConnected)openClub(c.id);}catch(e){toast(e.message);b.disabled=false;}};const f=$('clubInviteForm');f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector('button');b.disabled=true;try{await api('POST','/api/clubs/'+c.id+'/invite',Object.fromEntries(new FormData(f)));toast('Convite enviado.');if(f.isConnected)openClub(c.id);}catch(e){if(f.isConnected){$('clubDetailError').textContent=e.message;b.disabled=false;}}};}
   }catch(e){if(anchor.isConnected){anchor.textContent=e.message;}}
 }
 $('clubOpen').onclick=openClubs;
@@ -3887,7 +3941,7 @@ function openNoticeCenter() {
       if (joinedOnce && room !== n.rc) location.href = '/?sala=' + encodeURIComponent(n.rc);
       else if (!joinedOnce) { $('code').value = n.rc; join(); }
     } else if (n.kind === 'friends') { if (joinedOnce) openFriends(); else showLobbyRail('friends'); }
-    else if (n.kind === 'schedule') { if (joinedOnce) $('bSched0').click(); else if (!$('sched').classList.contains('hide')) showLobbyRail('sched'); else $('bSched0').click(); }
+    else if (n.kind === 'schedule') { if (joinedOnce) $('bSched0').click(); else if (clubSessions.length && AUTH.user) showLobbyRail('clubCalendar'); else if (!$('sched').classList.contains('hide')) showLobbyRail('sched'); else if(AUTH.user) showLobbyRail('clubCalendar'); else $('bSched0').click(); }
   });
   $('mclose').focus();
 }
@@ -3895,7 +3949,7 @@ function showLobbyRail(id) { $('lobby').classList.remove('entry-open'); $(id).sc
 $('pulseNotice').onclick = $('roomNotice').onclick = openNoticeCenter;
 $('pulseLive').onclick = () => { if (!$('live').classList.contains('hide')) showLobbyRail('live'); else { $('rdCreateMode').click(); $('lobby').classList.add('entry-open'); $('rdEntry').scrollIntoView({block:'center'}); $('name').focus(); } };
 $('pulseFriends').onclick = () => { if (!AUTH.user) { if (AUTH.on) showAuth('login'); else toast('Contas indisponíveis no momento.'); } else if ($('friends').classList.contains('hide')) openFriends(); else showLobbyRail('friends'); };
-$('pulseSched').onclick = () => { if (!$('sched').classList.contains('hide')) showLobbyRail('sched'); else $('bSched0').click(); };
+$('pulseSched').onclick = () => { if (clubSessions.length && AUTH.user) showLobbyRail('clubCalendar'); else if (!$('sched').classList.contains('hide')) showLobbyRail('sched'); else if(AUTH.user) showLobbyRail('clubCalendar'); else $('bSched0').click(); };
 updateNoticeBadge();
 addEventListener('storage', e => { if (e.key === noticeKey()) updateNoticeBadge(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !joinedOnce) { loadLive(); if (AUTH.user) loadFriends(); } });

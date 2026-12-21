@@ -38,6 +38,9 @@ const SCHEMA = [ // so cria o que nao existe; nunca apaga nada
   `ALTER TABLE clubs ADD COLUMN IF NOT EXISTS cover TEXT NOT NULL DEFAULT 'cinema'`,
   `CREATE TABLE IF NOT EXISTS club_members (club_id TEXT NOT NULL REFERENCES clubs(id) ON DELETE CASCADE, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, status TEXT NOT NULL CHECK (status IN ('invited','accepted')), created_at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY(club_id,user_id))`,
   `CREATE INDEX IF NOT EXISTS club_members_user ON club_members(user_id)`,
+  `CREATE TABLE IF NOT EXISTS club_sessions (id TEXT PRIMARY KEY, club_id TEXT NOT NULL REFERENCES clubs(id) ON DELETE CASCADE, title TEXT NOT NULL, description TEXT NOT NULL DEFAULT '', starts_at TIMESTAMPTZ NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now())`,
+  `CREATE INDEX IF NOT EXISTS club_sessions_start ON club_sessions(club_id,starts_at)`,
+  `CREATE TABLE IF NOT EXISTS club_session_rsvps (session_id TEXT NOT NULL REFERENCES club_sessions(id) ON DELETE CASCADE, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, PRIMARY KEY(session_id,user_id))`,
   `CREATE TABLE IF NOT EXISTS history (id SERIAL PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), room TEXT NOT NULL, joined_at TIMESTAMPTZ NOT NULL DEFAULT now(), left_at TIMESTAMPTZ)`,
 ];
 async function initDb(pool) { for (const sql of SCHEMA) await pool.query(sql); }
@@ -644,7 +647,9 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
     const ami = (await q("SELECT x.username, f.status FROM friendships f JOIN users x ON x.id = CASE WHEN f.a = $1 THEN f.b ELSE f.a END WHERE f.a = $1 OR f.b = $1 ORDER BY x.username_lc", [u.id])).rows;
     const blk = (await q('SELECT x.username FROM blocks b JOIN users x ON x.id = b.blocked WHERE b.blocker = $1 ORDER BY x.username_lc', [u.id])).rows;
     const clubs=(await q("SELECT c.name, CASE WHEN c.owner_id=$1 THEN 'owner' ELSE m.status END AS role FROM clubs c LEFT JOIN club_members m ON m.club_id=c.id AND m.user_id=$1 WHERE c.owner_id=$1 OR m.user_id=$1",[u.id])).rows;
-    res.json({ clubes:clubs, conta: { usuario: u.username, email: u.email, avatar: AVATARS[+u.avatar] || AVATARS[0], bio: u.bio, status: u.status, foto_perfil: u.photo || null, compartilhar_perfil: !!u.share_profile, capa_perfil:profileCover(u.profile_cover), mensagens_enviadas: u.msg_count, criada_em: u.created_at }, favoritas: fav, historico: his, avaliacoes: avs, bloqueados: blk.map(x => x.username), amigos: ami.map(x => ({ usuario: x.username, situacao: x.status === 'accepted' ? 'amigo' : 'pedido pendente' })) });
+    const programacao=(await q('SELECT s.title,s.description,s.starts_at,c.name AS club FROM club_sessions s JOIN clubs c ON c.id=s.club_id WHERE c.owner_id=$1 ORDER BY s.starts_at DESC',[u.id])).rows;
+    const presencas=(await q('SELECT s.title,s.starts_at,c.name AS club FROM club_session_rsvps r JOIN club_sessions s ON s.id=r.session_id JOIN clubs c ON c.id=s.club_id WHERE r.user_id=$1 AND (c.owner_id=$1 OR EXISTS(SELECT 1 FROM club_members m WHERE m.club_id=c.id AND m.user_id=$1 AND m.status=\'accepted\'))',[u.id])).rows;
+    res.json({ programacao, presencas, clubes:clubs, conta: { usuario: u.username, email: u.email, avatar: AVATARS[+u.avatar] || AVATARS[0], bio: u.bio, status: u.status, foto_perfil: u.photo || null, compartilhar_perfil: !!u.share_profile, capa_perfil:profileCover(u.profile_cover), mensagens_enviadas: u.msg_count, criada_em: u.created_at }, favoritas: fav, historico: his, avaliacoes: avs, bloqueados: blk.map(x => x.username), amigos: ami.map(x => ({ usuario: x.username, situacao: x.status === 'accepted' ? 'amigo' : 'pedido pendente' })) });
   }));
   api.delete('/me', need, wrap(async (req, res) => { // exclusao da conta (LGPD)
     if (!limitIp(req.ip, 'del', 5, 600000)) return res.status(429).json({ error: 'Muitas tentativas. Espere alguns minutos.' });
@@ -868,6 +873,51 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
     const result=await q('UPDATE clubs SET cover=$3 WHERE id=$1 AND owner_id=$2 RETURNING id',[id,req.user.id,cover]);
     if(!result.rows.length)return clubMissing(res);res.json({ok:true});
   }));
+  // A programação é privada aos integrantes, inclusive em clubes públicos.
+  api.get('/clubs/sessions',wrap(async(req,res)=>{
+    const rows=(await q(`SELECT s.id,s.club_id,s.title,s.description,s.starts_at,c.name AS club_name,c.cover,
+      CASE WHEN c.owner_id=$1 THEN 'owner' ELSE 'accepted' END AS role,
+      EXISTS(SELECT 1 FROM club_session_rsvps r WHERE r.session_id=s.id AND r.user_id=$1) AS attending,
+      (SELECT count(*)::int FROM club_session_rsvps r WHERE r.session_id=s.id AND
+        (r.user_id=c.owner_id OR EXISTS(SELECT 1 FROM club_members x WHERE x.club_id=c.id AND x.user_id=r.user_id AND x.status='accepted'))) AS attendee_count
+      FROM club_sessions s JOIN clubs c ON c.id=s.club_id LEFT JOIN club_members m ON m.club_id=c.id AND m.user_id=$1
+      WHERE (c.owner_id=$1 OR m.status='accepted') AND s.starts_at>=now()-interval '1 hour'
+      ORDER BY s.starts_at,s.id LIMIT 800`,[req.user.id])).rows;
+    res.json({sessions:rows});
+  }));
+  api.post('/clubs/:id/sessions',wrap(async(req,res)=>{
+    const id=clubId(req.params.id);
+    if(!id)return clubMissing(res);
+    const c=await clubAccess(id,req.user.id);if(!c||c.role!=='owner')return clubMissing(res);
+    const title=txt(req.body?.title,80),description=txt(req.body?.description,180),raw=req.body?.starts_at;
+    const starts=typeof raw==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{3})?Z$/.test(raw)?Date.parse(raw):NaN;
+    if(title.length<3||!Number.isFinite(starts)||starts<=Date.now()||starts>Date.now()+365*86400000)
+      return res.status(400).json({error:'Digite um título e escolha um horário futuro nos próximos 365 dias.'});
+    const sid=crypto.randomBytes(8).toString('hex');
+    const result=await q(`INSERT INTO club_sessions(id,club_id,title,description,starts_at)
+      SELECT $1,c.id,$4,$5,$6 FROM clubs c WHERE c.id=$2 AND c.owner_id=$3
+      AND (SELECT count(*) FROM club_sessions s WHERE s.club_id=c.id AND s.starts_at>=now()-interval '1 hour')<20 RETURNING id`,
+      [sid,id,req.user.id,title,description,new Date(starts).toISOString()]);
+    if(!result.rows.length)return res.status(409).json({error:'Limite de 20 sessões próximas por clube.'});
+    res.status(201).json({id:sid});
+  }));
+  api.put('/clubs/:id/sessions/:sid/rsvp',wrap(async(req,res)=>{
+    const id=clubId(req.params.id),sid=clubId(req.params.sid),attending=req.body?.attending;
+    if(!id||!sid)return clubMissing(res);
+    if(typeof attending!=='boolean')return res.status(400).json({error:'Confirmação inválida.'});
+    const access=(await q(`SELECT s.id FROM club_sessions s JOIN clubs c ON s.club_id=c.id
+      WHERE s.id=$1 AND c.id=$2 AND s.starts_at>=now()-interval '1 hour'
+      AND (c.owner_id=$3 OR EXISTS(SELECT 1 FROM club_members m WHERE m.club_id=c.id AND m.user_id=$3 AND m.status='accepted'))`,[sid,id,req.user.id])).rows;
+    if(!access.length)return clubMissing(res);
+    if(attending)await q('INSERT INTO club_session_rsvps(session_id,user_id) VALUES($1,$2) ON CONFLICT DO NOTHING',[sid,req.user.id]);
+    else await q('DELETE FROM club_session_rsvps WHERE session_id=$1 AND user_id=$2',[sid,req.user.id]);
+    res.json({ok:true});
+  }));
+  api.delete('/clubs/:id/sessions/:sid',wrap(async(req,res)=>{
+    const id=clubId(req.params.id),sid=clubId(req.params.sid);if(!id||!sid)return clubMissing(res);
+    const result=await q('DELETE FROM club_sessions s USING clubs c WHERE s.id=$1 AND c.id=$2 AND s.club_id=c.id AND c.owner_id=$3 RETURNING s.id',[sid,id,req.user.id]);
+    if(!result.rows.length)return clubMissing(res);res.json({ok:true});
+  }));
   api.get('/clubs/:id',wrap(async(req,res)=>{
     const c=await clubAccess(req.params.id,req.user.id);if(!c||c.role==='invited')return clubMissing(res);
     const members=(await q(`SELECT u.username,u.avatar,u.photo_key,m.status FROM club_members m JOIN users u ON u.id=m.user_id WHERE m.club_id=$1 AND (m.status='accepted' OR $2) ORDER BY u.username_lc`,[c.id,c.role==='owner'])).rows;
@@ -894,12 +944,12 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
   }));
   api.delete('/clubs/:id/membership',wrap(async(req,res)=>{
     const id=clubId(req.params.id);if(!id)return clubMissing(res);
-    await q('DELETE FROM club_members WHERE club_id=$1 AND user_id=$2',[id,req.user.id]);closeClubRoom(id,req.user.id);res.json({ok:true});
+    await q('DELETE FROM club_members WHERE club_id=$1 AND user_id=$2',[id,req.user.id]);await q('DELETE FROM club_session_rsvps r USING club_sessions s WHERE s.id=r.session_id AND s.club_id=$1 AND r.user_id=$2',[id,req.user.id]);closeClubRoom(id,req.user.id);res.json({ok:true});
   }));
   api.delete('/clubs/:id/members/:username',wrap(async(req,res)=>{
     const c=await clubAccess(req.params.id,req.user.id);if(!c||c.role!=='owner')return clubMissing(res);
     const result=await q('DELETE FROM club_members m USING users u WHERE m.user_id=u.id AND m.club_id=$1 AND u.username_lc=$2 RETURNING m.user_id',[c.id,txt(req.params.username,20).toLowerCase()]);
-    if(result.rows.length)closeClubRoom(c.id,result.rows[0].user_id);res.json({ok:true});
+    if(result.rows.length){await q('DELETE FROM club_session_rsvps r USING club_sessions s WHERE s.id=r.session_id AND s.club_id=$1 AND r.user_id=$2',[c.id,result.rows[0].user_id]);closeClubRoom(c.id,result.rows[0].user_id);}res.json({ok:true});
   }));
   api.delete('/clubs/:id',wrap(async(req,res)=>{
     const id=clubId(req.params.id);if(!id)return clubMissing(res);

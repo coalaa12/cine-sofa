@@ -10,6 +10,7 @@ const socialCookie='a'.repeat(64), tokenHash=crypto.createHash('sha256').update(
 const bobCookie='b'.repeat(64),bobHash=crypto.createHash('sha256').update(bobCookie).digest('hex');
 const clubFixture={id:'0123456789abcdef',owner_id:1,owner:'Alice',name:'Cine de sexta',description:'Filmes entre amigos',room_info:null,is_public:false,cover:'cinema'};
 let membership='invited',profileCover='cinema';
+const clubSessionFixtures=[],clubRsvps=new Map();
 const path = require('node:path');
 let server, base;
 const fixture = path.join(__dirname,'../public/__test');
@@ -25,6 +26,15 @@ test.beforeAll(async () => {
     if(sql.includes('UPDATE clubs SET cover')){if(args[0]!==clubFixture.id||args[1]!==1)return{rows:[]};clubFixture.cover=args[2];return{rows:[{id:clubFixture.id}]};}
     if(sql.includes('UPDATE clubs SET is_public')){if(args[0]!==clubFixture.id||args[1]!==1)return{rows:[]};clubFixture.is_public=args[2];return{rows:[{id:clubFixture.id}]};}
     if(sql.includes("SELECT c.id,$2,'accepted' FROM clubs c")){if(args[0]!==clubFixture.id||args[1]!==2||!clubFixture.is_public||membership)return{rows:[]};membership='accepted';return{rows:[{club_id:clubFixture.id}]};}
+    if(sql.includes('FROM club_sessions s JOIN clubs c ON c.id=s.club_id LEFT JOIN')) {
+      const uid=args[0],role=uid===1?'owner':uid===2&&membership==='accepted'?'accepted':null;
+      return {rows:!role?[]:clubSessionFixtures.map(s=>({...s,club_name:clubFixture.name,role,attending:clubRsvps.get(s.id)?.has(uid)||false,attendee_count:[...(clubRsvps.get(s.id)||[])].filter(x=>x===1||membership==='accepted').length}))};
+    }
+    if(sql.includes('INSERT INTO club_sessions(id')){const [id,club_id,uid,title,description,starts_at]=args;if(uid!==1||club_id!==clubFixture.id)return{rows:[]};clubSessionFixtures.push({id,club_id,title,description,starts_at});clubRsvps.set(id,new Set());return{rows:[{id}]};}
+    if(sql.includes('SELECT s.id FROM club_sessions s JOIN clubs')){const [id,club,uid]=args;return{rows:clubSessionFixtures.filter(s=>s.id===id&&s.club_id===club&&(uid===1||uid===2&&membership==='accepted'))};}
+    if(sql.includes('INSERT INTO club_session_rsvps')){clubRsvps.get(args[0]).add(args[1]);return{rows:[]};}
+    if(sql.includes('DELETE FROM club_session_rsvps WHERE session_id')){clubRsvps.get(args[0])?.delete(args[1]);return{rows:[]};}
+    if(sql.includes('DELETE FROM club_sessions s USING clubs')){const i=clubSessionFixtures.findIndex(s=>s.id===args[0]&&s.club_id===args[1]&&args[2]===1);if(i<0)return{rows:[]};clubSessionFixtures.splice(i,1);clubRsvps.delete(args[0]);return{rows:[{id:args[0]}]};}
     if(sql.includes('FROM clubs c JOIN users u')){
       const detail=sql.includes('WHERE c.id=$1'),uid=detail?args[1]:args[0],role=uid===1?'owner':uid===2?membership:null;
       if(!role||detail&&args[0]!==clubFixture.id)return {rows:[]};
@@ -405,6 +415,50 @@ test('club covers are preset-only and editable by owner',async({browser,request}
     await expect.poll(()=>p.locator('.club-cover-wide img').evaluate(e=>e.naturalWidth)).toBeGreaterThan(0);
     for(const key of ['cinema','noir','retro','cosmos'])expect((await request.get(base+'/club-covers/'+key+'.webp')).status()).toBe(200);
   }finally{await ctx.close();}
+});
+
+test('club agenda protects membership and supports mobile scheduling, RSVP and cancellation',async({browser,request})=>{
+  const route=base+'/api/clubs',url=route+'/'+clubFixture.id+'/sessions';
+  const owner={Cookie:'cs_sid='+socialCookie,'x-cs':'1'},member={Cookie:'cs_sid='+bobCookie,'x-cs':'1'};
+  const data={title:'Noite de <cinema>',description:'Sessão de teste',starts_at:new Date(Date.now()+7200000).toISOString()};
+  membership='invited';clubFixture.is_public=true;
+  expect((await request.get(route+'/sessions')).status()).toBe(401);
+  expect((await request.post(url,{headers:member,data})).status()).toBe(404);
+  expect((await request.post(url,{headers:owner,data:{...data,starts_at:'2020-01-01T00:00:00Z'}})).status()).toBe(400);
+  const ctx=await browser.newContext({reducedMotion:'reduce',viewport:{width:390,height:844}});
+  try{
+    await ctx.addCookies([{name:'cs_sid',value:socialCookie,url:base}]);const p=await ctx.newPage();
+    await p.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());await p.goto(base);
+    await expect(p.locator('#clubCalendar')).toBeVisible();
+    await p.locator('#clubLobby [data-club-detail]').click();
+    await p.locator('#clubSessionNew').click();
+    await p.locator('#clubSessionForm input[name=title]').fill(data.title);
+    await p.locator('#clubSessionForm textarea').fill(data.description);
+    await p.locator('#clubSessionForm button[type=submit]').click();
+    await expect(p.locator('#clubDetailAgenda')).toContainText(data.title);
+    expect(await p.locator('#clubDetailAgenda cinema').count()).toBe(0);
+    const id=clubSessionFixtures[0].id,endpoint=url+'/'+id;
+    expect((await(await request.get(route+'/sessions',{headers:member})).json()).sessions).toEqual([]);
+    expect((await request.put(endpoint+'/rsvp',{headers:member,data:{attending:true}})).status()).toBe(404);
+    membership='accepted';
+    expect((await request.put(endpoint+'/rsvp',{headers:member,data:{attending:'true'}})).status()).toBe(400);
+    for(let i=0;i<2;i++)expect((await request.put(endpoint+'/rsvp',{headers:member,data:{attending:true}})).status()).toBe(200);
+    expect((await(await request.get(route+'/sessions',{headers:member})).json()).sessions[0]).toMatchObject({attending:true,attendee_count:1});
+    expect((await request.delete(endpoint,{headers:member})).status()).toBe(404);
+    await p.locator('#clubDetailAgenda [data-session-rsvp]').click();
+    await expect(p.locator('#clubDetailAgenda [data-session-rsvp]')).toHaveAttribute('aria-pressed','true');
+    await expect(p.locator('#clubDetailAgenda')).toContainText('2 presenças');
+    if(process.env.CS_VISUAL_CHECK){await p.locator('#clubDetailAgenda').scrollIntoViewIfNeeded();await p.screenshot({path:'/tmp/cs-agenda-modal.png'});}
+    await p.locator('#mclose').click();await expect(p.locator('#modal')).toBeHidden();
+    await p.locator('#clubCalendar').scrollIntoViewIfNeeded();
+    await expect(p.locator('#clubCalendarRows')).toContainText(data.title);
+    expect(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+    if(process.env.CS_VISUAL_CHECK)await p.screenshot({path:'/tmp/cs-agenda-lobby.png'});
+    await p.locator('#clubLobby [data-club-detail]').click();
+    p.once('dialog',d=>d.accept());await p.locator('#clubDetailAgenda [data-session-cancel]').click();
+    await expect(p.locator('#clubDetailAgenda')).toContainText('Nenhuma sessão');
+    expect((await(await request.get(route+'/sessions',{headers:owner})).json()).sessions).toEqual([]);
+  }finally{clubSessionFixtures.length=0;clubRsvps.clear();clubFixture.is_public=false;await ctx.close();}
 });
 
 test('season calendar and preferences preserve the chosen base palette',async({browser})=>{

@@ -788,3 +788,35 @@ body.tv-mode #tvControls {display:flex;position:absolute;z-index:25;top:max(12px
 #room #chat #send {border-radius:9px}
 #room #typing:empty {min-height:0;padding:0}
 @media(max-width:860px){#room #log{padding:8px 6px}#log .msg.first{margin-top:10px}#log .mtext{font-size:.9rem}#mentionList{max-height:110px}#room #chat #msg{font-size:16px}}
+
+/* Agenda dos clubes: datas e títulos como uma programação de cinema, sem cartões decorativos. */
+#lobby .hero-inner {padding-block:clamp(30px,4vw,56px);}
+#lobby .hero-copy h1 {font-size:clamp(2.45rem,4.2vw,3.75rem);max-width:19ch;}
+#lobby .hero-copy p {max-width:46ch;margin-bottom:16px;}
+.club-calendar .club-section-head h2,.club-agenda .club-section-head h4 {margin:0;}
+.agenda-list {border-block:1px solid var(--line);}
+.agenda-row {display:grid;grid-template-columns:58px minmax(0,1fr) auto;align-items:center;gap:16px;padding:14px 0;}
+.agenda-row+.agenda-row {border-top:1px solid var(--line);}
+.agenda-date {display:grid;align-content:center;justify-items:center;align-self:start;border:1px solid var(--line);border-radius:9px;min-height:64px;color:var(--hi);font-variant-numeric:tabular-nums;}
+.agenda-date strong {font-size:1.5rem;line-height:1.1;font-weight:650;}
+.agenda-date small {font-size:.78rem;text-transform:uppercase;letter-spacing:.03em;}
+.agenda-copy {min-width:0;overflow-wrap:anywhere;}
+.agenda-time {font-size:.8rem;color:var(--mute);font-variant-numeric:tabular-nums;}
+.agenda-copy h3 {font-family:var(--rd-body);font-size:1.02rem;line-height:1.35;margin:3px 0;font-weight:650;color:var(--ink);}
+.agenda-copy p {font-size:.82rem;line-height:1.4;margin:2px 0;color:var(--mute);}
+.agenda-actions {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:7px;max-width:310px;}
+.agenda-actions button {min-height:40px;font-size:.76rem;white-space:normal;}
+.agenda-rsvp[aria-pressed=true] {background:var(--card);color:var(--hi);border-color:var(--lamp);}
+.agenda-empty {padding:12px 0;margin:0;}
+.club-agenda {margin:20px 0;}
+.club-agenda .agenda-row,#clubAgendaModal .agenda-row {grid-template-columns:52px minmax(0,1fr);gap:10px;}
+.club-agenda .agenda-actions,#clubAgendaModal .agenda-actions {grid-column:2;justify-content:flex-start;max-width:none;}
+@media(max-width:720px) {
+  #lobby .hero-inner {padding-block:24px;}
+  #lobby .hero-copy h1 {font-size:clamp(2.05rem,7.6vw,3rem);}
+  .agenda-row {grid-template-columns:52px minmax(0,1fr);gap:10px;}
+  .agenda-actions {grid-column:1/-1;justify-content:flex-start;max-width:none;}
+  .agenda-actions button {min-height:44px;}
+  .club-calendar .club-section-head {align-items:center;}
+  .club-calendar .club-section-head h2 {font-size:1.1rem;}
+}
