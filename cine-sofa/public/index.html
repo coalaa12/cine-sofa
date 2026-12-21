@@ -830,7 +830,7 @@ input[type=date],input[type=time]{color-scheme:dark}
 .pw button.x{flex:none}
 .wsp{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 </style>
-<link rel="stylesheet" href="/redesign.css?v=bug-audit-1">
+<link rel="stylesheet" href="/redesign.css?v=turn-recovery-1">
 <link rel="stylesheet" href="/vendor/swiper-14.5.0.css">
 <link rel="stylesheet" href="/visual-effects.css?v=8">
 </head>
@@ -1223,16 +1223,16 @@ if (qs.get('sala')) { // chegou por um convite: avisa e leva direto ao campo que
 
 /* ---------- Conexao (STUN/TURN) ---------- */
 let ICE = [{ urls: 'stun:stun.l.google.com:19302' }], HAS_RELAY = false;
-let icePending = null, iceLoaded = 0;
-function loadIce() {
+let icePending = null, iceLoaded = 0, iceProviderStatus={state:'checking'};
+function loadIce(force=false) {
   if (icePending) return icePending;
-  if (Date.now()-iceLoaded < (HAS_RELAY?60*60e3:60e3)) return Promise.resolve();
+  if (!force&&Date.now()-iceLoaded < (HAS_RELAY?30*60e3:30e3)) return Promise.resolve();
   icePending = (async () => {
     try {
-      const response=await fetch('/api/ice',{cache:'no-store',signal:AbortSignal.timeout(6000)});
-      if(!response.ok)return;
+      const response=await fetch('/api/ice',{cache:'no-store',signal:AbortSignal.timeout(7000)});
+      if(!response.ok){iceProviderStatus={state:'http_'+response.status};return;}
       const j=await response.json();
-      if (Array.isArray(j.iceServers) && j.iceServers.length) { ICE=j.iceServers; HAS_RELAY=!!j.relay; iceLoaded=Date.now(); }
+      if (Array.isArray(j.iceServers) && j.iceServers.length) { ICE=j.iceServers; HAS_RELAY=!!j.relay; iceProviderStatus=j.status||{state:j.relay?'ok':'no_turn'};iceLoaded=Date.now(); }
     } catch(e) {}
   })().finally(() => icePending=null);
   return icePending;
@@ -4313,7 +4313,7 @@ sock.on('count', () => {
 // Keep the browser's negotiated codecs/SDP intact for mobile compatibility.
 const setLocal=(pc,description)=>pc.setLocalDescription(description);
 let sharingActive=false, currentSharer=null, shareWait, shareEpoch=0, shareRetry=0, shareRetrying=false, sharePicking=false;
-const shareMeta=new Map(), earlyIce=new Map(), pendingOffers=new Map();
+const shareMeta=new Map(), earlyIce=new Map(), pendingOffers=new Map(), pendingCalls=new Map();
 const sessionId=()=>crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36)+Math.random().toString(36).slice(2);
 const valid=m=>shareMeta.get(m.id)===m;
 function closeSharePeer(id){
@@ -4321,7 +4321,7 @@ function closeSharePeer(id){
   if(m){clearTimeout(m.deadline);clearTimeout(m.disconnect);clearInterval(m.monitor);if(m.playing){scr.removeEventListener('playing',m.playing);scr.removeEventListener('loadeddata',m.playing);}m.pc.ontrack=null;m.pc.onicecandidate=null;m.pc.onconnectionstatechange=null;m.pc.close();shareMeta.delete(id);}
   delete peers[id]; pendingOffers.delete(id);
 }
-function closeAllSharePeers(){Object.keys(peers).forEach(closeSharePeer);earlyIce.clear();pendingOffers.clear();}
+function closeAllSharePeers(){Object.keys(peers).forEach(closeSharePeer);earlyIce.clear();pendingOffers.clear();pendingCalls.clear();}
 function sendShare(m,data){if(valid(m))sock.emit('signal',{to:m.id,data:{...data,session:m.session}});}
 function shareStatus(text='',action='',handler=null){
   $('shareStatus').classList.toggle('hide',!text);
@@ -4334,33 +4334,56 @@ function shareStatus(text='',action='',handler=null){
   if(waiting){
     $('shareOverlayText').textContent=text||'Aguardando imagem…';
     const ob=$('shareOverlayAction');ob.textContent=action==='Reproduzir'?'Reproduzir':'Reconectar transmissão';
-    ob.onclick=action==='Reproduzir'?handler:()=>requestShareRetry(currentSharer,!m?.relay&&HAS_RELAY);
+    ob.onclick=action==='Reproduzir'?handler:()=>requestShareRetry(currentSharer,nextShareStrategy(m));
   }
   if(watching){
     $('rdWatchLabel').textContent=waiting?'Aguardando transmissão':'Transmissão em andamento';
     $('rdWatchStatus').classList.toggle('active',!waiting);
   }
 }
-$('rdShareRetry').onclick=()=>{if(currentSharer)requestShareRetry(currentSharer,!shareMeta.get(currentSharer)?.relay&&HAS_RELAY);};
-function requestShareRetry(id,relay){
+$('rdShareRetry').onclick=()=>{if(currentSharer)requestShareRetry(currentSharer,nextShareStrategy(shareMeta.get(currentSharer)));};
+function tcpIceServers(){
+  return ICE.flatMap(entry=>(Array.isArray(entry.urls)?entry.urls:[entry.urls]).filter(u=>typeof u==='string'&&/^turns?:/i.test(u)&&(/^turns:/i.test(u)||/transport=tcp/i.test(u))).map(url=>({...entry,urls:url})));
+}
+function nextShareStrategy(m){
+  if(!HAS_RELAY)return 'auto';
+  if(m?.strategy==='relay'&&tcpIceServers().length)return 'tcp';
+  if(m?.strategy==='tcp')return 'relay';
+  return 'relay';
+}
+function requestShareRetry(id,strategy='auto'){
   if(currentSharer!==id||stream||!sock.connected)return;
-  if(Date.now()-lastShareRetry<2500)return;
+  if(Date.now()-lastShareRetry<1500)return;
+  if(strategy===true)strategy='relay';if(strategy===false)strategy='auto';
+  if(strategy==='tcp'&&!tcpIceServers().length)strategy='relay';
+  if(!HAS_RELAY)strategy='auto';
   lastShareRetry=Date.now();
   shareRetrying=true;clearTimeout(shareWait);
   closeSharePeer(id);scr.pause();scr.srcObject=null;scr.classList.add('hide');
-  shareStatus(relay?'Reconectando por TURN…':'Reconectando seu vídeo…');
-  sock.emit('signal',{to:id,data:{retry:true,relay:!!relay}});
+  shareStatus(strategy==='tcp'?'Reconectando por TURN/TCP…':strategy==='relay'?'Reconectando por TURN…':'Reconectando seu vídeo…');
+  sock.emit('signal',{to:id,data:{retry:true,relay:strategy!=='auto',strategy}});
   shareWait=setTimeout(()=>{shareRetrying=false;shareFailure(id);},18000);
 }
 let lastShareRetry=0;
-function shareFailure(id){
-  if(currentSharer!==id || stream || shareRetrying) return;
+async function shareFailure(id){
+  if(currentSharer!==id||stream||shareRetrying)return;
   clearTimeout(shareWait);
+  const cooldown=1500-(Date.now()-lastShareRetry);if(cooldown>0){shareWait=setTimeout(()=>shareFailure(id),cooldown+50);return;}
   const m=shareMeta.get(id);
   if(m){clearTimeout(m.deadline);m.stalled=true;}
-  // Retry only this spectator. The presenter and other viewers keep playing.
-  if(!shareRetry && HAS_RELAY && !m?.relay){shareRetry++;requestShareRetry(id,true);return;}
-  shareStatus('Não recebemos imagem nesta conexão. Tente reconectar.','Reconectar',()=>requestShareRetry(id,HAS_RELAY&&!m?.relay));
+  if(!HAS_RELAY&&shareRetry===0){
+    shareRetrying=true;await loadIce(true);shareRetrying=false;
+    if(currentSharer!==id||stream||shareMeta.get(id)!==m)return;
+  }
+  if(shareRetry===0&&HAS_RELAY&&(!m||m.strategy==='auto')){
+    shareRetry++;requestShareRetry(id,'relay');return;
+  }
+  if(shareRetry<=1&&HAS_RELAY&&tcpIceServers().length&&m?.strategy==='relay'){
+    shareRetry=2;requestShareRetry(id,'tcp');return;
+  }
+  if(!HAS_RELAY&&shareRetry===0){shareRetry=1;requestShareRetry(id,'auto');return;}
+  const text=!HAS_RELAY?'Não recebemos imagem. Servidor TURN indisponível; tente reconectar ou mudar de rede.':'Não recebemos imagem nesta conexão, mesmo após testar rotas alternativas.';
+  shareStatus(text,'Reconectar',()=>requestShareRetry(id,nextShareStrategy(m)));
 }
 function shareActive(id){
   if(!id || id===sock.id || stream)return;
@@ -4373,17 +4396,24 @@ function shareActive(id){
 }
 sock.on('share-active',({id})=>shareActive(id));
 addEventListener('online',()=>{if(currentSharer&&!stream&&!shareMeta.get(currentSharer)?.hasFrame)requestShareRetry(currentSharer,false);});
-function mk(id,session,sender,relay=false){
-  relay=!!relay&&(sender||HAS_RELAY);
-  const pc=new RTCPeerConnection({iceServers:ICE,iceTransportPolicy:relay&&!sender?'relay':'all'});
-  const m={id,session,sender,relay,pc,pending:[],outgoing:[],sent:false,ready:false,draining:false,remoteStream:new MediaStream()};
+function mk(id,session,sender,strategy='auto'){
+  if(strategy===true)strategy='relay';if(strategy===false)strategy='auto';
+  if(!HAS_RELAY)strategy='auto';
+  const tcp=tcpIceServers();
+  if(strategy==='tcp'&&!tcp.length)strategy='relay';
+  const relay=strategy!=='auto';
+  const pc=new RTCPeerConnection({iceServers:strategy==='tcp'?tcp:ICE,iceTransportPolicy:relay&&(!sender||strategy==='tcp')?'relay':'all'});
+  const m={id,session,sender,relay,strategy,pc,pending:[],outgoing:[],sent:false,ready:false,draining:false,remoteStream:new MediaStream(),candidateCounts:{host:0,srflx:0,relay:0,other:0},iceErrors:new Set()};
   peers[id]=pc;shareMeta.set(id,m);
   const key=id+'|'+session;
   if(earlyIce.has(key)){m.pending=earlyIce.get(key).items;earlyIce.delete(key);}
   pc.onicecandidate=e=>{
     if(!e.candidate||!valid(m))return;
+    const kind=e.candidate.type||'other';m.candidateCounts[kind in m.candidateCounts?kind:'other']++;
     if(m.sent)sendShare(m,{ice:e.candidate});else m.outgoing.push(e.candidate);
   };
+  pc.addEventListener('icecandidateerror',e=>{if(valid(m)&&Number.isInteger(e.errorCode))m.iceErrors.add(e.errorCode);});
+  pc.addEventListener('icegatheringstatechange',()=>{if(valid(m)&&!sender&&pc.iceGatheringState==='complete'&&Object.values(m.candidateCounts).every(n=>n===0))shareFailure(id);});
   pc.onconnectionstatechange=()=>{
     if(!valid(m))return;
     clearTimeout(m.disconnect);
@@ -4445,7 +4475,7 @@ async function drainIce(m){
 }
 function sendDescription(m){
   if(!valid(m))return;
-  sendShare(m,{sdp:m.pc.localDescription,relay:m.relay});m.sent=true;
+  sendShare(m,{sdp:m.pc.localDescription,relay:m.relay,strategy:m.strategy});m.sent=true;
   m.outgoing.splice(0).forEach(ice=>sendShare(m,{ice}));
 }
 function shareCeiling(){
@@ -4476,12 +4506,15 @@ function diagnosticRows(){
   return list.map(m=>{const t=m.telemetry||{},state=rtcState[m.pc.connectionState]||'Aguardando';
     return '<section class="rtc-peer"><div class="rtc-peer-head"><strong>'+esc(users[m.id]||'Participante')+'</strong><span>'+state+'</span></div><dl>'+
     '<div><dt>Imagem</dt><dd>'+ (t.width&&t.height?value(t.width+' × '+t.height):'—')+'</dd></div><div><dt>Quadros/s</dt><dd>'+value(t.fps)+'</dd></div><div><dt>Taxa de vídeo</dt><dd>'+value(t.kbps,' kb/s')+'</dd></div><div><dt>Latência da conexão (ida e volta)</dt><dd>'+value(t.rtt,' ms')+'</dd></div><div><dt>Perda de pacotes</dt><dd>'+value(t.loss==null?null:(t.loss*100).toFixed(1),'%')+'</dd></div><div><dt>Rota</dt><dd>'+(t.route==='turn'?'TURN':t.route==='direct'?'Direta':'—')+'</dd></div>'+
+    '<div><dt>Tentativa</dt><dd>'+({auto:'Automática',relay:'TURN',tcp:'TURN/TCP'}[m.strategy]||'—')+'</dd></div>'+
+    '<div><dt>Rotas disponíveis (local / NAT / TURN)</dt><dd>'+m.candidateCounts.host+' / '+m.candidateCounts.srflx+' / '+m.candidateCounts.relay+'</dd></div>'+
+    '<div><dt>Erros ICE</dt><dd>'+([...m.iceErrors].join(', ')||'—')+'</dd></div>'+
     (m.sender?'<div><dt>Limite do encoder</dt><dd>'+value(m.appliedKbps,' kb/s')+'</dd></div>':'')+'</dl></section>';
   }).join('');
 }
-function refreshDiagnostics(){const panel=$('diagnosticBody');if(panel&& !$('modal').classList.contains('hide'))panel.innerHTML=diagnosticRows();}
+function refreshDiagnostics(){const panel=$('diagnosticBody');if(panel&&!$('modal').classList.contains('hide')){panel.innerHTML=diagnosticRows();const t=$('turnProviderState');if(t)t.textContent=HAS_RELAY?'TURN configurado · '+(tcpIceServers().length?'TCP/TLS disponível':'somente outras rotas'):'TURN indisponível · '+(iceProviderStatus.state||'sem resposta');}}
 function openDiagnostics(){
-  modal('<h3>Conexão da transmissão</h3><p class="small">Medições do seu navegador. — indica um dado ainda indisponível. A latência é da conexão, não o atraso total do filme.</p><div id="diagnosticBody" class="rtc-diagnostics">'+diagnosticRows()+'</div>');
+  modal('<h3>Conexão da transmissão</h3><p class="small">Medições do seu navegador. — indica dado indisponível. A latência é da conexão, não o atraso total do filme.</p><div id="diagnosticBody" class="rtc-diagnostics">'+diagnosticRows()+'</div><p class="small" id="turnProviderState"></p>');
   if(currentSharer&&!stream){const b=document.createElement('button');b.type='button';b.className='sec';b.textContent='Reconectar meu vídeo';b.onclick=()=>{closeModal();$('rdShareRetry').click();};$('mbody').append(b);}
   pollShareHealth();
 }
@@ -4501,19 +4534,20 @@ async function pollShareHealth(){
   }));refreshDiagnostics();}finally{healthPolling=false;}
 }
 setInterval(()=>{if(shareMeta.size||($('diagnosticBody')&&!$('modal').classList.contains('hide')))pollShareHealth();},4000);
-async function call(id,force=false,relay=false){
+async function call(id,force=false,strategy='auto'){
   if(!stream||!sharingActive||id===sock.id||!users[id])return;
   const capture=stream, tracks=capture.getTracks().filter(t=>t.readyState==='live'), signature=tracks.map(t=>t.id).sort().join(',');
   if(!tracks.some(t=>t.kind==='video'))return;
   if(!force&&shareMeta.get(id)?.signature===signature)return;
-  const epoch=shareEpoch;
-  await loadIce();
-  if(stream!==capture||epoch!==shareEpoch||!sharingActive||!users[id])return;
+  const epoch=shareEpoch, token={};pendingCalls.set(id,token);
+  await loadIce(force&&!HAS_RELAY);
+  if(pendingCalls.get(id)!==token||stream!==capture||epoch!==shareEpoch||!sharingActive||!users[id])return;
+  pendingCalls.delete(id);
   if(!force&&shareMeta.get(id)?.signature===signature)return;
   closeSharePeer(id);
   let m;
   try{
-    m=mk(id,sessionId(),true,relay);m.signature=signature;
+    m=mk(id,sessionId(),true,strategy);m.signature=signature;
     tracks.forEach(t=>m.pc.addTrack(t,capture));
     applyShareQuality(m.pc);
     const offer=await m.pc.createOffer();if(!valid(m))return;
@@ -4536,7 +4570,7 @@ async function announceShare(){
 }
 sock.on('signal',async({from,data})=>{
   if(!data||!users[from])return;
-  if(data.retry){if(stream&&sharingActive)call(from,true,data.relay===true);return;}
+  if(data.retry){if(stream&&sharingActive)call(from,true,data.strategy==='tcp'?'tcp':data.relay===true?'relay':'auto');return;}
   const session=typeof data.session==='string'?data.session:(shareMeta.get(from)?.session||'legacy');
   let m=shareMeta.get(from);
   try{
@@ -4546,7 +4580,8 @@ sock.on('signal',async({from,data})=>{
       const key={session};pendingOffers.set(from,key);
       await loadIce();
       if(pendingOffers.get(from)!==key||currentSharer!==from||stream)return;
-      pendingOffers.delete(from);m=mk(from,session,false,data.relay===true);
+      pendingOffers.delete(from);m=mk(from,session,false,data.strategy==='tcp'?'tcp':data.relay===true?'relay':'auto');
+      shareStatus(m.strategy==='tcp'?'Conectando por TURN/TCP…':m.strategy==='relay'?'Conectando por TURN…':'Conectando à transmissão…');
       await m.pc.setRemoteDescription(data.sdp);if(!valid(m))return;
       m.ready=true;await drainIce(m);
       const answer=await m.pc.createAnswer();if(!valid(m))return;

@@ -241,32 +241,67 @@ app.get(/^\/photo\/([a-z0-9_-]{1,30})\/([a-f0-9]{32})$/, (req, res) => {
 
 /* ---------- servidores de conexao (STUN/TURN) para tela compartilhada e voz ---------- */
 const STUN_ONLY = [{ urls: 'stun:stun.l.google.com:19302' }];
-let iceCache = null;
+let iceCache = null, iceRequest = null;
+function normalizeIceServers(input){
+  if(!Array.isArray(input))return STUN_ONLY;
+  const out=[];
+  for(const entry of input.slice(0,24)){
+    if(!entry||typeof entry!=='object')continue;
+    for(const url of (Array.isArray(entry.urls)?entry.urls:[entry.urls]).slice(0,12)){
+      if(typeof url!=='string'||url.length>350||!/^(stun:|stuns:|turn:|turns:)[^\s]+$/i.test(url))continue;
+      const t=/^turns?:/i.test(url);
+      if(t&&(typeof entry.username!=='string'||!entry.username||typeof entry.credential!=='string'||!entry.credential))continue;
+      if(!out.some(x=>x.urls===url))out.push(t?{urls:url,username:entry.username,credential:entry.credential}:{urls:url});
+    }
+  }
+  return out.length?out:STUN_ONLY;
+}
+function iceStatus(servers,provider,state){
+  const urls=servers.flatMap(x=>Array.isArray(x.urls)?x.urls:[x.urls]);
+  return {provider,state,relay:urls.some(x=>/^turns?:/i.test(x)),tcp:urls.some(x=>/^turns?:/i.test(x)&&(/transport=tcp/i.test(x)||/^turns:/i.test(x))),udp:urls.some(x=>/^turn:/i.test(x)&&!/transport=tcp/i.test(x))};
+}
 async function getIce() {
   if (iceCache && iceCache.exp > Date.now()) return iceCache;
-  let v = STUN_ONLY, relay = false;
-  try {
-    const E = process.env;
-    if (E.CF_TURN_KEY_ID && E.CF_TURN_API_TOKEN) { // Cloudflare Realtime TURN (credenciais temporarias)
-      const r = await fetch('https://rtc.live.cloudflare.com/v1/turn/keys/' + encodeURIComponent(E.CF_TURN_KEY_ID) + '/credentials/generate-ice-servers', {
-        method: 'POST', headers: { Authorization: 'Bearer ' + E.CF_TURN_API_TOKEN, 'Content-Type': 'application/json' }, body: JSON.stringify({ ttl: 86400 }), signal: AbortSignal.timeout(4000),
-      });
-      const j = r.ok ? await r.json() : null;
-      if (j && Array.isArray(j.iceServers) && j.iceServers.length) { v = j.iceServers; relay = true; }
-    } else if (E.METERED_APP && E.METERED_API_KEY) { // Metered / Open Relay (a lista de servidores vem pronta)
-      const r = await fetch('https://' + encodeURIComponent(E.METERED_APP) + '.metered.live/api/v1/turn/credentials?apiKey=' + encodeURIComponent(E.METERED_API_KEY), { signal: AbortSignal.timeout(4000) });
-      const j = r.ok ? await r.json() : null;
-      if (Array.isArray(j) && j.length) { v = j; relay = true; }
-    } else if (E.TURN_URLS) { // qualquer outro servidor TURN
-      v = STUN_ONLY.concat([{ urls: E.TURN_URLS.split(',').map(x => x.trim()).filter(Boolean), username: E.TURN_USERNAME || '', credential: E.TURN_CREDENTIAL || '' }]); relay = true;
-    }
-  } catch (e) {}
-  iceCache = { v, relay, exp: Date.now() + (relay ? 6 * 3600e3 : 60e3) };
-  return iceCache;
+  if(iceRequest)return iceRequest;
+  iceRequest=(async()=>{
+    let v=STUN_ONLY,provider='none',state='not_configured';
+    try {
+      const E=process.env;let response=null,raw;
+      if(E.CF_TURN_KEY_ID&&E.CF_TURN_API_TOKEN){
+        provider='cloudflare';
+        response=await fetch('https://rtc.live.cloudflare.com/v1/turn/keys/'+encodeURIComponent(E.CF_TURN_KEY_ID)+'/credentials/generate-ice-servers',{method:'POST',headers:{Authorization:'Bearer '+E.CF_TURN_API_TOKEN,'Content-Type':'application/json'},body:JSON.stringify({ttl:86400}),signal:AbortSignal.timeout(5000)});
+        if(response.ok)raw=(await response.json()).iceServers;
+      }else if(E.METERED_APP&&E.METERED_API_KEY){
+        provider='metered';
+        // Aceita o nome curto ou o domínio completo do aplicativo (sem path/credenciais).
+        const app=E.METERED_APP.trim().replace(/^https:\/\//i,'').replace(/\/$/,'').replace(/\.metered\.live$/i,'');
+        if(!/^[a-z0-9-]+$/i.test(app))state='invalid_app';
+        else{
+          response=await fetch('https://'+app+'.metered.live/api/v1/turn/credentials?apiKey='+encodeURIComponent(E.METERED_API_KEY),{signal:AbortSignal.timeout(5000)});
+          if(response.ok)raw=await response.json();
+        }
+      }else if(E.TURN_URLS){
+        provider='custom';raw=STUN_ONLY.concat([{urls:E.TURN_URLS.split(',').map(x=>x.trim()).filter(Boolean),username:E.TURN_USERNAME||'',credential:E.TURN_CREDENTIAL||''}]);
+      }
+      if(response&&!response.ok)state='http_'+response.status;
+      else if(raw){v=normalizeIceServers(raw);state=iceStatus(v,provider,'ok').relay?'ok':'no_turn';}
+      else if(provider!=='none'&&state!=='invalid_app')state='invalid_response';
+    }catch(_){state='unreachable';}
+    const status=iceStatus(v,provider,state);
+    // Nunca registre respostas do provedor, endereços de candidatos, API keys ou credenciais.
+    iceCache={v,relay:status.relay,status,exp:Date.now()+(status.relay?60*60e3:30e3)};
+    return iceCache;
+  })().finally(()=>iceRequest=null);
+  return iceRequest;
 }
-app.get('/api/ice', async (req, res) => {
-  if (!limitIp(req.ip, 'ice', 30, 60000)) return res.status(429).json({ iceServers: STUN_ONLY, relay: false });
-  const c = await getIce(); res.set('Cache-Control', 'no-store').json({ iceServers: c.v, relay: c.relay });
+app.get('/api/ice', async (req,res)=>{
+  if(!limitIp(req.ip,'ice',30,60000))return res.status(429).json({iceServers:STUN_ONLY,relay:false,status:{state:'rate_limited'}});
+  const c=await getIce();res.set('Cache-Control','no-store').json({iceServers:c.v,relay:c.relay,status:c.status});
+});
+// Diagnóstico público agregado: não expõe credenciais, URLs ou dados dos usuários.
+app.get('/api/ice/status',async(req,res)=>{
+  if(!limitIp(req.ip,'ice-status',10,60000))return res.sendStatus(429);
+  const c=await getIce();res.set('Cache-Control','no-store').json(c.status);
 });
 
 /* ---------- legendas para a sala toda (so em memoria) ---------- */

@@ -71,6 +71,27 @@ test('headers, compression and account throttling',async({request})=>{
   expect((await request.get(base+'/vendor/purify-3.5.2.js')).status()).toBe(200);
   expect((await request.get(base+'/vendor/package.json')).status()).toBe(404);
 });
+test('TURN provider status is truthful and never returns credentials',async({request})=>{
+  const previous={app:process.env.METERED_APP,key:process.env.METERED_API_KEY},original=global.fetch;
+  process.env.METERED_APP='https://example-test.metered.live/';process.env.METERED_API_KEY='fake-private-key';
+  let calls=0,local;
+  global.fetch=async(url,opts)=>{
+    if(String(url).startsWith('https://example-test.metered.live/')){calls++;return new Response(JSON.stringify([{urls:'stun:example.invalid'},{urls:['turn:example.invalid:80','turns:example.invalid:443?transport=tcp'],username:'fixture-user',credential:'fixture-password'}]),{status:200});}
+    return original(url,opts);
+  };
+  try {
+    local=build(null);await new Promise(r=>local.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+local.address().port;
+    const [a,b]=await Promise.all([request.get(origin+'/api/ice/status'),request.get(origin+'/api/ice/status')]);
+    expect(await a.json()).toEqual({provider:'metered',state:'ok',relay:true,tcp:true,udp:true});
+    expect(await b.json()).toEqual({provider:'metered',state:'ok',relay:true,tcp:true,udp:true});
+    expect(calls).toBe(1);expect(await a.text()).not.toContain('fixture-password');
+    expect(await a.text()).not.toContain('example.invalid');
+  }finally{
+    global.fetch=original;
+    for(const [key,value] of [['METERED_APP',previous.app],['METERED_API_KEY',previous.key]])if(value===undefined)delete process.env[key];else process.env[key]=value;
+    local?.closeAllConnections();local?.close();
+  }
+});
 test('two visitors: radio, emojis, safe chat and HLS', async({browser})=>{
   const a=await browser.newContext(), b=await browser.newContext();
   const pa=await a.newPage(), pb=await b.newPage();
@@ -591,7 +612,7 @@ test('screen sharing starts, retries over configured relay and stops for mobile 
   const room='screen-'+Date.now(), errs=[];
   const join=async(ctx,name)=>{
     const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));
-    await p.route('**/*',r=>r.request().url().endsWith('/api/ice')?r.fulfill({json:{relay:true,iceServers:[{urls:'turn:127.0.0.1:3478',username:'test',credential:'test'}]}}):r.request().url().startsWith(base+'/')?r.continue():r.abort());
+    await p.route('**/*',r=>r.request().url().endsWith('/api/ice')?r.fulfill({json:{relay:true,iceServers:[{urls:'turn:127.0.0.1:3478',username:'test',credential:'test'},{urls:'turn:127.0.0.1:3478?transport=tcp',username:'test',credential:'test'}]}}):r.request().url().startsWith(base+'/')?r.continue():r.abort());
     await p.goto(base);if(await p.locator('#rdMobileEntry').isVisible())await p.locator('#rdMobileEntry').click();
     await p.locator('#name').fill(name);await p.locator('#code').fill(room);await p.locator('#enter').click();await expect(p.locator('#room')).toBeVisible();return p;
   };
@@ -615,6 +636,14 @@ test('screen sharing starts, retries over configured relay and stops for mobile 
     await expect.poll(()=>viewer.evaluate(()=>shareMeta.get(currentSharer).session)).not.toBe(originalViewer);
     await expect.poll(()=>other.evaluate(()=>shareMeta.get(currentSharer).session)).toBe(originalOther);
     await expect.poll(()=>state(host)).toEqual({stable:true,relay:false});
+    // Force the next bounded retry without waiting for the full production timeout.
+    await viewer.evaluate(()=>{lastShareRetry=0;shareRetry=1;shareFailure(currentSharer);});
+    await expect.poll(()=>viewer.evaluate(()=>shareMeta.get(currentSharer)?.strategy)).toBe('tcp');
+    await expect.poll(()=>viewer.evaluate(()=>shareMeta.get(currentSharer)?.pc.signalingState)).toBe('stable');
+    const tcpState=await viewer.evaluate(()=>({policy:shareMeta.get(currentSharer).pc.getConfiguration().iceTransportPolicy,onlyTcp:shareMeta.get(currentSharer).pc.getConfiguration().iceServers.every(x=>String(x.urls).includes('transport=tcp'))}));
+    expect(tcpState).toEqual({policy:'relay',onlyTcp:true});
+    await expect.poll(()=>host.evaluate(()=>[...shareMeta.values()].some(m=>m.strategy==='tcp'&&m.pc.getConfiguration().iceTransportPolicy==='relay'))).toBe(true);
+    await expect.poll(()=>other.evaluate(()=>shareMeta.get(currentSharer).session)).toBe(originalOther);
     // Both sides negotiated the retry; actual TURN media is not available on the isolated test network.
     await host.locator('#shareAction').click();
     await expect(viewer.locator('#s')).toBeHidden();
