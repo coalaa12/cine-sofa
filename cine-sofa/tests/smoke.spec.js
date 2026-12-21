@@ -140,6 +140,19 @@ test('mobile lobby and chat emoji picker',async({browser})=>{
   await expect(p.locator('#room')).toHaveClass(/chat-keyboard/);
   await expect(p.locator('#msg')).toBeInViewport();await expect(p.locator('#send')).toBeInViewport();
   expect((await p.locator('#log').boundingBox()).height).toBeGreaterThan(150);
+  const before=await p.locator('#chatMore').boundingBox();
+  await p.locator('#chatMore').tap();
+  await expect(p.locator('#chatMore')).toHaveAttribute('aria-expanded','true');
+  await expect(p.locator('#msg')).toBeFocused();
+  const after=await p.locator('#chatMore').boundingBox();
+  expect(Math.abs(before.y-after.y)).toBeLessThan(3);
+  for(const selector of ['#bPhoto','#bRec','#bSticker']){
+    await expect(p.locator(selector)).toBeInViewport();
+    expect((await p.locator(selector).boundingBox()).width).toBeGreaterThan(80);
+  }
+  const chooser=p.waitForEvent('filechooser');await p.locator('#bPhoto').tap();await chooser;
+  if(process.env.CS_VISUAL_CHECK)await p.screenshot({path:'/tmp/cs-mobile-more.png'});
+  await p.locator('#chatMore').tap();await expect(p.locator('#bPhoto')).toBeHidden();
   await p.locator('#msg').blur();await p.setViewportSize({width:390,height:844});
   await p.locator('#bEmoji').click();
   await expect(p.locator('#csEmojiPicker em-emoji-picker')).toBeVisible();

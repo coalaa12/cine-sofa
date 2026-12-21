@@ -671,7 +671,8 @@ body.cine #room .stage {max-height:calc(100dvh - 50px);width:min(100%,calc((100d
 }
 
 /* Mobile room: give the conversation a stable, usable area. */
-.mobile-chat-only {display:none;}
+.mobile-chat-only,.attachment-label {display:none;}
+#chatAttachments {display:contents;}
 #shareStatus {display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:.82rem;}
 #shareStatusText {min-width:0;overflow-wrap:anywhere;}
 #shareAction {flex:none;min-height:34px;padding:5px 10px;font-size:.78rem;}
@@ -696,10 +697,14 @@ body.cine #room .stage {max-height:calc(100dvh - 50px);width:min(100%,calc((100d
   #room #chat #chatMore {grid-column:3;grid-row:1;display:inline-flex;}
   #room #chat #send {grid-column:4;grid-row:1;}
   #room #chat button {min-height:42px;padding:4px 8px;}
-  #room #chat:not(.more-open) :is(#bPhoto,#bRec,#bSticker) {display:none;}
-  #room #chat.more-open #bPhoto {grid-row:2;grid-column:1;}
-  #room #chat.more-open #bRec {grid-row:2;grid-column:2;}
-  #room #chat.more-open #bSticker {grid-row:2;grid-column:3;}
+  #room #chat #chatAttachments {display:none;}
+  #room #chat.more-open:not(.rec) #chatAttachments {display:grid;grid-column:1/-1;grid-row:1;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding-bottom:5px;}
+  #room #chat.more-open:not(.rec) :is(#msg,#bEmoji,#chatMore,#send) {grid-row:2;}
+  #room #chat #chatAttachments button {display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;min-height:44px;padding-inline:5px;font-size:.8rem;}
+  #room #chat .attachment-label {display:inline;}
+  #room #chat #chatMore i {transition:transform .15s ease;}
+  #room #chat.more-open #chatMore i {transform:rotate(45deg);}
+  @media(prefers-reduced-motion:reduce) {#room #chat #chatMore i {transition:none;}}
   #room #chat.rec {grid-template-columns:minmax(0,1fr);}
   #room #chat.rec>:not(#recbar) {display:none;}
   #room #chat.rec #recbar {grid-column:1;grid-row:1;}

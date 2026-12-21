@@ -830,7 +830,7 @@ input[type=date],input[type=time]{color-scheme:dark}
 .pw button.x{flex:none}
 .wsp{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 </style>
-<link rel="stylesheet" href="/redesign.css?v=club-agenda-1">
+<link rel="stylesheet" href="/redesign.css?v=chat-more-2">
 <link rel="stylesheet" href="/vendor/swiper-14.5.0.css">
 <link rel="stylesheet" href="/visual-effects.css?v=8">
 </head>
@@ -1171,7 +1171,7 @@ input[type=date],input[type=time]{color-scheme:dark}
     <div id="log" aria-live="polite"></div><button id="jump" class="hide" type="button">↓ Novas mensagens</button>
     <div id="typing" class="small" aria-live="polite"></div>
     <div id="rbar" class="hide"><span id="rtxt"></span><button type="button" class="ic" id="rcancel" aria-label="Cancelar">✕</button></div>
-    <div id="mentionList" class="hide" role="listbox" aria-label="Pessoas para mencionar"></div><form id="chat"><input id="msg" aria-label="Mensagem" placeholder="Mensagem..." autocomplete="off" enterkeyhint="send" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="mentionList"><button type="button" class="sec" id="bEmoji" title="Emojis" aria-label="Inserir emoji" aria-expanded="false"><i data-ic="smile"></i></button><button type="button" id="chatMore" class="sec mobile-chat-only" aria-expanded="false" aria-label="Mais opções do chat" title="Mais opções"><i data-ic="plus"></i></button><button type="button" class="sec" id="bPhoto" title="Enviar foto" aria-label="Enviar foto"><i data-ic="image"></i></button><input type="file" id="photoFile" accept="image/*" class="hide"><button type="button" class="sec" id="bRec" title="Gravar áudio" aria-label="Gravar áudio"><i data-ic="mic"></i></button><div id="recbar"><i class="rdot"></i><b id="rtime">0:00</b><span class="small">Gravando… (máx. 1 min)</span><button type="button" class="sec" id="rcan">Cancelar</button><button type="button" id="rsend">Enviar</button></div><button type="button" class="sec" id="bSticker" title="Figurinhas e GIFs" aria-label="Figurinhas e GIFs"><i data-ic="image"></i></button><button id="send" type="submit">Enviar</button></form>
+    <div id="mentionList" class="hide" role="listbox" aria-label="Pessoas para mencionar"></div><form id="chat"><input id="msg" aria-label="Mensagem" placeholder="Mensagem..." autocomplete="off" enterkeyhint="send" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="mentionList"><button type="button" class="sec" id="bEmoji" title="Emojis" aria-label="Inserir emoji" aria-expanded="false"><i data-ic="smile"></i></button><button type="button" id="chatMore" class="sec mobile-chat-only" aria-controls="chatAttachments" aria-expanded="false" aria-label="Mais opções do chat" title="Mais opções"><i data-ic="plus"></i></button><div id="chatAttachments" role="group" aria-label="Anexos do chat"><button type="button" class="sec" id="bPhoto" title="Enviar foto" aria-label="Enviar foto"><i data-ic="image"></i><span class="attachment-label">Foto</span></button><input type="file" id="photoFile" accept="image/*" class="hide"><button type="button" class="sec" id="bRec" title="Gravar áudio" aria-label="Gravar áudio"><i data-ic="mic"></i><span class="attachment-label">Áudio</span></button><button type="button" class="sec" id="bSticker" title="Figurinhas e GIFs" aria-label="Figurinhas e GIFs"><i data-ic="image"></i><span class="attachment-label">GIFs</span></button></div><div id="recbar"><i class="rdot"></i><b id="rtime">0:00</b><span class="small">Gravando… (máx. 1 min)</span><button type="button" class="sec" id="rcan">Cancelar</button><button type="button" id="rsend">Enviar</button></div><button id="send" type="submit">Enviar</button></form>
   </aside>
 </div>
 
@@ -1658,12 +1658,15 @@ function drawStk() {
   $('stAdd').onclick = () => $('stfile').click();
   $('stEdit').onclick = () => { stEdit = !stEdit; drawStk(); };
 }
+function positionStickerPicker(){
+  const p=$('stpick'),r=$('chat').getBoundingClientRect(),vv=window.visualViewport,top=vv?.offsetTop||0;
+  Object.assign(p.style,{left:r.left+'px',width:r.width+'px',bottom:Math.max(0,innerHeight-r.top+6)+'px',maxHeight:Math.max(72,Math.min(340,r.top-top-12))+'px'});
+}
 async function openStk() {
   const p = $('stpick');
   if (!p.classList.contains('hide')) return p.classList.add('hide');
   if (!AUTH.user) return toast(AUTH.on ? 'Entre na sua conta para ter suas figurinhas.' : 'As figurinhas precisam das contas, que estão desligadas neste site.');
-  const r = $('chat').getBoundingClientRect();
-  Object.assign(p.style, { left: r.left + 'px', width: r.width + 'px', bottom: (innerHeight - r.top + 6) + 'px' });
+  positionStickerPicker();
   p.classList.remove('hide');
   if (!STK || stFor !== AUTH.user.username) {
     stFor = AUTH.user.username; STK = null; stEdit = false; p.innerHTML = '<p class="small">Carregando…</p>';
@@ -4172,9 +4175,24 @@ function setChatExpanded(on){
   if(atBottom)requestAnimationFrame(()=>$('log').scrollTop=$('log').scrollHeight);
 }
 $('expandChat').onclick=()=>setChatExpanded(!chatRoom.classList.contains('chat-expanded'));
-function chatMore(on){$('chat').classList.toggle('more-open',on);$('chatMore').setAttribute('aria-expanded',String(on));}
-$('chatMore').onclick=()=>chatMore(!$('chat').classList.contains('more-open'));
+function chatMore(on){
+  $('chat').classList.toggle('more-open',on);
+  const b=$('chatMore');b.setAttribute('aria-expanded',String(on));b.setAttribute('aria-label',on?'Fechar opções do chat':'Mais opções do chat');
+  if(atBottom)requestAnimationFrame(()=>$('log').scrollTop=$('log').scrollHeight);
+}
+const moreButton=$('chatMore');
+// No celular a perda de foco fecha o teclado e desloca o botão antes do click.
+$('chat').addEventListener('pointerdown',e=>{
+  if(isMob()&&document.activeElement===messageField&&e.target.closest('#chatMore,#bEmoji,#chatAttachments button'))e.preventDefault();
+});
+moreButton.onclick=()=>chatMore(!$('chat').classList.contains('more-open'));
 messageField.addEventListener('focus',()=>chatMore(false));
+document.addEventListener('pointerdown',e=>{
+  if(isMob()&&$('chat').classList.contains('more-open')&&!e.target.closest('#chat,#stpick,#csEmojiPicker'))chatMore(false);
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&isMob()&&$('chat').classList.contains('more-open')){chatMore(false);moreButton.focus({preventScroll:true});}
+});
 let restingHeight=window.visualViewport?.height||innerHeight, restingWidth=innerWidth;
 function updateMobileViewport(){
   const vv=window.visualViewport,h=Math.round(vv?.height||innerHeight),width=innerWidth;
@@ -4185,6 +4203,7 @@ function updateMobileViewport(){
   document.documentElement.style.setProperty('--vh',h+'px');
   document.documentElement.style.setProperty('--vv-top',Math.round(vv?.offsetTop||0)+'px');
   chatRoom.classList.toggle('chat-keyboard',keyboard);
+  if(!$('stpick').classList.contains('hide'))requestAnimationFrame(positionStickerPicker);
   if(atBottom&&focused)requestAnimationFrame(()=>$('log').scrollTop=$('log').scrollHeight);
 }
 window.visualViewport?.addEventListener('resize',updateMobileViewport);
