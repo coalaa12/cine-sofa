@@ -6,7 +6,8 @@ const gzip = promisify(zlib.gzip), gunzip = promisify(zlib.gunzip), scrypt = pro
 const MAGIC = Buffer.from('CINESOFA-BACKUP-1\n');
 const MAX = 40 * 1024 * 1024;
 // Dados duráveis da aplicação, em ordem de dependências. Sessões de login são excluídas de propósito.
-const TABLES = Object.freeze(['users','events','room_snap','friendships','blocks','stickers','favorites','movies','ratings','history']);
+const LEGACY_TABLES = Object.freeze(['users','events','room_snap','friendships','blocks','stickers','favorites','movies','ratings','history']);
+const TABLES = Object.freeze([...LEGACY_TABLES,'clubs','club_members']);
 const quote = v => '"' + v.replace(/"/g,'""') + '"';
 async function derive(password, salt) {
   return scrypt(password, salt, 32, { N: 32768, r: 8, p: 1, maxmem: 64 * 1024 * 1024 });
@@ -58,9 +59,9 @@ async function decodeBackup(file, password) {
   try {
     const lines = plain.toString('utf8').trimEnd().split('\n');
     const manifest = JSON.parse(lines.shift());
-    if (manifest.format !== 'cine-sofa-logical-v1' || JSON.stringify(manifest.tables)!==JSON.stringify(TABLES)) throw new Error('Versão de backup não suportada.');
+    if (manifest.format !== 'cine-sofa-logical-v1' || ![TABLES,LEGACY_TABLES].some(t=>JSON.stringify(manifest.tables)===JSON.stringify(t))) throw new Error('Versão de backup não suportada.');
     const records = lines.map(line=>JSON.parse(line));
-    for (const rec of records) if (!TABLES.includes(rec.table) || !rec.row || typeof rec.row!=='object' || Array.isArray(rec.row)) throw new Error('Registro de backup inválido.');
+    for (const rec of records) if (!manifest.tables.includes(rec.table) || !rec.row || typeof rec.row!=='object' || Array.isArray(rec.row)) throw new Error('Registro de backup inválido.');
     return {manifest,records};
   } finally { plain.fill(0); }
 }
@@ -77,7 +78,7 @@ async function restoreBackup(pool, data) {
     for (const table of TABLES) {
       for (const rec of data.records.filter(r=>r.table===table)) {
         // json_populate_record respeita tipos existentes, inclusive bytea, timestamps e jsonb.
-        await db.query('INSERT INTO '+ quote(table) +' SELECT * FROM json_populate_record(NULL::'+quote(table)+', $1::json)',[JSON.stringify(table==='users' ? {share_profile:false,...rec.row} : rec.row)]);
+        await db.query('INSERT INTO '+ quote(table) +' SELECT * FROM json_populate_record(NULL::'+quote(table)+', $1::json)',[JSON.stringify(table==='users' ? {share_profile:false,...rec.row} : table==='clubs' ? {is_public:false,...rec.row} : rec.row)]);
       }
     }
     for (const table of ['users','stickers','history']) {

@@ -31,6 +31,11 @@ const SCHEMA = [ // so cria o que nao existe; nunca apaga nada
   `CREATE TABLE IF NOT EXISTS movies (id INTEGER PRIMARY KEY, title TEXT NOT NULL, year TEXT NOT NULL DEFAULT '', poster TEXT)`,
   `CREATE TABLE IF NOT EXISTS ratings (user_id INTEGER NOT NULL REFERENCES users(id), movie_id INTEGER NOT NULL REFERENCES movies(id), stars SMALLINT NOT NULL CHECK (stars BETWEEN 1 AND 5), updated_at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (user_id, movie_id))`,
   `CREATE INDEX IF NOT EXISTS ratings_movie ON ratings (movie_id)`,
+  `CREATE TABLE IF NOT EXISTS clubs (id TEXT PRIMARY KEY CHECK (id ~ '^[0-9a-f]{16}$'), owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, name TEXT NOT NULL, description TEXT NOT NULL DEFAULT '', room_info JSONB, is_public BOOLEAN NOT NULL DEFAULT false, created_at TIMESTAMPTZ NOT NULL DEFAULT now())`,
+  `ALTER TABLE clubs ADD COLUMN IF NOT EXISTS room_info JSONB`,
+  `ALTER TABLE clubs ADD COLUMN IF NOT EXISTS is_public BOOLEAN NOT NULL DEFAULT false`,
+  `CREATE TABLE IF NOT EXISTS club_members (club_id TEXT NOT NULL REFERENCES clubs(id) ON DELETE CASCADE, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, status TEXT NOT NULL CHECK (status IN ('invited','accepted')), created_at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY(club_id,user_id))`,
+  `CREATE INDEX IF NOT EXISTS club_members_user ON club_members(user_id)`,
   `CREATE TABLE IF NOT EXISTS history (id SERIAL PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), room TEXT NOT NULL, joined_at TIMESTAMPTZ NOT NULL DEFAULT now(), left_at TIMESTAMPTZ)`,
 ];
 async function initDb(pool) { for (const sql of SCHEMA) await pool.query(sql); }
@@ -284,10 +289,10 @@ app.get('/api/public-rooms', (req, res) => {
   if (!limitIp(req.ip, 'pubrooms', 60, 60000)) return res.status(429).json({ rooms: [] });
   const out = [];
   for (const [code, r] of Object.entries(rooms)) {
-    if (!r.public || r.restored) continue;
+    if (!r.public || r.restored || /^clb-[0-9a-f]{16}$/.test(code)) continue;
     const src = r.state && r.state.src;
     const title = !src ? '' : src.kind === 'yt' ? 'YouTube' : src.kind === 'file' ? src.name : srcTitle(src);
-    out.push({ code, n: (io.sockets.adapter.rooms.get(code) || new Set()).size, pw: !!r.pass, title });
+    out.push({ code, n: (io.sockets.adapter.rooms.get(code) || new Set()).size, pw: !!r.pass, title, info:roomInfo(r.info) });
     if (out.length >= 30) break;
   }
   res.set('Cache-Control', 'no-store').json({ rooms: out.sort((a, b) => b.n - a.n) });
@@ -324,7 +329,12 @@ function users(room) {
   });
 }
 const isMod = (r, id) => !!r && (r.host === id || !!(r.mods && r.mods.has(id)));
-const pub = r => ({ host: r.host, mods: r.mods ? [...r.mods] : [], locked: r.locked, pw: !!r.pass, public: !!r.public });
+const ROOM_THEMES=new Set(['classic','retro','noir']);
+function roomInfo(value) {
+  const clean=(v,n)=>typeof v==='string'?v.replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,n):'';
+  return {title:clean(value?.title,48),description:clean(value?.description,180),theme:ROOM_THEMES.has(value?.theme)?value.theme:'classic'};
+}
+const pub = r => ({ host: r.host, mods: r.mods ? [...r.mods] : [], locked: r.locked, pw: !!r.pass, public: !!r.public, club:!!r.club, info:roomInfo(r.info) });
 const pl = r => r.poll.map(o => ({ id: o.id, title: o.title, by: o.by, n: o.voters.length, voters: o.voters, year: o.year || '', poster: o.poster || null }));
 const qv = r => ({ ...r.quick, counts: r.quick.opts.map((_, i) => Object.values(r.quick.votes).filter(v => v === i).length), score: r.score });
 const readyView = (r, room) => users(room).filter(u => r.readyUsers?.has(u.id)).map(u => u.id);
@@ -357,7 +367,7 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
     const now = Date.now(), st = r.state, j = r.jam, c = j && j.cur;
     return {
       state: st ? { ...st, time: st.playing ? st.time + (now - st.at) / 1000 : st.time, playing: false, at: now } : null,
-      locked: !!r.locked, public: !!r.public, pass: r.pass ? r.pass.toString('hex') : null,
+      locked: !!r.locked, public: !!r.public, info:roomInfo(r.info), pass: r.pass ? r.pass.toString('hex') : null,
       chat: r.chat.filter(m => !m.im && !m.au).slice(-50), queue: r.queue, poll: r.poll, score: r.score, stats: r.stats,
       jam: j ? { q: j.q, cur: c ? { ...c, playing: false, pos: c.playing ? c.pos + (now - c.at) / 1000 : c.pos, at: now } : null } : null,
     };
@@ -385,7 +395,7 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
         if (rooms[code] || !/^[a-z0-9_-]{1,30}$/.test(code) || !d || typeof d !== 'object') continue;
         const j = d.jam;
         rooms[code] = {
-          state: d.state?.src && cleanSrc(d.state.src,true) ? {...d.state,src:cleanSrc(d.state.src,true)} : null, host: null, restored: Date.now(), locked: !!d.locked, public: !!d.public,
+          state: d.state?.src && cleanSrc(d.state.src,true) ? {...d.state,src:cleanSrc(d.state.src,true)} : null, host: null, restored: Date.now(), locked: !!d.locked, public: !!d.public&&!/^clb-[0-9a-f]{16}$/.test(code), club:/^clb-[0-9a-f]{16}$/.test(code), info:roomInfo(d.info),
           chat: Array.isArray(d.chat) ? d.chat : [], queue: Array.isArray(d.queue) ? d.queue.filter(x=>x&&cleanSrc(x.src,false)).map(x=>({...x,src:cleanSrc(x.src,false)})) : [], poll: Array.isArray(d.poll) ? d.poll : [],
           pass: /^[0-9a-f]{64}$/.test(d.pass || '') ? Buffer.from(d.pass, 'hex') : null,
           quick: null, score: Object.assign(Object.create(null), d.score || {}), stats: {
@@ -628,13 +638,17 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
     res.set('Content-Disposition', 'attachment; filename="cine-sofa-meus-dados.json"');
     const ami = (await q("SELECT x.username, f.status FROM friendships f JOIN users x ON x.id = CASE WHEN f.a = $1 THEN f.b ELSE f.a END WHERE f.a = $1 OR f.b = $1 ORDER BY x.username_lc", [u.id])).rows;
     const blk = (await q('SELECT x.username FROM blocks b JOIN users x ON x.id = b.blocked WHERE b.blocker = $1 ORDER BY x.username_lc', [u.id])).rows;
-    res.json({ conta: { usuario: u.username, email: u.email, avatar: AVATARS[+u.avatar] || AVATARS[0], bio: u.bio, status: u.status, foto_perfil: u.photo || null, compartilhar_perfil: !!u.share_profile, mensagens_enviadas: u.msg_count, criada_em: u.created_at }, favoritas: fav, historico: his, avaliacoes: avs, bloqueados: blk.map(x => x.username), amigos: ami.map(x => ({ usuario: x.username, situacao: x.status === 'accepted' ? 'amigo' : 'pedido pendente' })) });
+    const clubs=(await q("SELECT c.name, CASE WHEN c.owner_id=$1 THEN 'owner' ELSE m.status END AS role FROM clubs c LEFT JOIN club_members m ON m.club_id=c.id AND m.user_id=$1 WHERE c.owner_id=$1 OR m.user_id=$1",[u.id])).rows;
+    res.json({ clubes:clubs, conta: { usuario: u.username, email: u.email, avatar: AVATARS[+u.avatar] || AVATARS[0], bio: u.bio, status: u.status, foto_perfil: u.photo || null, compartilhar_perfil: !!u.share_profile, mensagens_enviadas: u.msg_count, criada_em: u.created_at }, favoritas: fav, historico: his, avaliacoes: avs, bloqueados: blk.map(x => x.username), amigos: ami.map(x => ({ usuario: x.username, situacao: x.status === 'accepted' ? 'amigo' : 'pedido pendente' })) });
   }));
   api.delete('/me', need, wrap(async (req, res) => { // exclusao da conta (LGPD)
     if (!limitIp(req.ip, 'del', 5, 600000)) return res.status(429).json({ error: 'Muitas tentativas. Espere alguns minutos.' });
     if (!(await checkPw(String((req.body || {}).password || '').slice(0, 128), req.user.pass_hash))) return res.status(401).json({ error: 'Senha incorreta.' });
     for (const t of ['sessions', 'favorites', 'history', 'stickers', 'ratings']) await q('DELETE FROM ' + t + ' WHERE user_id = $1', [req.user.id]);
+    const owned=(await q('SELECT id FROM clubs WHERE owner_id=$1',[req.user.id])).rows;
     await q('DELETE FROM users WHERE id = $1', [req.user.id]);
+    for(const c of owned)closeClubRoom(c.id);
+    for(const socket of sockOf(req.user.id))if(/^clb-[0-9a-f]{16}$/.test(socket.room||''))socket.disconnect(true);
     clearCookie(res); res.json({ ok: true });
   }));
   /* ---------- ranking global de filmes (dados e capas: OMDb) ---------- */
@@ -771,7 +785,7 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
     const friends = [], incoming = [], outgoing = [];
     for (const x of r.rows) {
       if (x.status === 'accepted') {
-        const ss = x.invisible ? [] : sockOf(x.id), inRoom = ss.find(k => k.room && rooms[k.room]);
+        const ss = x.invisible ? [] : sockOf(x.id), inRoom = ss.find(k => k.room && rooms[k.room] && !rooms[k.room].club);
         friends.push(frOut(x, { online: ss.length > 0, room: inRoom ? inRoom.room : null }));
       } else if (+x.requester === me) outgoing.push(frOut(x));
       else incoming.push(frOut(x));
@@ -781,6 +795,105 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
     res.json({ friends, incoming, outgoing, blocked: bl, invisible: !!req.user.invisible });
   }));
   // Apenas amizades aceitas podem consultar um perfil compartilhado por escolha explícita.
+  const clubId=v=>typeof v==='string'&&/^[0-9a-f]{16}$/.test(v)?v:null;
+  const clubRoom=id=>'clb-'+id;
+  async function clubAccess(id,uid) {
+    if(!clubId(id)||!uid)return null;
+    return (await q(`SELECT c.id,c.owner_id,c.name,c.description,c.room_info,c.is_public,u.username AS owner,
+      CASE WHEN c.owner_id=$2 THEN 'owner' ELSE m.status END AS role
+      FROM clubs c JOIN users u ON u.id=c.owner_id
+      LEFT JOIN club_members m ON m.club_id=c.id AND m.user_id=$2
+      WHERE c.id=$1 AND (c.owner_id=$2 OR m.user_id=$2)`,[id,uid])).rows[0]||null;
+  }
+  function closeClubRoom(id,uid){
+    for(const sid of [...(io.sockets.adapter.rooms.get(clubRoom(id))||[])]){
+      const socket=io.sockets.sockets.get(sid);
+      if(socket&&(!uid||socket.user?.id===uid)){socket.emit('club-access-ended');socket.disconnect(true);}
+    }
+    if(!uid){delete rooms[clubRoom(id)];dropSnap(clubRoom(id));}
+  }
+  const clubMissing=res=>res.status(404).json({error:'Clube não encontrado ou acesso indisponível.'});
+  const clubRate=(req,res,next)=>limitIp(req.ip,'club_'+req.method,req.method==='GET'?60:20,60000)?next():res.status(429).json({error:'Aguarde antes de tentar novamente.'});
+  api.use('/clubs',need,clubRate);
+  api.get('/clubs',wrap(async(req,res)=>{
+    const rows=(await q(`SELECT c.id,c.name,c.description,c.is_public,u.username AS owner,
+      CASE WHEN c.owner_id=$1 THEN 'owner' ELSE m.status END AS role,
+      (1+(SELECT count(*)::int FROM club_members x WHERE x.club_id=c.id AND x.status='accepted')) AS member_count
+      FROM clubs c JOIN users u ON u.id=c.owner_id
+      LEFT JOIN club_members m ON m.club_id=c.id AND m.user_id=$1
+      WHERE c.owner_id=$1 OR m.user_id=$1 ORDER BY c.created_at DESC LIMIT 100`,[req.user.id])).rows;
+    res.json({clubs:rows.map(c=>({...c,...(c.role==='invited'?{}:{room:clubRoom(c.id)})}))});
+  }));
+  api.post('/clubs',wrap(async(req,res)=>{
+    const name=txt(req.body?.name,48),description=txt(req.body?.description,180),id=crypto.randomBytes(8).toString('hex');
+    if(name.length<3)return res.status(400).json({error:'Digite um nome com pelo menos 3 caracteres.'});
+    const result=await q(`INSERT INTO clubs(id,owner_id,name,description,is_public)
+      SELECT $1,$2,$3,$4,$5 WHERE (SELECT count(*) FROM clubs WHERE owner_id=$2)<10 RETURNING id`,[id,req.user.id,name,description,req.body?.visibility==='public']);
+    if(!result.rows.length)return res.status(409).json({error:'Limite de 10 clubes criados.'});
+    res.status(201).json({id,room:clubRoom(id)});
+  }));
+  api.get('/clubs/discover',wrap(async(req,res)=>{
+    const rows=(await q(`SELECT c.id,c.name,c.description,u.username AS owner,
+      (1+(SELECT count(*)::int FROM club_members x WHERE x.club_id=c.id AND x.status='accepted')) AS member_count
+      FROM clubs c JOIN users u ON u.id=c.owner_id
+      WHERE c.is_public AND c.owner_id<>$1 AND NOT EXISTS(SELECT 1 FROM club_members m WHERE m.club_id=c.id AND m.user_id=$1)
+      AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker=$1 AND b.blocked=c.owner_id) OR (b.blocker=c.owner_id AND b.blocked=$1))
+      ORDER BY c.created_at DESC LIMIT 50`,[req.user.id])).rows;
+    res.json({clubs:rows});
+  }));
+  api.post('/clubs/:id/join',wrap(async(req,res)=>{
+    const id=clubId(req.params.id);if(!id)return clubMissing(res);
+    const result=await q(`INSERT INTO club_members(club_id,user_id,status)
+      SELECT c.id,$2,'accepted' FROM clubs c WHERE c.id=$1 AND c.is_public AND c.owner_id<>$2
+      AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker=$2 AND b.blocked=c.owner_id) OR (b.blocker=c.owner_id AND b.blocked=$2))
+      AND (SELECT count(*) FROM club_members WHERE club_id=c.id)<30 AND (SELECT count(*) FROM club_members WHERE user_id=$2)<30
+      ON CONFLICT DO NOTHING RETURNING club_id`,[id,req.user.id]);
+    if(!result.rows.length)return clubMissing(res);res.json({ok:true});
+  }));
+  api.patch('/clubs/:id',wrap(async(req,res)=>{
+    const id=clubId(req.params.id),visibility=req.body?.visibility;
+    if(!id||!['public','private'].includes(visibility))return res.status(400).json({error:'Visibilidade inválida.'});
+    const result=await q('UPDATE clubs SET is_public=$3 WHERE id=$1 AND owner_id=$2 RETURNING id',[id,req.user.id,visibility==='public']);
+    if(!result.rows.length)return clubMissing(res);res.json({ok:true});
+  }));
+  api.get('/clubs/:id',wrap(async(req,res)=>{
+    const c=await clubAccess(req.params.id,req.user.id);if(!c||c.role==='invited')return clubMissing(res);
+    const members=(await q(`SELECT u.username,u.avatar,u.photo_key,m.status FROM club_members m JOIN users u ON u.id=m.user_id WHERE m.club_id=$1 AND (m.status='accepted' OR $2) ORDER BY u.username_lc`,[c.id,c.role==='owner'])).rows;
+    res.json({club:{id:c.id,name:c.name,description:c.description,owner:c.owner,role:c.role,is_public:!!c.is_public,room:clubRoom(c.id)},members:members.map(m=>frOut(m,{status:m.status}))});
+  }));
+  api.post('/clubs/:id/invite',wrap(async(req,res)=>{
+    const c=await clubAccess(req.params.id,req.user.id);if(!c||c.role!=='owner')return clubMissing(res);
+    const username=txt(req.body?.username,20);
+    if(!UNAME.test(username))return res.status(400).json({error:'Informe o nome de usuário do amigo.'});
+    const result=await q(`INSERT INTO club_members(club_id,user_id,status)
+      SELECT $1,u.id,'invited' FROM users u JOIN friendships f ON f.a=LEAST(u.id,$2) AND f.b=GREATEST(u.id,$2)
+      WHERE u.username_lc=$3 AND u.id<>$2 AND f.status='accepted'
+      AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker=$2 AND b.blocked=u.id) OR (b.blocker=u.id AND b.blocked=$2))
+      AND (SELECT count(*) FROM club_members WHERE club_id=$1)<30 AND (SELECT count(*) FROM club_members WHERE user_id=u.id)<30
+      ON CONFLICT DO NOTHING RETURNING user_id`,[c.id,req.user.id,username.toLowerCase()]);
+    if(!result.rows.length)return res.status(409).json({error:'Convite indisponível. Verifique a amizade, os convites e os limites do clube.'});
+    notify(result.rows[0].user_id,'club-invite',{name:c.name});res.json({ok:true});
+  }));
+  api.post('/clubs/:id/accept',wrap(async(req,res)=>{
+    const id=clubId(req.params.id);if(!id)return clubMissing(res);
+    const result=await q(`UPDATE club_members m SET status='accepted' FROM clubs c WHERE m.club_id=c.id AND m.club_id=$1 AND m.user_id=$2 AND m.status='invited'
+      AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.blocker=c.owner_id AND b.blocked=$2) OR (b.blocker=$2 AND b.blocked=c.owner_id)) RETURNING m.club_id`,[id,req.user.id]);
+    if(!result.rows.length)return clubMissing(res);res.json({ok:true});
+  }));
+  api.delete('/clubs/:id/membership',wrap(async(req,res)=>{
+    const id=clubId(req.params.id);if(!id)return clubMissing(res);
+    await q('DELETE FROM club_members WHERE club_id=$1 AND user_id=$2',[id,req.user.id]);closeClubRoom(id,req.user.id);res.json({ok:true});
+  }));
+  api.delete('/clubs/:id/members/:username',wrap(async(req,res)=>{
+    const c=await clubAccess(req.params.id,req.user.id);if(!c||c.role!=='owner')return clubMissing(res);
+    const result=await q('DELETE FROM club_members m USING users u WHERE m.user_id=u.id AND m.club_id=$1 AND u.username_lc=$2 RETURNING m.user_id',[c.id,txt(req.params.username,20).toLowerCase()]);
+    if(result.rows.length)closeClubRoom(c.id,result.rows[0].user_id);res.json({ok:true});
+  }));
+  api.delete('/clubs/:id',wrap(async(req,res)=>{
+    const id=clubId(req.params.id);if(!id)return clubMissing(res);
+    const result=await q('DELETE FROM clubs WHERE id=$1 AND owner_id=$2 RETURNING id',[id,req.user.id]);if(!result.rows.length)return clubMissing(res);
+    closeClubRoom(id);res.json({ok:true});
+  }));
   api.get('/friends/profile/:username', need, wrap(async (req,res) => {
     if (!limitIp(req.ip,'friend-profile',60,60000)) return res.status(429).json({error:'Muitas consultas. Aguarde um pouco.'});
     const name=String(req.params.username||'');
@@ -890,12 +1003,18 @@ io.on('connection', s => {
     next();
   });
 
-  s.on('join', ({ room, name, pass } = {}) => {
+  s.on('join', async ({ room, name, pass } = {}) => {
     if (s.room) return;
     room = String(room || '').toLowerCase();
     if (!/^[a-z0-9_-]{1,30}$/.test(room)) return s.emit('bad-room');
     const ip = ipOf(s);
     if (!limitIp(ip, 'join', 30, 60000)) return s.emit('denied', 'limit');
+    let club=null;
+    if(/^clb-[0-9a-f]{16}$/.test(room)){
+      try{club=await clubAccess(room.slice(4),s.user?.id);}catch(e){}
+      if(!club||club.role==='invited')return s.emit('denied','club');
+      if(!s.connected||s.room)return;
+    }
     pass = String(pass || '').slice(0, 30);
     const ex = rooms[room];
     if (ex && ex.banned && ex.banned.has(ip)) return s.emit('denied', 'ban');
@@ -911,10 +1030,11 @@ io.on('connection', s => {
       state: null, host: s.id, locked: false, chat: [], queue: [], poll: [], pass: pass ? hash(pass) : null,
       quick: null, score: Object.create(null), stats: { react: {}, msgs: Object.create(null), watched: [] }, sharer: null, voice: new Set(), lastCtl: null,
     });
+    if(club){r.club=true;r.public=false;if(!ex||r.restored)r.info=roomInfo(club.room_info||{title:club.name,description:club.description,theme:'classic'});r.pass=null;}
     if (r.restored) { delete r.restored; r.host = s.id; }
     let state = r.state;
     if (state && state.playing) state = { ...state, time: state.time + (Date.now() - state.at) / 1000 };
-    s.emit('joined', { id: s.id, state, users: users(room), host: r.host, mods: r.mods ? [...r.mods] : [], locked: r.locked, pw: !!r.pass, public: !!r.public, subs: r.subs ? { name: r.subs.name, key: r.subs.key } : null, jam: jamView(r, room), chat: r.chat, queue: ql(r), poll: r.poll, quick: r.quick ? qv(r) : null, voice: [...r.voice] });
+    s.emit('joined', { id: s.id, state, users: users(room), host: r.host, mods: r.mods ? [...r.mods] : [], locked: r.locked, pw: !!r.pass, public: !!r.public, club:!!r.club, info:roomInfo(r.info), subs: r.subs ? { name: r.subs.name, key: r.subs.key } : null, jam: jamView(r, room), chat: r.chat, queue: ql(r), poll: r.poll, quick: r.quick ? qv(r) : null, voice: [...r.voice] });
     io.to(room).emit('room-ready', readyView(r, room));
     if (r.breakState?.endsAt > Date.now()) s.emit('break', {...r.breakState, serverNow: Date.now()});
     s.to(room).emit('user-joined', { id: s.id, name: s.name, av: s.user ? AVATARS[+s.user.avatar] || AVATARS[0] : '', ph: photoUrl(s.user), acct: !!s.user });
@@ -992,8 +1112,19 @@ io.on('connection', s => {
     for (const [ip, b] of r.banned) if (b.key === String(key)) r.banned.delete(ip);
     s.emit('bans', listBans(r));
   });
+  s.on('room-info',async(value,ack)=>{
+    ack=typeof ack==='function'?ack:()=>{};
+    const r=rooms[s.room];if(!r||r.host!==s.id)return ack({error:'Somente o anfitrião pode personalizar a sala.'});
+    if(!limit(s,'room-info',8,60000))return ack({error:'Aguarde antes de salvar novamente.'});
+    if(!value||typeof value!=='object')return ack({error:'Dados inválidos.'});
+    const next=roomInfo(value);
+    if(r.club){try{const saved=await q('UPDATE clubs SET room_info=$2::jsonb WHERE id=$1 RETURNING id',[s.room.slice(4),JSON.stringify(next)]);if(!saved.rows.length)return ack({error:'Clube indisponível.'});}catch(e){return ack({error:'Não foi possível salvar. Tente novamente.'});}}
+    if(!rooms[s.room]||rooms[s.room]!==r)return;
+    r.info=next;io.to(s.room).emit('room-info',r.info);ack({ok:true});
+  });
   s.on('set-public', v => { // so o anfitriao decide se a sala aparece na lista da pagina inicial
     const r = rooms[s.room]; if (!r || r.host !== s.id) return;
+    if(r.club)return;
     r.public = !!v; io.to(s.room).emit('host', pub(r));
   });
   s.on('sync-to', id => { // leva uma pessoa (ou a si mesmo) para o ponto atual do filme

@@ -159,3 +159,36 @@ body.cine .session-desk {display:none;}
 .external-watch{height:100%;width:100%;padding:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;background:#141311;color:#f0ece4;}
 .external-watch p{max-width:56ch;line-height:1.5;color:#bdb5a8;margin:0;}
 .external-watch a.btn{display:inline-block;padding:12px 18px;background:#e9bb73;color:#17130c;border-radius:8px;text-decoration:none;font-weight:650;}
+
+/* Private clubs and a shared room identity */
+.club-section-head{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:10px}
+.club-section-head h2{margin:0 0 5px}
+.club-section-head p{margin:0}
+.club-section-head button{flex:none}
+#clubLobby>p{margin:12px 0;color:var(--mute)}
+.club-row{display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:14px;padding:15px 0;border-top:1px solid var(--line)}
+.club-mark{width:42px;height:42px;border:1px solid var(--line);border-radius:6px;display:grid;place-items:center;color:var(--hi);background:var(--card);font-weight:650;font-size:.82rem}
+.club-copy{min-width:0;overflow-wrap:anywhere}
+.club-copy h3{font-size:1rem;margin:0 0 4px;font-weight:650}
+.club-copy p{margin:0 0 3px;color:var(--ink);font-size:.88rem}
+.club-copy small,.club-member small{color:var(--mute);font-size:.78rem}
+.club-actions,.club-detail-actions{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.club-actions button{font-size:.8rem;padding-inline:10px}
+#clubCreate{margin-top:12px}
+.club-detail>p{color:var(--mute);line-height:1.5;overflow-wrap:anywhere}
+.club-detail h4{margin:22px 0 9px}
+.club-member{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding:10px 0}
+.club-member b{flex:1;min-width:0;overflow-wrap:anywhere}
+.club-member button{padding:6px 10px;font-size:.78rem}
+#clubInviteForm{margin:18px 0 10px;border-top:1px solid var(--line);padding-top:16px}
+.room-identity{min-width:0;max-width:min(52vw,420px);display:flex;flex-direction:column;flex:0 1 auto;gap:2px}
+#roomDescription{display:block;color:var(--mute);font-size:.72rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#room[data-room-theme=retro]{--room-wash:#c07d4f}
+#room[data-room-theme=noir]{--room-wash:#7897aa}
+#room[data-room-theme=retro] .top,#room[data-room-theme=noir] .top{background:color-mix(in srgb,var(--bg) 87%,var(--room-wash));border-bottom-color:color-mix(in srgb,var(--line) 55%,var(--room-wash))}
+#room[data-room-theme=retro] .stage,#room[data-room-theme=noir] .stage{border-color:color-mix(in srgb,var(--line) 48%,var(--room-wash))}
+@media(max-width:620px){.club-section-head{align-items:flex-start;gap:8px}.club-section-head button{font-size:.76rem;padding-inline:8px}.club-row{grid-template-columns:36px minmax(0,1fr);gap:9px}.club-mark{width:36px;height:36px}.club-actions{grid-column:2/-1}.club-actions button{min-height:42px}.room-identity{max-width:35vw}}
+#clubVisibilityForm{margin:14px 0 4px;padding-top:13px;border-top:1px solid var(--line)}
+#clubDiscoverBack{margin-top:12px}
+#clubModalList{margin-bottom:10px}
+#clubCreate{margin-top:0}

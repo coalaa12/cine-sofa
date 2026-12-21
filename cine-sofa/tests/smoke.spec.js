@@ -7,6 +7,9 @@ const {execFileSync} = require('node:child_process');
 const fs = require('node:fs');
 const crypto = require('node:crypto');
 const socialCookie='a'.repeat(64), tokenHash=crypto.createHash('sha256').update(socialCookie).digest('hex');
+const bobCookie='b'.repeat(64),bobHash=crypto.createHash('sha256').update(bobCookie).digest('hex');
+const clubFixture={id:'0123456789abcdef',owner_id:1,owner:'Alice',name:'Cine de sexta',description:'Filmes entre amigos',room_info:null,is_public:false};
+let membership='invited';
 const path = require('node:path');
 let server, base;
 const fixture = path.join(__dirname,'../public/__test');
@@ -16,6 +19,20 @@ test.beforeAll(async () => {
   // All account queries are fake and never reach production.
   server=build({query:async(sql,args=[])=>{
     if(sql.includes('FROM sessions s JOIN users u')&&args[0]===tokenHash)return {rows:[{id:1,username:'Alice',username_lc:'alice',avatar:'0',bio:'',status:'',email:'test@example.invalid',msg_count:0,created_at:new Date(),share_profile:false}]};
+    if(sql.includes('FROM sessions s JOIN users u')&&args[0]===bobHash)return {rows:[{id:2,username:'Bob',username_lc:'bob',avatar:'1',bio:'',status:'',email:'bob@example.invalid',msg_count:0,created_at:new Date()}]};
+    if(sql.includes('WHERE c.is_public AND c.owner_id<>$1'))return {rows:clubFixture.is_public&&args[0]===2&&!membership?[{id:clubFixture.id,name:clubFixture.name,description:clubFixture.description,owner:clubFixture.owner,member_count:1}]:[]};
+    if(sql.includes('UPDATE clubs SET is_public')){if(args[0]!==clubFixture.id||args[1]!==1)return{rows:[]};clubFixture.is_public=args[2];return{rows:[{id:clubFixture.id}]};}
+    if(sql.includes("SELECT c.id,$2,'accepted' FROM clubs c")){if(args[0]!==clubFixture.id||args[1]!==2||!clubFixture.is_public||membership)return{rows:[]};membership='accepted';return{rows:[{club_id:clubFixture.id}]};}
+    if(sql.includes('FROM clubs c JOIN users u')){
+      const detail=sql.includes('WHERE c.id=$1'),uid=detail?args[1]:args[0],role=uid===1?'owner':uid===2?membership:null;
+      if(!role||detail&&args[0]!==clubFixture.id)return {rows:[]};
+      const {id,name,description,owner,is_public}=clubFixture;
+      return {rows:[detail?{...clubFixture,role}:{id,name,description,owner,is_public,role,member_count:membership==='accepted'?2:1}]};
+    }
+    if(sql.includes('UPDATE club_members m SET')&&args[0]===clubFixture.id&&args[1]===2&&membership==='invited'){membership='accepted';return{rows:[{club_id:clubFixture.id}]};}
+    if(sql.includes('SELECT u.username,u.avatar,u.photo_key,m.status FROM club_members'))return {rows:membership?[{username:'Bob',avatar:'1',status:membership}]:[]};
+    if(sql.includes('UPDATE clubs SET room_info')&&args[0]===clubFixture.id){clubFixture.room_info=JSON.parse(args[1]);return{rows:[{id:clubFixture.id}]};}
+    if(sql.includes('DELETE FROM club_members m USING users')&&args[0]===clubFixture.id&&args[1]==='bob'){membership=null;return{rows:[{user_id:2}]};}
     if(sql.includes('u.share_profile=true')){
       expect(sql).toContain("f.status='accepted'");expect(sql).toContain('NOT EXISTS');expect(args[0]).toBe(1);
       return {rows:args[1]==='bob'?[{id:2,username:'Bob',avatar:'1',bio:'Cinema',status:'',msg_count:0}]:[]};
@@ -275,4 +292,80 @@ test('Vimeo and Jellyfin source selection reaches the whole room',async({browser
     await a.locator('#videoSourceUrl').fill(j);await a.locator('#videoSourceSubmit').click();
     for(const p of pages){await expect(p.locator('#extbox a')).toHaveAttribute('href',j);await expect(p.locator('#extbox a')).toHaveAttribute('rel','noopener noreferrer');await expect(p.locator('#extbox iframe')).toHaveCount(0);}
   }finally{for(const c of ctxs)await c.close();}
+});
+
+test('private club: invite, authorization, persistent identity and revocation',async({browser,request})=>{
+  const route=base+'/api/clubs',id=clubFixture.id,code='clb-'+id;
+  const headers=cookie=>({Cookie:'cs_sid='+cookie,'x-cs':'1'});
+  expect((await request.get(route)).status()).toBe(401);
+  const bob={headers:headers(bobCookie)},alice={headers:headers(socialCookie)};
+  const invited=await(await request.get(route,bob)).json();
+  expect(invited.clubs[0].role).toBe('invited');expect(invited.clubs[0]).not.toHaveProperty('room');
+  expect((await request.get(route+'/'+id,bob)).status()).toBe(404);
+  expect((await request.post(route+'/'+id+'/invite',{...bob,data:{username:'Alice'}})).status()).toBe(404);
+  const ctxs=[];
+  async function visit(cookie,name){
+    const ctx=await browser.newContext({reducedMotion:'reduce'});ctxs.push(ctx);
+    if(cookie)await ctx.addCookies([{name:'cs_sid',value:cookie,url:base}]);
+    const p=await ctx.newPage();
+    await p.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());
+    await p.goto(base);if(!cookie)await p.locator('#name').fill(name);else await expect(p.locator('#bProfile')).toContainText(name);
+    return p;
+  }
+  async function byCode(p){await p.locator('#code').fill(code);await p.locator('#enter').click();}
+  try{
+    const guest=await visit(null,'Visitante');await byCode(guest);
+    await expect(guest.locator('#toast')).toContainText('acesso ao clube');await expect(guest.locator('#room')).toBeHidden();
+    const b=await visit(bobCookie,'Bob');await byCode(b);
+    await expect(b.locator('#toast')).toContainText('acesso ao clube');await expect(b.locator('#room')).toBeHidden();
+    await b.locator('#clubLobby [data-club-accept]').click();
+    await expect(b.locator('#clubLobby [data-club-room]')).toBeVisible();
+    const a=await visit(socialCookie,'Alice');
+    await expect(a.locator('#clubLobby')).toContainText('Cine de sexta');
+    await a.locator('#clubLobby [data-club-room]').click();await expect(a.locator('#room')).toBeVisible();
+    await b.locator('#clubLobby [data-club-room]').click();await expect(b.locator('#room')).toBeVisible();
+    await a.locator('#tabs button[data-g="sala"]').click();
+    await expect(a.locator('#bPublic')).toBeHidden();
+    await a.locator('#bRoomInfo').click();
+    await a.locator('#roomInfoForm [name=title]').fill('Cinema de dezembro');
+    await a.locator('#roomInfoForm [name=description]').fill('Sessão entre amigos');
+    await a.locator('#roomInfoForm [name=theme]').selectOption('retro');
+    await a.locator('#roomInfoForm button[type=submit]').click();
+    for(const p of [a,b]){await expect(p.locator('#roomName')).toHaveText('Cinema de dezembro');await expect(p.locator('#room')).toHaveAttribute('data-room-theme','retro');}
+    expect(clubFixture.room_info.title).toBe('Cinema de dezembro');
+    await b.locator('#tabs button[data-g="sala"]').click();await expect(b.locator('#bRoomInfo')).toBeHidden();
+    b.on('dialog',d=>d.accept());
+    expect((await request.delete(route+'/'+id+'/members/Bob',alice)).status()).toBe(200);
+    await expect(b.locator('#lobby')).toBeVisible({timeout:10000});
+    const denied=await request.get(route+'/'+id,bob);expect(denied.status()).toBe(404);
+    await a.close();
+    const again=await visit(socialCookie,'Alice');await again.locator('#clubLobby [data-club-room]').click();
+    await expect(again.locator('#roomName')).toHaveText('Cinema de dezembro');
+    await expect(again.locator('#room')).toHaveAttribute('data-room-theme','retro');
+  }finally{for(const ctx of ctxs)await ctx.close();}
+});
+
+test('public club discovery is explicit and owner controls visibility',async({request,browser})=>{
+  const route=base+'/api/clubs',id=clubFixture.id;
+  membership=null;clubFixture.is_public=false;
+  const bob={headers:{Cookie:'cs_sid='+bobCookie,'x-cs':'1'}},alice={headers:{Cookie:'cs_sid='+socialCookie,'x-cs':'1'}};
+  expect((await(await request.get(route+'/discover',bob)).json()).clubs).toEqual([]);
+  expect((await request.post(route+'/'+id+'/join',{...bob,data:{}})).status()).toBe(404);
+  expect((await request.patch(route+'/'+id,{...bob,data:{visibility:'public'}})).status()).toBe(404);
+  expect((await request.patch(route+'/'+id,{...alice,data:{visibility:'public'}})).status()).toBe(200);
+  const visible=(await(await request.get(route+'/discover',bob)).json()).clubs;
+  expect(visible[0].id).toBe(id);expect(visible[0]).not.toHaveProperty('room');
+  const ctx=await browser.newContext({reducedMotion:'reduce'});
+  try{
+    await ctx.addCookies([{name:'cs_sid',value:bobCookie,url:base}]);const p=await ctx.newPage();
+    await p.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());
+    await p.goto(base);await expect(p.locator('#bProfile')).toContainText('Bob');
+    await p.locator('#clubOpen').click();await p.locator('#clubDiscover').click();
+    await expect(p.locator('#clubDiscoverList')).toContainText('Cine de sexta');
+    await p.locator('[data-club-join]').click();
+    await expect(p.locator('.club-detail')).toContainText('Cine de sexta');
+    const joined=await(await request.get(route,bob)).json();expect(joined.clubs[0].role).toBe('accepted');
+    expect((await request.patch(route+'/'+id,{...alice,data:{visibility:'private'}})).status()).toBe(200);
+    expect((await request.get(route+'/'+id,bob)).status()).toBe(200);
+  }finally{await ctx.close();}
 });

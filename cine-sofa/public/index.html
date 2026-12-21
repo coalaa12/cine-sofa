@@ -832,7 +832,7 @@ input[type=date],input[type=time]{color-scheme:dark}
 </style>
 <link rel="stylesheet" href="/redesign.css?v=plugins-1">
 <link rel="stylesheet" href="/vendor/swiper-14.5.0.css">
-<link rel="stylesheet" href="/visual-effects.css?v=6">
+<link rel="stylesheet" href="/visual-effects.css?v=7">
 </head>
 <body>
 <div id="bgphoto" aria-hidden="true"></div><div id="bgveil" aria-hidden="true"></div>
@@ -989,6 +989,7 @@ input[type=date],input[type=time]{color-scheme:dark}
     <button type="button" class="pulse-card sec" id="pulseSched"><span class="pulse-icon"><i data-ic="calendar"></i></span><span><strong id="pulseSchedCount">0</strong><small>Sessões marcadas</small></span><i data-ic="arrow"></i></button>
     <button type="button" class="pulse-card sec notice-button" id="pulseNotice"><span class="pulse-icon purple"><i data-ic="bell"></i><span class="notice-dot hide" aria-hidden="true"></span></span><span><strong>Notificações</strong><small id="pulseNoticeHint">Nenhum aviso novo</small></span><i data-ic="arrow"></i></button>
   </section>
+  <section id="clubs" class="rail clubs-rail" aria-labelledby="clubsTitle"><div class="club-section-head"><div><h2 id="clubsTitle">Clubes de cinema</h2><p class="small">Grupos para compartilhar sessões, com uma sala fixa.</p></div><button type="button" id="clubOpen" class="sec">Meus clubes</button></div><div id="clubLobby" class="club-lobby-list" aria-live="polite"><p class="small">Entre na sua conta para criar ou participar de clubes.</p></div></section>
   <section id="live" class="rail hide"><h2><span class="live-dot"></span> Salas abertas agora</h2><div class="cards"></div></section>
   <section id="friends" class="rail hide"><h2>Amigos <button type="button" id="bFrAdd" class="sec">Adicionar amigo</button></h2><div class="cards"></div></section>
   <section id="sched" class="rail hide"><h2>Sessões marcadas <button type="button" id="bSched" class="sec">Marcar sessão</button></h2><div class="cards"></div></section>
@@ -1011,7 +1012,7 @@ input[type=date],input[type=time]{color-scheme:dark}
     <div class="top">
       <img class="room-logo" src="/logo-sofa.png" alt="Cine Sofá">
       <i class="room-hash" data-ic="hash"></i>
-      <b id="roomName"></b><span id="count"></span><span class="sp"></span>
+      <div class="room-identity"><b id="roomName"></b><small id="roomDescription" class="hide"></small></div><span id="count"></span><span class="sp"></span>
       <button id="bFav" class="sec ic" title="Favoritar sala" aria-label="Favoritar sala"></button>
       <button id="invite" class="sec" aria-label="Copiar convite"><i data-ic="link"></i><span class="lbl"> Copiar convite</span></button>
       <button type="button" id="guideRoom" class="sec guide-trigger" aria-label="Como usar a sala" title="Como usar a sala"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.7 9a2.4 2.4 0 0 1 4.7.5c0 1.6-2.4 1.9-2.4 3.5m0 3h.01"/></svg></button>
@@ -1090,6 +1091,7 @@ input[type=date],input[type=time]{color-scheme:dark}
         <button id="bCam" class="sec" title="Sua carinha aparece em uma bolinha sobre o vídeo para quem estiver no áudio">📷 Câmera: desligada</button>
       </div>
       <h4 class="tg">Controle da sala</h4>
+      <div class="tr"><button type="button" id="bRoomInfo" class="sec hide">Personalizar sala</button></div>
       <div class="tr">
         <button id="bLock" class="sec hide">Só eu controlo</button>
         <button id="bBans" class="sec hide">🚫 Banidos</button>
@@ -1176,7 +1178,7 @@ const v = $('v'), scr = $('s');
 const lag = new Set(), muted = new Set(), vin = new Set(), meta = {};
 let lastQ = [];
 let joinedOnce = false, joinInfo = null;
-let isPublic = false, hasPw = false, loadingHist = false, tabUnread = 0;
+let isClub = false, currentRoomInfo={title:'',description:'',theme:'classic'}, isPublic = false, hasPw = false, loadingHist = false, tabUnread = 0;
 let hostId = null, modIds = [], locked = false, users = {}, peers = {}, stream = null, applying = false, wantFile = false, pendingCtl = null, room = '';
 const isMod = id => !!id && (id === hostId || modIds.includes(id));
 
@@ -1258,15 +1260,14 @@ function join() {
   joinInfo = { room: code, name }; sock.emit('join', joinInfo);
 }
 
-sock.on('joined', ({ id, state, users: list, host, mods, locked: lk, pw, public: pub, subs, jam: jm, chat, queue, poll, quick: qk, voice }) => {
+sock.on('joined', ({ id, state, users: list, host, mods, locked: lk, pw, public: pub, club, info, subs, jam: jm, chat, queue, poll, quick: qk, voice }) => {
   const firstArrival = !joinedOnce; joinedOnce = true; (voice || []).forEach(i => vin.add(i));
-  hostId = host; modIds = mods || []; locked = lk; isPublic = !!pub; hasPw = !!pw; $('log').innerHTML = ''; atBottom = true; newBelow = 0; $('jump').classList.add('hide'); loadingHist = true; (chat || []).forEach(showMsg); loadingHist = false; renderQueue(queue || []); renderPoll(poll || []); renderQuick(qk);
+  hostId = host; modIds = mods || []; locked = lk; isPublic = !!pub; isClub=!!club; hasPw = !!pw; $('log').innerHTML = ''; atBottom = true; newBelow = 0; $('jump').classList.add('hide'); loadingHist = true; (chat || []).forEach(showMsg); loadingHist = false; renderQueue(queue || []); renderPoll(poll || []); renderQuick(qk);
   users = {}; list.forEach(u => { users[u.id] = u.name; meta[u.id] = { av: u.av, ph: u.ph, acct: u.acct }; });
   $('sofaRadioAudio').pause(); // Rádio Sofá nunca toca dentro da sala.
   $('lobby').classList.add('hide'); $('room').classList.remove('hide'); requestAnimationFrame(inkTabs);
   { const toEnd = () => { const l = $('log'); l.scrollTop = l.scrollHeight; atBottom = true; }; toEnd(); requestAnimationFrame(toEnd); setTimeout(toEnd, 250); } // o historico foi montado com a sala escondida: vai para o fim agora que ela apareceu
-  $('roomName').textContent = 'Sala ' + room + (hasPw ? ' 🔒' : '');
-  $('roomName').title = hasPw ? 'Sala protegida por senha' : ''; remember(room); syncFav();
+  renderRoomInfo(info); remember(room); syncFav();
   renderUsers(); applyLock();
   if (subs) loadSubs(subs, '');
   if (jm) { jam = jm; renderJam(); }
@@ -1281,6 +1282,21 @@ $('invite').onclick = () => (navigator.share && matchMedia('(pointer:coarse)').m
   : navigator.clipboard.writeText(location.origin + '/?sala=' + encodeURIComponent(room))
   .then(() => toast('Convite copiado. Mande para os amigos.'), () => toast('Copie o endereço da barra do navegador.')));
 
+function renderRoomInfo(info){
+  currentRoomInfo={title:info?.title||'',description:info?.description||'',theme:['classic','retro','noir'].includes(info?.theme)?info.theme:'classic'};
+  $('roomName').textContent=currentRoomInfo.title||('Sala '+room);
+  $('roomName').title=(isClub?'Sala de clube · ':hasPw?'Sala protegida · ':'')+'Código: '+room;
+  $('roomDescription').textContent=currentRoomInfo.description||(isClub?'Sala de clube':'');
+  $('roomDescription').classList.toggle('hide',!$('roomDescription').textContent);
+  $('room').dataset.roomTheme=currentRoomInfo.theme;
+}
+sock.on('room-info',renderRoomInfo);
+sock.on('club-access-ended',()=>{alert('Seu acesso a este clube foi encerrado.');location.href=location.pathname;});
+$('bRoomInfo').onclick=()=>{
+  modal('<h3>Personalizar sala</h3><form id="roomInfoForm" class="source-form"><label>Nome da sala<input name="title" maxlength="48" value="'+esc(currentRoomInfo.title)+'" placeholder="Ex.: Cinema de sexta"></label><label>Descrição<textarea name="description" maxlength="180" rows="3">'+esc(currentRoomInfo.description)+'</textarea></label><label>Tema da sala<select name="theme"><option value="classic">Cinema clássico</option><option value="retro">Retrô</option><option value="noir">Noir</option></select></label><p class="small">O nome, a descrição e o tema aparecem para todos na sala.</p><p id="roomInfoError" class="err" role="alert"></p><button type="submit">Salvar alterações</button></form>');
+  const f=$('roomInfoForm');f.elements.theme.value=currentRoomInfo.theme;
+  f.onsubmit=e=>{e.preventDefault();const submit=f.querySelector('button[type=submit]');submit.disabled=true;sock.timeout(6000).emit('room-info',Object.fromEntries(new FormData(f)),(err,r)=>{if(!f.isConnected)return;if(err||!r?.ok){$('roomInfoError').textContent=r?.error||'Não foi possível salvar.';submit.disabled=false;}else{closeModal();toast('Sala atualizada.');}});};
+};
 let pplT;
 function savePeople() {
   clearTimeout(pplT);
@@ -1313,7 +1329,7 @@ function renderUsers() {
   $('mtPeople').textContent = 'Pessoas (' + n + ')'; renderQueue(lastQ);
   $('who').innerHTML = Object.entries(users).map(([id, nm]) => '<span class="pp' + (seenPP.has(id) ? '' : ' new') + '">' + (id === hostId ? '👑 ' : modIds.includes(id) ? '🛡️ ' : '') + (vin.has(id) ? '🎙️ ' : '') + (lag.has(id) ? '⚠️ ' : '') + ava(meta[id]) + esc(nm) + (lag.has(id) && (me || id === sock.id) ? ' <button class="x" data-sy="' + id + '" title="Sincronizar com a sala">🔄</button>' : '') + (meta[id] && meta[id].acct ? ' <small title="Conta cadastrada">✓</small>' : '') +
     (id !== sock.id ? ' <button class="x" data-m="' + esc(nm) + '" title="Silenciar no chat">' + (muted.has(nm) ? '🔈' : '🔇') + '</button>' : '') +
-    (me && id !== sock.id && id !== hostId ? (host ? ' <button class="x" data-h="' + id + '" title="Passar anfitrião">👑</button> <button class="x" data-mod="' + id + '" data-on="' + (modIds.includes(id) ? 0 : 1) + '" title="' + (modIds.includes(id) ? 'Tirar co-anfitrião' : 'Tornar co-anfitrião (pode controlar o vídeo, a fila e remover pessoas)') + '">🛡️</button>' : '') + (host || !modIds.includes(id) ? ' <button class="x" data-id="' + id + '" title="Remover da sala">✕</button>' : '') : '') + '</span>').join('') + (AUTH.user ? '<button type="button" class="sec invb" id="bInvite">Convidar amigos</button>' : '');
+    (me && id !== sock.id && id !== hostId ? (host ? ' <button class="x" data-h="' + id + '" title="Passar anfitrião">👑</button> <button class="x" data-mod="' + id + '" data-on="' + (modIds.includes(id) ? 0 : 1) + '" title="' + (modIds.includes(id) ? 'Tirar co-anfitrião' : 'Tornar co-anfitrião (pode controlar o vídeo, a fila e remover pessoas)') + '">🛡️</button>' : '') + (host || !modIds.includes(id) ? ' <button class="x" data-id="' + id + '" title="Remover da sala">✕</button>' : '') : '') + '</span>').join('') + (AUTH.user&&!isClub ? '<button type="button" class="sec invb" id="bInvite">Convidar amigos</button>' : '');
   Object.keys(users).forEach(id => seenPP.add(id));
 }
 $('who').onclick = e => {
@@ -1324,7 +1340,7 @@ $('who').onclick = e => {
   else if (b.dataset.sy) { sock.emit('sync-to', b.dataset.sy); toast('Sincronizando…'); }
   else if (b.dataset.id && confirm('Remover esta pessoa e impedir que volte a esta sala?')) sock.emit('kick', b.dataset.id);
 };
-sock.on('denied', why => { toast(why === 'limit' ? 'Muitas tentativas. Espere um minuto.' : why === 'ban' ? 'O anfitrião removeu você desta sala.' : 'Esta sala é antiga e tem senha. Use outro código.'); if (why !== 'limit' && why !== 'ban') $('code').focus(); });
+sock.on('denied', why => { toast(why === 'limit' ? 'Muitas tentativas. Espere um minuto.' : why === 'ban' ? 'O anfitrião removeu você desta sala.' : why==='club'?'Entre com uma conta que tenha acesso ao clube.': 'Esta sala é antiga e tem senha. Use outro código.'); if (why !== 'limit' && why !== 'ban' && why !== 'club') $('code').focus(); });
 sock.on('busy', () => toast('Esta sala (ou o servidor) está cheia no momento.'));
 sock.on('bad-room', () => toast('Use só letras, números, - e _ no código da sala.'));
 sock.on('error', () => toast('Calma! Muitas ações em pouco tempo.'));
@@ -2065,7 +2081,7 @@ sock.on('source', src => applySource(src));
 
 $('eLink').onclick = () => $('bLink').click();
 function openSourcePicker(queue=false){
-  modal('<h3>'+(queue?'Adicionar à fila':'Adicionar vídeo')+'</h3><form id="videoSourceForm" class="source-form"><label>Fonte<select id="videoSourceKind"><option value="auto">Detectar automaticamente</option><option value="video">Link direto MP4, WebM ou HLS</option><option value="vimeo">Vimeo</option><option value="jellyfin">Jellyfin (servidor próprio)</option></select></label><label>Link do vídeo<input id="videoSourceUrl" type="url" placeholder="https://…" maxlength="500" required autocomplete="off"></label><p id="videoSourceHint" class="small"></p><p class="small">O link será compartilhado com a sala. Use conteúdo autorizado; não cole senhas, chaves de API ou links privados com token.</p><p id="videoSourceError" class="err" role="alert"></p><button id="videoSourceSubmit" type="submit">'+(queue?'Adicionar à fila':'Abrir vídeo')+'</button></form>');
+  modal('<h3>'+(queue?'Adicionar à fila':'Adicionar vídeo')+'</h3><form id="videoSourceForm" class="source-form"><label>Fonte<select id="videoSourceKind"><option value="auto">Detectar automaticamente</option><option value="video">Link direto MP4, WebM ou HLS</option><option value="vimeo">Vimeo</option>'+(jellyfinBase?'<option value="jellyfin">Jellyfin (servidor próprio)</option>':'')+'</select></label><label>Link do vídeo<input id="videoSourceUrl" type="url" placeholder="https://…" maxlength="500" required autocomplete="off"></label><p id="videoSourceHint" class="small"></p><p class="small">O link será compartilhado com a sala. Use conteúdo autorizado; não cole senhas, chaves de API ou links privados com token.</p><p id="videoSourceError" class="err" role="alert"></p><button id="videoSourceSubmit" type="submit">'+(queue?'Adicionar à fila':'Abrir vídeo')+'</button></form>');
   const select=$('videoSourceKind'),input=$('videoSourceUrl'),hint=$('videoSourceHint'),error=$('videoSourceError'),submit=$('videoSourceSubmit');
   function describe(){
     error.textContent='';
@@ -2151,9 +2167,9 @@ function applyLock() {
   if($('breakCancel')) $('breakCancel').disabled=lock;
   $('bLock').classList.toggle('hide', !host); $('bBans').classList.toggle('hide', !me); $('bBet').classList.toggle('hide', !me); $('bRecap').classList.toggle('hide', !me);
   $('bLock').textContent = locked ? 'Liberar controles' : 'Só eu controlo';
-  $('bPublic').classList.toggle('hide', !host); $('bPublic').textContent = isPublic ? '🌐 Sala pública: ligada' : '🌐 Sala pública: desligada';
+  $('bRoomInfo').classList.toggle('hide',!host); $('bPublic').classList.toggle('hide', !host||isClub); $('bPublic').textContent = isPublic ? '🌐 Sala pública: ligada' : '🌐 Sala pública: desligada';
 }
-sock.on('host', h => { const was = isMod(sock.id), wasHost = sock.id === hostId; hostId = h.host; modIds = h.mods || []; locked = h.locked; if (!was && isMod(sock.id) && sock.id !== hostId) toast('Você agora é co-anfitrião: pode controlar o vídeo e a fila.'); else if (was && !wasHost && !isMod(sock.id)) toast('Você deixou de ser co-anfitrião.'); else if (!wasHost && sock.id === hostId) toast('Você agora é o anfitrião da sala.'); try { renderJam(); } catch (e) {} isPublic = !!h.public; hasPw = !!h.pw; renderUsers(); applyLock(); renderQueue(lastQ); });
+sock.on('host', h => { const was = isMod(sock.id), wasHost = sock.id === hostId; hostId = h.host; modIds = h.mods || []; locked = h.locked; if (!was && isMod(sock.id) && sock.id !== hostId) toast('Você agora é co-anfitrião: pode controlar o vídeo e a fila.'); else if (was && !wasHost && !isMod(sock.id)) toast('Você deixou de ser co-anfitrião.'); else if (!wasHost && sock.id === hostId) toast('Você agora é o anfitrião da sala.'); try { renderJam(); } catch (e) {} isPublic = !!h.public; isClub=!!h.club; hasPw = !!h.pw; renderRoomInfo(h.info); renderUsers(); applyLock(); renderQueue(lastQ); });
 $('bBans').onclick = () => sock.emit('bans-get');
 sock.on('bans', list => {
   modal('<h3>Pessoas banidas desta sala</h3>' + (list.length ? '<p class="small">Quem foi removido não consegue voltar. Perdoe para liberar de novo.</p><div class="hist">' + list.map(b => '<div class="hr"><div class="ht"><b>' + esc(b.name) + '</b></div><button type="button" class="sec" data-unban="' + esc(b.key) + '">Perdoar</button></div>').join('') + '</div>' : '<p class="small">Ninguém foi banido. 🎉</p>'));
@@ -3353,7 +3369,7 @@ async function loadLive() {
     $('pulseLiveCount').textContent = j.rooms.length;
     const signature = JSON.stringify(j.rooms); if (signature === liveSignature) return; liveSignature = signature;
     el.classList.toggle('hide', !j.rooms.length);
-    el.querySelector('.cards').innerHTML = j.rooms.map(r => '<div class="rc"><div><b>' + esc(r.code) + (r.pw ? ' 🔒' : '') + '</b><small>' + r.n + (r.n === 1 ? ' pessoa' : ' pessoas') + (r.title ? ' · ' + esc(r.title) : '') + '</small></div><div class="rb"><button class="go" data-go="' + esc(r.code) + '">Entrar ' + ic('arrow') + '</button></div></div>').join('');
+    el.querySelector('.cards').innerHTML = j.rooms.map(r => '<div class="rc"><div><b>' + esc(r.info?.title||r.code) + (r.pw ? ' 🔒' : '') + '</b><small>' + r.n + (r.n === 1 ? ' pessoa' : ' pessoas') + (r.title ? ' · ' + esc(r.title) : '') + '</small>'+(r.info?.description?'<p class="small">'+esc(r.info.description)+'</p>':'')+'</div><div class="rb"><button class="go" data-go="' + esc(r.code) + '">Entrar ' + ic('arrow') + '</button></div></div>').join('');
   } catch (e) {} finally { liveBusy = false; }
 }
 loadLive(); setInterval(loadLive, 15000);
@@ -3606,8 +3622,71 @@ function openBackupForm() {
     finally{payload.password='';payload.backupPassword='';button.disabled=false;}
   };
 }
+let clubList=[],clubRequest=0;
+function clubRows(items,modalMode=false){
+  return items.map(c=>'<article class="club-row"><div class="club-mark" aria-hidden="true">'+esc(c.name.slice(0,2).toUpperCase())+'</div><div class="club-copy"><h3>'+esc(c.name)+'</h3><p>'+esc(c.description|| (c.is_public?'Clube público':'Clube privado'))+'</p><small>'+Number(c.member_count||1)+' '+(Number(c.member_count||1)===1?'membro':'membros')+' · '+esc(c.owner)+' · '+(c.is_public?'Público':'Privado')+(c.role==='invited'?' · Convite pendente':'')+'</small></div><div class="club-actions">'+(c.role==='invited'?'<button type="button" data-club-accept="'+c.id+'">Aceitar</button><button type="button" class="sec" data-club-leave="'+c.id+'">Recusar</button>':'<button type="button" data-club-room="'+esc(c.room)+'">Entrar na sala</button><button type="button" class="sec" data-club-detail="'+c.id+'">Gerenciar</button>')+'</div></article>').join('');
+}
+async function loadClubs(){
+  const seq=++clubRequest,account=AUTH.user?.id;
+  if(!account){clubList=[];$('clubLobby').innerHTML='<p class="small">Entre na sua conta para criar ou participar de clubes.</p>';return;}
+  try{const d=await api('GET','/api/clubs');if(seq!==clubRequest||AUTH.user?.id!==account)return;clubList=d.clubs;$('clubLobby').innerHTML=clubList.length?clubRows(clubList.slice(0,4)):'<p class="small">Crie seu primeiro clube ou aceite um convite de um amigo.</p>';}
+  catch(e){if(seq===clubRequest)$('clubLobby').textContent='Não foi possível carregar seus clubes. Tente em Meus clubes.';}
+}
+async function openClubs(){
+  if(!AUTH.user)return AUTH.on?showAuth('login'):toast('Contas indisponíveis no momento.');
+  const account=AUTH.user.id;
+  modal('<h3>Meus clubes</h3><div id="clubModalList" role="status">Carregando…</div><div class="club-detail-actions"><button type="button" id="clubCreate">Criar clube</button><button type="button" class="sec" id="clubDiscover">Explorar clubes</button></div>');
+  const anchor=$('clubModalList');
+  $('clubDiscover').onclick=openClubDiscovery;
+  $('clubCreate').onclick=()=>{
+    modal('<h3>Criar clube</h3><form id="clubCreateForm" class="source-form"><label>Nome<input name="name" required minlength="3" maxlength="48" placeholder="Ex.: Cine de sexta"></label><label>Descrição<textarea name="description" maxlength="180" rows="3" placeholder="O que vocês gostam de assistir?"></textarea></label><label>Visibilidade<select name="visibility"><option value="private">Privado – apenas por convite</option><option value="public">Público – membros podem entrar pela descoberta</option></select></label><p class="small">A sala é acessível apenas por contas que fazem parte do clube.</p><p class="err" role="alert" id="clubCreateError"></p><button type="submit">Criar clube</button></form>');
+    const form=$('clubCreateForm');form.onsubmit=async e=>{e.preventDefault();const b=form.querySelector('button');b.disabled=true;try{const r=await api('POST','/api/clubs',Object.fromEntries(new FormData(form)));await loadClubs();if(form.isConnected)openClub(r.id);}catch(e){if(form.isConnected){$('clubCreateError').textContent=e.message;b.disabled=false;}}};
+  };
+  try{const d=await api('GET','/api/clubs');if(anchor.isConnected&&AUTH.user?.id===account){clubList=d.clubs;anchor.removeAttribute('role');anchor.innerHTML=clubList.length?clubRows(clubList,true):'<p class="small">Nenhum clube ainda. Crie um para reunir seus amigos.</p>';}}catch(e){if(anchor.isConnected)anchor.textContent=e.message;}
+}
+async function openClubDiscovery(){
+  if(!AUTH.user)return;
+  modal('<h3>Explorar clubes públicos</h3><p class="small">Participe de um grupo para acessar a sala fixa.</p><div id="clubDiscoverList" role="status">Carregando…</div><button type="button" class="sec" id="clubDiscoverBack">Meus clubes</button>');
+  $('clubDiscoverBack').onclick=openClubs;
+  const anchor=$('clubDiscoverList'),account=AUTH.user.id;
+  try{const d=await api('GET','/api/clubs/discover');if(!anchor.isConnected||AUTH.user?.id!==account)return;anchor.removeAttribute('role');
+    anchor.innerHTML=d.clubs.length?d.clubs.map(c=>'<article class="club-row"><div class="club-mark" aria-hidden="true">'+esc(c.name.slice(0,2).toUpperCase())+'</div><div class="club-copy"><h3>'+esc(c.name)+'</h3><p>'+esc(c.description||'Clube público')+'</p><small>'+Number(c.member_count||1)+' membros · '+esc(c.owner)+'</small></div><div class="club-actions"><button type="button" data-club-join="'+c.id+'">Participar</button></div></article>').join(''):'<p class="small">Nenhum clube público disponível no momento.</p>';
+  }catch(e){if(anchor.isConnected)anchor.textContent=e.message;}
+}
+async function openClub(id){
+  if(!AUTH.user)return;
+  modal('<h3>Clube de cinema</h3><p id="clubDetailLoading" role="status">Carregando…</p>');
+  const anchor=$('clubDetailLoading'),account=AUTH.user.id;
+  try{
+    const d=await api('GET','/api/clubs/'+id);if(!anchor.isConnected||AUTH.user?.id!==account)return;
+    const c=d.club,owner=c.role==='owner';
+    modal('<div class="club-detail"><h3>'+esc(c.name)+'</h3><p>'+esc(c.description|| (c.is_public?'Clube público':'Clube privado'))+'</p><div class="club-detail-actions"><button type="button" data-club-room="'+esc(c.room)+'">Entrar na sala</button><button type="button" class="sec" id="clubBack">Meus clubes</button></div>'+(owner?'<form id="clubVisibilityForm" class="source-form"><label>Visibilidade<select name="visibility"><option value="private">Privado</option><option value="public">Público</option></select></label><button type="submit" class="sec">Salvar visibilidade</button></form>':'<p class="small">'+(c.is_public?'Clube público':'Clube privado')+'</p>')+'<h4>Integrantes</h4><div class="club-member"><b>'+esc(c.owner)+'</b><small>Proprietário</small></div>'+d.members.map(m=>'<div class="club-member"><b>'+esc(m.username)+'</b><small>'+ (m.status==='invited'?'Convite pendente':'Membro')+'</small>'+(owner?'<button type="button" class="sec" data-club-remove="'+esc(m.username)+'" data-club-id="'+c.id+'">Remover</button>':'')+'</div>').join('')+(owner?'<form id="clubInviteForm" class="source-form"><label>Convidar amigo<input name="username" required maxlength="20" placeholder="Nome de usuário"></label><button type="submit" class="sec">Enviar convite</button></form><p id="clubDetailError" class="err" role="alert"></p><button type="button" class="danger" data-club-delete="'+c.id+'">Excluir clube</button>':'<button type="button" class="sec" data-club-leave="'+c.id+'">Sair do clube</button>')+'</div>');
+    $('clubBack').onclick=openClubs;if(owner){const vf=$('clubVisibilityForm');vf.elements.visibility.value=c.is_public?'public':'private';vf.onsubmit=async e=>{e.preventDefault();const b=vf.querySelector('button');b.disabled=true;try{await api('PATCH','/api/clubs/'+c.id,Object.fromEntries(new FormData(vf)));await loadClubs();toast('Visibilidade atualizada.');if(vf.isConnected)openClub(c.id);}catch(e){toast(e.message);b.disabled=false;}};const f=$('clubInviteForm');f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector('button');b.disabled=true;try{await api('POST','/api/clubs/'+c.id+'/invite',Object.fromEntries(new FormData(f)));toast('Convite enviado.');if(f.isConnected)openClub(c.id);}catch(e){if(f.isConnected){$('clubDetailError').textContent=e.message;b.disabled=false;}}};}
+  }catch(e){if(anchor.isConnected){anchor.textContent=e.message;}}
+}
+$('clubOpen').onclick=openClubs;
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-club-room],[data-club-detail],[data-club-join],[data-club-accept],[data-club-leave],[data-club-delete],[data-club-remove]');if(!b||b.disabled)return;
+  const d=b.dataset;
+  if(d.clubRoom){closeModal();$('code').value=d.clubRoom;join();return;}
+  if(d.clubDetail)return openClub(d.clubDetail);
+  if(d.clubDelete&&!confirm('Excluir o clube e encerrar o acesso de todos os integrantes?'))return;
+  if(d.clubLeave&&!confirm('Sair do clube ou recusar o convite?'))return;
+  if(d.clubRemove&&!confirm('Remover esta pessoa do clube?'))return;
+  b.disabled=true;
+  try{
+    if(d.clubJoin)await api('POST','/api/clubs/'+d.clubJoin+'/join',{});
+    else if(d.clubAccept)await api('POST','/api/clubs/'+d.clubAccept+'/accept',{});
+    else if(d.clubLeave)await api('DELETE','/api/clubs/'+d.clubLeave+'/membership',{});
+    else if(d.clubDelete)await api('DELETE','/api/clubs/'+d.clubDelete,{});
+    else if(d.clubRemove)await api('DELETE','/api/clubs/'+d.clubId+'/members/'+encodeURIComponent(d.clubRemove),{});
+    await loadClubs();if(!$('modal').classList.contains('hide')){if(d.clubRemove)openClub(d.clubId);else if(d.clubJoin)openClub(d.clubJoin);else openClubs();}
+  }catch(e){toast(e.message);b.disabled=false;}
+});
+sock.on('club-invite',({name})=>{toast('Convite para o clube '+name+'. Veja seus clubes.');loadClubs();});
+setInterval(()=>{if(AUTH.user&&!document.hidden&&!$('lobby').classList.contains('hide'))loadClubs();},45000);
 function renderAcct() {
-  updateNoticeBadge(); renderCatalog();
+  updateNoticeBadge(); renderCatalog(); loadClubs();
   const el = $('acct'); el.classList.toggle('hide', !AUTH.on);
   if (!AUTH.on) return;
   el.innerHTML = AUTH.user ? '<button class="sec" id="bProfile">' + ava({ ph: AUTH.user.photo, av: AUTH.user.avatar }) + esc(AUTH.user.username) + '</button>'
