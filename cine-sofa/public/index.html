@@ -832,7 +832,7 @@ input[type=date],input[type=time]{color-scheme:dark}
 </style>
 <link rel="stylesheet" href="/redesign.css?v=plugins-1">
 <link rel="stylesheet" href="/vendor/swiper-14.5.0.css">
-<link rel="stylesheet" href="/visual-effects.css?v=7">
+<link rel="stylesheet" href="/visual-effects.css?v=8">
 </head>
 <body>
 <div id="bgphoto" aria-hidden="true"></div><div id="bgveil" aria-hidden="true"></div>
@@ -1169,7 +1169,7 @@ input[type=date],input[type=time]{color-scheme:dark}
 
 <script src="/socket.io/socket.io.js"></script>
 <script src="/vendor/purify-3.5.2.js"></script>
-<script src="/visual-effects.js?v=1"></script>
+<script src="/visual-effects.js?v=2"></script>
 <script src="/player-sources.js?v=1"></script>
 <script>
 const $ = id => document.getElementById(id);
@@ -1268,11 +1268,12 @@ sock.on('joined', ({ id, state, users: list, host, mods, locked: lk, pw, public:
   $('lobby').classList.add('hide'); $('room').classList.remove('hide'); requestAnimationFrame(inkTabs);
   { const toEnd = () => { const l = $('log'); l.scrollTop = l.scrollHeight; atBottom = true; }; toEnd(); requestAnimationFrame(toEnd); setTimeout(toEnd, 250); } // o historico foi montado com a sala escondida: vai para o fim agora que ela apareceu
   renderRoomInfo(info); remember(room); syncFav();
+  if(firstArrival)window.CineVisual?.viewArrival('room');
   renderUsers(); applyLock();
   if (subs) loadSubs(subs, '');
   if (jm) { jam = jm; renderJam(); }
   if (state && state.src) { pendingCtl = state; applySource(state.src, true); }
-  else if (firstArrival && !pendingResume && !stream) window.CineVisual?.entrance();
+
   if (pendingResume) { const pr = pendingResume, e = RES[pr.key]; pendingResume = null; if (e && Date.now() - pr.at < 60000) { if (state && state.src) toast('Essa sala já está com um vídeo. Para trocar, use "Colar link".'); else startSaved(e); } }
   if (stream) { sock.emit('share-start'); Object.keys(users).forEach(i => i !== sock.id && call(i)); }
   if (mic) { vin.add(sock.id); sock.emit('voice-join'); if (cam) sock.emit('cam', true); }
@@ -2267,6 +2268,7 @@ function abrirAparencia() {
   const draft = {
     theme: cur,
     accent: validColor(apGet('cs-accent')) ? apGet('cs-accent').toUpperCase() : '#F2BE60',
+    season: apGet('cs-season') || 'auto',
     ambient: apGet('cs-ambient') !== 'off',
     cards: apGet('cs-card-motion') !== 'off', motion: document.documentElement.dataset.motion || 'cinematic',
     photo: bgData, veil: +apGet('cs-veil') || 78, blur: +apGet('cs-blur') || 0
@@ -2277,10 +2279,10 @@ function abrirAparencia() {
     AP_PALETTES.map(([id,nm,desc,cs]) => '<button type="button" class="sec ap-palette" data-ap-theme="' + id + '" aria-pressed="false"><span class="ap-dots" aria-hidden="true">' + dots(cs) + '</span><span class="ap-palette-copy"><b>' + nm + '</b><small data-ap-desc="' + desc + '">' + desc + '</small></span></button>').join('') +
     '</div><details class="ap-more"' + (!standard && cur !== 'custom' ? ' open' : '') + '><summary>Outras cores e tema claro</summary><label for="apLegacy">Escolher outra paleta<select id="apLegacy"><option value="">Selecione uma cor</option>' +
     THEMES.map(([id,nm]) => '<option value="' + id + '"' + (cur === id ? ' selected' : '') + '>' + nm + '</option>').join('') + '</select></label></details></section>' +
-    '<section class="ap-section"><h4>Cor personalizada</h4><div class="ap-custom"><label class="ap-color-label"><input type="color" id="apColor" value="' + draft.accent + '" aria-label="Escolher cor personalizada"><span><b>Escolher cor de destaque</b><small id="apHex">' + draft.accent + '</small></span></label><div class="ap-presets" role="group" aria-label="Cores de destaque">' +
+    '<section class="ap-section"><h4>Temas sazonais</h4><label class="ap-motion-field"><span>Datas comemorativas</span><select id="apSeason"><option value="auto">Automático</option><option value="off">Desligado</option><option value="natal">Natal</option><option value="ano-novo">Ano-novo</option><option value="carnaval">Carnaval</option><option value="junina">Festa junina</option><option value="halloween">Halloween</option></select><small>Uma decoração discreta, sem substituir sua paleta.</small></label></section><section class="ap-section"><h4>Cor personalizada</h4><div class="ap-custom"><label class="ap-color-label"><input type="color" id="apColor" value="' + draft.accent + '" aria-label="Escolher cor personalizada"><span><b>Escolher cor de destaque</b><small id="apHex">' + draft.accent + '</small></span></label><div class="ap-presets" role="group" aria-label="Cores de destaque">' +
     AP_PRESETS.map(([label,c]) => '<button type="button" class="ap-preset" data-ap-color="' + c + '" style="--preset:' + c + '" title="' + label + '" aria-label="' + label + '" aria-pressed="false"></button>').join('') +
     '</div></div></section><section class="ap-section"><h4>Efeitos e conforto visual</h4><div class="ap-effects">' +
-    '<label class="ap-effect"><span><b>Luz ambiente no player</b><small>Brilho suave nas bordas do vídeo</small></span><input id="apAmbient" type="checkbox"' + (draft.ambient ? ' checked' : '') + '></label>' +
+    '<label class="ap-effect"><span><b>Luz ambiente no player</b><small>Cores do vídeo quando disponíveis; brilho fixo nos players externos</small></span><input id="apAmbient" type="checkbox"' + (draft.ambient ? ' checked' : '') + '></label>' +
     '<label class="ap-effect"><span><b>Animações nos cards</b><small>Transições suaves no catálogo</small></span><input id="apCards" type="checkbox"' + (draft.cards ? ' checked' : '') + '></label><label class="ap-motion-field"><b>Intensidade das animações</b><select id="apMotion"><option value="cinematic">Cinematográfica</option><option value="subtle">Suave</option><option value="off">Desligada</option></select><small>Respeita a preferência de movimento reduzido do aparelho.</small></label></div></section>' +
     '<details class="ap-more ap-photo"><summary>Foto de fundo</summary><div class="ap-photo-row"><div class="ap-thumb" id="apThumb" aria-hidden="true"></div><div class="aprow"><button type="button" class="sec" id="apPick">' + (draft.photo ? 'Trocar foto' : 'Escolher foto') + '</button><button type="button" class="sec' + (draft.photo ? '' : ' hide') + '" id="apDel">Remover foto</button></div></div>' +
     '<label>Camada grafite: <b id="apVv">' + draft.veil + '%</b><input type="range" id="apVeil" min="40" max="95" value="' + draft.veil + '"></label>' +
@@ -2294,6 +2296,7 @@ function abrirAparencia() {
       const desc = b.querySelector('small');
       desc.textContent = on ? (draft.theme === cur ? 'Ativo agora' : 'Selecionado') : desc.dataset.apDesc;
     });
+    $('apSeason').value=draft.season;
     $('apLegacy').value = THEMES.some(([id]) => id === draft.theme) ? draft.theme : '';
     $('apColor').value = draft.accent;
     $('apHex').textContent = draft.accent;
@@ -2310,6 +2313,7 @@ function abrirAparencia() {
   $('apColor').oninput = e => chooseColor(e.target.value);
   $('apColor').onchange = e => chooseColor(e.target.value);
   view.querySelectorAll('[data-ap-color]').forEach(b => b.onclick = () => chooseColor(b.dataset.apColor));
+  $('apSeason').onchange=e=>draft.season=e.target.value;
   $('apAmbient').onchange = e => draft.ambient = e.target.checked;
   $('apCards').onchange = e => draft.cards = e.target.checked;
   $('apMotion').value = draft.motion; $('apMotion').onchange = e => draft.motion = e.target.value;
@@ -2327,6 +2331,7 @@ function abrirAparencia() {
   $('apCancel').onclick = closeModal;
   $('apApply').onclick = () => {
     setTheme(draft.theme, draft.accent);
+    apSet('cs-season',draft.season);window.CineVisual?.setSeason(draft.season);
     apSet('cs-ambient', draft.ambient ? 'on' : 'off');
     apSet('cs-card-motion', draft.cards ? 'on' : 'off');
     apSet('cs-motion', draft.motion); applyEffects(draft.ambient, draft.cards, draft.motion);
@@ -2341,6 +2346,7 @@ function abrirAparencia() {
   refresh();
 }
 setTheme(apGet('cs-theme') || '');
+window.CineVisual?.setSeason(apGet('cs-season')||'auto');
 applyEffects(apGet('cs-ambient') !== 'off', apGet('cs-card-motion') !== 'off');
 applyBg();
 $('bTheme').onclick = $('bLook').onclick = abrirAparencia;
@@ -2743,11 +2749,11 @@ sock.on('go321', ({ by }) => {
   clearTimeout(c321T); const el = $('c321'); applying = true;
   if (mode === 'yt' && ytp && ytp.pauseVideo) ytp.pauseVideo(); else if (mode === 'tw' && twp && twVod && twReady) twp.pause(); else if (mode !== 'ext' && mode !== 'tw') v.pause();
   setTimeout(() => applying = false, 800);
-  let n = 3; el.classList.remove('hide');
+  let n = 3; el.classList.remove('hide');window.CineVisual?.prepareCurtain();
   const beep = f => { try { const a = sfxCtx(), o = a.createOscillator(), g = a.createGain(); o.frequency.value = f; g.gain.setValueAtTime(.25 * vk(), a.currentTime); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + .25); o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + .26); } catch (e) {} };
   const tick = () => {
     if (n > 0) { el.innerHTML = '<b>' + n + '</b>'; beep(520); n--; c321T = setTimeout(tick, 1000); return; }
-    el.innerHTML = '<b class="go">▶</b>'; beep(880); setTimeout(() => el.classList.add('hide'), 700);
+    if(window.CineVisual?.entrance('session'))el.classList.add('hide');else{el.innerHTML='<b class="go">▶</b>';setTimeout(()=>el.classList.add('hide'),700);}beep(880);
     if (by === sock.id && !noSync()) { const c = cur(); sock.emit('ctl', { playing: true, time: c.t, type: 'play' }); applyCtl({ playing: true, time: c.t, type: 'play' }); }
   };
   tick();
@@ -3434,7 +3440,7 @@ function sesHtml() {
     + (rx || tk ? '<div class="sesb">' + (rx ? '<p class="small">Reações: ' + rx + '</p>' : '') + (tk ? '<p class="small">Quem mais falou: ' + tk + '</p>' : '') + '</div>' : '')
     + '<div class="evbtns"><button type="button" id="sesOut">Sair da sala</button><button type="button" id="sesBack" class="sec">Voltar para a sala</button><button type="button" id="sesNext" class="sec">Marcar a próxima sessão</button></div>';
 }
-const leaveNow = () => { location.href = location.pathname; };
+const leaveNow = () => { if(window.CineVisual)window.CineVisual.leave(()=>{location.href=location.pathname;});else location.href=location.pathname; };
 $('bLeave').onclick = () => {
   if (!SES.at || (Date.now() - SES.at < 120000 && !SES.src.length)) return leaveNow();
   modal(sesHtml());
@@ -3622,9 +3628,12 @@ function openBackupForm() {
     finally{payload.password='';payload.backupPassword='';button.disabled=false;}
   };
 }
+const CLUB_COVERS=[['cinema','Cine de bairro'],['noir','Noir'],['retro','Drive-in retrô'],['cosmos','Cosmos']];
+function clubCover(key,wide=false){const cover=CLUB_COVERS.some(c=>c[0]===key)?key:'cinema';return '<div class="club-cover'+(wide?' club-cover-wide':'')+'" aria-hidden="true"><img src="/club-covers/'+cover+'.webp" alt="" loading="lazy" decoding="async" width="640" height="360"></div>';}
+function coverChoices(selected='cinema'){return '<fieldset class="club-cover-picker"><legend>Capa do clube</legend><div class="club-cover-options">'+CLUB_COVERS.map(([key,name])=>'<label><input type="radio" name="cover" value="'+key+'"'+(key===selected?' checked':'')+'><img src="/club-covers/'+key+'.webp" alt="" width="640" height="360" decoding="async"><span>'+name+'</span></label>').join('')+'</div></fieldset>';}
 let clubList=[],clubRequest=0;
 function clubRows(items,modalMode=false){
-  return items.map(c=>'<article class="club-row"><div class="club-mark" aria-hidden="true">'+esc(c.name.slice(0,2).toUpperCase())+'</div><div class="club-copy"><h3>'+esc(c.name)+'</h3><p>'+esc(c.description|| (c.is_public?'Clube público':'Clube privado'))+'</p><small>'+Number(c.member_count||1)+' '+(Number(c.member_count||1)===1?'membro':'membros')+' · '+esc(c.owner)+' · '+(c.is_public?'Público':'Privado')+(c.role==='invited'?' · Convite pendente':'')+'</small></div><div class="club-actions">'+(c.role==='invited'?'<button type="button" data-club-accept="'+c.id+'">Aceitar</button><button type="button" class="sec" data-club-leave="'+c.id+'">Recusar</button>':'<button type="button" data-club-room="'+esc(c.room)+'">Entrar na sala</button><button type="button" class="sec" data-club-detail="'+c.id+'">Gerenciar</button>')+'</div></article>').join('');
+  return items.map(c=>'<article class="club-row">'+clubCover(c.cover)+'<div class="club-copy"><h3>'+esc(c.name)+'</h3><p>'+esc(c.description|| (c.is_public?'Clube público':'Clube privado'))+'</p><small>'+Number(c.member_count||1)+' '+(Number(c.member_count||1)===1?'membro':'membros')+' · '+esc(c.owner)+' · '+(c.is_public?'Público':'Privado')+(c.role==='invited'?' · Convite pendente':'')+'</small></div><div class="club-actions">'+(c.role==='invited'?'<button type="button" data-club-accept="'+c.id+'">Aceitar</button><button type="button" class="sec" data-club-leave="'+c.id+'">Recusar</button>':'<button type="button" data-club-room="'+esc(c.room)+'">Entrar na sala</button><button type="button" class="sec" data-club-detail="'+c.id+'">Gerenciar</button>')+'</div></article>').join('');
 }
 async function loadClubs(){
   const seq=++clubRequest,account=AUTH.user?.id;
@@ -3639,7 +3648,7 @@ async function openClubs(){
   const anchor=$('clubModalList');
   $('clubDiscover').onclick=openClubDiscovery;
   $('clubCreate').onclick=()=>{
-    modal('<h3>Criar clube</h3><form id="clubCreateForm" class="source-form"><label>Nome<input name="name" required minlength="3" maxlength="48" placeholder="Ex.: Cine de sexta"></label><label>Descrição<textarea name="description" maxlength="180" rows="3" placeholder="O que vocês gostam de assistir?"></textarea></label><label>Visibilidade<select name="visibility"><option value="private">Privado – apenas por convite</option><option value="public">Público – membros podem entrar pela descoberta</option></select></label><p class="small">A sala é acessível apenas por contas que fazem parte do clube.</p><p class="err" role="alert" id="clubCreateError"></p><button type="submit">Criar clube</button></form>');
+    modal('<h3>Criar clube</h3><form id="clubCreateForm" class="source-form"><label>Nome<input name="name" required minlength="3" maxlength="48" placeholder="Ex.: Cine de sexta"></label><label>Descrição<textarea name="description" maxlength="180" rows="3" placeholder="O que vocês gostam de assistir?"></textarea></label><label>Visibilidade<select name="visibility"><option value="private">Privado – apenas por convite</option><option value="public">Público – membros podem entrar pela descoberta</option></select></label>'+coverChoices()+'<p class="small">A sala é acessível apenas por contas que fazem parte do clube.</p><p class="err" role="alert" id="clubCreateError"></p><button type="submit">Criar clube</button></form>');
     const form=$('clubCreateForm');form.onsubmit=async e=>{e.preventDefault();const b=form.querySelector('button');b.disabled=true;try{const r=await api('POST','/api/clubs',Object.fromEntries(new FormData(form)));await loadClubs();if(form.isConnected)openClub(r.id);}catch(e){if(form.isConnected){$('clubCreateError').textContent=e.message;b.disabled=false;}}};
   };
   try{const d=await api('GET','/api/clubs');if(anchor.isConnected&&AUTH.user?.id===account){clubList=d.clubs;anchor.removeAttribute('role');anchor.innerHTML=clubList.length?clubRows(clubList,true):'<p class="small">Nenhum clube ainda. Crie um para reunir seus amigos.</p>';}}catch(e){if(anchor.isConnected)anchor.textContent=e.message;}
@@ -3650,7 +3659,7 @@ async function openClubDiscovery(){
   $('clubDiscoverBack').onclick=openClubs;
   const anchor=$('clubDiscoverList'),account=AUTH.user.id;
   try{const d=await api('GET','/api/clubs/discover');if(!anchor.isConnected||AUTH.user?.id!==account)return;anchor.removeAttribute('role');
-    anchor.innerHTML=d.clubs.length?d.clubs.map(c=>'<article class="club-row"><div class="club-mark" aria-hidden="true">'+esc(c.name.slice(0,2).toUpperCase())+'</div><div class="club-copy"><h3>'+esc(c.name)+'</h3><p>'+esc(c.description||'Clube público')+'</p><small>'+Number(c.member_count||1)+' membros · '+esc(c.owner)+'</small></div><div class="club-actions"><button type="button" data-club-join="'+c.id+'">Participar</button></div></article>').join(''):'<p class="small">Nenhum clube público disponível no momento.</p>';
+    anchor.innerHTML=d.clubs.length?d.clubs.map(c=>'<article class="club-row">'+clubCover(c.cover)+'<div class="club-copy"><h3>'+esc(c.name)+'</h3><p>'+esc(c.description||'Clube público')+'</p><small>'+Number(c.member_count||1)+' membros · '+esc(c.owner)+'</small></div><div class="club-actions"><button type="button" data-club-join="'+c.id+'">Participar</button></div></article>').join(''):'<p class="small">Nenhum clube público disponível no momento.</p>';
   }catch(e){if(anchor.isConnected)anchor.textContent=e.message;}
 }
 async function openClub(id){
@@ -3660,8 +3669,8 @@ async function openClub(id){
   try{
     const d=await api('GET','/api/clubs/'+id);if(!anchor.isConnected||AUTH.user?.id!==account)return;
     const c=d.club,owner=c.role==='owner';
-    modal('<div class="club-detail"><h3>'+esc(c.name)+'</h3><p>'+esc(c.description|| (c.is_public?'Clube público':'Clube privado'))+'</p><div class="club-detail-actions"><button type="button" data-club-room="'+esc(c.room)+'">Entrar na sala</button><button type="button" class="sec" id="clubBack">Meus clubes</button></div>'+(owner?'<form id="clubVisibilityForm" class="source-form"><label>Visibilidade<select name="visibility"><option value="private">Privado</option><option value="public">Público</option></select></label><button type="submit" class="sec">Salvar visibilidade</button></form>':'<p class="small">'+(c.is_public?'Clube público':'Clube privado')+'</p>')+'<h4>Integrantes</h4><div class="club-member"><b>'+esc(c.owner)+'</b><small>Proprietário</small></div>'+d.members.map(m=>'<div class="club-member"><b>'+esc(m.username)+'</b><small>'+ (m.status==='invited'?'Convite pendente':'Membro')+'</small>'+(owner?'<button type="button" class="sec" data-club-remove="'+esc(m.username)+'" data-club-id="'+c.id+'">Remover</button>':'')+'</div>').join('')+(owner?'<form id="clubInviteForm" class="source-form"><label>Convidar amigo<input name="username" required maxlength="20" placeholder="Nome de usuário"></label><button type="submit" class="sec">Enviar convite</button></form><p id="clubDetailError" class="err" role="alert"></p><button type="button" class="danger" data-club-delete="'+c.id+'">Excluir clube</button>':'<button type="button" class="sec" data-club-leave="'+c.id+'">Sair do clube</button>')+'</div>');
-    $('clubBack').onclick=openClubs;if(owner){const vf=$('clubVisibilityForm');vf.elements.visibility.value=c.is_public?'public':'private';vf.onsubmit=async e=>{e.preventDefault();const b=vf.querySelector('button');b.disabled=true;try{await api('PATCH','/api/clubs/'+c.id,Object.fromEntries(new FormData(vf)));await loadClubs();toast('Visibilidade atualizada.');if(vf.isConnected)openClub(c.id);}catch(e){toast(e.message);b.disabled=false;}};const f=$('clubInviteForm');f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector('button');b.disabled=true;try{await api('POST','/api/clubs/'+c.id+'/invite',Object.fromEntries(new FormData(f)));toast('Convite enviado.');if(f.isConnected)openClub(c.id);}catch(e){if(f.isConnected){$('clubDetailError').textContent=e.message;b.disabled=false;}}};}
+    modal('<div class="club-detail">'+clubCover(c.cover,true)+'<h3>'+esc(c.name)+'</h3><p>'+esc(c.description|| (c.is_public?'Clube público':'Clube privado'))+'</p><div class="club-detail-actions"><button type="button" data-club-room="'+esc(c.room)+'">Entrar na sala</button><button type="button" class="sec" id="clubBack">Meus clubes</button></div>'+(owner?'<form id="clubCoverForm" class="source-form">'+coverChoices(c.cover)+'<button type="submit" class="sec">Salvar capa</button></form><form id="clubVisibilityForm" class="source-form"><label>Visibilidade<select name="visibility"><option value="private">Privado</option><option value="public">Público</option></select></label><button type="submit" class="sec">Salvar visibilidade</button></form>':'<p class="small">'+(c.is_public?'Clube público':'Clube privado')+'</p>')+'<h4>Integrantes</h4><div class="club-member"><b>'+esc(c.owner)+'</b><small>Proprietário</small></div>'+d.members.map(m=>'<div class="club-member"><b>'+esc(m.username)+'</b><small>'+ (m.status==='invited'?'Convite pendente':'Membro')+'</small>'+(owner?'<button type="button" class="sec" data-club-remove="'+esc(m.username)+'" data-club-id="'+c.id+'">Remover</button>':'')+'</div>').join('')+(owner?'<form id="clubInviteForm" class="source-form"><label>Convidar amigo<input name="username" required maxlength="20" placeholder="Nome de usuário"></label><button type="submit" class="sec">Enviar convite</button></form><p id="clubDetailError" class="err" role="alert"></p><button type="button" class="danger" data-club-delete="'+c.id+'">Excluir clube</button>':'<button type="button" class="sec" data-club-leave="'+c.id+'">Sair do clube</button>')+'</div>');
+    $('clubBack').onclick=openClubs;if(owner){const cf=$('clubCoverForm');cf.onsubmit=async e=>{e.preventDefault();const b=cf.querySelector('button');b.disabled=true;try{await api('PATCH','/api/clubs/'+c.id+'/cover',Object.fromEntries(new FormData(cf)));await loadClubs();toast('Capa atualizada.');if(cf.isConnected)openClub(c.id);}catch(e){toast(e.message);b.disabled=false;}};const vf=$('clubVisibilityForm');vf.elements.visibility.value=c.is_public?'public':'private';vf.onsubmit=async e=>{e.preventDefault();const b=vf.querySelector('button');b.disabled=true;try{await api('PATCH','/api/clubs/'+c.id,Object.fromEntries(new FormData(vf)));await loadClubs();toast('Visibilidade atualizada.');if(vf.isConnected)openClub(c.id);}catch(e){toast(e.message);b.disabled=false;}};const f=$('clubInviteForm');f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector('button');b.disabled=true;try{await api('POST','/api/clubs/'+c.id+'/invite',Object.fromEntries(new FormData(f)));toast('Convite enviado.');if(f.isConnected)openClub(c.id);}catch(e){if(f.isConnected){$('clubDetailError').textContent=e.message;b.disabled=false;}}};}
   }catch(e){if(anchor.isConnected){anchor.textContent=e.message;}}
 }
 $('clubOpen').onclick=openClubs;

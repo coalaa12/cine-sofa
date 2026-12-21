@@ -8,7 +8,7 @@ const fs = require('node:fs');
 const crypto = require('node:crypto');
 const socialCookie='a'.repeat(64), tokenHash=crypto.createHash('sha256').update(socialCookie).digest('hex');
 const bobCookie='b'.repeat(64),bobHash=crypto.createHash('sha256').update(bobCookie).digest('hex');
-const clubFixture={id:'0123456789abcdef',owner_id:1,owner:'Alice',name:'Cine de sexta',description:'Filmes entre amigos',room_info:null,is_public:false};
+const clubFixture={id:'0123456789abcdef',owner_id:1,owner:'Alice',name:'Cine de sexta',description:'Filmes entre amigos',room_info:null,is_public:false,cover:'cinema'};
 let membership='invited';
 const path = require('node:path');
 let server, base;
@@ -21,13 +21,14 @@ test.beforeAll(async () => {
     if(sql.includes('FROM sessions s JOIN users u')&&args[0]===tokenHash)return {rows:[{id:1,username:'Alice',username_lc:'alice',avatar:'0',bio:'',status:'',email:'test@example.invalid',msg_count:0,created_at:new Date(),share_profile:false}]};
     if(sql.includes('FROM sessions s JOIN users u')&&args[0]===bobHash)return {rows:[{id:2,username:'Bob',username_lc:'bob',avatar:'1',bio:'',status:'',email:'bob@example.invalid',msg_count:0,created_at:new Date()}]};
     if(sql.includes('WHERE c.is_public AND c.owner_id<>$1'))return {rows:clubFixture.is_public&&args[0]===2&&!membership?[{id:clubFixture.id,name:clubFixture.name,description:clubFixture.description,owner:clubFixture.owner,member_count:1}]:[]};
+    if(sql.includes('UPDATE clubs SET cover')){if(args[0]!==clubFixture.id||args[1]!==1)return{rows:[]};clubFixture.cover=args[2];return{rows:[{id:clubFixture.id}]};}
     if(sql.includes('UPDATE clubs SET is_public')){if(args[0]!==clubFixture.id||args[1]!==1)return{rows:[]};clubFixture.is_public=args[2];return{rows:[{id:clubFixture.id}]};}
     if(sql.includes("SELECT c.id,$2,'accepted' FROM clubs c")){if(args[0]!==clubFixture.id||args[1]!==2||!clubFixture.is_public||membership)return{rows:[]};membership='accepted';return{rows:[{club_id:clubFixture.id}]};}
     if(sql.includes('FROM clubs c JOIN users u')){
       const detail=sql.includes('WHERE c.id=$1'),uid=detail?args[1]:args[0],role=uid===1?'owner':uid===2?membership:null;
       if(!role||detail&&args[0]!==clubFixture.id)return {rows:[]};
-      const {id,name,description,owner,is_public}=clubFixture;
-      return {rows:[detail?{...clubFixture,role}:{id,name,description,owner,is_public,role,member_count:membership==='accepted'?2:1}]};
+      const {id,name,description,owner,is_public,cover}=clubFixture;
+      return {rows:[detail?{...clubFixture,role}:{id,name,description,owner,is_public,cover,role,member_count:membership==='accepted'?2:1}]};
     }
     if(sql.includes('UPDATE club_members m SET')&&args[0]===clubFixture.id&&args[1]===2&&membership==='invited'){membership='accepted';return{rows:[{club_id:clubFixture.id}]};}
     if(sql.includes('SELECT u.username,u.avatar,u.photo_key,m.status FROM club_members'))return {rows:membership?[{username:'Bob',avatar:'1',status:membership}]:[]};
@@ -99,8 +100,11 @@ test('two visitors: radio, emojis, safe chat and HLS', async({browser})=>{
   }
   await pa.locator('#v').evaluate(v=>v.play());
   await expect.poll(()=>pb.locator('#v').evaluate(v=>v.paused),{timeout:10000}).toBe(false);
+  await expect(pa.locator('#room .stage')).toHaveAttribute('data-light-source','video',{timeout:4000});
+  expect(await pa.locator('#room .stage').evaluate(e=>e.style.getPropertyValue('--film-light'))).toMatch(/^rgb/);
   await pa.locator('#v').evaluate(v=>v.pause());
   await expect.poll(()=>pb.locator('#v').evaluate(v=>v.paused),{timeout:10000}).toBe(true);
+  await expect(pa.locator('#room .stage')).not.toHaveAttribute('data-light-source','video');
   expect(errors).toEqual([]);
   await a.close(); await b.close();
 });
@@ -368,4 +372,49 @@ test('public club discovery is explicit and owner controls visibility',async({re
     expect((await request.patch(route+'/'+id,{...alice,data:{visibility:'private'}})).status()).toBe(200);
     expect((await request.get(route+'/'+id,bob)).status()).toBe(200);
   }finally{await ctx.close();}
+});
+
+test('club covers are preset-only and editable by owner',async({browser,request})=>{
+  const url=base+'/api/clubs/'+clubFixture.id+'/cover', owner={Cookie:'cs_sid='+socialCookie,'x-cs':'1'},member={Cookie:'cs_sid='+bobCookie,'x-cs':'1'};
+  expect((await request.patch(url,{headers:member,data:{cover:'retro'}})).status()).toBe(404);
+  expect((await request.patch(url,{headers:owner,data:{cover:'https://untrusted.invalid/image'}})).status()).toBe(400);
+  const ctx=await browser.newContext({reducedMotion:'reduce',viewport:{width:390,height:844}});
+  try{
+    await ctx.addCookies([{name:'cs_sid',value:socialCookie,url:base}]);const p=await ctx.newPage();
+    await p.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());await p.goto(base);
+    await expect(p.locator('#clubLobby [data-club-detail]')).toBeVisible();
+    await p.locator('#clubLobby [data-club-detail]').click();await expect(p.locator('#clubCoverForm')).toBeVisible();
+    await p.locator('#clubCoverForm input[value=cosmos]').check();await p.locator('#clubCoverForm button[type=submit]').click();
+    await expect(p.locator('.club-cover-wide img')).toHaveAttribute('src','/club-covers/cosmos.webp');
+    await expect(p.locator('#clubLobby .club-cover img')).toHaveAttribute('src','/club-covers/cosmos.webp');expect(clubFixture.cover).toBe('cosmos');
+    await expect.poll(()=>p.locator('.club-cover-wide img').evaluate(e=>e.naturalWidth)).toBeGreaterThan(0);
+    for(const key of ['cinema','noir','retro','cosmos'])expect((await request.get(base+'/club-covers/'+key+'.webp')).status()).toBe(200);
+  }finally{await ctx.close();}
+});
+
+test('season calendar and preferences preserve the chosen base palette',async({browser})=>{
+  const ctx=await browser.newContext({reducedMotion:'reduce'});try{
+    const p=await ctx.newPage();await p.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());await p.goto(base);
+    const dates=await p.evaluate(()=>[[2026,11,20],[2027,0,1],[2027,1,9],[2027,5,24],[2027,9,31],[2027,3,4]].map(([y,m,d])=>CineVisual.seasonFor(new Date(y,m,d))));
+    expect(dates).toEqual(['natal','ano-novo','carnaval','junina','halloween','off']);
+    await p.locator('#rdAppearance').click();await expect(p.locator('#apSeason')).toHaveValue('auto');
+    await p.locator('#apSeason').selectOption('halloween');await p.locator('#apApply').click();await expect(p.locator('html')).toHaveAttribute('data-season','halloween');
+    await p.reload();await expect(p.locator('html')).toHaveAttribute('data-season','halloween');
+    await p.locator('#rdAppearance').click();await p.locator('#apSeason').selectOption('off');await p.locator('#apApply').click();await expect(p.locator('html')).toHaveAttribute('data-season','off');
+    await expect(p.locator('html')).toHaveAttribute('data-theme','');
+  }finally{await ctx.close();}
+});
+
+test('session curtains and reduced motion do not delay shared start',async({browser})=>{
+  const contexts=[],pages=[];try{
+    const code='curtain-'+Date.now();
+    for(const [name,motion] of [['Alice','no-preference'],['Bob','reduce']]){
+      const ctx=await browser.newContext({reducedMotion:motion});contexts.push(ctx);const p=await ctx.newPage();pages.push(p);
+      await p.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());await p.goto(base);await p.locator('#name').fill(name);await p.locator('#code').fill(code);await p.locator('#enter').click();await expect(p.locator('#room')).toBeVisible();
+    }
+    const [a,b]=pages;await a.locator('#sessionStart').click();
+    await expect(a.locator('.cs-curtain-closing')).toBeVisible();await expect(b.locator('#c321')).toBeVisible();await expect(b.locator('.cs-curtain')).toHaveCount(0);
+    await expect(a.locator('.cs-curtain-opening')).toBeVisible({timeout:5000});await expect(a.locator('.cs-curtain')).toHaveCount(0);await expect(b.locator('#c321')).toBeHidden();
+    await a.locator('#bLeave').click();await expect(a.locator('#lobby')).toBeVisible();
+  }finally{for(const ctx of contexts)await ctx.close();}
 });

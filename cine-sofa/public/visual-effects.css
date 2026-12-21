@@ -192,3 +192,66 @@ body.cine .session-desk {display:none;}
 #clubDiscoverBack{margin-top:12px}
 #clubModalList{margin-bottom:10px}
 #clubCreate{margin-top:0}
+
+/* Club covers — still photographs, no extra chrome. */
+.club-row{grid-template-columns:116px minmax(0,1fr) auto;gap:16px;padding-block:14px}
+.club-cover{aspect-ratio:16/9;overflow:hidden;background:var(--card);border-radius:5px;min-width:0}
+.club-cover img{display:block;width:100%;height:100%;object-fit:cover}
+.club-cover-wide{width:100%;aspect-ratio:2.65/1;margin-bottom:15px}
+.club-cover-wide img{object-position:center 52%}
+.club-cover-picker{margin:0;padding:0;border:0;min-width:0}
+.club-cover-picker legend{font-weight:600;margin-bottom:8px}
+.club-cover-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.club-cover-options label{position:relative;display:grid;grid-template-columns:1fr;gap:4px;color:var(--mute);cursor:pointer;min-width:0;border:1px solid var(--line);padding:5px;border-radius:6px}
+.club-cover-options label:has(:checked){border-color:var(--hi);color:var(--ink)}
+.club-cover-options input{position:absolute;inset:8px 8px auto auto;accent-color:var(--lamp);width:18px;height:18px;margin:0}
+.club-cover-options img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:3px}
+.club-cover-options label span{padding:4px 3px;font-size:.82rem}
+.club-cover-options label:focus-within{outline:2px solid var(--hi);outline-offset:2px}
+#clubCoverForm{border-top:1px solid var(--line);margin-top:14px;padding-top:14px}
+#clubModalList .club-row,#clubDiscoverList .club-row{grid-template-columns:86px minmax(0,1fr);gap:9px}
+#clubModalList .club-actions,#clubDiscoverList .club-actions{grid-column:2/-1}
+@media(max-width:620px){.club-row{grid-template-columns:88px minmax(0,1fr);gap:10px;align-items:start}.club-actions{grid-column:2/-1}.club-cover-wide{aspect-ratio:2/1}.club-cover-options label span{font-size:.8rem}}
+
+/* Movie house: curtains close under the countdown, then open without delaying playback. */
+.cs-curtain{z-index:20}
+.cs-curtain>div{flex:0 0 50%;background:linear-gradient(90deg,#1b0c10,#561f2b 24%,#782f3e 48%,#4b1725 70%,#1b0c10);box-shadow:inset 0 0 24px #0006}
+.cs-curtain .cs-curtain-left{border-right:1px solid #b4786e}
+.cs-curtain .cs-curtain-right{background:linear-gradient(270deg,#1b0c10,#561f2b 24%,#782f3e 48%,#4b1725 70%,#1b0c10);border-left:1px solid #b4786e}
+.cs-curtain-closing .cs-curtain-left{animation:curtain-close-left .28s cubic-bezier(.16,1,.3,1) both}
+.cs-curtain-closing .cs-curtain-right{animation:curtain-close-right .28s cubic-bezier(.16,1,.3,1) both}
+.cs-curtain-opening .cs-curtain-left{animation:curtain-open-left .72s cubic-bezier(.45,0,.18,1) both}
+.cs-curtain-opening .cs-curtain-right{animation:curtain-open-right .72s cubic-bezier(.45,0,.18,1) both}
+@keyframes curtain-close-left{from{transform:translateX(-101%)}to{transform:translateX(0)}}
+@keyframes curtain-close-right{from{transform:translateX(101%)}to{transform:translateX(0)}}
+@keyframes curtain-open-left{from{transform:translateX(0)}to{transform:translateX(-101%)}}
+@keyframes curtain-open-right{from{transform:translateX(0)}to{transform:translateX(101%)}}
+.stage:has(.cs-curtain) #c321{z-index:21;background:transparent;backdrop-filter:none}
+#c321 b{animation:none;color:#fff2dc;text-shadow:0 3px 14px #0009}
+html[data-ambient=on] #room .stage[data-light-source=video]{box-shadow:0 0 38px -10px color-mix(in srgb,var(--film-light) 67%,transparent);transition:box-shadow .75s ease-out}
+html[data-ambient=off] #room .stage{box-shadow:none}
+@media(prefers-reduced-motion:reduce){.cs-curtain{display:none!important}html[data-ambient=on] #room .stage{transition:none!important}}
+
+/* Seasonal details use a restrained two-color accent and leave the user palette intact. */
+html[data-season=natal]{--season-primary:#b54747;--season-secondary:#44785b}
+html[data-season=ano-novo]{--season-primary:#d9b466;--season-secondary:#adafb5}
+html[data-season=carnaval]{--season-primary:#c477ba;--season-secondary:#3ba7a2}
+html[data-season=junina]{--season-primary:#cf8d4b;--season-secondary:#a54e53}
+html[data-season=halloween]{--season-primary:#d88444;--season-secondary:#785a92}
+html[data-season]:not([data-season=off]) #nav{border-bottom:2px solid transparent;border-image:linear-gradient(90deg,var(--season-primary) 0 60%,var(--season-secondary) 60%) 1}
+html[data-season]:not([data-season=off]) #lobby .hero{border-bottom:3px solid var(--season-primary)}
+html[data-season]:not([data-season=off]) #clubsTitle{color:var(--ink)}
+html[data-season]:not([data-season=off]) .club-section-head{border-bottom:1px solid color-mix(in srgb,var(--season-secondary) 42%,var(--line));padding-bottom:8px}
+html[data-season]:not([data-season=off]) #room .top{border-bottom-color:var(--season-secondary)}
+/* A more deliberate editorial hierarchy and visible control states. */
+.hero-copy h1 span{font-style:normal;color:var(--ink)}
+.hero-copy h1{letter-spacing:-.025em;max-width:16ch;text-wrap:balance}
+.rail h2{font-weight:620}
+#room .stage{border-radius:5px}
+#room #panel,#room #reacts{border-radius:5px}
+#lobby .rail{scroll-margin-top:125px}
+html[data-season]:not([data-season=off]) .hero::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(112deg,transparent 40%,color-mix(in srgb,var(--season-primary) 17%,transparent) 75%,color-mix(in srgb,var(--season-secondary) 23%,transparent))}
+html[data-season]:not([data-season=off]) #rdEntry{border-color:color-mix(in srgb,var(--season-secondary) 50%,var(--line))}
+html[data-season]:not([data-season=off]) .club-cover{outline:1px solid color-mix(in srgb,var(--season-secondary) 32%,var(--line));outline-offset:-1px}
+html[data-season]:not([data-season=off]) #lobby .hero{border-bottom:1px solid color-mix(in srgb,var(--season-primary) 52%,var(--line))}
+html[data-season]:not([data-season=off]) .club-section-head{border-bottom:0;padding-bottom:0}
