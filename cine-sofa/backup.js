@@ -78,7 +78,7 @@ async function restoreBackup(pool, data) {
     for (const table of TABLES) {
       for (const rec of data.records.filter(r=>r.table===table)) {
         // json_populate_record respeita tipos existentes, inclusive bytea, timestamps e jsonb.
-        await db.query('INSERT INTO '+ quote(table) +' SELECT * FROM json_populate_record(NULL::'+quote(table)+', $1::json)',[JSON.stringify(table==='users' ? {share_profile:false,...rec.row} : table==='clubs' ? {is_public:false,cover:'cinema',...rec.row} : rec.row)]);
+        await db.query('INSERT INTO '+ quote(table) +' SELECT * FROM json_populate_record(NULL::'+quote(table)+', $1::json)',[JSON.stringify(table==='users' ? {share_profile:false,profile_cover:'cinema',...rec.row} : table==='clubs' ? {is_public:false,cover:'cinema',...rec.row} : rec.row)]);
       }
     }
     for (const table of ['users','stickers','history']) {

@@ -830,7 +830,7 @@ input[type=date],input[type=time]{color-scheme:dark}
 .pw button.x{flex:none}
 .wsp{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 </style>
-<link rel="stylesheet" href="/redesign.css?v=share-reconnect-3">
+<link rel="stylesheet" href="/redesign.css?v=tv-profile-1">
 <link rel="stylesheet" href="/vendor/swiper-14.5.0.css">
 <link rel="stylesheet" href="/visual-effects.css?v=8">
 </head>
@@ -1031,12 +1031,19 @@ input[type=date],input[type=time]{color-scheme:dark}
       <canvas id="draw" aria-label="Desenho sobre o vídeo"></canvas>
       <div id="cams" class="hide" aria-label="Câmeras"></div>
       <div id="dtools" class="hide" role="toolbar" aria-label="Ferramentas de desenho"></div>
+      <div id="tvControls" class="hide" role="toolbar" aria-label="Controles do modo TV">
+        <button type="button" class="sec" id="tvMute" aria-label="Silenciar vídeo" title="Silenciar vídeo"><i data-ic="volume"></i></button>
+        <label class="tv-volume"><input type="range" id="tvVolume" min="0" max="100" value="100" aria-label="Volume do vídeo"></label>
+        <button type="button" class="sec hide" id="tvReconnect" aria-label="Reconectar transmissão" title="Reconectar transmissão"><i data-ic="sync"></i></button>
+        <button type="button" class="sec" id="tvExit" aria-label="Sair do modo TV" title="Sair do modo TV">Sair da TV</button>
+      </div>
     </div>
     <div class="watch-toolbar" aria-label="Controles rápidos de exibição">
       <span class="watch-status" id="rdWatchStatus"><span class="watch-dot"></span><span id="rdWatchLabel">Aguardando vídeo</span></span>
       <div class="watch-actions">
         <button type="button" id="rdShareRetry" class="sec hide" title="Reconectar somente meu vídeo" aria-label="Reconectar transmissão"><i data-ic="sync"></i><span>Reconectar</span></button>
         <button type="button" id="rdCinema" class="sec" aria-pressed="false" title="Modo cinema"><i data-ic="film"></i><span>Cinema</span></button>
+        <button type="button" id="rdTV" class="sec" aria-pressed="false" title="Modo TV" aria-label="Modo TV"><i data-ic="screen"></i><span>TV</span></button>
         <button type="button" id="rdFull" class="sec" title="Tela cheia" aria-label="Tela cheia"><i data-ic="screen"></i><span>Tela cheia</span></button>
         <button type="button" id="roomNotice" class="sec notice-button" aria-label="Notificações" title="Notificações"><i data-ic="bell"></i><span class="notice-dot hide" aria-hidden="true"></span></button>
       </div>
@@ -1075,7 +1082,11 @@ input[type=date],input[type=time]{color-scheme:dark}
       <div class="tr">
         <button id="bSync" class="sec">🔄 Sincronizar todos comigo</button>
         <button id="bSrt" class="sec" title="A legenda vale para todos na sala">💬 Legenda para todos (.srt)</button>
-        <select id="qual" title="Qualidade da transmissão"><option value="auto">Qualidade: automática</option><option value="3000">Alta</option><option value="1500">Média</option><option value="800">Leve</option></select>
+        <select id="qual" title="Qualidade da transmissão" aria-label="Qualidade da transmissão"><option value="auto">Qualidade: automática</option><option value="3000">Alta</option><option value="1500">Média</option><option value="800">Leve</option></select>
+      </div><div class="player-preferences">
+        <label for="playerVolume">Volume do vídeo <output id="playerVolumeValue">100%</output></label>
+        <input type="range" id="playerVolume" min="0" max="100" value="100" aria-label="Volume do vídeo">
+        <button type="button" id="playerMute" class="sec" aria-pressed="false"><i data-ic="volume"></i><span>Silenciar</span></button>
       </div>
     </div>
     <div class="tools hide" data-g="sala">
@@ -2213,10 +2224,50 @@ $('bPip').onclick = async () => {
     await el.requestPictureInPicture();
   } catch (e) { toast('Seu navegador não deixou abrir a mini janela.'); }
 };
-function setCinema(on) { document.body.classList.toggle('cine', on); $('rdCinema').setAttribute('aria-pressed', String(on)); if (on) $('rdExitCinema').focus(); else $('rdCinema').focus(); }
+function setCinema(on) { if(on&&document.body.classList.contains('tv-mode'))setTV(false); document.body.classList.toggle('cine', on); $('rdCinema').setAttribute('aria-pressed', String(on)); if (on) $('rdExitCinema').focus(); else $('rdCinema').focus(); }
 $('bCine').onclick = $('rdCinema').onclick = () => setCinema(!document.body.classList.contains('cine'));
 $('rdExitCinema').onclick = () => setCinema(false);
 $('rdFull').onclick = () => $('bFull').click();
+/* Modo TV: somente neste dispositivo; controles da sala preservados. */
+let localVolume=100,localMute=false;
+try{const saved=localStorage.getItem('cs-player-volume');if(saved!==null&&Number.isFinite(+saved))localVolume=Math.min(100,Math.max(0,+saved));}catch(_){}
+function localPlayer(){return !scr.classList.contains('hide')?scr:!v.classList.contains('hide')?v:null;}
+function updateLocalVolumeUI(){
+  $('playerVolume').value=$('tvVolume').value=localVolume;
+  $('playerVolumeValue').textContent=localVolume+'%';
+  const mutedNow=localPlayer()?.muted??localMute;
+  $('playerMute').setAttribute('aria-pressed',String(mutedNow));
+  $('playerMute').querySelector('span').textContent=mutedNow?'Ativar som':'Silenciar';
+  $('tvMute').setAttribute('aria-pressed',String(mutedNow));$('tvMute').setAttribute('aria-label',mutedNow?'Ativar som do vídeo':'Silenciar vídeo');$('tvMute').title=mutedNow?'Ativar som do vídeo (M)':'Silenciar vídeo (M)';
+  const glyph=$('tvMute').querySelector('i');if(glyph?.querySelector('svg'))glyph.innerHTML=ic(mutedNow?'mute':'volume');
+}
+function applyLocalAudio(){
+  for(const el of [v,scr]){try{el.volume=localVolume/100;el.muted=localMute;}catch(_){}}
+  try{if(mode==='yt'&&ytp?.setVolume){ytp.setVolume(localVolume);localMute?ytp.mute():ytp.unMute();}else if(mode==='tw'&&twp?.setVolume)twp.setVolume(localMute?0:localVolume/100);}catch(_){}
+  updateLocalVolumeUI();
+}
+function setLocalVolume(n){localVolume=Math.max(0,Math.min(100,Number(n)||0));try{localStorage.setItem('cs-player-volume',String(localVolume));}catch(_){}if(localVolume>0)localMute=false;applyLocalAudio();}
+$('playerVolume').oninput=$('tvVolume').oninput=e=>setLocalVolume(e.target.value);
+$('playerMute').onclick=$('tvMute').onclick=()=>{localMute=!(localPlayer()?.muted??localMute);applyLocalAudio();};
+updateLocalVolumeUI();v.volume=scr.volume=localVolume/100;
+for(const el of [v,scr])el.addEventListener('volumechange',()=>{if(localPlayer()!==el)return;localVolume=Math.round(el.volume*100);try{localStorage.setItem('cs-player-volume',String(localVolume));}catch(_){}updateLocalVolumeUI();});
+function setTV(on){
+  if(on&&document.body.classList.contains('cine'))setCinema(false);
+  const body=document.body;body.classList.toggle('tv-mode',on);$('rdTV').setAttribute('aria-pressed',String(on));$('tvControls').classList.toggle('hide',!on);
+  if(on){$('room').classList.remove('chat-expanded','chat-keyboard');updateLocalVolumeUI();$('tvExit').focus();}
+  else $('rdTV').focus();
+}
+$('rdTV').onclick=()=>setTV(!document.body.classList.contains('tv-mode'));
+$('tvExit').onclick=()=>setTV(false);
+$('tvReconnect').onclick=()=>$('rdShareRetry').click();
+addEventListener('keydown',e=>{
+  if(!document.body.classList.contains('tv-mode')||!$('modal').classList.contains('hide')||e.altKey||e.ctrlKey||e.metaKey||e.target.closest?.('textarea,select,[contenteditable=true]')||(e.key!=='Escape'&&e.target.closest?.('input')))return;
+  if(e.key==='Escape'){if(!document.fullscreenElement){e.preventDefault();setTV(false);}}
+  else if(e.key.toLowerCase()==='m'){e.preventDefault();$('tvMute').click();}
+  else if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();setLocalVolume(localVolume+(e.key==='ArrowUp'?5:-5));}
+  else if(e.key.toLowerCase()==='f'){e.preventDefault();document.fullscreenElement?document.exitFullscreen?.():$('bFull').click();}
+});
+
 $('rdPeopleToggle').onclick = () => { const collapsed = $('room').classList.toggle('people-collapsed'); $('rdPeopleToggle').setAttribute('aria-expanded', String(!collapsed)); $('rdPeopleToggle').setAttribute('aria-label', collapsed ? 'Mostrar pessoas' : 'Recolher lista de pessoas'); $('rdPeopleToggle').title = collapsed ? 'Mostrar pessoas' : 'Recolher lista de pessoas'; };
 addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('cine') && $('modal').classList.contains('hide') && !document.fullscreenElement) setCinema(false); });
 const watchState = () => { if(typeof currentSharer!=='undefined'&&currentSharer&&!stream){const m=shareMeta.get(currentSharer);const active=!!m?.hasFrame&&!m.stalled;$('rdWatchLabel').textContent=active?'Transmissão em andamento':'Aguardando transmissão';$('rdWatchStatus').classList.toggle('active',active);return;} const active = $('empty').classList.contains('hide'); $('rdWatchLabel').textContent = active ? 'Sessão em andamento' : 'Aguardando vídeo'; $('rdWatchStatus').classList.toggle('active', active); };
@@ -3317,6 +3368,7 @@ const ICONS = {
   "bell": "<path d=\"M10.268 21a2 2 0 0 0 3.464 0\" /><path d=\"M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326\" />",
   "skip": "<path d=\"M21 4v16\" /><path d=\"M6.029 4.285A2 2 0 0 0 3 6v12a2 2 0 0 0 3.029 1.715l9.997-5.998a2 2 0 0 0 .003-3.432z\" />",
   "volume": "<path d=\"M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z\" /><path d=\"M16 9a5 5 0 0 1 0 6\" /><path d=\"M19.364 18.364a9 9 0 0 0 0-12.728\" />",
+  "mute": "<path d=\"M11 5 6 9H3v6h3l5 4V5z\"/><path d=\"m16 9 6 6m0-6-6 6\"/>",
   "sync": "<path d=\"M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8\" /><path d=\"M21 3v5h-5\" /><path d=\"M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16\" /><path d=\"M8 16H3v5\" />",
   "headphones": "<path d=\"M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3\" />",
   "music": "<path d=\"M21 16V3a1 1 0 0 0-1.28-.96l-10 2.917a1 1 0 0 0-.72.96V19\" /><circle cx=\"18\" cy=\"16\" r=\"3\" /><circle cx=\"6\" cy=\"19\" r=\"3\" />",
@@ -3647,7 +3699,7 @@ function openBackupForm() {
 }
 const CLUB_COVERS=[['cinema','Cine de bairro'],['noir','Noir'],['retro','Drive-in retrô'],['cosmos','Cosmos']];
 function clubCover(key,wide=false){const cover=CLUB_COVERS.some(c=>c[0]===key)?key:'cinema';return '<div class="club-cover'+(wide?' club-cover-wide':'')+'" aria-hidden="true"><img src="/club-covers/'+cover+'.webp" alt="" loading="lazy" decoding="async" width="640" height="360"></div>';}
-function coverChoices(selected='cinema'){return '<fieldset class="club-cover-picker"><legend>Capa do clube</legend><div class="club-cover-options">'+CLUB_COVERS.map(([key,name])=>'<label><input type="radio" name="cover" value="'+key+'"'+(key===selected?' checked':'')+'><img src="/club-covers/'+key+'.webp" alt="" width="640" height="360" decoding="async"><span>'+name+'</span></label>').join('')+'</div></fieldset>';}
+function coverChoices(selected='cinema',label='Capa do clube'){return '<fieldset class="club-cover-picker"><legend>'+esc(label)+'</legend><div class="club-cover-options">'+CLUB_COVERS.map(([key,name])=>'<label><input type="radio" name="cover" value="'+key+'"'+(key===selected?' checked':'')+'><img src="/club-covers/'+key+'.webp" alt="" width="640" height="360" decoding="async"><span>'+name+'</span></label>').join('')+'</div></fieldset>';}
 let clubList=[],clubRequest=0;
 function clubRows(items,modalMode=false){
   return items.map(c=>'<article class="club-row">'+clubCover(c.cover)+'<div class="club-copy"><h3>'+esc(c.name)+'</h3><p>'+esc(c.description|| (c.is_public?'Clube público':'Clube privado'))+'</p><small>'+Number(c.member_count||1)+' '+(Number(c.member_count||1)===1?'membro':'membros')+' · '+esc(c.owner)+' · '+(c.is_public?'Público':'Privado')+(c.role==='invited'?' · Convite pendente':'')+'</small></div><div class="club-actions">'+(c.role==='invited'?'<button type="button" data-club-accept="'+c.id+'">Aceitar</button><button type="button" class="sec" data-club-leave="'+c.id+'">Recusar</button>':'<button type="button" data-club-room="'+esc(c.room)+'">Entrar na sala</button><button type="button" class="sec" data-club-detail="'+c.id+'">Gerenciar</button>')+'</div></article>').join('');
@@ -3887,6 +3939,7 @@ async function pullFavs() {
     setRooms(a); renderHome();
   } catch (e) {}
 }
+function profileCoverKey(key){return CLUB_COVERS.some(c=>c[0]===key)?key:'cinema';}
 function ratingRows(movies) {
   return movies.length ? '<div class="personal-ratings">'+movies.map(m=>'<div class="personal-rating">'+poster(m,'personal-poster')+'<div><b>'+esc(m.title)+'</b><small>'+esc(m.year||'')+'</small></div><span class="personal-score" aria-label="Nota '+Number(m.stars)+' de 5">★ '+Number(m.stars)+'/5</span></div>').join('')+'</div>' : '<p class="small">Nenhuma avaliação ainda.</p>';
 }
@@ -3899,21 +3952,21 @@ async function openFriendProfile(name){
   try{
     const d=await api('GET','/api/friends/profile/'+encodeURIComponent(name));
     if($('friendProfileLoad')!==marker||$('modal').classList.contains('hide')||AUTH.user?.id!==account)return;
-    modal('<div class="profile-view"><div class="profile-banner"><div class="profile-identity">'+frAva(d.user)+'<div><h3>'+esc(d.user.username)+'</h3><p>'+esc(d.user.status||'')+'</p></div></div>'+(d.user.bio?'<p class="profile-bio">'+esc(d.user.bio)+'</p>':'')+'</div><div class="profile-content"><div class="stats"><div><b>'+Number(d.stats.sessions)+'</b>sessões</div><div><b>'+Number(d.stats.minutes)+'</b>minutos</div><div><b>'+Number(d.stats.rooms)+'</b>salas</div></div><h4>Avaliações recentes</h4>'+ratingRows(d.movies)+'<button class="sec" id="friendProfileBack">Voltar aos amigos</button></div></div>');back();
+    modal('<div class="profile-view"><div class="profile-banner" data-cover="'+profileCoverKey(d.user.cover)+'"><div class="profile-identity">'+frAva(d.user)+'<div><h3>'+esc(d.user.username)+'</h3><p>'+esc(d.user.status||'')+'</p></div></div>'+(d.user.bio?'<p class="profile-bio">'+esc(d.user.bio)+'</p>':'')+'</div><div class="profile-content"><div class="stats"><div><b>'+Number(d.stats.sessions)+'</b>sessões</div><div><b>'+Number(d.stats.minutes)+'</b>minutos</div><div><b>'+Number(d.stats.rooms)+'</b>salas</div></div><h4>Avaliações recentes</h4>'+ratingRows(d.movies)+'<button class="sec" id="friendProfileBack">Voltar aos amigos</button></div></div>');back();
   }catch(e){if($('friendProfileLoad')===marker&&!$('modal').classList.contains('hide')){modal('<h3>Perfil de '+esc(name)+'</h3><p>'+esc(e.message)+'</p><button id="friendProfileBack" class="sec">Voltar aos amigos</button>');back();}}
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-fprofile]');if(b)openFriendProfile(b.dataset.fprofile);});
 async function showProfile(tab) {
   let me; try { me = await api('GET', '/api/me'); } catch (e) { AUTH.user = null; renderAcct(); return showAuth('login'); }
   const u = me.user, st = me.stats, T = { perfil: 'Perfil', historico: 'Histórico', favoritas: 'Favoritas', notas: 'Avaliações', conta: 'Conta' };
-  const head = '<div class="profile-banner"><div class="profile-identity">' + (u.photo && PH_OK.test(u.photo) ? '<img class="profile-avatar" src="' + u.photo + '" alt="">' : '<span class="profile-avatar">' + esc(u.avatar) + '</span>') + '<div><h3>' + esc(u.username) + '</h3><p>@' + esc(u.username) + (u.status ? ' · ' + esc(u.status) : '') + '</p></div></div>' + (u.bio ? '<p class="profile-bio">' + esc(u.bio) + '</p>' : '') + '<div class="profile-actions"><button type="button" class="sec" id="rdProfileFriends">Amigos</button><button type="button" class="sec" id="rdProfileLook">Aparência</button>' + (u.isAdmin ? '<button type="button" class="sec admin-link" id="rdAdmin"><i>⚙</i> Administração</button>' : '') + '</div></div><div class="mt">' + Object.keys(T).map(t => '<button class="sec' + (t === tab ? ' on' : '') + '" data-t="' + t + '">' + T[t] + '</button>').join('') + '</div>';
+  const head = '<div class="profile-banner" data-cover="'+profileCoverKey(u.cover)+'"><div class="profile-identity">' + (u.photo && PH_OK.test(u.photo) ? '<img class="profile-avatar" src="' + u.photo + '" alt="">' : '<span class="profile-avatar">' + esc(u.avatar) + '</span>') + '<div><h3>' + esc(u.username) + '</h3><p>@' + esc(u.username) + (u.status ? ' · ' + esc(u.status) : '') + '</p></div></div>' + (u.bio ? '<p class="profile-bio">' + esc(u.bio) + '</p>' : '') + '<div class="profile-actions"><button type="button" class="sec" id="rdProfileFriends">Amigos</button><button type="button" class="sec" id="rdProfileLook">Aparência</button>' + (u.isAdmin ? '<button type="button" class="sec admin-link" id="rdAdmin"><i>⚙</i> Administração</button>' : '') + '</div></div><div class="mt">' + Object.keys(T).map(t => '<button class="sec' + (t === tab ? ' on' : '') + '" data-t="' + t + '">' + T[t] + '</button>').join('') + '</div>';
   let body = '';
   if (tab === 'perfil') {
     const sessions=Math.max(0,Number(st.sessions)||0),minutes=Math.max(0,Number(st.minutes)||0),rooms=Math.max(0,Number(st.rooms)||0);
     const milestones=[['Primeira sessão',sessions,1],['Companhia de cinema',sessions,10],['Maratona',minutes,300],['Explorador de salas',rooms,5]];
     body = '<div class="stats"><div><b>' + sessions + '</b>sessões</div><div><b>' + minutes + '</b>minutos em salas</div><div><b>' + rooms + '</b>salas</div><div><b>' + Math.max(0,Number(st.messages)||0) + '</b>mensagens</div></div><section class="profile-milestones"><h4>Conquistas</h4><div class="milestone-grid">'+milestones.map(([title,value,goal])=>'<div class="milestone '+(value>=goal?'unlocked':'')+'"><b>'+esc(title)+'</b><span>'+Math.min(value,goal)+' / '+goal+(title==='Maratona'?' min':'')+'</span><progress max="'+goal+'" value="'+Math.min(value,goal)+'" aria-label="'+esc(title)+'"></progress></div>').join('')+'</div></section>' +
       phBlock(u) + '<form id="pform"><div class="avs" role="radiogroup" aria-label="Avatar">' + AUTH.avatars.map((a, i) => '<button type="button" class="sec' + (i === u.avatarIdx ? ' on' : '') + '" data-av="' + i + '" role="radio" aria-checked="' + (i === u.avatarIdx) + '">' + esc(a) + '</button>').join('') + '</div>' +
-      '<label>Status<input name="status" maxlength="40" value="' + esc(u.status) + '" placeholder="ex.: maratonando séries"></label>' +
+      coverChoices(profileCoverKey(u.cover),'Capa do perfil') + '<label>Status<input name="status" maxlength="40" value="' + esc(u.status) + '" placeholder="ex.: maratonando séries"></label>' +
       '<label>Bio<textarea name="bio" rows="3" maxlength="160">' + esc(u.bio) + '</textarea></label><label class="chk social-share"><input type="checkbox" name="shareProfile"' + (u.shareProfile ? ' checked' : '') + '> Compartilhar perfil e avaliações com amigos</label><p class="small">Só amigos confirmados poderão ver suas informações e avaliações recentes.</p><p class="err" id="merr"></p><button>Salvar perfil</button></form>';
   } else if (tab === 'historico') {
     const h = (await api('GET', '/api/me/history')).items;
@@ -3949,10 +4002,11 @@ async function showProfile(tab) {
     };
     if ($('phdel')) $('phdel').onclick = () => savePh('');
     let sel = u.avatarIdx;
+    $('pform').querySelectorAll('[name=cover]').forEach(it=>it.onchange=()=>{if(it.checked)$('mbody').querySelector('.profile-banner').dataset.cover=profileCoverKey(it.value);});
     $('mbody').querySelectorAll('[data-av]').forEach(b => b.onclick = () => { sel = +b.dataset.av; $('mbody').querySelectorAll('[data-av]').forEach(x => {x.classList.toggle('on', x === b);x.setAttribute('aria-checked',String(x===b));}); });
     $('pform').onsubmit = async e => {
       e.preventDefault(); const f = Object.fromEntries(new FormData(e.target));
-      try { AUTH.user = (await api('PATCH', '/api/me', { avatar: sel, bio: f.bio, status: f.status, shareProfile:f.shareProfile==='on' })).user; renderAcct(); reconnect(); toast('Perfil salvo.'); showProfile('perfil'); }
+      try { AUTH.user = (await api('PATCH', '/api/me', { avatar: sel, bio: f.bio, status: f.status, shareProfile:f.shareProfile==='on',cover:f.cover })).user; renderAcct(); reconnect(); toast('Perfil salvo.'); showProfile('perfil'); }
       catch (err) { $('merr').textContent = err.message; }
     };
   }
@@ -4100,7 +4154,7 @@ function shareStatus(text='',action='',handler=null){
   const b=$('shareAction');b.textContent=action;b.classList.toggle('hide',!action);b.onclick=handler;
   const watching=!!currentSharer&&!stream, m=shareMeta.get(currentSharer);
   const waiting=watching&&(!m?.hasFrame||m.stalled||action==='Reproduzir');
-  $('rdShareRetry').classList.toggle('hide',!watching);
+  $('rdShareRetry').classList.toggle('hide',!watching);$('tvReconnect').classList.toggle('hide',!watching);
   $('shareOverlay').classList.toggle('hide',!waiting);
   if(waiting){
     $('shareOverlayText').textContent=text||'Aguardando imagem…';
@@ -4171,7 +4225,7 @@ function mk(id,session,sender,relay=false){
       if(!valid(m))return;
       if(!m.remoteStream.getTrackById(e.track.id))m.remoteStream.addTrack(e.track);
       if(!m.remoteStream.getVideoTracks().length)return;
-      if(scr.srcObject!==m.remoteStream){scr.pause();scr.muted=touch;scr.srcObject=m.remoteStream;m.started=false;}
+      if(scr.srcObject!==m.remoteStream){scr.pause();scr.muted=touch||localMute;scr.srcObject=m.remoteStream;m.started=false;}
       scr.classList.remove('hide');v.classList.add('hide');$('ytbox').classList.add('hide');$('empty').classList.add('hide');
       if(mode==='tw'||mode==='ext')stopExt();
       v.pause();if(ytp&&ytp.pauseVideo)ytp.pauseVideo();
@@ -4180,7 +4234,7 @@ function mk(id,session,sender,relay=false){
       const playing=()=>{
         if(!valid(m)||scr.srcObject!==m.remoteStream||!scr.videoWidth||scr.readyState<2||scr.paused||(m.hasFrame&&!m.stalled))return;
         m.hasFrame=true;m.stalled=false;shareRetry=0;shareRetrying=false;clearTimeout(m.deadline);clearTimeout(shareWait);
-        if(scr.muted)shareStatus('Transmissão conectada.','Ativar som',()=>{scr.muted=false;scr.play().then(()=>shareStatus()).catch(()=>{scr.muted=true;scr.play().catch(()=>{});});});
+        if(scr.muted&&!localMute)shareStatus('Transmissão conectada.','Ativar som',()=>{scr.muted=false;scr.play().then(()=>shareStatus()).catch(()=>{scr.muted=true;scr.play().catch(()=>{});});});
         else shareStatus();
       };
       m.playing=playing;
@@ -4197,7 +4251,7 @@ function mk(id,session,sender,relay=false){
           m.stalled=true;shareFailure(id);
         }
       },1500);
-      scr.muted=touch;scr.volume=1;
+      scr.muted=touch||localMute;scr.volume=localVolume/100;
       scr.play().then(playing).catch(async()=>{
         if(!valid(m)||scr.srcObject!==m.remoteStream)return;
         scr.muted=true;
@@ -4219,6 +4273,17 @@ function sendDescription(m){
   sendShare(m,{sdp:m.pc.localDescription,relay:m.relay});m.sent=true;
   m.outgoing.splice(0).forEach(ice=>sendShare(m,{ice}));
 }
+function applyShareQuality(pc){
+  const n=Object.keys(users).length,q=$('qual').value,kbps=q==='auto'?(n<=3?2200:n<=6?1500:n<=11?1000:650):+q;
+  for(const sender of pc.getSenders())if(sender.track?.kind==='video'){
+    try{const p=sender.getParameters();if(!p.encodings?.length)continue;
+      p.encodings[0].maxBitrate=kbps*1000;p.encodings[0].maxFramerate=30;p.encodings[0].scaleResolutionDownBy=kbps>=2200?1:kbps>=1200?1.5:2;
+      sender.setParameters(p).catch(()=>{});
+    }catch(_){}
+  }
+}
+try{const saved=localStorage.getItem('cs-share-quality');if(['auto','3000','1500','800'].includes(saved))$('qual').value=saved;}catch(_){}
+$('qual').onchange=()=>{try{localStorage.setItem('cs-share-quality',$('qual').value);}catch(_){}if(stream&&sharingActive){shareMeta.forEach(m=>{if(m.sender)applyShareQuality(m.pc);});toast('Qualidade ajustada para sua transmissão.');}};
 async function call(id,force=false,relay=false){
   if(!stream||!sharingActive||id===sock.id||!users[id])return;
   const capture=stream, tracks=capture.getTracks().filter(t=>t.readyState==='live'), signature=tracks.map(t=>t.id).sort().join(',');
@@ -4233,12 +4298,7 @@ async function call(id,force=false,relay=false){
   try{
     m=mk(id,sessionId(),true,relay);m.signature=signature;
     tracks.forEach(t=>m.pc.addTrack(t,capture));
-    const n=Object.keys(users).length,q=$('qual').value,kbps=q==='auto'?(n<=3?2200:n<=6?1500:n<=11?1000:650):+q;
-    for(const sender of m.pc.getSenders())if(sender.track?.kind==='video'){
-      const p=sender.getParameters();if(!p.encodings?.length)p.encodings=[{}];
-      p.encodings[0].maxBitrate=kbps*1000;p.encodings[0].maxFramerate=30;p.encodings[0].scaleResolutionDownBy=kbps>=2200?1:kbps>=1200?1.5:2;
-      sender.setParameters(p).catch(()=>{});
-    }
+    applyShareQuality(m.pc);
     const offer=await m.pc.createOffer();if(!valid(m))return;
     await setLocal(m.pc,offer);sendDescription(m);
   }catch(e){if(m&&valid(m)){closeSharePeer(id);toast('Não foi possível iniciar a transmissão para '+(users[id]||'um espectador')+'.');}}
@@ -4277,7 +4337,7 @@ sock.on('signal',async({from,data})=>{
     }else if(data.sdp?.type==='answer'){
       if(!m||!m.sender||m.session!==session||m.ready)return;
       await m.pc.setRemoteDescription(data.sdp);if(!valid(m))return;
-      m.ready=true;await drainIce(m);
+      m.ready=true;await drainIce(m);applyShareQuality(m.pc);
     }else if(data.ice){
       if(m&&m.session===session){if(m.pending.length<128)m.pending.push(data.ice);await drainIce(m);}
       else if(!m||pendingOffers.has(from)){

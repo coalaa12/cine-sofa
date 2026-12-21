@@ -9,7 +9,7 @@ const crypto = require('node:crypto');
 const socialCookie='a'.repeat(64), tokenHash=crypto.createHash('sha256').update(socialCookie).digest('hex');
 const bobCookie='b'.repeat(64),bobHash=crypto.createHash('sha256').update(bobCookie).digest('hex');
 const clubFixture={id:'0123456789abcdef',owner_id:1,owner:'Alice',name:'Cine de sexta',description:'Filmes entre amigos',room_info:null,is_public:false,cover:'cinema'};
-let membership='invited';
+let membership='invited',profileCover='cinema';
 const path = require('node:path');
 let server, base;
 const fixture = path.join(__dirname,'../public/__test');
@@ -18,7 +18,8 @@ test.beforeAll(async () => {
   execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-y','-f','lavfi','-i','testsrc=size=160x90:rate=10','-t','5','-c:v','libx264','-pix_fmt','yuv420p','-g','10','-f','hls','-hls_time','1','-hls_list_size','0',path.join(fixture,'test.m3u8')]);
   // All account queries are fake and never reach production.
   server=build({query:async(sql,args=[])=>{
-    if(sql.includes('FROM sessions s JOIN users u')&&args[0]===tokenHash)return {rows:[{id:1,username:'Alice',username_lc:'alice',avatar:'0',bio:'',status:'',email:'test@example.invalid',msg_count:0,created_at:new Date(),share_profile:false}]};
+    if(sql.includes('FROM sessions s JOIN users u')&&args[0]===tokenHash)return {rows:[{id:1,username:'Alice',username_lc:'alice',avatar:'0',bio:'',status:'',email:'test@example.invalid',msg_count:0,created_at:new Date(),share_profile:false,profile_cover:profileCover}]};
+    if(sql.includes('UPDATE users SET bio = $1')){profileCover=args[5]||profileCover;return{rows:[{id:1,username:'Alice',username_lc:'alice',avatar:args[2],bio:args[0],status:args[1],profile_cover:profileCover,share_profile:args[4]}]};}
     if(sql.includes('FROM sessions s JOIN users u')&&args[0]===bobHash)return {rows:[{id:2,username:'Bob',username_lc:'bob',avatar:'1',bio:'',status:'',email:'bob@example.invalid',msg_count:0,created_at:new Date()}]};
     if(sql.includes('WHERE c.is_public AND c.owner_id<>$1'))return {rows:clubFixture.is_public&&args[0]===2&&!membership?[{id:clubFixture.id,name:clubFixture.name,description:clubFixture.description,owner:clubFixture.owner,member_count:1}]:[]};
     if(sql.includes('UPDATE clubs SET cover')){if(args[0]!==clubFixture.id||args[1]!==1)return{rows:[]};clubFixture.cover=args[2];return{rows:[{id:clubFixture.id}]};}
@@ -36,7 +37,7 @@ test.beforeAll(async () => {
     if(sql.includes('DELETE FROM club_members m USING users')&&args[0]===clubFixture.id&&args[1]==='bob'){membership=null;return{rows:[{user_id:2}]};}
     if(sql.includes('u.share_profile=true')){
       expect(sql).toContain("f.status='accepted'");expect(sql).toContain('NOT EXISTS');expect(args[0]).toBe(1);
-      return {rows:args[1]==='bob'?[{id:2,username:'Bob',avatar:'1',bio:'Cinema',status:'',msg_count:0}]:[]};
+      return {rows:args[1]==='bob'?[{id:2,username:'Bob',avatar:'1',bio:'Cinema',status:'',msg_count:0,profile_cover:'noir'}]:[]};
     }
     if(sql.includes('FROM ratings r JOIN movies m')&&args[0]===2)return{rows:[{id:42,title:'Filme de teste',year:'2024',stars:5}]};
     return {rows:[]};
@@ -253,6 +254,7 @@ test('shared friend profile requires login and accepted opt-in friendship',async
   expect(visible.status()).toBe(200);
   const payload=await visible.json();
   expect(payload.user.username).toBe('Bob');
+  expect(payload.user.cover).toBe('noir');
   expect(payload.user).not.toHaveProperty('email');
   expect(payload.user).not.toHaveProperty('id');
   expect(payload.movies[0].stars).toBe(5);
@@ -514,4 +516,56 @@ test('screen sharing starts, retries over configured relay and stops for mobile 
     await expect(viewer.locator('#rdShareRetry')).toBeHidden();
     expect(errs).toEqual([]);
   }finally{await hostCtx.close();await viewerCtx.close();}
+});
+
+test('profile cover selection previews and persists approved images only',async({browser,request})=>{
+  const headers={Cookie:'cs_sid='+socialCookie,'x-cs':'1'};
+  expect((await request.patch(base+'/api/me',{headers,data:{avatar:0,cover:'https://untrusted.invalid/img'}})).status()).toBe(400);
+  const ctx=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce'});
+  try{
+    await ctx.addCookies([{name:'cs_sid',value:socialCookie,url:base}]);
+    const p=await ctx.newPage();await p.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());
+    await p.goto(base);await p.locator('#bProfile').click();await expect(p.locator('#pform')).toBeVisible();
+    await p.locator('#pform input[value=retro]').check();await expect(p.locator('.profile-banner')).toHaveAttribute('data-cover','retro');
+    const oldForm=await p.locator('#pform').elementHandle();
+    await p.locator('#pform button[type=submit],#pform button:not([type])').last().click();
+    await p.waitForFunction(form=>!form.isConnected,oldForm);
+    await expect.poll(async()=> (await(await request.get(base+'/api/me',{headers})).json()).user.cover).toBe('retro');
+    await expect(p.locator('.profile-banner')).toHaveAttribute('data-cover','retro');
+    if(process.env.CS_VISUAL_CHECK){await p.locator('.profile-banner').scrollIntoViewIfNeeded();await p.screenshot({path:'/tmp/cs-profile.png'});}
+  }finally{await ctx.close();}
+});
+test('TV mode preserves room and local volume on desktop and mobile',async({browser})=>{
+  const contexts=[];try{
+    const code='tv-'+Date.now(),pages=[];
+    for(const [name,viewport] of [['Host',{width:1440,height:900}],['Mobile',{width:390,height:844}]]){
+      const c=await browser.newContext({viewport,reducedMotion:'reduce'});contexts.push(c);
+      const p=await c.newPage();pages.push(p);await p.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());
+      await p.goto(base);if(await p.locator('#rdMobileEntry').isVisible())await p.locator('#rdMobileEntry').click();
+      await p.locator('#name').fill(name);await p.locator('#code').fill(code);await p.locator('#enter').click();await expect(p.locator('#room')).toBeVisible();
+    }
+    const [host,mobile]=pages;
+    await host.locator('#bLink').click();await host.locator('#videoSourceUrl').fill(base+'/__test/test.m3u8');await host.locator('#videoSourceSubmit').click();
+    for(const p of pages)await expect.poll(()=>p.locator('#v').evaluate(v=>v.videoWidth),{timeout:20000}).toBeGreaterThan(0);
+    for(const [p,name] of [[host,'desktop'],[mobile,'mobile']]){
+      await p.locator('#rdTV').click();
+      await expect(p.locator('#tvControls')).toBeVisible();await expect(p.locator('#room aside')).toBeHidden();
+      await expect(p.locator('#room .stage')).toBeVisible();
+      await p.locator('#tvVolume').fill('35');await expect(p.locator('#playerVolume')).toHaveValue('35');
+      await p.locator('#tvMute').click();await expect(p.locator('#tvMute')).toHaveAttribute('aria-pressed','true');
+      await expect.poll(()=>p.locator('#v').evaluate(v=>v.volume)).toBe(.35);
+      if(process.env.CS_VISUAL_CHECK)await p.screenshot({path:'/tmp/cs-tv-'+name+'.png'});
+      await p.locator('#tvExit').click();await expect(p.locator('#tvControls')).toBeHidden();
+      await expect(p.locator('#room aside')).toBeVisible();await expect(p.locator('#rdTV')).toHaveAttribute('aria-pressed','false');
+    }
+    await expect(mobile.locator('#count')).toContainText('2');
+    await host.locator('#playerVolume').fill('70');await expect.poll(()=>mobile.locator('#v').evaluate(v=>v.volume)).toBe(.35);
+  }finally{for(const ctx of contexts)await ctx.close();}
+});
+
+test('old backups receive the default profile cover without replacing existing choices',async()=>{
+  const {restoreBackup}=require('../backup');const restored=[];
+  const db={query:async(sql,args)=>{if(sql.startsWith('SELECT EXISTS'))return {rows:[{occupied:false}]};if(sql.startsWith('INSERT INTO "users"'))restored.push(JSON.parse(args[0]));return {rows:[]};},release(){}};
+  await restoreBackup({connect:async()=>db},{records:[{table:'users',row:{id:1}},{table:'users',row:{id:2,profile_cover:'noir'}}]});
+  expect(restored).toEqual([{share_profile:false,profile_cover:'cinema',id:1},{share_profile:false,profile_cover:'noir',id:2}]);
 });

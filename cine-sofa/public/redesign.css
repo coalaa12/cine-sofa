@@ -728,3 +728,32 @@ body.cine #room .stage {max-height:calc(100dvh - 50px);width:min(100%,calc((100d
 #shareOverlay strong {font-size:clamp(.82rem,2.5vw,1rem);font-weight:600;max-width:34ch;line-height:1.4}
 #shareOverlayAction {min-height:42px;padding:8px 14px;background:var(--card);border:1px solid var(--line);color:var(--ink)}
 @media(max-width:760px){#rdShareRetry span{display:none}#shareOverlay{gap:8px;padding:12px}#shareOverlayAction{min-height:36px;font-size:.78rem}}
+
+/* Personal covers use the approved cinema scenes, not a new visual identity. */
+.profile-banner[data-cover] {min-height:180px;background:#151412;color:#fff}
+.profile-banner[data-cover]::before {background-image:linear-gradient(90deg,rgba(10,10,14,.94),rgba(10,10,14,.65) 53%,rgba(10,10,14,.28)),var(--profile-cover);background-position:center 54%;background-size:cover}
+.profile-banner[data-cover="cinema"] {--profile-cover:url("/club-covers/cinema.webp")}
+.profile-banner[data-cover="noir"] {--profile-cover:url("/club-covers/noir.webp")}
+.profile-banner[data-cover="retro"] {--profile-cover:url("/club-covers/retro.webp")}
+.profile-banner[data-cover="cosmos"] {--profile-cover:url("/club-covers/cosmos.webp")}
+.profile-banner[data-cover] :is(.profile-identity p,.profile-bio) {color:#e2dfdb}
+#pform .club-cover-options {grid-template-columns:repeat(4,minmax(0,1fr))}
+#pform .club-cover-picker {margin:12px 0}
+.player-preferences {display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0}
+.player-preferences label {font-size:.82rem;color:var(--mute);display:flex;gap:8px;align-items:baseline}
+.player-preferences output {font-variant-numeric:tabular-nums;color:var(--ink)}
+.player-preferences input {width:clamp(85px,20vw,155px);accent-color:var(--lamp)}
+.player-preferences button {display:inline-flex;align-items:center;gap:6px;min-height:36px}
+#tvControls {display:none}
+body.tv-mode {overflow:hidden!important;background:#000}
+body.tv-mode #room:not(.hide) {position:fixed!important;inset:0!important;display:grid!important;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);width:100%;height:100dvh;min-height:0;max-width:none;max-height:none;padding:0!important;gap:0;background:#000;z-index:29;overflow:hidden}
+body.tv-mode #room > :not(.theater-column),body.tv-mode .theater-column > :not(.stage) {display:none!important}
+body.tv-mode #room .theater-column {height:100%;display:grid;min-height:0;place-items:center}
+body.tv-mode #room .stage {position:relative;inset:auto;width:100%;height:100%;max-height:none;max-width:none;aspect-ratio:auto;border:0;border-radius:0;box-shadow:none;isolation:isolate}
+body.tv-mode .stage video {object-fit:contain;background:#000}
+body.tv-mode #tvControls {display:flex;position:absolute;z-index:25;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));gap:6px;align-items:center;background:rgba(14,15,18,.94);border:1px solid #55565c;border-radius:9px;padding:5px;color:#fff}
+#tvControls button {background:#24252a;border:1px solid #575963;color:#fff;min-height:40px;padding:6px 10px;display:grid;place-items:center}
+#tvVolume {width:90px;accent-color:var(--lamp);vertical-align:middle}
+#tvControls button[aria-pressed=true] {border-color:var(--hi)}
+@media(max-width:860px){#pform .club-cover-options{grid-template-columns:repeat(2,minmax(0,1fr))}.watch-actions #rdCinema>span{display:none}.watch-actions #rdTV>i{display:none}.profile-banner[data-cover]{min-height:150px}#tvControls button{min-height:38px}#tvVolume{width:60px}}
+@media(max-width:360px){.watch-actions #rdShareRetry>span{display:none}.watch-status{max-width:90px;line-height:1.2}.watch-actions{gap:3px}}
