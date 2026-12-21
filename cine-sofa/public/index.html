@@ -949,7 +949,7 @@ input[type=date],input[type=time]{color-scheme:dark}
     </div>
   </div>
   <section class="radio-sofa" aria-label="Rádio Sofá">
-    <div class="radio-identity"><span class="radio-icon radio-cover" aria-hidden="true"><i data-ic="music"></i></span><div class="radio-copy"><b>Rádio Sofá <span class="radio-eq" aria-hidden="true"><i></i><i></i><i></i></span></b><span id="radioTrack" aria-live="polite">Vogue · Don Toliver, Tame Impala, FKA twigs</span></div></div>
+    <div class="radio-identity"><span class="radio-icon radio-cover" aria-hidden="true"><i data-ic="music"></i></span><div class="radio-copy"><b>Rádio Sofá <span class="radio-eq" aria-hidden="true"><i></i><i></i><i></i></span></b><span id="radioTrack" aria-live="polite">Trance (Instrumental) · Metro Boomin</span></div></div>
     <div class="radio-controls">
       <button type="button" id="radioToggle" aria-label="Ligar Rádio Sofá" title="Ligar rádio"><span aria-hidden="true">▶</span></button>
       <label class="radio-volume" for="radioVolume"><span aria-hidden="true"><i data-ic="volume"></i></span><span class="radio-sr">Volume da Rádio Sofá</span><input id="radioVolume" type="range" min="0" max="100" step="1" value="8" aria-label="Volume da Rádio Sofá"><output id="radioLevel" for="radioVolume">8%</output></label>
@@ -4298,7 +4298,7 @@ function stopShare(){
 }
 /* Rádio Sofá: áudio local ao navegador, independente das salas, do Jam e da voz. */
 (() => {
-  const track = {title:'Vogue',artist:'Don Toliver, Tame Impala, FKA twigs',url:'/radio/vogue.mp3'};
+  const track = {title:'Trance (Instrumental)',artist:'Metro Boomin',url:'/radio/trance-instrumental.mp3'};
   const player = $('sofaRadioAudio'), toggle = $('radioToggle'), volume = $('radioVolume'), level = $('radioLevel'), label = $('radioTrack');
   const allowed = () => !$('lobby').classList.contains('hide') && $('room').classList.contains('hide');
   let desired = false, retryOnGesture = false, generation = 0, targetVolume = .08, fadeFrame = 0, fadeSerial = 0;
@@ -4346,7 +4346,7 @@ function stopShare(){
     if (!player.getAttribute('src') || player.error) player.src = track.url;
     player.volume = 0;
     // iOS can ignore element.volume. Never start unexpectedly loud there.
-    if (!manual && player.volume > .01) { desired=false; retryOnGesture=false; update('Vogue · ajuste o volume do aparelho e toque para ligar'); return; }
+    if (!manual && player.volume > .01) { desired=false; retryOnGesture=false; update(track.title+' · ajuste o volume do aparelho e toque para ligar'); return; }
     update();
     try {
       await player.play();
@@ -4362,7 +4362,7 @@ function stopShare(){
       if (request !== generation) return;
       desired=false;
       retryOnGesture = e?.name === 'NotAllowedError' && read('cs-radio-enabled')!=='off';
-      update(retryOnGesture ? 'Vogue · começa ao interagir com o site' : 'Não foi possível tocar. Tente novamente.');
+      update(retryOnGesture ? track.title+' · começa ao interagir com o site' : 'Não foi possível tocar. Tente novamente.');
     }
   }
   toggle.onclick = () => {

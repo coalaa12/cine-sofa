@@ -69,9 +69,9 @@ test('two visitors: radio, emojis, safe chat and HLS', async({browser})=>{
     await p.route('**/*', r=> r.request().url().startsWith(base+'/') ? r.continue() : r.abort());
     await p.goto(base);
   }
-  await expect(pa.locator('#radioTrack')).toContainText('Vogue');
+  await expect(pa.locator('#radioTrack')).toContainText('Trance (Instrumental)');
   if(await pa.locator('#sofaRadioAudio').evaluate(e=>e.paused)) await pa.locator('#radioToggle').click();
-  await expect.poll(()=>pa.locator('#sofaRadioAudio').evaluate(e=>!e.paused && e.loop)).toBe(true);
+  await expect.poll(()=>pa.locator('#sofaRadioAudio').evaluate(e=>!e.paused && e.loop && e.currentSrc.endsWith('/radio/trance-instrumental.mp3'))).toBe(true);
   await pa.locator('#radioVolume').fill('35');
   await expect.poll(()=>pa.locator('#sofaRadioAudio').evaluate(e=>e.volume)).toBe(.35);
   const result=await new AxeBuilder({page:pa}).analyze();
@@ -190,7 +190,7 @@ test('opening once, quiet autoplay fallback and pause preference',async({browser
   await p.goto(base,{waitUntil:'domcontentloaded'});
   await expect(p.locator('#splash')).toHaveClass(/sp-opening/);
   await expect.poll(()=>p.evaluate(()=>window.radioAttempts)).toBeGreaterThan(0);
-  await expect(p.locator('#radioTrack')).toContainText('Vogue');
+  await expect(p.locator('#radioTrack')).toContainText('Trance (Instrumental)');
   await expect(p.locator('#radioVolume')).toHaveValue('8');
   await p.locator('#spSkip').click();
   await expect(p.locator('#splash')).toBeHidden();
