@@ -1100,7 +1100,7 @@ io.on('connection', s => {
     io.to(room).emit('room-ready', readyView(r, room));
     if (r.breakState?.endsAt > Date.now()) s.emit('break', {...r.breakState, serverNow: Date.now()});
     s.to(room).emit('user-joined', { id: s.id, name: s.name, av: s.user ? AVATARS[+s.user.avatar] || AVATARS[0] : '', ph: photoUrl(s.user), acct: !!s.user });
-    if (s.user && pool) pool.query('INSERT INTO history(user_id, room) VALUES($1, $2) RETURNING id', [s.user.id, room]).then(r => { s.hid = r.rows[0].id; }).catch(() => {});
+    if (s.user && pool) pool.query('INSERT INTO history(user_id, room) VALUES($1, $2) RETURNING id', [s.user.id, room]).then(r => { s.hid = r.rows[0]?.id;if(s.hid&&!s.connected)return pool.query('UPDATE history SET left_at=now() WHERE id=$1',[s.hid]); }).catch(() => {});
   });
 
   s.on('chat', p => {
@@ -1217,7 +1217,7 @@ io.on('connection', s => {
     s.to(s.room).emit('source', src);ack({ok:true,src});
   });
   s.on('ctl', c => {
-    if (!can(s) || !c || typeof c !== 'object') return;
+    if (!can(s) || !c || typeof c !== 'object' || !rooms[s.room]?.state?.src || rooms[s.room].sharer) return;
     const r = rooms[s.room], now = Date.now(), playing = !!c.playing, time = Math.max(0, Math.min(+c.time || 0, 1e6));
     // dois comandos opostos quase juntos: vale o primeiro
     if (r.lastCtl && r.lastCtl.by !== s.id && now - r.lastCtl.at < 250 && r.lastCtl.playing !== playing) return;

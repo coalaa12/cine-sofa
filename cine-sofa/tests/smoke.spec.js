@@ -119,6 +119,37 @@ test('two visitors: radio, emojis, safe chat and HLS', async({browser})=>{
   expect(errors).toEqual([]);
   await a.close(); await b.close();
 });
+test('switching a shared source clears stale file requests; reconnect to empty room clears old player',async({browser})=>{
+  const ctx=await browser.newContext({reducedMotion:'reduce'});const errors=[];
+  try{
+    const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));
+    await p.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());await p.goto(base);
+    await p.locator('#name').fill('Audit');await p.locator('#code').fill('audit-reset-'+Date.now());await p.locator('#enter').click();await expect(p.locator('#room')).toBeVisible();
+    await p.evaluate(()=>{applySource({kind:'file',name:'old.mp4'});pendingCtl={time:999,playing:true};});
+    await expect(p.locator('#pick')).toBeVisible();
+    await p.locator('#bLink').click();await p.locator('#videoSourceUrl').fill(base+'/__test/test.m3u8');await p.locator('#videoSourceSubmit').click();
+    await expect.poll(()=>p.locator('#v').evaluate(v=>v.readyState)).toBeGreaterThan(0);
+    expect(await p.evaluate(()=>({want:wantFile,pending:pendingCtl,src:curSrc.kind}))).toEqual({want:false,pending:null,src:'url'});
+    await p.evaluate(()=>sock.disconnect());await expect(p.locator('#offline')).toBeVisible();
+    await p.evaluate(()=>sock.connect());await expect(p.locator('#offline')).toBeHidden();
+    await expect(p.locator('#empty')).toBeVisible();await expect(p.locator('#v')).toBeHidden();
+    expect(await p.evaluate(()=>({src:curSrc,video:v.getAttribute('src')}))).toEqual({src:null,video:null});
+    expect(errors).toEqual([]);
+  }finally{await ctx.close();}
+});
+test('push-to-talk stops when focus changes before key release',async({browser})=>{
+  const ctx=await browser.newContext({reducedMotion:'reduce'});
+  try{
+    await ctx.addInitScript(()=>{navigator.mediaDevices.getUserMedia=async()=>{const ac=new AudioContext();return ac.createMediaStreamDestination().stream;};});
+    const p=await ctx.newPage();await p.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());await p.goto(base);
+    await p.locator('#name').fill('PTT');await p.locator('#code').fill('audit-mic-'+Date.now());await p.locator('#enter').click();await expect(p.locator('#room')).toBeVisible();
+    await p.locator('#rdVoice').click();await expect.poll(()=>p.evaluate(()=>!!mic)).toBe(true);
+    await p.locator('#roomName').click();await p.keyboard.down('v');
+    await expect.poll(()=>p.evaluate(()=>mic.getAudioTracks()[0].enabled)).toBe(true);
+    await p.locator('#msg').focus();await p.keyboard.up('v');
+    await expect.poll(()=>p.evaluate(()=>mic.getAudioTracks()[0].enabled)).toBe(false);
+  }finally{await ctx.close();}
+});
 test('mobile lobby and chat emoji picker',async({browser})=>{
   const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
   const p=await ctx.newPage();
@@ -461,6 +492,12 @@ test('club agenda protects membership and supports mobile scheduling, RSVP and c
     await p.locator('#clubDetailAgenda [data-session-rsvp]').click();
     await expect(p.locator('#clubDetailAgenda [data-session-rsvp]')).toHaveAttribute('aria-pressed','true');
     await expect(p.locator('#clubDetailAgenda')).toContainText('2 presenças');
+    await p.locator('#clubDetailAgenda [data-session-rsvp]').focus();
+    await request.put(endpoint+'/rsvp',{headers:member,data:{attending:false}});
+    await p.evaluate(()=>loadClubSessions());
+    await expect(p.locator('#clubDetailAgenda')).toContainText('1 presença confirmada');
+    await expect(p.locator('#clubDetailAgenda [data-session-rsvp]')).toBeFocused();
+
     if(process.env.CS_VISUAL_CHECK){await p.locator('#clubDetailAgenda').scrollIntoViewIfNeeded();await p.screenshot({path:'/tmp/cs-agenda-modal.png'});}
     await p.locator('#mclose').click();await expect(p.locator('#modal')).toBeHidden();
     await p.locator('#clubCalendar').scrollIntoViewIfNeeded();
