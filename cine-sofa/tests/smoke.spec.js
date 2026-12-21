@@ -473,7 +473,7 @@ test('file transmission negotiates with viewers including late join and stops cl
 });
 
 test('screen sharing starts, retries over configured relay and stops for mobile viewers',async({browser})=>{
-  const hostCtx=await browser.newContext(), viewerCtx=await browser.newContext({viewport:{width:360,height:740},isMobile:true,hasTouch:true});
+  const hostCtx=await browser.newContext(), viewerCtx=await browser.newContext({viewport:{width:360,height:740},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
   await hostCtx.addInitScript(()=>{
     Object.defineProperty(navigator.mediaDevices,'getDisplayMedia',{configurable:true,value:async()=>{
       const canvas=document.createElement('canvas');canvas.width=320;canvas.height=180;
@@ -498,6 +498,9 @@ test('screen sharing starts, retries over configured relay and stops for mobile 
     const state=p=>p.evaluate(()=>({stable:[...shareMeta.values()].some(m=>m.pc.signalingState==='stable'&&m.ready),relay:[...shareMeta.values()].some(m=>m.pc.getConfiguration().iceTransportPolicy==='relay')}));
     await expect.poll(()=>state(viewer)).toEqual({stable:true,relay:false});
     await expect.poll(()=>viewer.locator('#s').evaluate(e=>e.srcObject?.getVideoTracks().length)).toBe(1);
+    await viewer.locator('#rdWatchStatus').click();await expect(viewer.locator('#diagnosticBody')).toContainText('Quadros/s');
+    if(process.env.CS_VISUAL_CHECK)await viewer.screenshot({path:'/tmp/cs-diagnostics-mobile.png'});
+    await viewer.locator('#mclose').click();
     await expect.poll(()=>state(other)).toEqual({stable:true,relay:false});
     const originalOther=await other.evaluate(()=>shareMeta.get(currentSharer).session);
     const originalViewer=await viewer.evaluate(()=>shareMeta.get(currentSharer).session);
@@ -568,4 +571,49 @@ test('old backups receive the default profile cover without replacing existing c
   const db={query:async(sql,args)=>{if(sql.startsWith('SELECT EXISTS'))return {rows:[{occupied:false}]};if(sql.startsWith('INSERT INTO "users"'))restored.push(JSON.parse(args[0]));return {rows:[]};},release(){}};
   await restoreBackup({connect:async()=>db},{records:[{table:'users',row:{id:1}},{table:'users',row:{id:2,profile_cover:'noir'}}]});
   expect(restored).toEqual([{share_profile:false,profile_cover:'cinema',id:1},{share_profile:false,profile_cover:'noir',id:2}]);
+});
+
+test('telemetry reports deltas without exposing ICE addresses and adapts with hysteresis',()=>{
+  const rtc=require('../public/rtc-health');
+  const report=(timestamp,bytes,frames,packets,lost)=>new Map([
+    ['in',{id:'in',type:'inbound-rtp',kind:'video',timestamp,bytesReceived:bytes,framesDecoded:frames,packetsReceived:packets,packetsLost:lost,frameWidth:640,frameHeight:360,transportId:'transport'}],
+    ['transport',{type:'transport',selectedCandidatePairId:'pair'}],
+    ['pair',{type:'candidate-pair',currentRoundTripTime:.12,localCandidateId:'local',remoteCandidateId:'remote',availableOutgoingBitrate:1000000}],
+    ['local',{candidateType:'relay',address:'192.0.2.50'}],['remote',{candidateType:'host',address:'192.0.2.51'}]
+  ]);
+  const first=rtc.sample(report(1000,1000,10,100,0),false,null);
+  expect(first.view.kbps).toBeNull();
+  const second=rtc.sample(report(3000,251000,50,190,10),false,first.next);
+  expect(second.view).toMatchObject({fps:20,kbps:1000,rtt:120,loss:.1,route:'turn'});
+  expect(JSON.stringify(second.view)).not.toContain('192.0.2.');
+  const poor={loss:.1,rtt:500,available:400,limitation:'bandwidth'};
+  let state=rtc.adapt(null,poor,1500);expect(state.kbps).toBe(1500);
+  state=rtc.adapt(state,poor,1500);expect(state.kbps).toBeLessThan(1500);
+  const reduced=state.kbps;const good={loss:0,rtt:50,available:4000,limitation:'none'};
+  for(let i=0;i<3;i++)state=rtc.adapt(state,good,1500);
+  expect(state.kbps).toBe(reduced);state=rtc.adapt(state,good,1500);expect(state.kbps).toBeGreaterThan(reduced);
+});
+test('mobile chat mentions select the recipient and voice control is independent',async({browser})=>{
+  const contexts=[];try{
+    const room='mention-'+Date.now(),pages=[];
+    for(const [name,viewport] of [['Bia',{width:1440,height:900}],['Leo',{width:390,height:844}]]){
+      const ctx=await browser.newContext({viewport,reducedMotion:'reduce'});contexts.push(ctx);
+      const p=await ctx.newPage();pages.push(p);await p.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());await p.goto(base);if(await p.locator('#rdMobileEntry').isVisible())await p.locator('#rdMobileEntry').click();await p.locator('#name').fill(name);await p.locator('#code').fill(room);await p.locator('#enter').click();await expect(p.locator('#room')).toBeVisible();
+    }
+    const [bia,leo]=pages;
+    await leo.locator('#msg').fill('@Bi');await expect(leo.locator('#mentionList [role=option]')).toHaveText('@Bia');
+    if(process.env.CS_VISUAL_CHECK)await leo.screenshot({path:'/tmp/cs-mention-mobile.png'});
+    await leo.locator('#msg').press('Enter');await expect(leo.locator('#msg')).toHaveValue('@Bia ');await expect(leo.locator('#mentionList')).toBeHidden();
+    await leo.locator('#msg').fill('@Bia vamos assistir?');await leo.locator('#msg').press('Enter');
+    await expect(bia.locator('#log .msg.me .mtext').last()).toContainText('@Bia vamos assistir?');
+    await leo.locator('#msg').fill('@Biazinha teste');await leo.locator('#msg').press('Enter');
+    await expect(bia.locator('#log .msg').last()).not.toHaveClass(/\bme\b/);
+    await bia.locator('#rdWatchStatus').click();await expect(bia.locator('#diagnosticBody')).toContainText('Nenhuma transmissão');await bia.locator('#mclose').click();
+    await bia.locator('#tabs button[data-g=sala]').click();
+    await bia.evaluate(()=>{const a=document.createElement('audio');a.id='va-test';document.body.append(a);});
+    await bia.locator('#voiceVolume').fill('25');await expect.poll(()=>bia.locator('#va-test').evaluate(a=>a.volume)).toBe(.25);
+    await expect(bia.locator('#playerVolume')).toHaveValue('100');
+    await bia.locator('#voiceMute').click();await expect.poll(()=>bia.locator('#va-test').evaluate(a=>a.muted)).toBe(true);
+    await expect.poll(()=>bia.locator('#v').evaluate(v=>v.muted)).toBe(false);
+  }finally{for(const ctx of contexts)await ctx.close();}
 });

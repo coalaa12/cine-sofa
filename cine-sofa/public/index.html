@@ -830,7 +830,7 @@ input[type=date],input[type=time]{color-scheme:dark}
 .pw button.x{flex:none}
 .wsp{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 </style>
-<link rel="stylesheet" href="/redesign.css?v=tv-profile-1">
+<link rel="stylesheet" href="/redesign.css?v=health-chat-1">
 <link rel="stylesheet" href="/vendor/swiper-14.5.0.css">
 <link rel="stylesheet" href="/visual-effects.css?v=8">
 </head>
@@ -1039,7 +1039,7 @@ input[type=date],input[type=time]{color-scheme:dark}
       </div>
     </div>
     <div class="watch-toolbar" aria-label="Controles rápidos de exibição">
-      <span class="watch-status" id="rdWatchStatus"><span class="watch-dot"></span><span id="rdWatchLabel">Aguardando vídeo</span></span>
+      <button type="button" class="watch-status sec" id="rdWatchStatus" title="Ver diagnóstico da transmissão" aria-label="Diagnóstico da transmissão"><span class="watch-dot"></span><span id="rdWatchLabel">Aguardando vídeo</span></button>
       <div class="watch-actions">
         <button type="button" id="rdShareRetry" class="sec hide" title="Reconectar somente meu vídeo" aria-label="Reconectar transmissão"><i data-ic="sync"></i><span>Reconectar</span></button>
         <button type="button" id="rdCinema" class="sec" aria-pressed="false" title="Modo cinema"><i data-ic="film"></i><span>Cinema</span></button>
@@ -1087,6 +1087,7 @@ input[type=date],input[type=time]{color-scheme:dark}
         <label for="playerVolume">Volume do vídeo <output id="playerVolumeValue">100%</output></label>
         <input type="range" id="playerVolume" min="0" max="100" value="100" aria-label="Volume do vídeo">
         <button type="button" id="playerMute" class="sec" aria-pressed="false"><i data-ic="volume"></i><span>Silenciar</span></button>
+        <button type="button" class="sec" id="connectionDetails"><i data-ic="sync"></i> Diagnóstico</button>
       </div>
     </div>
     <div class="tools hide" data-g="sala">
@@ -1104,6 +1105,7 @@ input[type=date],input[type=time]{color-scheme:dark}
         <button id="bMic" class="sec hide">🎙️ Microfone: mutado</button>
         <button id="bCam" class="sec" title="Sua carinha aparece em uma bolinha sobre o vídeo para quem estiver no áudio">📷 Câmera: desligada</button>
       </div>
+      <div class="player-preferences voice-preferences"><label for="voiceVolume">Volume da conversa <output id="voiceVolumeValue">100%</output></label><input type="range" id="voiceVolume" min="0" max="100" value="100" aria-label="Volume da conversa"><button type="button" id="voiceMute" class="sec" aria-pressed="false"><i data-ic="volume"></i><span>Silenciar conversa</span></button></div>
       <h4 class="tg">Controle da sala</h4>
       <div class="tr"><button type="button" id="bRoomInfo" class="sec hide">Personalizar sala</button></div>
       <div class="tr">
@@ -1169,7 +1171,7 @@ input[type=date],input[type=time]{color-scheme:dark}
     <div id="log" aria-live="polite"></div><button id="jump" class="hide" type="button">↓ Novas mensagens</button>
     <div id="typing" class="small" aria-live="polite"></div>
     <div id="rbar" class="hide"><span id="rtxt"></span><button type="button" class="ic" id="rcancel" aria-label="Cancelar">✕</button></div>
-    <form id="chat"><input id="msg" aria-label="Mensagem" placeholder="Mensagem..." autocomplete="off" enterkeyhint="send"><button type="button" class="sec" id="bEmoji" title="Emojis" aria-label="Inserir emoji" aria-expanded="false"><i data-ic="smile"></i></button><button type="button" id="chatMore" class="sec mobile-chat-only" aria-expanded="false" aria-label="Mais opções do chat" title="Mais opções"><i data-ic="plus"></i></button><button type="button" class="sec" id="bPhoto" title="Enviar foto" aria-label="Enviar foto"><i data-ic="image"></i></button><input type="file" id="photoFile" accept="image/*" class="hide"><button type="button" class="sec" id="bRec" title="Gravar áudio" aria-label="Gravar áudio"><i data-ic="mic"></i></button><div id="recbar"><i class="rdot"></i><b id="rtime">0:00</b><span class="small">Gravando… (máx. 1 min)</span><button type="button" class="sec" id="rcan">Cancelar</button><button type="button" id="rsend">Enviar</button></div><button type="button" class="sec" id="bSticker" title="Figurinhas e GIFs" aria-label="Figurinhas e GIFs"><i data-ic="image"></i></button><button id="send" type="submit">Enviar</button></form>
+    <div id="mentionList" class="hide" role="listbox" aria-label="Pessoas para mencionar"></div><form id="chat"><input id="msg" aria-label="Mensagem" placeholder="Mensagem..." autocomplete="off" enterkeyhint="send" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="mentionList"><button type="button" class="sec" id="bEmoji" title="Emojis" aria-label="Inserir emoji" aria-expanded="false"><i data-ic="smile"></i></button><button type="button" id="chatMore" class="sec mobile-chat-only" aria-expanded="false" aria-label="Mais opções do chat" title="Mais opções"><i data-ic="plus"></i></button><button type="button" class="sec" id="bPhoto" title="Enviar foto" aria-label="Enviar foto"><i data-ic="image"></i></button><input type="file" id="photoFile" accept="image/*" class="hide"><button type="button" class="sec" id="bRec" title="Gravar áudio" aria-label="Gravar áudio"><i data-ic="mic"></i></button><div id="recbar"><i class="rdot"></i><b id="rtime">0:00</b><span class="small">Gravando… (máx. 1 min)</span><button type="button" class="sec" id="rcan">Cancelar</button><button type="button" id="rsend">Enviar</button></div><button type="button" class="sec" id="bSticker" title="Figurinhas e GIFs" aria-label="Figurinhas e GIFs"><i data-ic="image"></i></button><button id="send" type="submit">Enviar</button></form>
   </aside>
 </div>
 
@@ -1185,6 +1187,7 @@ input[type=date],input[type=time]{color-scheme:dark}
 <script src="/vendor/purify-3.5.2.js"></script>
 <script src="/visual-effects.js?v=2"></script>
 <script src="/player-sources.js?v=1"></script>
+<script src="/rtc-health.js?v=1"></script>
 <script>
 const $ = id => document.getElementById(id);
 const sock = io();
@@ -1204,7 +1207,7 @@ function toast(t) {
   toast.t = setTimeout(() => { e.classList.add('bye'); toast.h = setTimeout(() => e.classList.add('hide'), 270); }, 3500);
 }
 function note(html) { const n = $('note'); if (!html) return n.classList.add('hide'); n.innerHTML = html; n.classList.remove('hide'); }
-function log(html) { const l = $('log'); l.insertAdjacentHTML('beforeend', '<p>' + html + '</p>'); l.scrollTop = l.scrollHeight; }
+function log(html) { const l = $('log'),stick=atBottom; l.insertAdjacentHTML('beforeend', '<p class="chat-system">' + html + '</p>'); if(stick)l.scrollTop = l.scrollHeight; }
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 /* ---------- Entrada ---------- */
@@ -1399,7 +1402,7 @@ $('chat').onsubmit = e => {
   e.preventDefault(); const t = $('msg').value.trim(); if (!t) return;
   if (comp && comp.mode === 'edit') sock.emit('msg-edit', { id: comp.id, t });
   else sock.emit('chat', comp && comp.mode === 'reply' ? { t, reply: comp.id } : { t });
-  $('msg').value = ''; setComp(null);
+  $('msg').value = ''; hideMentions(); setComp(null);
 };
 const hue = n => { let h = 0; for (const c of n) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
 let ovOn = false;
@@ -1502,7 +1505,7 @@ $('log').addEventListener('load', () => { if (atBottom) $('log').scrollTop = $('
 $('jump').onclick = () => { const l = $('log'); l.scrollTo({ top: l.scrollHeight, behavior: RM()?'auto':'smooth' }); };
 function showMsg(m) {
   if (muted.has(m.name)) return;
-  const my = $('name').value.trim(), hit = my && m.text.toLowerCase().includes('@' + my.toLowerCase());
+  const my = myName(), hit = my && isMentioned(m.text,my);
   const l = $('log'), last = l.lastElementChild;
   const stick = loadingHist || atBottom || m.name === my || m.name === myName();
   const grp = !!(last && last.classList.contains('msg') && last.dataset.name === m.name && !m.reply && m.t && m.t - (+last.dataset.t || 0) < 300000);
@@ -1513,7 +1516,7 @@ function showMsg(m) {
   else { newBelow++; $('jump').textContent = '↓ ' + (newBelow === 1 ? '1 nova mensagem' : newBelow + ' novas mensagens'); $('jump').classList.remove('hide'); }
   clearTyper(m.name);
   if (isMob() && $('room').dataset.m !== 'chat') { unread++; $('unread').textContent = unread; $('unread').classList.remove('hide'); }
-  if (hit && m.name !== my) { try { ding(); } catch (e) {} }
+  if (hit && m.name !== my && !loadingHist && sfxOn) { try { ding(); } catch (e) {} }
   if (!loadingHist && document.hidden && m.name !== myName()) { tabUnread++; setTabTitle(); if (!hit) { try { if (sfxOn) ding(); } catch (e) {} } }
   if (ovOn) { const p = document.createElement('p'); p.innerHTML = '<b style="' + nameCol(m.name) + '">' + ava(m) + esc(m.name) + ':</b> ' + esc(m.st ? '🖼️ figurinha' : m.au ? '🎤 áudio' : m.im ? '📷 foto' : m.text); $('ov').appendChild(p); setTimeout(() => p.remove(), 7000); }
 }
@@ -1567,6 +1570,55 @@ $('log').addEventListener('click', e => {
   $('log').querySelectorAll('.msg.sel').forEach(x => x.classList.remove('sel')); if (!was) row.classList.add('sel');
 });
 
+function isMentioned(text,name){
+  if(!name)return false;
+  const body=String(text||'').replace(/https?:\/\/[^\s]+/gi,' ').toLocaleLowerCase('pt-BR'),target=name.toLocaleLowerCase('pt-BR');
+  const names=[...new Set([name,...Object.values(users)])].map(x=>x.toLocaleLowerCase('pt-BR')).sort((a,b)=>b.length-a.length);
+  for(let i=body.indexOf('@');i!==-1;i=body.indexOf('@',i+1)){
+    const before=body[i-1]||'';
+    if(before&&!/\s|[([{,;:]/u.test(before))continue;
+    const match=names.find(n=>body.startsWith(n,i+1)&&(!body[i+1+n.length]||/[\s.,!?;:)\]}]/u.test(body[i+1+n.length])));
+    if(match===target)return true;
+  }
+  return false;
+}
+let mentionItems=[],mentionIndex=0,mentionStart=-1;
+function hideMentions(){
+  mentionItems=[];mentionIndex=0;mentionStart=-1;
+  $('mentionList').classList.add('hide');$('msg').setAttribute('aria-expanded','false');$('msg').removeAttribute('aria-activedescendant');
+}
+function drawMentions(){
+  const list=$('mentionList');list.replaceChildren();
+  mentionItems.forEach((name,i)=>{
+    const option=document.createElement('div');option.id='mentionOpt'+i;option.setAttribute('role','option');option.setAttribute('aria-selected',String(i===mentionIndex));option.dataset.index=String(i);option.textContent='@'+name;list.append(option);
+  });
+  list.classList.remove('hide');$('msg').setAttribute('aria-expanded','true');$('msg').setAttribute('aria-activedescendant','mentionOpt'+mentionIndex);
+}
+function findMentions(){
+  const field=$('msg'),end=field.selectionStart,part=field.value.slice(0,end),start=part.lastIndexOf('@');
+  if(start<0||(start>0&&!/\s|[([{,;:]/u.test(part[start-1])))return hideMentions();
+  const query=part.slice(start+1).toLocaleLowerCase('pt-BR');
+  if(query.length>24||/[\r\n]/.test(query))return hideMentions();
+  mentionItems=[...new Set(Object.values(users))].filter(name=>name!==myName()&&name.toLocaleLowerCase('pt-BR').startsWith(query)).slice(0,6);
+  if(!mentionItems.length)return hideMentions();
+  mentionStart=start;mentionIndex=0;drawMentions();
+}
+function insertMention(index){
+  const field=$('msg'),name=mentionItems[index];if(!name||mentionStart<0)return;
+  field.setRangeText('@'+name+' ',mentionStart,field.selectionStart,'end');hideMentions();field.focus();
+  if(Date.now()-lastTy>2500){lastTy=Date.now();sock.emit('typing');}
+}
+$('msg').addEventListener('input',findMentions);
+$('msg').addEventListener('click',findMentions);
+$('msg').addEventListener('keydown',e=>{
+  if(!mentionItems.length)return;
+  if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();hideMentions();}
+  else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();mentionIndex=(mentionIndex+(e.key==='ArrowDown'?1:-1)+mentionItems.length)%mentionItems.length;drawMentions();}
+  else if(e.key==='Enter'||e.key==='Tab'){e.preventDefault();e.stopImmediatePropagation();insertMention(mentionIndex);}
+},true);
+$('msg').addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement!==$('msg'))hideMentions();},150));
+$('mentionList').addEventListener('pointerdown',e=>e.preventDefault());
+$('mentionList').addEventListener('click',e=>{const option=e.target.closest('[data-index]');if(option)insertMention(+option.dataset.index);});
 const typers = new Map(); let lastTy = 0;
 function drawTyping() {
   const n = [...typers.keys()];
@@ -2923,7 +2975,16 @@ addEventListener('keydown', e => {
 });
 
 /* ---------- Chat de voz (cada pessoa liga direto com as outras) ---------- */
-const vpeers = {}; let mic = null;
+const vpeers = {}; let mic = null, voiceVolume=100, voiceMuted=false;
+try{const prior=localStorage.getItem('cs-voice-volume');if(prior!==null&&Number.isFinite(+prior))voiceVolume=Math.max(0,Math.min(100,+prior));}catch(_){}
+function applyVoiceVolume(){
+  $('voiceVolume').value=voiceVolume;$('voiceVolumeValue').textContent=voiceVolume+'%';
+  $('voiceMute').setAttribute('aria-pressed',String(voiceMuted));$('voiceMute').querySelector('span').textContent=voiceMuted?'Ativar conversa':'Silenciar conversa';
+  document.querySelectorAll('audio[id^="va-"]').forEach(a=>{try{a.volume=voiceVolume/100;a.muted=voiceMuted;}catch(_){}});
+}
+$('voiceVolume').oninput=e=>{voiceVolume=+e.target.value;voiceMuted=false;try{localStorage.setItem('cs-voice-volume',String(voiceVolume));}catch(_){}applyVoiceVolume();};
+$('voiceMute').onclick=()=>{voiceMuted=!voiceMuted;applyVoiceVolume();};
+applyVoiceVolume();
 function vdrop(id) {
   camOn.delete(id); delete camStream[id]; camRender();
   if (vpeers[id]) { vpeers[id].close(); delete vpeers[id]; }
@@ -2937,7 +2998,7 @@ function vmk(id, answering) {
     if (e.track.kind === 'video') { camStream[id] = new MediaStream([e.track]); camRender(); return; }
     let a = document.getElementById('va-' + id);
     if (!a) { a = document.createElement('audio'); a.id = 'va-' + id; a.autoplay = true; document.body.appendChild(a); }
-    a.srcObject = e.streams[0];
+    a.volume=voiceVolume/100;a.muted=voiceMuted;a.srcObject = e.streams[0]||new MediaStream([e.track]);
   };
   mic.getTracks().forEach(t => pc.addTrack(t, mic));
   if (!answering) vslot(pc, pc.addTransceiver('video', { direction: 'sendrecv' })); // vaga fixa para a camera: ligar/desligar so troca a imagem, sem renegociar
@@ -4273,17 +4334,59 @@ function sendDescription(m){
   sendShare(m,{sdp:m.pc.localDescription,relay:m.relay});m.sent=true;
   m.outgoing.splice(0).forEach(ice=>sendShare(m,{ice}));
 }
-function applyShareQuality(pc){
-  const n=Object.keys(users).length,q=$('qual').value,kbps=q==='auto'?(n<=3?2200:n<=6?1500:n<=11?1000:650):+q;
-  for(const sender of pc.getSenders())if(sender.track?.kind==='video'){
-    try{const p=sender.getParameters();if(!p.encodings?.length)continue;
-      p.encodings[0].maxBitrate=kbps*1000;p.encodings[0].maxFramerate=30;p.encodings[0].scaleResolutionDownBy=kbps>=2200?1:kbps>=1200?1.5:2;
-      sender.setParameters(p).catch(()=>{});
-    }catch(_){}
-  }
+function shareCeiling(){
+  const n=Object.keys(users).length,q=$('qual').value;
+  return q==='auto'?(n<=3?2200:n<=6?1500:n<=11?1000:650):+q;
+}
+async function applyShareQuality(pc,requested=shareCeiling()){
+  const m=[...shareMeta.values()].find(x=>x.pc===pc);
+  if(!m||!valid(m))return;
+  if(m.adjusting){m.pendingQuality=requested;return;}
+  m.adjusting=true;
+  try{
+    for(const sender of pc.getSenders())if(sender.track?.kind==='video'){
+      const p=sender.getParameters();if(!p.encodings?.length)continue;
+      p.encodings[0].maxBitrate=requested*1000;p.encodings[0].maxFramerate=requested<650?15:30;p.encodings[0].scaleResolutionDownBy=requested>=2200?1:requested>=1200?1.5:requested>=650?2:3;
+      await sender.setParameters(p);if(valid(m))m.appliedKbps=requested;
+    }
+  }catch(_){}finally{m.adjusting=false;const next=m.pendingQuality;m.pendingQuality=null;if(valid(m)&&next!=null&&next!==requested)applyShareQuality(pc,next);}
 }
 try{const saved=localStorage.getItem('cs-share-quality');if(['auto','3000','1500','800'].includes(saved))$('qual').value=saved;}catch(_){}
-$('qual').onchange=()=>{try{localStorage.setItem('cs-share-quality',$('qual').value);}catch(_){}if(stream&&sharingActive){shareMeta.forEach(m=>{if(m.sender)applyShareQuality(m.pc);});toast('Qualidade ajustada para sua transmissão.');}};
+$('qual').onchange=()=>{try{localStorage.setItem('cs-share-quality',$('qual').value);}catch(_){}if(stream&&sharingActive){shareMeta.forEach(m=>{if(m.sender){m.adaptation=null;applyShareQuality(m.pc);}});toast('Preferência de qualidade atualizada.');}};
+const rtcState={new:'Conectando',connecting:'Conectando',connected:'Conectado',disconnected:'Reconectando',failed:'Falha na conexão',closed:'Encerrado'};
+function diagnosticRows(){
+  if(!currentSharer&&!sharingActive)return '<p class="small">Nenhuma transmissão de tela ou arquivo em andamento.</p>';
+  const list=[...shareMeta.values()].filter(m=>m.sender?sharingActive:m.id===currentSharer);
+  if(!list.length)return '<p class="small">'+(sharingActive?'Aguardando espectadores.':'Negociando a conexão…')+'</p>';
+  const value=(v,suffix='')=>v===null||v===undefined?'—':esc(String(v)+suffix);
+  return list.map(m=>{const t=m.telemetry||{},state=rtcState[m.pc.connectionState]||'Aguardando';
+    return '<section class="rtc-peer"><div class="rtc-peer-head"><strong>'+esc(users[m.id]||'Participante')+'</strong><span>'+state+'</span></div><dl>'+
+    '<div><dt>Imagem</dt><dd>'+ (t.width&&t.height?value(t.width+' × '+t.height):'—')+'</dd></div><div><dt>Quadros/s</dt><dd>'+value(t.fps)+'</dd></div><div><dt>Taxa de vídeo</dt><dd>'+value(t.kbps,' kb/s')+'</dd></div><div><dt>Latência da conexão (ida e volta)</dt><dd>'+value(t.rtt,' ms')+'</dd></div><div><dt>Perda de pacotes</dt><dd>'+value(t.loss==null?null:(t.loss*100).toFixed(1),'%')+'</dd></div><div><dt>Rota</dt><dd>'+(t.route==='turn'?'TURN':t.route==='direct'?'Direta':'—')+'</dd></div>'+
+    (m.sender?'<div><dt>Limite do encoder</dt><dd>'+value(m.appliedKbps,' kb/s')+'</dd></div>':'')+'</dl></section>';
+  }).join('');
+}
+function refreshDiagnostics(){const panel=$('diagnosticBody');if(panel&& !$('modal').classList.contains('hide'))panel.innerHTML=diagnosticRows();}
+function openDiagnostics(){
+  modal('<h3>Conexão da transmissão</h3><p class="small">Medições do seu navegador. — indica um dado ainda indisponível. A latência é da conexão, não o atraso total do filme.</p><div id="diagnosticBody" class="rtc-diagnostics">'+diagnosticRows()+'</div>');
+  if(currentSharer&&!stream){const b=document.createElement('button');b.type='button';b.className='sec';b.textContent='Reconectar meu vídeo';b.onclick=()=>{closeModal();$('rdShareRetry').click();};$('mbody').append(b);}
+  pollShareHealth();
+}
+$('connectionDetails').onclick=$('rdWatchStatus').onclick=openDiagnostics;
+let healthPolling=false;
+async function pollShareHealth(){
+  if(healthPolling||!window.CineRTC)return;healthPolling=true;
+  try{await Promise.all([...shareMeta.values()].map(async m=>{
+    if(!valid(m)||m.pc.connectionState==='closed')return;
+    try{const raw=await m.pc.getStats();if(!valid(m))return;
+      const {view,next}=CineRTC.sample(raw,m.sender,m.sample);m.sample=next;m.telemetry=view;
+      if(m.sender&&m.pc.connectionState==='connected'&&m.ready&&$('qual').value==='auto'){
+        m.adaptation=CineRTC.adapt(m.adaptation,view,shareCeiling());
+        if(m.appliedKbps!==m.adaptation.kbps)applyShareQuality(m.pc,m.adaptation.kbps);
+      }
+    }catch(_){}
+  }));refreshDiagnostics();}finally{healthPolling=false;}
+}
+setInterval(()=>{if(shareMeta.size||($('diagnosticBody')&&!$('modal').classList.contains('hide')))pollShareHealth();},4000);
 async function call(id,force=false,relay=false){
   if(!stream||!sharingActive||id===sock.id||!users[id])return;
   const capture=stream, tracks=capture.getTracks().filter(t=>t.readyState==='live'), signature=tracks.map(t=>t.id).sort().join(',');

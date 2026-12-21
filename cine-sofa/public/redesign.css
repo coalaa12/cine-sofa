@@ -757,3 +757,34 @@ body.tv-mode #tvControls {display:flex;position:absolute;z-index:25;top:max(12px
 #tvControls button[aria-pressed=true] {border-color:var(--hi)}
 @media(max-width:860px){#pform .club-cover-options{grid-template-columns:repeat(2,minmax(0,1fr))}.watch-actions #rdCinema>span{display:none}.watch-actions #rdTV>i{display:none}.profile-banner[data-cover]{min-height:150px}#tvControls button{min-height:38px}#tvVolume{width:60px}}
 @media(max-width:360px){.watch-actions #rdShareRetry>span{display:none}.watch-status{max-width:90px;line-height:1.2}.watch-actions{gap:3px}}
+
+/* Connection telemetry is a compact readout, not decorative metrics. */
+#rdWatchStatus {border:0;background:transparent;padding:5px 0;text-align:left;white-space:normal;box-shadow:none}
+#rdWatchStatus:hover {color:var(--ink);transform:none}
+.rtc-diagnostics {display:grid;gap:12px;margin:12px 0;max-height:52dvh;overflow:auto}
+.rtc-peer {border:1px solid var(--line);border-radius:9px;padding:12px;min-width:0}
+.rtc-peer-head {display:flex;justify-content:space-between;gap:8px;align-items:baseline;overflow-wrap:anywhere}
+.rtc-peer-head span {font-size:.82rem;color:var(--mute)}
+.rtc-peer dl {margin:10px 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.rtc-peer dt {color:var(--mute);font-size:.8rem;line-height:1.3}
+.rtc-peer dd {margin:4px 0 0;color:var(--ink);font-size:1rem;font-variant-numeric:tabular-nums}
+.voice-preferences {border-bottom:1px solid var(--line);padding-bottom:14px}
+#room #log {padding:12px 10px}
+#log .chat-system {text-align:center;font-size:.76rem;color:var(--mute);margin:8px 0;line-height:1.4}
+#log .msg.first {margin-top:14px}
+#log .msg {gap:9px;padding:5px 6px;line-height:1.45}
+#log .msg.me {border:1px solid color-mix(in srgb,var(--lamp) 60%,transparent);box-shadow:none;background:color-mix(in srgb,var(--lamp) 11%,transparent)}
+#log .mhead {flex-wrap:wrap;gap:3px 8px;margin-bottom:2px}
+#log .mhead b {overflow-wrap:anywhere}
+#log .mhead time {white-space:nowrap;font-variant-numeric:tabular-nums}
+#log .mtext {font-size:.9rem;line-height:1.5}
+#log .rq {border:1px solid var(--line);border-radius:6px;padding:5px 7px}
+#log:empty::before {content:"Nenhuma mensagem ainda.";display:block;text-align:center;color:var(--mute);padding:24px 8px;font-size:.86rem}
+#mentionList {flex:none;display:flex;flex-direction:column;gap:2px;padding:5px;margin:0 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);max-height:158px;overflow:auto}
+#mentionList [role=option] {padding:9px 10px;min-height:38px;border-radius:5px;font-size:.86rem;overflow-wrap:anywhere;cursor:pointer}
+#mentionList [aria-selected=true],#mentionList [role=option]:hover {background:var(--card);color:var(--hi)}
+#room[data-m=people] #mentionList,#room[data-m=tools] #mentionList {display:none!important}
+#room #chat #msg {border-color:var(--line);border-radius:9px}
+#room #chat #send {border-radius:9px}
+#room #typing:empty {min-height:0;padding:0}
+@media(max-width:860px){#room #log{padding:8px 6px}#log .msg.first{margin-top:10px}#log .mtext{font-size:.9rem}#mentionList{max-height:110px}#room #chat #msg{font-size:16px}}
