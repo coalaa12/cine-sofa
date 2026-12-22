@@ -833,7 +833,7 @@ input[type=date],input[type=time]{color-scheme:dark}
 <link rel="stylesheet" href="/redesign.css?v=mobile-4">
 <link rel="stylesheet" href="/vendor/swiper-14.5.0.css">
 <link rel="stylesheet" href="/visual-effects.css?v=9">
-<link rel="stylesheet" href="/lobby.css?v=studio-4">
+<link rel="stylesheet" href="/lobby.css?v=studio-5">
 <link rel="stylesheet" href="/cinema-club.css?v=4">
 </head>
 <body>
@@ -1019,7 +1019,7 @@ input[type=date],input[type=time]{color-scheme:dark}
     <div class="top">
       <img class="room-logo" src="/logo-sofa.png" alt="Cine Sofá">
       <i class="room-hash" data-ic="hash"></i>
-      <div class="room-identity"><b id="roomName"></b><small id="roomDescription" class="hide"></small></div><span id="count"></span><span class="sp"></span>
+      <div class="room-identity"><b id="roomName"></b><small id="roomDescription" class="hide"></small></div><span id="count" aria-live="polite"></span><span class="sp"></span>
       <button id="bFav" class="sec ic" title="Favoritar sala" aria-label="Favoritar sala"></button>
       <button id="invite" class="sec" aria-label="Copiar convite"><i data-ic="link"></i><span class="lbl"> Copiar convite</span></button>
       <button type="button" id="guideRoom" class="sec guide-trigger" aria-label="Como usar a sala" title="Como usar a sala"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.7 9a2.4 2.4 0 0 1 4.7.5c0 1.6-2.4 1.9-2.4 3.5m0 3h.01"/></svg></button>
@@ -1178,7 +1178,7 @@ input[type=date],input[type=time]{color-scheme:dark}
     <div id="log" aria-live="polite"></div><button id="jump" class="hide" type="button">↓ Novas mensagens</button>
     <div id="typing" class="small" aria-live="polite"></div>
     <div id="rbar" class="hide"><span id="rtxt"></span><button type="button" class="ic" id="rcancel" aria-label="Cancelar">✕</button></div>
-    <div id="mentionList" class="hide" role="listbox" aria-label="Pessoas para mencionar"></div><form id="chat"><input id="msg" aria-label="Mensagem" placeholder="Mensagem..." autocomplete="off" enterkeyhint="send" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="mentionList"><button type="button" class="sec" id="bEmoji" title="Emojis" aria-label="Inserir emoji" aria-expanded="false"><i data-ic="smile"></i></button><button type="button" id="chatMore" class="sec mobile-chat-only" aria-controls="chatAttachments" aria-expanded="false" aria-label="Mais opções do chat" title="Mais opções"><i data-ic="plus"></i></button><div id="chatAttachments" role="group" aria-label="Anexos do chat"><button type="button" class="sec" id="bPhoto" title="Enviar foto" aria-label="Enviar foto"><i data-ic="image"></i><span class="attachment-label">Foto</span></button><input type="file" id="photoFile" accept="image/*" class="hide"><button type="button" class="sec" id="bRec" title="Gravar áudio" aria-label="Gravar áudio"><i data-ic="mic"></i><span class="attachment-label">Áudio</span></button><button type="button" class="sec" id="bSticker" title="Figurinhas e GIFs" aria-label="Figurinhas e GIFs"><i data-ic="image"></i><span class="attachment-label">GIFs</span></button></div><div id="recbar"><i class="rdot"></i><b id="rtime">0:00</b><span class="small">Gravando… (máx. 1 min)</span><button type="button" class="sec" id="rcan">Cancelar</button><button type="button" id="rsend">Enviar</button></div><button id="send" type="submit">Enviar</button></form>
+    <div id="mentionList" class="hide" role="listbox" aria-label="Pessoas para mencionar"></div><form id="chat"><input id="msg" aria-label="Mensagem" placeholder="Mensagem..." autocomplete="off" enterkeyhint="send" maxlength="500" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="mentionList"><button type="button" class="sec" id="bEmoji" title="Emojis" aria-label="Inserir emoji" aria-expanded="false"><i data-ic="smile"></i></button><button type="button" id="chatMore" class="sec mobile-chat-only" aria-controls="chatAttachments" aria-expanded="false" aria-label="Mais opções do chat" title="Mais opções"><i data-ic="plus"></i></button><div id="chatAttachments" role="group" aria-label="Anexos do chat"><button type="button" class="sec" id="bPhoto" title="Enviar foto" aria-label="Enviar foto"><i data-ic="image"></i><span class="attachment-label">Foto</span></button><input type="file" id="photoFile" accept="image/*" class="hide"><button type="button" class="sec" id="bRec" title="Gravar áudio" aria-label="Gravar áudio"><i data-ic="mic"></i><span class="attachment-label">Áudio</span></button><button type="button" class="sec" id="bSticker" title="Figurinhas e GIFs" aria-label="Figurinhas e GIFs"><i data-ic="image"></i><span class="attachment-label">GIFs</span></button></div><div id="recbar"><i class="rdot"></i><b id="rtime">0:00</b><span class="small">Gravando… (máx. 1 min)</span><button type="button" class="sec" id="rcan">Cancelar</button><button type="button" id="rsend">Enviar</button></div><button id="send" type="submit">Enviar</button></form>
   </aside>
 </div>
 
@@ -1201,7 +1201,7 @@ const sock = io();
 const v = $('v'), scr = $('s');
 const lag = new Set(), muted = new Set(), vin = new Set(), meta = {};
 let lastQ = [];
-let joinedOnce = false, joinInfo = null;
+let joinedOnce = false, joinInfo = null, roomReady = false, chatSending = false;
 let isClub = false, currentRoomInfo={title:'',description:'',theme:'classic'}, isPublic = false, hasPw = false, loadingHist = false, tabUnread = 0;
 let hostId = null, modIds = [], locked = false, users = {}, peers = {}, stream = null, applying = false, wantFile = false, pendingCtl = null, room = '';
 const isMod = id => !!id && (id === hostId || modIds.includes(id));
@@ -1299,7 +1299,8 @@ function join() {
 }
 
 sock.on('joined', ({ id, state, users: list, host, mods, locked: lk, pw, public: pub, club, info, subs, jam: jm, chat, queue, poll, quick: qk, voice, sharer }) => {
-  const firstArrival = !joinedOnce; joinedOnce = true;
+  const firstArrival = !joinedOnce; joinedOnce = true; roomReady = true;
+  $('offline').classList.add('hide'); if(!firstArrival)toast('Reconectado à sala.');
   if(!firstArrival){
     Object.keys(vpeers).forEach(vdrop);camOn.clear();Object.keys(camStream).forEach(id=>delete camStream[id]);
     if(cam){camOn.add(sock.id);camStream[sock.id]=cam;}
@@ -1390,14 +1391,20 @@ $('who').onclick = e => {
   else if (b.dataset.sy) { sock.emit('sync-to', b.dataset.sy); toast('Sincronizando…'); }
   else if (b.dataset.id && confirm('Remover esta pessoa e impedir que volte a esta sala?')) sock.emit('kick', b.dataset.id);
 };
-sock.on('denied', why => { toast(why === 'limit' ? 'Muitas tentativas. Espere um minuto.' : why === 'ban' ? 'O anfitrião removeu você desta sala.' : why==='club'?'Entre com uma conta que tenha acesso ao clube.': 'Esta sala é antiga e tem senha. Use outro código.'); if (why !== 'limit' && why !== 'ban' && why !== 'club') $('code').focus(); });
-sock.on('busy', () => toast('Esta sala (ou o servidor) está cheia no momento.'));
+sock.on('denied', why => { if(joinedOnce&&!roomReady) roomConnection('Não foi possível voltar à sala. Atualize a página para tentar novamente.'); toast(why === 'limit' ? 'Muitas tentativas. Espere um minuto.' : why === 'ban' ? 'O anfitrião removeu você desta sala.' : why==='club'?'Entre com uma conta que tenha acesso ao clube.': 'Esta sala é antiga e tem senha. Use outro código.'); if (why !== 'limit' && why !== 'ban' && why !== 'club') $('code').focus(); });
+sock.on('busy', () => {if(joinedOnce&&!roomReady)roomConnection('Sala cheia. Atualize a página para tentar novamente.');toast('Esta sala (ou o servidor) está cheia no momento.');});
 sock.on('bad-room', () => toast('Use só letras, números, - e _ no código da sala.'));
 sock.on('error', () => toast('Calma! Muitas ações em pouco tempo.'));
-sock.on('connect', () => { $('offline').classList.add('hide'); if (joinedOnce && joinInfo) { sock.emit('join', joinInfo); toast('Reconectado à sala.'); } });
-sock.on('disconnect', () => { if (joinedOnce) $('offline').classList.remove('hide'); });
-addEventListener('offline', () => { if (joinedOnce) $('offline').classList.remove('hide'); });
-addEventListener('online', () => { if (sock.connected) $('offline').classList.add('hide'); });
+function roomConnection(message) {
+  roomReady=false;
+  if(joinedOnce){$('offline').textContent=message;$('offline').classList.remove('hide');}
+}
+sock.on('connect', () => {
+  if (joinedOnce && joinInfo) { roomConnection('Conectado ao servidor. Voltando à sala…'); sock.emit('join', joinInfo); }
+});
+sock.on('disconnect', () => roomConnection('Sem conexão. Tentando reconectar…'));
+addEventListener('offline', () => { if(joinedOnce){$('offline').textContent='Sem internet. Aguardando conexão…';$('offline').classList.remove('hide');} });
+addEventListener('online', () => { if (sock.connected && roomReady) $('offline').classList.add('hide'); });
 sock.on('share-denied', () => { toast('Outra pessoa já está transmitindo, ou os controles estão bloqueados.'); stopShare(); });
 sock.on('kicked', () => { alert('Você foi removido da sala.'); location.href = location.pathname; });
 let lastJoinSnd = 0;
@@ -1417,10 +1424,18 @@ sock.on('user-left', id => {
 
 /* ---------- Chat ---------- */
 $('chat').onsubmit = e => {
-  e.preventDefault(); const t = $('msg').value.trim(); if (!t) return;
-  if (comp && comp.mode === 'edit') sock.emit('msg-edit', { id: comp.id, t });
-  else sock.emit('chat', comp && comp.mode === 'reply' ? { t, reply: comp.id } : { t });
-  $('msg').value = ''; hideMentions(); setComp(null);
+  e.preventDefault(); const input=$('msg'), draft=input.value, t=draft.trim(); if (!t || chatSending) return;
+  if(!sock.connected || !roomReady || !navigator.onLine) return toast('Sem conexão com a sala. Sua mensagem foi mantida.');
+  const currentComp=comp, editing=currentComp?.mode==='edit';
+  const payload=editing?{id:currentComp.id,t}:currentComp?.mode==='reply'?{t,reply:currentComp.id}:{t};
+  chatSending=true; $('send').disabled=true; $('chat').setAttribute('aria-busy','true');
+  sock.timeout(6500).emit(editing?'msg-edit':'chat',payload,(err,result)=>{
+    chatSending=false; $('send').disabled=false; $('chat').removeAttribute('aria-busy');
+    if(err || !result?.ok) {
+      return toast(err?'Envio não confirmado. Confira o chat antes de tentar novamente.':'Não foi possível enviar. Sua mensagem foi mantida.');
+    }
+    if(input.value===draft && comp===currentComp){input.value='';hideMentions();setComp(null);}
+  });
 };
 const hue = n => { let h = 0; for (const c of n) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
 let ovOn = false;
@@ -3710,7 +3725,7 @@ addEventListener('keydown',e=>{
 });
 
 /* ---------- Catálogo público e lista pessoal neste navegador ---------- */
-const CAT = { featured:[], results:[], mode:'featured', genre:'', loading:false, started:false, seq:0, error:'' };
+const CAT = { featured:[], results:[], mode:'featured', genre:'', featuredState:'idle', featuredError:'', searchLoading:false, searchError:'', seq:0, savedFrom:'featured' };
 const catalogKey = () => 'cs-watchlist-v1:'+(AUTH.user?'account:'+AUTH.user.id:'guest');
 function catalogSaved() {
   try { const a=JSON.parse(localStorage.getItem(catalogKey()) || '[]'); return Array.isArray(a)?a.filter(m=>m && Number.isSafeInteger(m.id) && typeof m.title==='string').slice(0,100):[]; } catch(_) { return []; }
@@ -3719,7 +3734,13 @@ function toggleCatalogSaved(m) {
   const list=catalogSaved(), exists=list.some(x=>x.id===m.id);
   if(!exists && list.length>=100) return toast('Sua lista está cheia. Remova um filme primeiro.');
   try { localStorage.setItem(catalogKey(),JSON.stringify(exists?list.filter(x=>x.id!==m.id):[{id:m.id,title:m.title,year:m.year||'',poster:m.poster||null,type:m.type||'movie'},...list])); } catch(_) { return toast('Não consegui salvar neste navegador.'); }
-  renderCatalog();
+  if(CAT.mode==='saved')renderCatalog();
+  else {
+    $('catSavedCount').textContent=catalogSaved().length;
+    for(const b of $('catGrid').querySelectorAll('[data-save-cat]'))if(+b.dataset.saveCat===m.id){
+      b.classList.toggle('saved',!exists);b.setAttribute('aria-pressed',String(!exists));b.setAttribute('aria-label',(exists?'Adicionar à lista':'Remover da lista')+': '+m.title);b.title=exists?'Salvar para depois':'Remover da lista';b.textContent=exists?'+':'✓';
+    }
+  }
   const b=$('catDetailSave'); if(b){b.textContent=exists?'+ Minha lista':'✓ Na minha lista';b.setAttribute('aria-pressed',String(!exists));}
   toast(exists?'Removido da sua lista.':'Salvo para assistir depois.');
 }
@@ -3735,16 +3756,19 @@ function renderCatalog() {
   filter.classList.toggle('hide',CAT.mode!=='featured'||genres.length===0);
   if(!genres.includes(CAT.genre))CAT.genre='';
   if(CAT.mode==='featured'&&genres.length){
-    const focused=filter.contains(document.activeElement)?document.activeElement.dataset.genre:null;
+    const focused=filter.contains(document.activeElement)?document.activeElement.dataset.genre:null, scroll=filter.scrollLeft;
     filter.innerHTML=['',...genres].map(g=>'<button type="button" class="sec genre-filter" data-genre="'+esc(g)+'" aria-pressed="'+(CAT.genre===g)+'">'+esc(genreName(g)||'Todos os gêneros')+'</button>').join('');
-    if(focused!==null)[...filter.querySelectorAll('button')].find(b=>b.dataset.genre===focused)?.focus();
+    filter.scrollLeft=scroll;if(focused!==null)[...filter.querySelectorAll('button')].find(b=>b.dataset.genre===focused)?.focus({preventScroll:true});
   }
   const movies=CAT.mode==='saved'?list:CAT.mode==='search'?CAT.results:CAT.genre?CAT.featured.filter(m=>genresOf(m).includes(CAT.genre)):CAT.featured;
-  $('catStatus').textContent=CAT.loading&&CAT.mode!=='saved'?'Buscando títulos…':CAT.error&&CAT.mode!=='saved'?CAT.error:CAT.mode==='saved'?'Salvos neste navegador': movies.length?movies.length+' títulos':'';
-  const el=$('catGrid');
+  const loading=CAT.mode==='featured'?['idle','loading'].includes(CAT.featuredState):CAT.mode==='search'&&CAT.searchLoading;
+  const error=CAT.mode==='featured'?CAT.featuredError:CAT.mode==='search'?CAT.searchError:'';
+  $('catStatus').textContent=loading?'Buscando títulos…':error?'Não foi possível carregar':CAT.mode==='saved'?'Salvos neste navegador':movies.length===1?'1 título':movies.length+' títulos';
+  const el=$('catGrid');el.setAttribute('aria-busy',String(loading));
   window.CineVisual?.stopCarousel(CAT.mode==='featured'&&!CAT.genre);
   if(!movies.length) {
-    el.innerHTML=CAT.loading&&CAT.mode!=='saved'?Array.from({length:4},()=>'<div class="cat-skeleton" aria-hidden="true"></div>').join(''):'<p class="catalog-empty">'+(CAT.mode==='saved'?'Adicione filmes e séries para assistir depois.':CAT.error?esc(CAT.error):CAT.mode==='search'?'Nenhum título encontrado.':'A seleção aparecerá aqui.')+'</p>';
+    el.innerHTML=loading?Array.from({length:4},()=>'<div class="cat-skeleton" aria-hidden="true"></div>').join(''):'<div class="catalog-empty"><p>'+ (CAT.mode==='saved'?'Adicione filmes e séries para assistir depois.':error?esc(error):CAT.mode==='search'?'Nenhum título encontrado. Tente outro nome ou tipo.':'Nenhum título disponível na seleção agora.')+'</p>'+(error||CAT.mode==='featured'?'<button type="button" class="sec" id="catRetry">Tentar novamente</button>':'')+'</div>';
+    if($('catRetry'))$('catRetry').onclick=()=>{if(CAT.mode==='search')searchCatalog();else loadFeatured(true);};
     return;
   }
   el.innerHTML=movies.map(m=>{
@@ -3753,20 +3777,21 @@ function renderCatalog() {
   }).join('');
   if(CAT.mode==='featured'&&!CAT.genre) window.CineVisual?.startCarousel(el);
 }
-async function loadFeatured() {
-  if(CAT.started)return; CAT.started=true; CAT.loading=true; CAT.error=''; renderCatalog();
-  try { const r=await api('GET','/api/movies/discover'); CAT.featured=Array.isArray(r.movies)?r.movies:[]; }
-  catch(e){ if(CAT.mode==='featured')CAT.error=e.message;CAT.started=false; }
-  finally { if(CAT.mode==='featured'){CAT.loading=false;renderCatalog();} }
+async function loadFeatured(force=false) {
+  if(CAT.featuredState==='loading'||(!force&&CAT.featuredState==='ready'))return;
+  CAT.featuredState='loading'; CAT.featuredError=''; if(CAT.mode==='featured')renderCatalog();
+  try { const r=await api('GET','/api/movies/discover'); CAT.featured=Array.isArray(r.movies)?r.movies:[]; CAT.featuredState='ready'; }
+  catch(e){CAT.featuredError=e.message;CAT.featuredState='error';}
+  finally { if(CAT.mode==='featured')renderCatalog(); }
 }
 async function searchCatalog() {
   const query=$('catQuery').value.trim(), type=$('catType').value;
   const seq=++CAT.seq;
-  if(query.length<2) { CAT.mode='featured';CAT.loading=!CAT.featured.length&&CAT.started;CAT.error='';renderCatalog();if(!CAT.started)loadFeatured();return; }
-  CAT.mode='search';CAT.loading=true; CAT.error='';CAT.results=[];renderCatalog();
-  try { const r=await api('GET','/api/movies/search?q='+encodeURIComponent(query)+'&type='+encodeURIComponent(type));if(seq!==CAT.seq)return;CAT.results=r.results||[]; }
-  catch(e){if(seq===CAT.seq)CAT.error=e.message;}
-  finally{if(seq===CAT.seq){CAT.loading=false;renderCatalog();}}
+  if(query.length<2) { CAT.mode='featured';CAT.searchLoading=false;renderCatalog();if(CAT.featuredState==='idle')loadFeatured();return; }
+  CAT.mode='search';CAT.searchLoading=true; CAT.searchError='';CAT.results=[];renderCatalog();
+  try { const r=await api('GET','/api/movies/search?q='+encodeURIComponent(query)+'&type='+encodeURIComponent(type));if(seq!==CAT.seq)return;CAT.results=Array.isArray(r.results)?r.results:[]; }
+  catch(e){if(seq===CAT.seq)CAT.searchError=e.message;}
+  finally{if(seq===CAT.seq){CAT.searchLoading=false;renderCatalog();}}
 }
 async function openCatalogMovie(m) {
   const account=AUTH.user?.id||0;
@@ -3792,7 +3817,7 @@ $('catGenres').onclick=e=>{const b=e.target.closest('[data-genre]');if(b){CAT.ge
 $('catForm').onsubmit=e=>{e.preventDefault();searchCatalog();};
 $('catType').onchange=()=>{if($('catQuery').value.trim().length>=2)searchCatalog();};
 $('catQuery').oninput=()=>{if(!$('catQuery').value.trim()&&CAT.mode==='search')searchCatalog();};
-$('catSaved').onclick=()=>{++CAT.seq;CAT.error='';CAT.loading=false;CAT.mode=CAT.mode==='saved'?'featured':'saved';renderCatalog();if(CAT.mode==='featured'&&!CAT.started)loadFeatured();};
+$('catSaved').onclick=()=>{if(CAT.mode==='saved'){CAT.mode=CAT.savedFrom;}else{CAT.savedFrom=CAT.mode;CAT.mode='saved';}renderCatalog();if(CAT.mode==='featured'&&CAT.featuredState==='idle')loadFeatured();};
 addEventListener('storage',e=>{if(e.key===catalogKey())renderCatalog();});
 if('IntersectionObserver' in window){const watcher=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){watcher.disconnect();loadFeatured();}},{rootMargin:'420px'});watcher.observe($('catalog'));} else loadFeatured();
 /* ---------- Administração: só aparece para a conta autorizada pelo servidor ---------- */

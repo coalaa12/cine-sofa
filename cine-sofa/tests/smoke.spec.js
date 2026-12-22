@@ -970,3 +970,53 @@ test('mobile catalog genre strip responds to touch swipe without triggering a fi
     await expect(p.locator('.side-rail')).toBeVisible();
   }finally{await ctx.close();}
 });
+
+test('catalog recovers from errors and preserves search when opening the watchlist',async({browser})=>{
+  const ctx=await browser.newContext({viewport:{width:320,height:568},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
+  try{
+    const p=await ctx.newPage();let discover=0;
+    await p.route('**/*',async r=>{
+      const url=r.request().url();
+      if(url.includes('/api/movies/discover')){
+        discover++;
+        if(discover===1){await new Promise(resolve=>setTimeout(resolve,600));return r.fulfill({status:503,json:{error:'Seleção indisponível. Tente novamente.'}});}
+        return r.fulfill({json:{movies:[]}});
+      }
+      if(url.includes('/api/movies/search'))return r.fulfill({json:{results:[{id:12345,title:'Um filme de teste',year:'2025',type:'movie'}]}});
+      return url.startsWith(base+'/')?r.continue():r.abort();
+    });
+    await p.goto(base);await p.locator('.side-rail a[href="#catalog"]').tap();
+    await p.locator('#catSaved').tap();
+    await expect(p.locator('#catTitle')).toHaveText('Minha lista');
+    await p.locator('#catSaved').tap();
+    await expect(p.locator('#catRetry')).toBeVisible();
+    await p.locator('#catRetry').tap();
+    await expect(p.locator('#catStatus')).toHaveText('0 títulos');
+    await expect(p.locator('#catGrid')).toContainText('Nenhum título disponível');
+    await p.locator('#catQuery').fill('teste');await p.locator('#catForm button[type=submit]').tap();
+    const save=p.locator('#catGrid [data-save-cat]');
+    await expect(save).toBeVisible();await save.focus();await save.press('Space');
+    await expect(save).toHaveAttribute('aria-pressed','true');await expect(save).toBeFocused();
+    await p.locator('#catSaved').tap();await expect(p.locator('#catTitle')).toHaveText('Minha lista');
+    await p.locator('#catSaved').tap();await expect(p.locator('#catTitle')).toHaveText('Resultados da busca');
+    await expect(p.locator('#catGrid')).toContainText('Um filme de teste');
+    expect(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  }finally{await ctx.close();}
+});
+
+test('chat preserves drafts during disconnection and clears after confirmed delivery',async({browser})=>{
+  const ctx=await browser.newContext({reducedMotion:'reduce',extraHTTPHeaders:{'X-Forwarded-For':'198.51.100.75'}});
+  try{
+    const p=await ctx.newPage();
+    await p.goto(base);if(await p.locator('#rdMobileEntry').isVisible())await p.locator('#rdMobileEntry').click();
+    await p.locator('#name').fill('Teste');await p.locator('#code').fill('confirm-'+Date.now());await p.locator('#enter').click();
+    await expect(p.locator('#room')).toBeVisible();
+    await p.evaluate(()=>sock.disconnect());await expect(p.locator('#offline')).toBeVisible();
+    await p.locator('#msg').fill('Mensagem preservada');await p.locator('#msg').press('Enter');
+    await expect(p.locator('#msg')).toHaveValue('Mensagem preservada');
+    await p.evaluate(()=>sock.connect());await expect(p.locator('#offline')).toBeHidden();
+    await p.locator('#msg').press('Enter');
+    await expect(p.locator('#log .mtext')).toHaveText('Mensagem preservada');await expect(p.locator('#msg')).toHaveValue('');
+    await expect(p.locator('#send')).toBeEnabled();
+  }finally{await ctx.close();}
+});

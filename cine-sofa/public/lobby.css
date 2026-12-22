@@ -180,3 +180,12 @@ html:is(:not([data-theme]),[data-theme=""]){--bg:#131416;--panel:#1b1d20;--card:
  #lobby #rdEntry.create-mode>label{grid-column:1/-1}
  #lobby #rdEntry .inp input{padding-right:8px}
 }
+
+/* Catalog recovery and long labels */
+#lobby .catalog-empty {display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; min-height:112px; overflow-wrap:anywhere; padding:24px 16px;}
+#lobby .catalog-empty p {margin:0; max-width:48ch; line-height:1.5;}
+#lobby .catalog-empty button {min-height:44px; padding-inline:16px;}
+#lobby .catalog-meta b, #lobby .cat-meta-right {min-width:0; overflow-wrap:anywhere;}
+#lobby #acct #bProfile {min-width:0;max-width:100%; overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+#send:disabled {opacity:.55; cursor:wait;}
+#offline {overflow-wrap:anywhere; padding-top:max(.55em,env(safe-area-inset-top));}

@@ -120,7 +120,7 @@ const vendorFiles = {
   'swiper-14.5.0.css': 'swiper/swiper-bundle.min.css'
 };
 for (const [name, file] of Object.entries(vendorFiles))
-  app.get('/vendor/' + name, (req, res) => res.sendFile(path.join(__dirname, 'node_modules', file), { maxAge: '1d' }));
+  app.get('/vendor/' + name, (req, res) => res.sendFile(path.join(__dirname, 'node_modules', file), { maxAge: '7d' }));
 const listBans = r => [...(r.banned || new Map()).values()].map(b => ({ key: b.key, name: b.name }));
 app.get('/healthz', (req, res) => res.send('ok'));
 app.get('/', (req, res) => {
@@ -140,6 +140,8 @@ app.get('/', (req, res) => {
 app.use(express.static(__dirname + '/public', {
   setHeaders(res, file) {
     if (/\.(mp3|ogg|wav|webp|png|svg)$/i.test(file)) res.setHeader('Cache-Control', 'public, max-age=86400');
+    else if (/\.woff2?$/i.test(file)) res.setHeader('Cache-Control', 'public, max-age=604800');
+    else if (file.endsWith('/sw.js')) res.setHeader('Cache-Control','no-cache');
     else if (file.endsWith('/redesign.css')) res.setHeader('Cache-Control', 'public, max-age=3600');
   }
 }));
@@ -1181,14 +1183,15 @@ io.on('connection', s => {
     if (s.user && pool) pool.query('INSERT INTO history(user_id, room) VALUES($1, $2) RETURNING id', [s.user.id, room]).then(r => { s.hid = r.rows[0]?.id;if(s.hid&&!s.connected)return pool.query('UPDATE history SET left_at=now() WHERE id=$1',[s.hid]); }).catch(() => {});
   });
 
-  s.on('chat', p => {
+  s.on('chat', (p, ack) => {
     const r = rooms[s.room], o = (p && typeof p === 'object') ? p : { t: p }, t = String(o.t || '').trim().slice(0, 500);
-    if (!r || !t) return;
+    if (!r || !t) {if(typeof ack==='function')ack({ok:false});return;}
     const q = o.reply && r.chat.find(x => x.id === String(o.reply));
     const m = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t: Date.now(), reply: q ? { id: q.id, name: q.name, text: q.st ? '🖼️ Figurinha' : q.au ? '🎤 Áudio' : q.im ? '📷 Foto' : q.text.slice(0, 80) } : null, rx: {}, name: s.name, text: t, av: s.user ? AVATARS[+s.user.avatar] || AVATARS[0] : '', ph: photoUrl(s.user) };
     if (s.user) s.msgs = (s.msgs || 0) + 1;
     r.chat.push(m); r.stats.msgs[s.name] = (r.stats.msgs[s.name] || 0) + 1; r.chat = r.chat.slice(-50);
     io.to(s.room).emit('chat', m);
+    if(typeof ack==='function')ack({ok:true,id:m.id});
     const yid = (t.match(YT_RE) || [])[1], rm = s.room;
     if (yid) ytTitle(yid).then(title => { if (title && rooms[rm] === r && r.chat.includes(m)) { m.lt = title; io.to(rm).emit('msg-lt', { id: m.id, lt: title }); } });
   });
@@ -1212,11 +1215,11 @@ io.on('connection', s => {
     if (!a.length) delete m.rx[e];
     io.to(s.room).emit('msg-rx', { id: m.id, rx: m.rx });
   });
-  s.on('msg-edit', p => { // so o autor edita
-    const { id, t } = p || {}, r = rooms[s.room]; if (!r) return;
+  s.on('msg-edit', (p, ack) => { // so o autor edita
+    const { id, t } = p || {}, r = rooms[s.room]; if (!r) {if(typeof ack==='function')ack({ok:false});return;}
     const m = r.chat.find(x => x.id === String(id)), txt = String(t || '').trim().slice(0, 500);
-    if (!m || m.st || m.im || m.au || !txt || m.name !== s.name) return;
-    m.text = txt; m.edited = true; delete m.lt; io.to(s.room).emit('msg-edit', { id: m.id, text: txt });
+    if (!m || m.st || m.im || m.au || !txt || m.name !== s.name) {if(typeof ack==='function')ack({ok:false});return;}
+    m.text = txt; m.edited = true; delete m.lt; io.to(s.room).emit('msg-edit', { id: m.id, text: txt }); if(typeof ack==='function')ack({ok:true,id:m.id});
   });
   s.on('msg-del', id => { // o autor ou o anfitriao apagam
     const r = rooms[s.room]; if (!r) return;
