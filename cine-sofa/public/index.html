@@ -830,7 +830,7 @@ input[type=date],input[type=time]{color-scheme:dark}
 .pw button.x{flex:none}
 .wsp{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 </style>
-<link rel="stylesheet" href="/redesign.css?v=turn-recovery-1">
+<link rel="stylesheet" href="/redesign.css?v=turn-recovery-social-3">
 <link rel="stylesheet" href="/vendor/swiper-14.5.0.css">
 <link rel="stylesheet" href="/visual-effects.css?v=8">
 </head>
@@ -1229,11 +1229,12 @@ function loadIce(force=false) {
   if (!force&&Date.now()-iceLoaded < (HAS_RELAY?30*60e3:30e3)) return Promise.resolve();
   icePending = (async () => {
     try {
-      const response=await fetch('/api/ice',{cache:'no-store',signal:AbortSignal.timeout(7000)});
+      const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),7000);
+      let response;try{response=await fetch('/api/ice',{cache:'no-store',signal:controller.signal});}finally{clearTimeout(timer);}
       if(!response.ok){iceProviderStatus={state:'http_'+response.status};return;}
       const j=await response.json();
       if (Array.isArray(j.iceServers) && j.iceServers.length) { ICE=j.iceServers; HAS_RELAY=!!j.relay; iceProviderStatus=j.status||{state:j.relay?'ok':'no_turn'};iceLoaded=Date.now(); }
-    } catch(e) {}
+    } catch(e) {iceProviderStatus={state:'unreachable'};}
   })().finally(() => icePending=null);
   return icePending;
 }
@@ -1316,7 +1317,7 @@ sock.on('joined', ({ id, state, users: list, host, mods, locked: lk, pw, public:
 
   if (pendingResume) { const pr = pendingResume, e = RES[pr.key]; pendingResume = null; if (e && Date.now() - pr.at < 60000) { if (state && state.src) toast('Essa sala já está com um vídeo. Para trocar, use "Colar link".'); else startSaved(e); } }
   closeAllSharePeers();
-  if (stream) announceShare(); else if (sharer && sharer !== sock.id) shareActive(sharer); else if (currentSharer) clearShareView();
+  if (stream) announceShare(); else if (sharer && sharer !== sock.id) {if(!firstArrival&&currentSharer)clearShareView();shareActive(sharer);} else if (currentSharer) clearShareView();
   if (mic) { vin.add(sock.id); sock.emit('voice-join'); if (cam) sock.emit('cam', true); }
 });
 $('invite').onclick = () => (navigator.share && matchMedia('(pointer:coarse)').matches
@@ -1833,9 +1834,13 @@ function setVideoSource(url) {
   lazyVendor('/vendor/hls-1.7.5.js').then(() => {
     if (request !== videoRequest || mode !== 'v') return;
     if (!window.Hls || !Hls.isSupported()) { v.src = url; return; }
-    const hls = hlsPlayer = new Hls({ maxBufferLength: 25, maxMaxBufferLength: 45 });
+    const economy=isEconomy();
+    const hls = hlsPlayer = new Hls({ maxBufferLength: economy?12:25, maxMaxBufferLength: economy?24:45, startLevel:economy?0:-1 });
+    let recoveries=0;
+    hls.on(Hls.Events.MANIFEST_PARSED,()=>{if(economy&&hls.levels.length){let best=0;for(let i=0;i<hls.levels.length;i++)if(hls.levels[i].height<=480)best=i;hls.autoLevelCapping=best;}});
     hls.on(Hls.Events.ERROR, (_, info) => {
       if (info.fatal && hlsPlayer === hls) {
+        if(recoveries++<2){if(info.type===Hls.ErrorTypes.NETWORK_ERROR){hls.startLoad();return;}if(info.type===Hls.ErrorTypes.MEDIA_ERROR){hls.recoverMediaError();return;}}
         clearHls(); toast('Não foi possível abrir esta transmissão HLS. Confira o link e a permissão CORS.');
       }
     });
@@ -2017,7 +2022,9 @@ function defTitle(x) {
 /* ---------- ranking global de filmes (precisa de conta; dados do OMDb) ---------- */
 const TMDB_IMG = 'https://m.media-amazon.com/images/M/', posterOk = x => typeof x === 'string' && /^[\w@.,%-]{5,200}$/.test(x);
 const fmtAvg = a => String(a).replace('.', ',');
-const poster = (m, c) => posterOk(m.poster) ? '<img class="' + c + '" loading="lazy" alt="" src="' + TMDB_IMG + m.poster + '">' : '<div class="' + c + ' np">🎬</div>';
+const poster = (m, c) => posterOk(m.poster) && !isEconomy() ? '<img class="' + c + '" loading="lazy" decoding="async" alt="" src="' + TMDB_IMG + m.poster + '">' : '<div class="' + c + ' np">🎬</div>';
+document.addEventListener('error',event=>{const it=event.target;if(it instanceof HTMLImageElement&&it.src.startsWith(TMDB_IMG)){const fallback=document.createElement('div');fallback.className=it.className+' np';fallback.textContent='🎬';fallback.setAttribute('aria-hidden','true');it.replaceWith(fallback);}},true);
+
 const cleanTitle = t => String(t || '').replace(/\.[a-z0-9]{2,4}$/i, '').replace(/[._]+/g, ' ').replace(/\b(19|20)\d{2}\b.*$/, '').replace(/\b(1080p|720p|2160p|4k|bluray|brrip|webrip|web-dl|dublado|legendado|x264|x265|hdr).*$/i, '').replace(/[\[\(].*$/, '').trim();
 async function loadTop() {
   const el = $('topr'); if (!AUTH.on) return el.classList.add('hide');
@@ -2244,9 +2251,10 @@ v.onplay = () => {if(mode==='v')send('play');};
 v.onpause = () => {if(mode==='v')send('pause');};
 v.onseeked = () => {if(mode==='v')send('seek');};
 
+let ctlApplySeq=0;
 function applyCtl(c) {
-  if (noSync()||wantFile) return;
-  applying = true;
+  if (noSync()||wantFile||fileCast||currentSharer||stream) return;
+  const seq=++ctlApplySeq;applying = true;
   if (mode === 'tw') {
     if (Math.abs(twp.getCurrentTime() - c.time) > 1.5) twp.seek(c.time);
     if (c.playing) twp.play(); else twp.pause();
@@ -2259,9 +2267,10 @@ function applyCtl(c) {
     if (c.playing) v.play().catch(() => toast('Clique no vídeo para liberar o play'));
     else v.pause();
   }
-  setTimeout(() => applying = false, 800);
+  setTimeout(() => {if(ctlApplySeq===seq)applying=false;}, 800);
 }
 sock.on('ctl', c => {
+  if(fileCast||currentSharer||stream)return;
   if (mode === 'ext' || (mode === 'tw' && !twVod)) return;
   const ready = !wantFile&&(mode === 'tw' ? twReady : mode === 'yt' ? !!(ytp && ytp.seekTo) : v.readyState > 0);
   if (ready) applyCtl(c); else pendingCtl = c;
@@ -2405,6 +2414,8 @@ const AP_PALETTES = [
 ];
 const AP_PRESETS = [['Âmbar','#F2BE60'],['Índigo','#5865F2'],['Crimson','#E50914'],['Esmeralda','#23A55A'],['Azul celeste','#A6C8FF']];
 const validColor = c => /^#[0-9a-f]{6}$/i.test(c || '');
+function isEconomy(){let setting;try{setting=localStorage.getItem('cs-economy');}catch(_){};return setting==='on'||(setting!=='off'&&!!navigator.connection?.saveData);}
+function applyEconomy(){document.documentElement.dataset.economy=isEconomy()?'on':'off';if(isEconomy()){document.documentElement.dataset.ambient='off';document.documentElement.dataset.cardMotion='off';document.documentElement.dataset.motion='off';}if(hlsPlayer)hlsPlayer.autoLevelCapping=isEconomy()?Math.max(0,hlsPlayer.levels.findLastIndex(l=>l.height<=480)):-1;setTimeout(()=>{shareMeta.forEach(m=>{if(m.sender)applyShareQuality(m.pc);});},0);}
 function applyEffects(ambient, cards, motion = apGet('cs-motion') || 'cinematic') {
   const R = document.documentElement;
   R.dataset.ambient = ambient ? 'on' : 'off';
@@ -2420,7 +2431,7 @@ function abrirAparencia() {
     season: apGet('cs-season') || 'auto',
     ambient: apGet('cs-ambient') !== 'off',
     cards: apGet('cs-card-motion') !== 'off', motion: document.documentElement.dataset.motion || 'cinematic',
-    photo: bgData, veil: +apGet('cs-veil') || 78, blur: +apGet('cs-blur') || 0
+    economy: apGet('cs-economy')||'auto', photo: bgData, veil: +apGet('cs-veil') || 78, blur: +apGet('cs-blur') || 0
   };
   const dots = cs => cs.map(c => '<span style="background:' + c + '"></span>').join('');
   modal('<div class="ap-view"><header class="ap-heading"><span class="ap-symbol">' + ic('palette') + '</span><div><h3 id="apTitle">Aparência e Temas</h3><p>Personalize o clima da sua sala de cinema</p></div></header>' +
@@ -2431,6 +2442,7 @@ function abrirAparencia() {
     '<section class="ap-section"><h4>Temas sazonais</h4><label class="ap-motion-field"><span>Datas comemorativas</span><select id="apSeason"><option value="auto">Automático</option><option value="off">Desligado</option><option value="natal">Natal</option><option value="ano-novo">Ano-novo</option><option value="carnaval">Carnaval</option><option value="junina">Festa junina</option><option value="halloween">Halloween</option></select><small>Uma decoração discreta, sem substituir sua paleta.</small></label></section><section class="ap-section"><h4>Cor personalizada</h4><div class="ap-custom"><label class="ap-color-label"><input type="color" id="apColor" value="' + draft.accent + '" aria-label="Escolher cor personalizada"><span><b>Escolher cor de destaque</b><small id="apHex">' + draft.accent + '</small></span></label><div class="ap-presets" role="group" aria-label="Cores de destaque">' +
     AP_PRESETS.map(([label,c]) => '<button type="button" class="ap-preset" data-ap-color="' + c + '" style="--preset:' + c + '" title="' + label + '" aria-label="' + label + '" aria-pressed="false"></button>').join('') +
     '</div></div></section><section class="ap-section"><h4>Efeitos e conforto visual</h4><div class="ap-effects">' +
+    '<label class="ap-motion-field"><span>Modo econômico</span><select id="apEconomy"><option value="auto">Automático (economia do navegador)</option><option value="on">Ligado</option><option value="off">Desligado</option></select><small>Reduz animações, imagens e qualidade em transmissões compatíveis.</small></label>' +
     '<label class="ap-effect"><span><b>Luz ambiente no player</b><small>Cores do vídeo quando disponíveis; brilho fixo nos players externos</small></span><input id="apAmbient" type="checkbox"' + (draft.ambient ? ' checked' : '') + '></label>' +
     '<label class="ap-effect"><span><b>Animações nos cards</b><small>Transições suaves no catálogo</small></span><input id="apCards" type="checkbox"' + (draft.cards ? ' checked' : '') + '></label><label class="ap-motion-field"><b>Intensidade das animações</b><select id="apMotion"><option value="cinematic">Cinematográfica</option><option value="subtle">Suave</option><option value="off">Desligada</option></select><small>Respeita a preferência de movimento reduzido do aparelho.</small></label></div></section>' +
     '<details class="ap-more ap-photo"><summary>Foto de fundo</summary><div class="ap-photo-row"><div class="ap-thumb" id="apThumb" aria-hidden="true"></div><div class="aprow"><button type="button" class="sec" id="apPick">' + (draft.photo ? 'Trocar foto' : 'Escolher foto') + '</button><button type="button" class="sec' + (draft.photo ? '' : ' hide') + '" id="apDel">Remover foto</button></div></div>' +
@@ -2445,7 +2457,7 @@ function abrirAparencia() {
       const desc = b.querySelector('small');
       desc.textContent = on ? (draft.theme === cur ? 'Ativo agora' : 'Selecionado') : desc.dataset.apDesc;
     });
-    $('apSeason').value=draft.season;
+    $('apSeason').value=draft.season;$('apEconomy').value=draft.economy;
     $('apLegacy').value = THEMES.some(([id]) => id === draft.theme) ? draft.theme : '';
     $('apColor').value = draft.accent;
     $('apHex').textContent = draft.accent;
@@ -2462,7 +2474,7 @@ function abrirAparencia() {
   $('apColor').oninput = e => chooseColor(e.target.value);
   $('apColor').onchange = e => chooseColor(e.target.value);
   view.querySelectorAll('[data-ap-color]').forEach(b => b.onclick = () => chooseColor(b.dataset.apColor));
-  $('apSeason').onchange=e=>draft.season=e.target.value;
+  $('apSeason').onchange=e=>draft.season=e.target.value;$('apEconomy').onchange=e=>draft.economy=e.target.value;
   $('apAmbient').onchange = e => draft.ambient = e.target.checked;
   $('apCards').onchange = e => draft.cards = e.target.checked;
   $('apMotion').value = draft.motion; $('apMotion').onchange = e => draft.motion = e.target.value;
@@ -2483,7 +2495,7 @@ function abrirAparencia() {
     apSet('cs-season',draft.season);window.CineVisual?.setSeason(draft.season);
     apSet('cs-ambient', draft.ambient ? 'on' : 'off');
     apSet('cs-card-motion', draft.cards ? 'on' : 'off');
-    apSet('cs-motion', draft.motion); applyEffects(draft.ambient, draft.cards, draft.motion);
+    apSet('cs-motion', draft.motion); applyEffects(draft.ambient, draft.cards, draft.motion);apSet('cs-economy',draft.economy);applyEconomy();renderCatalog();
     apSet('cs-veil', String(draft.veil)); apSet('cs-blur', String(draft.blur));
     if (draft.photo !== bgData) {
       bgData = draft.photo;
@@ -2496,7 +2508,7 @@ function abrirAparencia() {
 }
 setTheme(apGet('cs-theme') || '');
 window.CineVisual?.setSeason(apGet('cs-season')||'auto');
-applyEffects(apGet('cs-ambient') !== 'off', apGet('cs-card-motion') !== 'off');
+applyEffects(apGet('cs-ambient') !== 'off', apGet('cs-card-motion') !== 'off');applyEconomy();
 applyBg();
 $('bTheme').onclick = $('bLook').onclick = abrirAparencia;
 
@@ -3890,6 +3902,14 @@ async function openClubDiscovery(){
     anchor.innerHTML=d.clubs.length?d.clubs.map(c=>'<article class="club-row">'+clubCover(c.cover)+'<div class="club-copy"><h3>'+esc(c.name)+'</h3><p>'+esc(c.description||'Clube público')+'</p><small>'+Number(c.member_count||1)+' membros · '+esc(c.owner)+'</small></div><div class="club-actions"><button type="button" data-club-join="'+c.id+'">Participar</button></div></article>').join(''):'<p class="small">Nenhum clube público disponível no momento.</p>';
   }catch(e){if(anchor.isConnected)anchor.textContent=e.message;}
 }
+async function openClubWall(c){
+  const account=AUTH.user?.id;modal('<h3>Mural · '+esc(c.name)+'</h3><form id="wallForm" class="source-form"><label>Publicação<textarea name="body" rows="3" required maxlength="500" placeholder="Compartilhe uma ideia com o clube"></textarea></label><button>Publicar</button></form><p id="wallError" class="err" role="alert"></p><div id="wallPosts" role="status">Carregando…</div><button type="button" class="sec" id="wallBack">Voltar ao clube</button>');
+  const anchor=$('wallPosts'),form=$('wallForm'),url='/api/clubs/'+c.id+'/posts';$('wallBack').onclick=()=>openClub(c.id);
+  const active=()=>anchor.isConnected&&AUTH.user?.id===account;
+  const refresh=async()=>{try{const d=await api('GET',url);if(!active())return;anchor.innerHTML=d.posts.length?d.posts.map(x=>'<article class="journal-row"><div><b>'+esc(x.username)+'</b><small>'+esc(new Date(x.created_at).toLocaleString('pt-BR'))+'</small><p>'+esc(x.body)+'</p></div>'+((x.mine||d.owner)?'<button type="button" class="sec" data-wall-remove="'+esc(x.id)+'">Excluir</button>':'')+'</article>').join(''):'<p class="small">O mural está vazio.</p>';anchor.querySelectorAll('[data-wall-remove]').forEach(b=>b.onclick=async()=>{if(!confirm('Excluir esta publicação?'))return;try{await api('DELETE',url+'/'+b.dataset.wallRemove,{});refresh();}catch(e){if(active())$('wallError').textContent=e.message;}});}catch(e){if(active())anchor.textContent=e.message;}};
+  form.onsubmit=async e=>{e.preventDefault();const b=form.querySelector('button');b.disabled=true;try{await api('POST',url,Object.fromEntries(new FormData(form)));if(active()){form.reset();$('wallError').textContent='';refresh();}}catch(e){if(active())$('wallError').textContent=e.message;}finally{b.disabled=false;}};
+  refresh();
+}
 async function openClub(id){
   if(!AUTH.user)return;
   modal('<h3>Clube de cinema</h3><p id="clubDetailLoading" role="status">Carregando…</p>');
@@ -3897,8 +3917,8 @@ async function openClub(id){
   try{
     const d=await api('GET','/api/clubs/'+id);if(!anchor.isConnected||AUTH.user?.id!==account)return;
     const c=d.club,owner=c.role==='owner';
-    modal('<div class="club-detail">'+clubCover(c.cover,true)+'<h3>'+esc(c.name)+'</h3><p>'+esc(c.description|| (c.is_public?'Clube público':'Clube privado'))+'</p><div class="club-detail-actions"><button type="button" data-club-room="'+esc(c.room)+'">Entrar na sala</button><button type="button" class="sec" id="clubBack">Meus clubes</button></div><section class="club-agenda"><div class="club-section-head"><h4>Programação</h4>'+(owner?'<button type="button" class="sec" id="clubSessionNew">Programar sessão</button>':'')+'</div><div id="clubDetailAgenda" class="agenda-list" data-club="'+esc(c.id)+'"></div></section>'+(owner?'<form id="clubCoverForm" class="source-form">'+coverChoices(c.cover)+'<button type="submit" class="sec">Salvar capa</button></form><form id="clubVisibilityForm" class="source-form"><label>Visibilidade<select name="visibility"><option value="private">Privado</option><option value="public">Público</option></select></label><button type="submit" class="sec">Salvar visibilidade</button></form>':'<p class="small">'+(c.is_public?'Clube público':'Clube privado')+'</p>')+'<h4>Integrantes</h4><div class="club-member"><b>'+esc(c.owner)+'</b><small>Proprietário</small></div>'+d.members.map(m=>'<div class="club-member"><b>'+esc(m.username)+'</b><small>'+ (m.status==='invited'?'Convite pendente':'Membro')+'</small>'+(owner?'<button type="button" class="sec" data-club-remove="'+esc(m.username)+'" data-club-id="'+c.id+'">Remover</button>':'')+'</div>').join('')+(owner?'<form id="clubInviteForm" class="source-form"><label>Convidar amigo<input name="username" required maxlength="20" placeholder="Nome de usuário"></label><button type="submit" class="sec">Enviar convite</button></form><p id="clubDetailError" class="err" role="alert"></p><button type="button" class="danger" data-club-delete="'+c.id+'">Excluir clube</button>':'<button type="button" class="sec" data-club-leave="'+c.id+'">Sair do clube</button>')+'</div>');
-    $('clubBack').onclick=openClubs;renderClubAgenda();loadClubSessions();if(owner){$('clubSessionNew').onclick=()=>openClubSessionForm(c);const cf=$('clubCoverForm');cf.onsubmit=async e=>{e.preventDefault();const b=cf.querySelector('button');b.disabled=true;try{await api('PATCH','/api/clubs/'+c.id+'/cover',Object.fromEntries(new FormData(cf)));await loadClubs();toast('Capa atualizada.');if(cf.isConnected)openClub(c.id);}catch(e){toast(e.message);b.disabled=false;}};const vf=$('clubVisibilityForm');vf.elements.visibility.value=c.is_public?'public':'private';vf.onsubmit=async e=>{e.preventDefault();const b=vf.querySelector('button');b.disabled=true;try{await api('PATCH','/api/clubs/'+c.id,Object.fromEntries(new FormData(vf)));await loadClubs();toast('Visibilidade atualizada.');if(vf.isConnected)openClub(c.id);}catch(e){toast(e.message);b.disabled=false;}};const f=$('clubInviteForm');f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector('button');b.disabled=true;try{await api('POST','/api/clubs/'+c.id+'/invite',Object.fromEntries(new FormData(f)));toast('Convite enviado.');if(f.isConnected)openClub(c.id);}catch(e){if(f.isConnected){$('clubDetailError').textContent=e.message;b.disabled=false;}}};}
+    modal('<div class="club-detail">'+clubCover(c.cover,true)+'<h3>'+esc(c.name)+'</h3><p>'+esc(c.description|| (c.is_public?'Clube público':'Clube privado'))+'</p><div class="club-detail-actions"><button type="button" data-club-room="'+esc(c.room)+'">Entrar na sala</button><button type="button" class="sec" id="clubBack">Meus clubes</button><button type="button" class="sec" id="clubWall">Mural</button></div><section class="club-agenda"><div class="club-section-head"><h4>Programação</h4>'+(owner?'<button type="button" class="sec" id="clubSessionNew">Programar sessão</button>':'')+'</div><div id="clubDetailAgenda" class="agenda-list" data-club="'+esc(c.id)+'"></div></section>'+(owner?'<form id="clubCoverForm" class="source-form">'+coverChoices(c.cover)+'<button type="submit" class="sec">Salvar capa</button></form><form id="clubVisibilityForm" class="source-form"><label>Visibilidade<select name="visibility"><option value="private">Privado</option><option value="public">Público</option></select></label><button type="submit" class="sec">Salvar visibilidade</button></form>':'<p class="small">'+(c.is_public?'Clube público':'Clube privado')+'</p>')+'<h4>Integrantes</h4><div class="club-member"><b>'+esc(c.owner)+'</b><small>Proprietário</small></div>'+d.members.map(m=>'<div class="club-member"><b>'+esc(m.username)+'</b><small>'+ (m.status==='invited'?'Convite pendente':'Membro')+'</small>'+(owner?'<button type="button" class="sec" data-club-remove="'+esc(m.username)+'" data-club-id="'+c.id+'">Remover</button>':'')+'</div>').join('')+(owner?'<form id="clubInviteForm" class="source-form"><label>Convidar amigo<input name="username" required maxlength="20" placeholder="Nome de usuário"></label><button type="submit" class="sec">Enviar convite</button></form><p id="clubDetailError" class="err" role="alert"></p><button type="button" class="danger" data-club-delete="'+c.id+'">Excluir clube</button>':'<button type="button" class="sec" data-club-leave="'+c.id+'">Sair do clube</button>')+'</div>');
+    $('clubBack').onclick=openClubs;$('clubWall').onclick=()=>openClubWall(c);renderClubAgenda();loadClubSessions();if(owner){$('clubSessionNew').onclick=()=>openClubSessionForm(c);const cf=$('clubCoverForm');cf.onsubmit=async e=>{e.preventDefault();const b=cf.querySelector('button');b.disabled=true;try{await api('PATCH','/api/clubs/'+c.id+'/cover',Object.fromEntries(new FormData(cf)));await loadClubs();toast('Capa atualizada.');if(cf.isConnected)openClub(c.id);}catch(e){toast(e.message);b.disabled=false;}};const vf=$('clubVisibilityForm');vf.elements.visibility.value=c.is_public?'public':'private';vf.onsubmit=async e=>{e.preventDefault();const b=vf.querySelector('button');b.disabled=true;try{await api('PATCH','/api/clubs/'+c.id,Object.fromEntries(new FormData(vf)));await loadClubs();toast('Visibilidade atualizada.');if(vf.isConnected)openClub(c.id);}catch(e){toast(e.message);b.disabled=false;}};const f=$('clubInviteForm');f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector('button');b.disabled=true;try{await api('POST','/api/clubs/'+c.id+'/invite',Object.fromEntries(new FormData(f)));toast('Convite enviado.');if(f.isConnected)openClub(c.id);}catch(e){if(f.isConnected){$('clubDetailError').textContent=e.message;b.disabled=false;}}};}
   }catch(e){if(anchor.isConnected){anchor.textContent=e.message;}}
 }
 $('clubOpen').onclick=openClubs;
@@ -3920,7 +3940,7 @@ document.addEventListener('click',async e=>{
     await loadClubs();if(!$('modal').classList.contains('hide')){if(d.clubRemove)openClub(d.clubId);else if(d.clubJoin)openClub(d.clubJoin);else openClubs();}
   }catch(e){toast(e.message);b.disabled=false;}
 });
-sock.on('club-invite',({name})=>{toast('Convite para o clube '+name+'. Veja seus clubes.');loadClubs();});
+sock.on('club-invite',({name})=>{if(AUTH.user)addNotice('Convite para clube','Você recebeu um convite para '+name+'.','club');toast('Convite para o clube '+name+'. Veja seus clubes.');loadClubs();});
 setInterval(()=>{if(AUTH.user&&!document.hidden&&!$('lobby').classList.contains('hide'))loadClubs();},45000);
 function renderAcct() {
   updateNoticeBadge(); renderCatalog(); loadClubs();
@@ -3973,7 +3993,7 @@ function addNotice(title, body, kind, key='', rc='') {
 }
 function openNoticeCenter() {
   const list = getNotices();
-  const rows = list.map((n,i) => '<div class="notice-item' + (n.read ? '' : ' unread') + '"><div><b>' + esc(n.title) + '</b><small>' + esc(new Date(n.at).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})) + '</small></div><p>' + esc(n.body) + '</p>' + (n.kind === 'friends' && AUTH.user ? '<button class="sec" data-notice="'+i+'">Ver amigos</button>' : n.kind === 'invite' && /^[a-z0-9_-]{1,30}$/.test(n.rc) ? '<button class="sec" data-notice="'+i+'">Entrar na sala</button>' : n.kind === 'schedule' ? '<button class="sec" data-notice="'+i+'">Ver sessões</button>' : '') + '</div>').join('');
+  const rows = list.map((n,i) => '<div class="notice-item' + (n.read ? '' : ' unread') + '"><div><b>' + esc(n.title) + '</b><small>' + esc(new Date(n.at).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})) + '</small></div><p>' + esc(n.body) + '</p>' + (n.kind === 'friends' && AUTH.user ? '<button class="sec" data-notice="'+i+'">Ver amigos</button>' : n.kind === 'invite' && /^[a-z0-9_-]{1,30}$/.test(n.rc) ? '<button class="sec" data-notice="'+i+'">Entrar na sala</button>' : n.kind === 'club' && AUTH.user ? '<button class="sec" data-notice="'+i+'">Ver clubes</button>' : n.kind === 'schedule' ? '<button class="sec" data-notice="'+i+'">Ver sessões</button>' : '') + '</div>').join('');
   modal('<div class="notice-head"><h3>Notificações</h3>' + (list.some(n => !n.read) ? '<button type="button" id="noticeRead" class="sec">Marcar como lidas</button>' : '') + '</div><div class="notice-list">' + (rows || '<div class="notice-empty">Nenhuma notificação por enquanto.<p>Convites, pedidos de amizade e lembretes aparecem aqui.</p></div>') + '</div><p class="small">Histórico neste navegador.</p>');
   if ($('noticeRead')) $('noticeRead').onclick = () => { saveNotices(getNotices().map(n => ({...n,read:true}))); openNoticeCenter(); };
   $('mbody').querySelectorAll('[data-notice]').forEach(b => b.onclick = () => {
@@ -3985,6 +4005,7 @@ function openNoticeCenter() {
       if (joinedOnce && room !== n.rc) location.href = '/?sala=' + encodeURIComponent(n.rc);
       else if (!joinedOnce) { $('code').value = n.rc; join(); }
     } else if (n.kind === 'friends') { if (joinedOnce) openFriends(); else showLobbyRail('friends'); }
+    else if(n.kind==='club'&&AUTH.user)openClubs();
     else if (n.kind === 'schedule') { if (joinedOnce) $('bSched0').click(); else if (clubSessions.length && AUTH.user) showLobbyRail('clubCalendar'); else if (!$('sched').classList.contains('hide')) showLobbyRail('sched'); else if(AUTH.user) showLobbyRail('clubCalendar'); else $('bSched0').click(); }
   });
   $('mclose').focus();
@@ -4117,9 +4138,9 @@ async function openFriendProfile(name){
 document.addEventListener('click',e=>{const b=e.target.closest('[data-fprofile]');if(b)openFriendProfile(b.dataset.fprofile);});
 async function showProfile(tab) {
   let me; try { me = await api('GET', '/api/me'); } catch (e) { AUTH.user = null; renderAcct(); return showAuth('login'); }
-  const u = me.user, st = me.stats, T = { perfil: 'Perfil', historico: 'Histórico', favoritas: 'Favoritas', notas: 'Avaliações', conta: 'Conta' };
+  const u = me.user, st = me.stats, T = { perfil: 'Perfil', historico: 'Histórico', favoritas: 'Favoritas', notas: 'Avaliações', diario:'Diário e estreias', retrospectiva:'Retrospectiva', recomendacoes:'Recomendações', conta: 'Conta' };
   const head = '<div class="profile-banner" data-cover="'+profileCoverKey(u.cover)+'"><div class="profile-identity">' + (u.photo && PH_OK.test(u.photo) ? '<img class="profile-avatar" src="' + u.photo + '" alt="">' : '<span class="profile-avatar">' + esc(u.avatar) + '</span>') + '<div><h3>' + esc(u.username) + '</h3><p>@' + esc(u.username) + (u.status ? ' · ' + esc(u.status) : '') + '</p></div></div>' + (u.bio ? '<p class="profile-bio">' + esc(u.bio) + '</p>' : '') + '<div class="profile-actions"><button type="button" class="sec" id="rdProfileFriends">Amigos</button><button type="button" class="sec" id="rdProfileLook">Aparência</button>' + (u.isAdmin ? '<button type="button" class="sec admin-link" id="rdAdmin"><i>⚙</i> Administração</button>' : '') + '</div></div><div class="mt">' + Object.keys(T).map(t => '<button class="sec' + (t === tab ? ' on' : '') + '" data-t="' + t + '">' + T[t] + '</button>').join('') + '</div>';
-  let body = '';
+  let body = '', recommendations=[];
   if (tab === 'perfil') {
     const sessions=Math.max(0,Number(st.sessions)||0),minutes=Math.max(0,Number(st.minutes)||0),rooms=Math.max(0,Number(st.rooms)||0);
     const milestones=[['Primeira sessão',sessions,1],['Companhia de cinema',sessions,10],['Maratona',minutes,300],['Explorador de salas',rooms,5]];
@@ -4136,6 +4157,19 @@ async function showProfile(tab) {
     const f = (await api('GET', '/api/me/favorites')).rooms;
     body = f.length ? f.map(c => '<div class="hl"><b>' + esc(c) + '</b><span><button class="sec" data-go="' + esc(c) + '">Entrar</button> <button class="x" data-rm="' + esc(c) + '" aria-label="Remover">✕</button></span></div>').join('')
       : '<p class="small">Nenhuma sala favorita ainda. Use a estrela dentro da sala ou na página inicial.</p>';
+  } else if(tab==='diario'){
+    try{const data=await api('GET','/api/me/diary');const today=new Date();today.setMinutes(today.getMinutes()-today.getTimezoneOffset());const day=today.toISOString().slice(0,10);
+      const rows=(items)=>items.length?items.map(x=>'<article class="journal-row"><div><b>'+esc(x.title)+'</b><small>'+esc(x.day.split('-').reverse().join('/'))+'</small><p>'+esc(x.note||'')+'</p></div><button type="button" class="sec" data-diary-delete="'+esc(x.id)+'" aria-label="Excluir registro">Excluir</button></article>').join(''):'<p class="small">Nenhum registro.</p>';
+      body='<h4>Meu diário</h4><form id="diaryForm" class="source-form"><label>Título<input name="title" required maxlength="100"></label><label>Tipo<select name="kind"><option value="watched">Filme assistido</option><option value="release">Estreia planejada</option></select></label><label>Data<input name="day" type="date" value="'+day+'" required></label><label>Notas privadas<textarea name="note" maxlength="500" rows="2"></textarea></label><button>Salvar registro</button><p id="diaryError" class="err" role="alert"></p></form><h4>Calendário pessoal de estreias</h4><p class="small">Datas adicionadas por você, não um calendário oficial.</p>'+rows(data.entries.filter(x=>x.kind==='release').sort((a,b)=>a.day.localeCompare(b.day)))+'<h4>Filmes assistidos</h4>'+rows(data.entries.filter(x=>x.kind==='watched'));
+    }catch(e){body='<p class="err">'+esc(e.message)+'</p>';}
+  } else if(tab==='retrospectiva'){
+    try{const [d,r]=await Promise.all([api('GET','/api/me/diary'),api('GET','/api/ratings/mine')]);const year=String(new Date().getFullYear());const watched=d.entries.filter(x=>x.kind==='watched'&&x.day.startsWith(year));const top=r.movies.filter(x=>Number(x.stars)>=4).slice(0,8);
+      body='<h4>O seu cinema em '+year+'</h4><div class="stats"><div><b>'+watched.length+'</b>filmes registrados no ano</div><div><b>'+Number(st.sessions||0)+'</b>sessões no total</div><div><b>'+Number(st.minutes||0)+'</b>minutos em salas no total</div></div><h4>Seus filmes mais bem avaliados</h4>'+ratingRows(top);
+    }catch(e){body='<p class="err">'+esc(e.message)+'</p>';}
+  } else if(tab==='recomendacoes'){
+    try{const [a,b]=await Promise.all([api('GET','/api/ratings/mine'),api('GET','/api/ratings/top')]);const seen=new Set(a.movies.map(m=>+m.id));const picks=b.movies.filter(m=>!seen.has(+m.id)).slice(0,12);
+      body='<h4>Sugestões da comunidade</h4><p class="small">Filmes bem avaliados por usuários do CineSofá que você ainda não avaliou.</p>'+(picks.length?picks.map(m=>'<button type="button" class="sec journal-rec" data-rec="'+m.id+'">'+poster(m,'personal-poster')+'<span><b>'+esc(m.title)+'</b><small>★ '+esc(String(m.avg))+' · '+Number(m.n)+' votos</small></span></button>').join(''):'<p class="small">Ainda não há sugestões suficientes. Explore o catálogo.</p>');recommendations=picks;
+    }catch(e){body='<p class="err">'+esc(e.message)+'</p>';}
   } else if (tab === 'notas') {
     try{const d=await api('GET','/api/ratings/mine');body='<h4>Minhas avaliações</h4>'+ratingRows(d.movies)+'<button id="profileRate" class="sec">Avaliar outro filme</button>';}
     catch(e){body='<p class="err">'+esc(e.message)+'</p>';}
@@ -4169,6 +4203,9 @@ async function showProfile(tab) {
       catch (err) { $('merr').textContent = err.message; }
     };
   }
+  if($('diaryForm'))$('diaryForm').onsubmit=async e=>{e.preventDefault();const form=e.target,b=form.querySelector('button');b.disabled=true;try{await api('POST','/api/me/diary',Object.fromEntries(new FormData(form)));if(form.isConnected)showProfile('diario');}catch(err){if(form.isConnected){$('diaryError').textContent=err.message;b.disabled=false;}}};
+  $('mbody').querySelectorAll('[data-diary-delete]').forEach(b=>b.onclick=async()=>{if(!confirm('Excluir este registro?'))return;try{await api('DELETE','/api/me/diary/'+b.dataset.diaryDelete,{});if(b.isConnected)showProfile('diario');}catch(e){toast(e.message);}});
+  $('mbody').querySelectorAll('[data-rec]').forEach(b=>b.onclick=()=>{const m=recommendations.find(x=>+x.id===+b.dataset.rec);if(m)openCatalogMovie(m);});
   if($('profileRate'))$('profileRate').onclick=()=>openRate('');
   if (tab === 'favoritas') {
     $('mbody').querySelectorAll('[data-go]').forEach(b => b.onclick = () => { closeModal(); $('code').value = b.dataset.go; join(); });
@@ -4378,7 +4415,7 @@ async function shareFailure(id){
   if(shareRetry===0&&HAS_RELAY&&(!m||m.strategy==='auto')){
     shareRetry++;requestShareRetry(id,'relay');return;
   }
-  if(shareRetry<=1&&HAS_RELAY&&tcpIceServers().length&&m?.strategy==='relay'){
+  if(shareRetry<=1&&HAS_RELAY&&tcpIceServers().length&&(m?.strategy==='relay'||(!m&&shareRetry===1))){
     shareRetry=2;requestShareRetry(id,'tcp');return;
   }
   if(!HAS_RELAY&&shareRetry===0){shareRetry=1;requestShareRetry(id,'auto');return;}
@@ -4387,6 +4424,7 @@ async function shareFailure(id){
 }
 function shareActive(id){
   if(!id || id===sock.id || stream)return;
+  if(currentSharer===id&&shareMeta.get(id)?.hasFrame&&!shareMeta.get(id)?.stalled)return;
   if(currentSharer!==id){
     if(currentSharer)closeSharePeer(currentSharer);
     currentSharer=id;shareRetry=0;shareRetrying=false;lastShareRetry=0;
@@ -4395,14 +4433,14 @@ function shareActive(id){
   clearTimeout(shareWait);shareWait=setTimeout(()=>{shareRetrying=false;shareFailure(id);},18000);
 }
 sock.on('share-active',({id})=>shareActive(id));
-addEventListener('online',()=>{if(currentSharer&&!stream&&!shareMeta.get(currentSharer)?.hasFrame)requestShareRetry(currentSharer,false);});
+addEventListener('online',()=>{const m=shareMeta.get(currentSharer);if(currentSharer&&!stream&&(!m?.hasFrame||m.stalled||m.pc.connectionState!=='connected')){shareRetry=0;lastShareRetry=0;requestShareRetry(currentSharer,'auto');}});
 function mk(id,session,sender,strategy='auto'){
   if(strategy===true)strategy='relay';if(strategy===false)strategy='auto';
   if(!HAS_RELAY)strategy='auto';
   const tcp=tcpIceServers();
   if(strategy==='tcp'&&!tcp.length)strategy='relay';
   const relay=strategy!=='auto';
-  const pc=new RTCPeerConnection({iceServers:strategy==='tcp'?tcp:ICE,iceTransportPolicy:relay&&(!sender||strategy==='tcp')?'relay':'all'});
+  const pc=new RTCPeerConnection({iceServers:strategy==='tcp'?tcp:ICE,iceTransportPolicy:relay?'relay':'all'});
   const m={id,session,sender,relay,strategy,pc,pending:[],outgoing:[],sent:false,ready:false,draining:false,remoteStream:new MediaStream(),candidateCounts:{host:0,srflx:0,relay:0,other:0},iceErrors:new Set()};
   peers[id]=pc;shareMeta.set(id,m);
   const key=id+'|'+session;
@@ -4480,7 +4518,7 @@ function sendDescription(m){
 }
 function shareCeiling(){
   const n=Object.keys(users).length,q=$('qual').value;
-  return q==='auto'?(n<=3?2200:n<=6?1500:n<=11?1000:650):+q;
+  const cap=q==='auto'?(n<=3?2200:n<=6?1500:n<=11?1000:650):+q;return isEconomy()?Math.min(650,cap):cap;
 }
 async function applyShareQuality(pc,requested=shareCeiling()){
   const m=[...shareMeta.values()].find(x=>x.pc===pc);
@@ -4513,8 +4551,40 @@ function diagnosticRows(){
   }).join('');
 }
 function refreshDiagnostics(){const panel=$('diagnosticBody');if(panel&&!$('modal').classList.contains('hide')){panel.innerHTML=diagnosticRows();const t=$('turnProviderState');if(t)t.textContent=HAS_RELAY?'TURN configurado · '+(tcpIceServers().length?'TCP/TLS disponível':'somente outras rotas'):'TURN indisponível · '+(iceProviderStatus.state||'sem resposta');}}
+async function testTurnRoute(output,button){
+  button.disabled=true;output.textContent='Testando acesso ao TURN…';
+  let a,b,timer,settled=false;
+  const finish=msg=>{if(settled)return;settled=true;clearTimeout(timer);a?.close();b?.close();if(output.isConnected){output.textContent=msg;button.disabled=false;}};
+  try{
+    await loadIce(true);
+    if(!HAS_RELAY)return finish('TURN indisponível: '+(iceProviderStatus.state||'sem resposta'));
+    const routes=tcpIceServers(),servers=routes.length?routes:ICE.filter(x=>/^turns?:/i.test(String(x.urls)));
+    a=new RTCPeerConnection({iceServers:servers,iceTransportPolicy:'relay'});
+    b=new RTCPeerConnection({iceServers:servers,iceTransportPolicy:'relay'});
+    const waitingA=[],waitingB=[];let countA=0,countB=0;
+    const add=(target,list,candidate)=>{if(target.remoteDescription)target.addIceCandidate(candidate).catch(()=>{});else list.push(candidate);};
+    a.onicecandidate=e=>{if(e.candidate){if(e.candidate.type==='relay')countA++;add(b,waitingB,e.candidate);}};
+    b.onicecandidate=e=>{if(e.candidate){if(e.candidate.type==='relay')countB++;add(a,waitingA,e.candidate);}};
+    const channel=a.createDataChannel('cine-sofa-route-test');
+    b.ondatachannel=e=>{e.channel.onmessage=()=>e.channel.send('ok');};
+    channel.onmessage=e=>{if(e.data==='ok')finish('TURN '+(routes.length?'TCP/TLS':'')+' funcionando: conexão de teste concluída. Isso não garante a rede do outro participante.');};
+    channel.onopen=()=>channel.send('teste');
+    timer=setTimeout(()=>finish('TURN sem resposta completa. Rotas obtidas: '+countA+' / '+countB+'. Tente outra rede ou envie este diagnóstico.'),18000);
+    await a.setLocalDescription(await a.createOffer());await b.setRemoteDescription(a.localDescription);
+    for(const c of waitingB.splice(0))await b.addIceCandidate(c).catch(()=>{});
+    await b.setLocalDescription(await b.createAnswer());await a.setRemoteDescription(b.localDescription);
+    for(const c of waitingA.splice(0))await a.addIceCandidate(c).catch(()=>{});
+  }catch(_){finish('Não foi possível completar o teste TURN.');}
+}
+function copyShareDiagnostics(){
+  const rows=[...shareMeta.values()].map(m=>({papel:m.sender?'transmissor':'espectador',estado:m.pc.connectionState,ice:m.pc.iceConnectionState,coleta:m.pc.iceGatheringState,estrategia:m.strategy,rotas:m.candidateCounts,erros:[...m.iceErrors],quadros:m.telemetry?.fps??null,rota:m.telemetry?.route??null}));
+  const result={turn:iceProviderStatus.state||'unknown',relay:HAS_RELAY,tcp:!!tcpIceServers().length,participantes:rows};
+  const text=JSON.stringify(result,null,2);navigator.clipboard?.writeText(text).then(()=>toast('Diagnóstico copiado.')).catch(()=>showDiagnosticText(text))||showDiagnosticText(text);
+}
+function showDiagnosticText(text){const field=$('shareDiagnosticCopy');if(field){field.classList.remove('hide');field.value=text;field.select();}}
 function openDiagnostics(){
-  modal('<h3>Conexão da transmissão</h3><p class="small">Medições do seu navegador. — indica dado indisponível. A latência é da conexão, não o atraso total do filme.</p><div id="diagnosticBody" class="rtc-diagnostics">'+diagnosticRows()+'</div><p class="small" id="turnProviderState"></p>');
+  modal('<h3>Conexão da transmissão</h3><p class="small">Medições do seu navegador. — indica dado indisponível. A latência é da conexão, não o atraso total do filme.</p><div id="diagnosticBody" class="rtc-diagnostics">'+diagnosticRows()+'</div><p class="small" id="turnProviderState"></p><div class="row"><button class="sec" type="button" id="testTurn">Testar conexão TURN</button><button class="sec" type="button" id="copyTurn">Copiar diagnóstico</button></div><p class="small" id="turnTestResult" role="status"></p><textarea class="hide" readonly id="shareDiagnosticCopy" aria-label="Diagnóstico de conexão"></textarea>');
+  $('testTurn').onclick=()=>testTurnRoute($('turnTestResult'),$('testTurn'));$('copyTurn').onclick=copyShareDiagnostics;
   if(currentSharer&&!stream){const b=document.createElement('button');b.type='button';b.className='sec';b.textContent='Reconectar meu vídeo';b.onclick=()=>{closeModal();$('rdShareRetry').click();};$('mbody').append(b);}
   pollShareHealth();
 }
@@ -4636,7 +4706,7 @@ function stopShare(){
   ++shareEpoch;++fileJob;clearTimeout(captureTimer);sharingActive=false;
   if(stream){stream.onaddtrack=null;stream.onremovetrack=null;stream.getTracks().forEach(t=>t.stop());stream=null;}
   closeAllSharePeers();
-  if(fileCast)v.pause();
+  if(fileCast){v.pause();if(fileURL){if(v.src===fileURL){v.removeAttribute('src');v.load();v.classList.add('hide');$('empty').classList.remove('hide');}URL.revokeObjectURL(fileURL);fileURL=null;}}
   fileCast=false;$('bCast').textContent='📡 Transmitir arquivo';
   sock.emit('share-stop');$('bShare').textContent='🖥️ Compartilhar tela';note('');shareStatus();
   if(currentSharer){const id=currentSharer;shareActive(id);sock.emit('signal',{to:id,data:{retry:true}});}

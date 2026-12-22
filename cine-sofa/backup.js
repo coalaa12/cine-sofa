@@ -8,7 +8,8 @@ const MAX = 40 * 1024 * 1024;
 // Dados duráveis da aplicação, em ordem de dependências. Sessões de login são excluídas de propósito.
 const LEGACY_TABLES = Object.freeze(['users','events','room_snap','friendships','blocks','stickers','favorites','movies','ratings','history']);
 const CLUB_TABLES = Object.freeze([...LEGACY_TABLES,'clubs','club_members']);
-const TABLES = Object.freeze([...CLUB_TABLES,'club_sessions','club_session_rsvps']);
+const AGENDA_TABLES = Object.freeze([...CLUB_TABLES,'club_sessions','club_session_rsvps']);
+const TABLES = Object.freeze([...AGENDA_TABLES,'film_diary','club_posts']);
 const quote = v => '"' + v.replace(/"/g,'""') + '"';
 async function derive(password, salt) {
   return scrypt(password, salt, 32, { N: 32768, r: 8, p: 1, maxmem: 64 * 1024 * 1024 });
@@ -60,7 +61,7 @@ async function decodeBackup(file, password) {
   try {
     const lines = plain.toString('utf8').trimEnd().split('\n');
     const manifest = JSON.parse(lines.shift());
-    if (manifest.format !== 'cine-sofa-logical-v1' || ![TABLES,CLUB_TABLES,LEGACY_TABLES].some(t=>JSON.stringify(manifest.tables)===JSON.stringify(t))) throw new Error('Versão de backup não suportada.');
+    if (manifest.format !== 'cine-sofa-logical-v1' || ![TABLES,AGENDA_TABLES,CLUB_TABLES,LEGACY_TABLES].some(t=>JSON.stringify(manifest.tables)===JSON.stringify(t))) throw new Error('Versão de backup não suportada.');
     const records = lines.map(line=>JSON.parse(line));
     for (const rec of records) if (!manifest.tables.includes(rec.table) || !rec.row || typeof rec.row!=='object' || Array.isArray(rec.row)) throw new Error('Registro de backup inválido.');
     return {manifest,records};

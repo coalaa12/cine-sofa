@@ -825,3 +825,13 @@ body.tv-mode #tvControls {display:flex;position:absolute;z-index:25;top:max(12px
   .club-calendar .club-section-head {align-items:center;}
   .club-calendar .club-section-head h2 {font-size:1.1rem;}
 }
+
+/* Journal and club wall: flexible rows, no fixed mobile columns. */
+.journal-row{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line,rgba(255,255,255,.12));min-width:0}
+.journal-row>div{min-width:0;flex:1;overflow-wrap:anywhere}
+.journal-row small,.journal-rec small{display:block;margin-top:4px;color:var(--muted,#aaa)}
+.journal-row p{margin:6px 0 0;white-space:pre-wrap}
+.journal-row button{flex-shrink:0}
+.journal-rec{display:flex;width:100%;align-items:center;gap:12px;text-align:left;margin:6px 0}
+.journal-rec>span{min-width:0;overflow-wrap:anywhere}
+html[data-economy="on"] .cat-card,html[data-economy="on"] .club-card{animation:none!important;transition:none!important}

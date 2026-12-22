@@ -10,7 +10,7 @@ const socialCookie='a'.repeat(64), tokenHash=crypto.createHash('sha256').update(
 const bobCookie='b'.repeat(64),bobHash=crypto.createHash('sha256').update(bobCookie).digest('hex');
 const clubFixture={id:'0123456789abcdef',owner_id:1,owner:'Alice',name:'Cine de sexta',description:'Filmes entre amigos',room_info:null,is_public:false,cover:'cinema'};
 let membership='invited',profileCover='cinema';
-const clubSessionFixtures=[],clubRsvps=new Map();
+const clubSessionFixtures=[],clubRsvps=new Map(),diaryFixtures=[],postFixtures=[];
 const path = require('node:path');
 let server, base;
 const fixture = path.join(__dirname,'../public/__test');
@@ -20,6 +20,12 @@ test.beforeAll(async () => {
   // All account queries are fake and never reach production.
   server=build({query:async(sql,args=[])=>{
     if(sql.includes('FROM sessions s JOIN users u')&&args[0]===tokenHash)return {rows:[{id:1,username:'Alice',username_lc:'alice',avatar:'0',bio:'',status:'',email:'test@example.invalid',msg_count:0,created_at:new Date(),share_profile:false,profile_cover:profileCover}]};
+    if(sql.startsWith('SELECT id,title,day::text,kind,note FROM film_diary'))return {rows:diaryFixtures.filter(d=>d.user_id===args[0])};
+    if(sql.startsWith('INSERT INTO film_diary')){const [id,user_id,title,day,kind,note]=args;diaryFixtures.push({id,user_id,title,day,kind,note});return {rows:[{id}]};}
+    if(sql.startsWith('DELETE FROM film_diary')){const i=diaryFixtures.findIndex(x=>x.id===args[0]&&x.user_id===args[1]);if(i<0)return{rows:[]};diaryFixtures.splice(i,1);return {rows:[{id:args[0]}]};}
+    if(sql.startsWith('SELECT p.id,p.body,p.created_at'))return{rows:postFixtures.filter(x=>x.club_id===args[0]).map(x=>({...x,mine:x.user_id===args[1]}))};
+    if(sql.startsWith('INSERT INTO club_posts')){const [id,club_id,user_id,body]=args;postFixtures.push({id,club_id,user_id,body,username:user_id===1?'Alice':'Bob',created_at:new Date()});return{rows:[{id}]};}
+    if(sql.startsWith('DELETE FROM club_posts')){const i=postFixtures.findIndex(x=>x.id===args[0]&&x.club_id===args[1]&&(x.user_id===args[2]||args[3]));if(i<0)return{rows:[]};postFixtures.splice(i,1);return{rows:[{id:args[0]}]};}
     if(sql.includes('UPDATE users SET bio = $1')){profileCover=args[5]||profileCover;return{rows:[{id:1,username:'Alice',username_lc:'alice',avatar:args[2],bio:args[0],status:args[1],profile_cover:profileCover,share_profile:args[4]}]};}
     if(sql.includes('FROM sessions s JOIN users u')&&args[0]===bobHash)return {rows:[{id:2,username:'Bob',username_lc:'bob',avatar:'1',bio:'',status:'',email:'bob@example.invalid',msg_count:0,created_at:new Date()}]};
     if(sql.includes('WHERE c.is_public AND c.owner_id<>$1'))return {rows:clubFixture.is_public&&args[0]===2&&!membership?[{id:clubFixture.id,name:clubFixture.name,description:clubFixture.description,owner:clubFixture.owner,member_count:1}]:[]};
@@ -564,6 +570,7 @@ test('file transmission negotiates with viewers including late join and stops cl
   const file=path.join(fixture,'cast.mp4');
   execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-y','-f','lavfi','-i','testsrc=size=160x90:rate=15','-f','lavfi','-i','sine=frequency=440','-t','45','-c:v','libx264','-pix_fmt','yuv420p','-c:a','aac','-movflags','+faststart',file]);
   const room='cast-'+Date.now(), contexts=[], errors=[];
+  const turn=process.env.CS_LOOPBACK_TURN?await require('./helpers/loopback-turn').startLoopbackTurn():null;
   const visitor=async(name,blockSound=false)=>{
     const ctx=await browser.newContext();contexts.push(ctx);
     if(blockSound)await ctx.addInitScript(()=>{
@@ -574,7 +581,7 @@ test('file transmission negotiates with viewers including late join and stops cl
       };
     });
     const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));
-    await p.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());
+    await p.route('**/*',r=>turn&&r.request().url().endsWith('/api/ice')?r.fulfill({json:{relay:true,iceServers:turn.iceServers,status:{state:'ok',relay:true,tcp:true,udp:false}}}):r.request().url().startsWith(base+'/')?r.continue():r.abort());
     await p.goto(base);await p.locator('#name').fill(name);await p.locator('#code').fill(room);await p.locator('#enter').click();await expect(p.locator('#room')).toBeVisible();return p;
   };
   const signaling=p=>expect.poll(()=>p.evaluate(()=>({
@@ -591,10 +598,27 @@ test('file transmission negotiates with viewers including late join and stops cl
     const late=await visitor('Late');
     await signaling(late);
     if(!process.env.CS_SIGNAL_ONLY)await frames(late);
+    if(turn){
+      const original=await viewer.evaluate(()=>shareMeta.get(currentSharer).session),originalLate=await late.evaluate(()=>shareMeta.get(currentSharer).session);
+      expect(turn.counts.allocations).toBeGreaterThanOrEqual(4);expect(turn.counts.packets).toBeGreaterThan(0);
+      await viewer.evaluate(()=>{lastShareRetry=0;requestShareRetry(currentSharer,'relay');});
+      await expect.poll(()=>viewer.evaluate(()=>shareMeta.get(currentSharer)?.session)).not.toBe(original);
+      await signaling(viewer);await frames(viewer);
+      await expect.poll(()=>late.evaluate(()=>shareMeta.get(currentSharer).session)).toBe(originalLate);
+      const beforeReconnect=await viewer.evaluate(()=>({id:sock.id,session:shareMeta.get(currentSharer).session}));
+      await viewer.evaluate(()=>{sock.disconnect();sock.connect();});
+      await expect.poll(()=>viewer.evaluate(x=>!!sock.id&&sock.id!==x.id&&!!shareMeta.get(currentSharer)?.session&&shareMeta.get(currentSharer).session!==x.session,beforeReconnect)).toBe(true);
+      await signaling(viewer);await frames(viewer);
+      await expect.poll(()=>late.evaluate(()=>shareMeta.get(currentSharer).session)).toBe(originalLate);
+      const received=()=>viewer.evaluate(async()=>{const m=shareMeta.get(currentSharer);if(!m)return {video:false,audio:false};const r=await m.pc.getStats();const streams=[...r.values()].filter(x=>x.type==='inbound-rtp');return {video:streams.some(x=>x.kind==='video'&&x.packetsReceived>0&&x.framesDecoded>0),audio:streams.some(x=>x.kind==='audio'&&x.packetsReceived>0)};});
+      await expect.poll(received,{timeout:10000}).toEqual({video:true,audio:true});
+      // Exercise the actual diagnostic with two local TURN allocations and data-channel echo.
+      await viewer.locator('#rdWatchStatus').click();await viewer.locator('#testTurn').click();await expect(viewer.locator('#turnTestResult')).toContainText('funcionando',{timeout:22000});await viewer.locator('#mclose').click();
+    }
     await host.locator('#bCast').click();
     await expect(viewer.locator('#s')).toBeHidden();await expect(late.locator('#s')).toBeHidden();
     expect(errors).toEqual([]);
-  }finally{await Promise.all(contexts.map(c=>c.close()));}
+  }finally{await Promise.all(contexts.map(c=>c.close()));if(turn)await turn.close();}
 });
 
 test('screen sharing starts, retries over configured relay and stops for mobile viewers',async({browser})=>{
@@ -610,9 +634,10 @@ test('screen sharing starts, retries over configured relay and stops for mobile 
     }});
   });
   const room='screen-'+Date.now(), errs=[];
+  const turn=process.env.CS_LOOPBACK_TURN?await require('./helpers/loopback-turn').startLoopbackTurn():null;
   const join=async(ctx,name)=>{
     const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));
-    await p.route('**/*',r=>r.request().url().endsWith('/api/ice')?r.fulfill({json:{relay:true,iceServers:[{urls:'turn:127.0.0.1:3478',username:'test',credential:'test'},{urls:'turn:127.0.0.1:3478?transport=tcp',username:'test',credential:'test'}]}}):r.request().url().startsWith(base+'/')?r.continue():r.abort());
+    await p.route('**/*',r=>r.request().url().endsWith('/api/ice')?r.fulfill({json:{relay:true,iceServers:turn?turn.iceServers:[{urls:'turn:127.0.0.1:3478',username:'test',credential:'test'},{urls:'turn:127.0.0.1:3478?transport=tcp',username:'test',credential:'test'}]}}):r.request().url().startsWith(base+'/')?r.continue():r.abort());
     await p.goto(base);if(await p.locator('#rdMobileEntry').isVisible())await p.locator('#rdMobileEntry').click();
     await p.locator('#name').fill(name);await p.locator('#code').fill(room);await p.locator('#enter').click();await expect(p.locator('#room')).toBeVisible();return p;
   };
@@ -629,13 +654,14 @@ test('screen sharing starts, retries over configured relay and stops for mobile 
     await expect.poll(()=>state(other)).toEqual({stable:true,relay:false});
     const originalOther=await other.evaluate(()=>shareMeta.get(currentSharer).session);
     const originalViewer=await viewer.evaluate(()=>shareMeta.get(currentSharer).session);
-    await expect(viewer.locator('#shareOverlay')).toBeVisible();
-    await expect(viewer.locator('#rdWatchLabel')).toHaveText('Aguardando transmissão');
-    await viewer.locator('#shareOverlayAction').click();
+    const frames=()=>expect.poll(()=>viewer.locator('#s').evaluate(v=>v.videoWidth>0&&!v.paused),{timeout:15000}).toBe(true);
+    if(turn){await frames();await expect(viewer.locator('#shareOverlay')).toBeHidden();await viewer.evaluate(()=>requestShareRetry(currentSharer,'relay'));}
+    else {await expect(viewer.locator('#shareOverlay')).toBeVisible();await expect(viewer.locator('#rdWatchLabel')).toHaveText('Aguardando transmissão');await viewer.locator('#shareOverlayAction').click();}
     await expect.poll(()=>state(viewer)).toEqual({stable:true,relay:true});
     await expect.poll(()=>viewer.evaluate(()=>shareMeta.get(currentSharer).session)).not.toBe(originalViewer);
     await expect.poll(()=>other.evaluate(()=>shareMeta.get(currentSharer).session)).toBe(originalOther);
-    await expect.poll(()=>state(host)).toEqual({stable:true,relay:false});
+    await expect.poll(()=>state(host)).toEqual({stable:true,relay:true});
+    if(turn)await frames();
     // Force the next bounded retry without waiting for the full production timeout.
     await viewer.evaluate(()=>{lastShareRetry=0;shareRetry=1;shareFailure(currentSharer);});
     await expect.poll(()=>viewer.evaluate(()=>shareMeta.get(currentSharer)?.strategy)).toBe('tcp');
@@ -644,14 +670,19 @@ test('screen sharing starts, retries over configured relay and stops for mobile 
     expect(tcpState).toEqual({policy:'relay',onlyTcp:true});
     await expect.poll(()=>host.evaluate(()=>[...shareMeta.values()].some(m=>m.strategy==='tcp'&&m.pc.getConfiguration().iceTransportPolicy==='relay'))).toBe(true);
     await expect.poll(()=>other.evaluate(()=>shareMeta.get(currentSharer).session)).toBe(originalOther);
-    // Both sides negotiated the retry; actual TURN media is not available on the isolated test network.
+    const beforeReconnect=await viewer.evaluate(()=>({id:sock.id,session:shareMeta.get(currentSharer).session}));
+    await viewer.evaluate(()=>{sock.disconnect();sock.connect();});
+    await expect.poll(()=>viewer.evaluate(x=>!!sock.id&&sock.id!==x.id&&[...shareMeta.values()].some(m=>m.session!==x.session&&m.ready&&m.pc.signalingState==='stable'),beforeReconnect)).toBe(true);
+    if(turn)await frames();
+    await expect.poll(()=>other.evaluate(()=>shareMeta.get(currentSharer).session)).toBe(originalOther);
+    if(turn){await frames();expect(turn.counts.packets).toBeGreaterThan(0);}
     await host.locator('#shareAction').click();
     await expect(viewer.locator('#s')).toBeHidden();
     await expect(viewer.locator('#shareStatus')).toBeHidden();
     await expect(viewer.locator('#shareOverlay')).toBeHidden();
     await expect(viewer.locator('#rdShareRetry')).toBeHidden();
     expect(errs).toEqual([]);
-  }finally{await hostCtx.close();await viewerCtx.close();}
+  }finally{await hostCtx.close();await viewerCtx.close();if(turn)await turn.close();}
 });
 
 test('profile cover selection previews and persists approved images only',async({browser,request})=>{
@@ -749,4 +780,25 @@ test('mobile chat mentions select the recipient and voice control is independent
     await bia.locator('#voiceMute').click();await expect.poll(()=>bia.locator('#va-test').evaluate(a=>a.muted)).toBe(true);
     await expect.poll(()=>bia.locator('#v').evaluate(v=>v.muted)).toBe(false);
   }finally{for(const ctx of contexts)await ctx.close();}
+});
+
+test('private diary and club wall: access boundaries and mobile economy preference',async({request,browser})=>{
+  const alice={cookie:'cs_sid='+socialCookie,'x-cs':'1'},bob={cookie:'cs_sid='+bobCookie,'x-cs':'1'};
+  const data={title:'Teste de cinema',day:'2026-12-21',kind:'watched',note:'Privado'};
+  expect((await request.post(base+'/api/me/diary',{headers:alice,data:{...data,day:'2026-02-30'}})).status()).toBe(400);
+  const result=await request.post(base+'/api/me/diary',{headers:alice,data});expect(result.status()).toBe(201);const {id}=await result.json();
+  expect((await (await request.get(base+'/api/me/diary',{headers:bob})).json()).entries).toEqual([]);
+  expect((await request.delete(base+'/api/me/diary/'+id,{headers:bob})).status()).toBe(404);
+  const url=base+'/api/clubs/'+clubFixture.id+'/posts';membership='invited';
+  expect((await request.get(url,{headers:bob})).status()).toBe(404);
+  expect((await request.post(url,{headers:bob,data:{body:'sem acesso'}})).status()).toBe(404);
+  const post=await request.post(url,{headers:alice,data:{body:'Uma sessão em breve'}});expect(post.status()).toBe(201);
+  const pid=(await post.json()).id;membership='accepted';
+  expect((await (await request.get(url,{headers:bob})).json()).posts[0].body).toBe('Uma sessão em breve');
+  expect((await request.delete(url+'/'+pid,{headers:bob})).status()).toBe(404);
+  const ctx=await browser.newContext({viewport:{width:360,height:740},isMobile:true,hasTouch:true,reducedMotion:'reduce'});const errs=[];
+  try{await ctx.addCookies([{name:'cs_sid',value:socialCookie,url:base}]);const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));await p.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());await p.goto(base);await p.locator('#bProfile').click();await p.locator('[data-t="diario"]').click();await expect(p.locator('.journal-row')).toContainText('Teste de cinema');await p.locator('[data-t="retrospectiva"]').click();await expect(p.locator('#mbody')).toContainText('O seu cinema em');await p.locator('#rdProfileLook').click();await p.locator('#apEconomy').selectOption('on');await p.locator('#apApply').click();await expect(p.locator('html')).toHaveAttribute('data-economy','on');await p.reload();await expect(p.locator('html')).toHaveAttribute('data-economy','on');expect(errs).toEqual([]);
+  }finally{await ctx.close();}
+  expect((await request.delete(url+'/'+pid,{headers:alice})).status()).toBe(200);
+  expect((await request.delete(base+'/api/me/diary/'+id,{headers:alice})).status()).toBe(200);
 });
