@@ -833,7 +833,7 @@ input[type=date],input[type=time]{color-scheme:dark}
 <link rel="stylesheet" href="/redesign.css?v=mobile-4">
 <link rel="stylesheet" href="/vendor/swiper-14.5.0.css">
 <link rel="stylesheet" href="/visual-effects.css?v=9">
-<link rel="stylesheet" href="/lobby.css?v=studio-5">
+<link rel="stylesheet" href="/lobby.css?v=studio-6">
 <link rel="stylesheet" href="/cinema-club.css?v=4">
 </head>
 <body>
@@ -2453,7 +2453,7 @@ function abrirAparencia() {
     season: apGet('cs-season') || 'auto',
     ambient: apGet('cs-ambient') !== 'off',
     cards: apGet('cs-card-motion') !== 'off', motion: document.documentElement.dataset.motion || 'cinematic',
-    economy: apGet('cs-economy')||'auto', photo: bgData, veil: +apGet('cs-veil') || 78, blur: +apGet('cs-blur') || 0
+    economy: apGet('cs-economy')||'auto', wake:apGet('cs-wake-lock')!=='off', photo: bgData, veil: +apGet('cs-veil') || 78, blur: +apGet('cs-blur') || 0
   };
   const dots = cs => cs.map(c => '<span style="background:' + c + '"></span>').join('');
   modal('<div class="ap-view"><header class="ap-heading"><span class="ap-symbol">' + ic('palette') + '</span><div><h3 id="apTitle">Aparência e Temas</h3><p>Personalize o clima da sua sala de cinema</p></div></header>' +
@@ -2465,6 +2465,7 @@ function abrirAparencia() {
     AP_PRESETS.map(([label,c]) => '<button type="button" class="ap-preset" data-ap-color="' + c + '" style="--preset:' + c + '" title="' + label + '" aria-label="' + label + '" aria-pressed="false"></button>').join('') +
     '</div></div></section><section class="ap-section"><h4>Efeitos e conforto visual</h4><div class="ap-effects">' +
     '<label class="ap-motion-field"><span>Modo econômico</span><select id="apEconomy"><option value="auto">Automático (economia do navegador)</option><option value="on">Ligado</option><option value="off">Desligado</option></select><small>Reduz animações, imagens e qualidade em transmissões compatíveis.</small></label>' +
+    ('wakeLock' in navigator?'<label class="ap-effect"><span><b>Manter tela ligada</b><small>Durante o vídeo, exceto no modo econômico</small></span><input id="apWake" type="checkbox"'+(draft.wake?' checked':'')+'></label>':'') +
     '<label class="ap-effect"><span><b>Luz ambiente no player</b><small>Cores do vídeo quando disponíveis; brilho fixo nos players externos</small></span><input id="apAmbient" type="checkbox"' + (draft.ambient ? ' checked' : '') + '></label>' +
     '<label class="ap-effect"><span><b>Animações nos cards</b><small>Transições suaves no catálogo</small></span><input id="apCards" type="checkbox"' + (draft.cards ? ' checked' : '') + '></label><label class="ap-motion-field"><b>Intensidade das animações</b><select id="apMotion"><option value="cinematic">Cinematográfica</option><option value="subtle">Suave</option><option value="off">Desligada</option></select><small>Respeita a preferência de movimento reduzido do aparelho.</small></label></div></section>' +
     '<details class="ap-more ap-photo"><summary>Foto de fundo</summary><div class="ap-photo-row"><div class="ap-thumb" id="apThumb" aria-hidden="true"></div><div class="aprow"><button type="button" class="sec" id="apPick">' + (draft.photo ? 'Trocar foto' : 'Escolher foto') + '</button><button type="button" class="sec' + (draft.photo ? '' : ' hide') + '" id="apDel">Remover foto</button></div></div>' +
@@ -2496,7 +2497,7 @@ function abrirAparencia() {
   $('apColor').oninput = e => chooseColor(e.target.value);
   $('apColor').onchange = e => chooseColor(e.target.value);
   view.querySelectorAll('[data-ap-color]').forEach(b => b.onclick = () => chooseColor(b.dataset.apColor));
-  $('apSeason').onchange=e=>draft.season=e.target.value;$('apEconomy').onchange=e=>draft.economy=e.target.value;
+  $('apSeason').onchange=e=>draft.season=e.target.value;$('apEconomy').onchange=e=>draft.economy=e.target.value;if($('apWake'))$('apWake').onchange=e=>draft.wake=e.target.checked;
   $('apAmbient').onchange = e => draft.ambient = e.target.checked;
   $('apCards').onchange = e => draft.cards = e.target.checked;
   $('apMotion').value = draft.motion; $('apMotion').onchange = e => draft.motion = e.target.value;
@@ -2517,7 +2518,7 @@ function abrirAparencia() {
     apSet('cs-season',draft.season);window.CineVisual?.setSeason(draft.season);
     apSet('cs-ambient', draft.ambient ? 'on' : 'off');
     apSet('cs-card-motion', draft.cards ? 'on' : 'off');
-    apSet('cs-motion', draft.motion); applyEffects(draft.ambient, draft.cards, draft.motion);apSet('cs-economy',draft.economy);applyEconomy();renderCatalog();
+    apSet('cs-motion', draft.motion); applyEffects(draft.ambient, draft.cards, draft.motion);apSet('cs-economy',draft.economy);apSet('cs-wake-lock',draft.wake?'on':'off');applyEconomy();window.CineDevice?.syncWake();renderCatalog();
     apSet('cs-veil', String(draft.veil)); apSet('cs-blur', String(draft.blur));
     if (draft.photo !== bgData) {
       bgData = draft.photo;
@@ -3833,7 +3834,9 @@ async function openAdmin() {
     const metric=(v,l)=>'<div class="admin-metric"><b>'+esc(Number(v||0).toLocaleString('pt-BR'))+'</b><span>'+l+'</span></div>';
     const expiry=d.database_expiry?'<div class="admin-alert"><b>Atenção ao banco gratuito</b><p>Vencimento informado: '+esc(new Date(d.database_expiry+'T12:00:00').toLocaleDateString('pt-BR'))+'. Exporte os dados antes dessa data e organize a migração.</p></div>':'';
     const last=(()=>{try{return localStorage.getItem('cs-admin-last-backup:'+AUTH.user.id)||'';}catch(_){return '';}})();
-    modal('<div class="admin-view"><div class="admin-top"><div><h3>Administração</h3><p>Visão geral do Cine Sofá</p></div><button id="adminRefresh" class="sec">Atualizar</button></div><div class="admin-metrics">'+metric(d.registered,'Contas cadastradas')+metric(d.new_users,'Novas nos últimos 7 dias')+metric(d.online_accounts,'Contas online')+metric(d.active_rooms,'Salas ativas')+metric(d.public_rooms,'Salas públicas')+metric(d.connected,'Conexões ao vivo')+metric(d.sessions,'Sessões registradas')+metric(d.ratings,'Avaliações')+'</div><div class="admin-backup"><h4>Backup seguro</h4><div class="admin-db"><span>Banco de dados</span><b>'+esc((Number(d.database_bytes)/1048576).toFixed(1).replace('.',','))+' MB</b></div>'+expiry+'<p>Exporte os dados persistidos em um arquivo criptografado. A senha de exportação é necessária para restaurar; as sessões de login não são incluídas.</p><p class="small" id="adminLast">'+(last?'Última exportação neste navegador: '+esc(new Date(last).toLocaleString('pt-BR')):'Nenhuma exportação registrada neste navegador.')+'</p><button type="button" id="adminBackupOpen">Criar backup criptografado</button><p class="small">O backup automático externo exige configuração do destino seguro. Não está ativo por padrão.</p></div></div>');
+    const perf=d.quality, perfLabels={LCP:'Carregamento (LCP)',INP:'Resposta ao toque (INP)',CLS:'Estabilidade (CLS)',TTFB:'Resposta inicial (TTFB)'};
+    const perfHtml=perf?'<section class="admin-backup"><h4>Qualidade do site</h4><p class="small">Amostras anônimas desde o último reinício. P75: valor que 75% das medições não ultrapassam.</p><div class="admin-metrics">'+Object.entries(perfLabels).map(([k,label])=>{const m=perf.metrics[k];return '<div class="admin-metric"><b>'+(m?.samples?esc(Number(m.p75).toLocaleString('pt-BR',{maximumFractionDigits:k==='CLS'?3:0}))+(k==='CLS'?'':' ms'):'—')+'</b><span>'+label+' · '+(m?.samples||0)+' amostras</span></div>';}).join('')+metric(perf.client_errors,'Erros no navegador')+metric(perf.server_errors,'Erros internos')+'</div><p class="small">Sentry: '+(perf.sentry?'configurado':'não configurado (registros locais ativos)')+'</p></section>':'';
+    modal('<div class="admin-view"><div class="admin-top"><div><h3>Administração</h3><p>Visão geral do Cine Sofá</p></div><button id="adminRefresh" class="sec">Atualizar</button></div><div class="admin-metrics">'+metric(d.registered,'Contas cadastradas')+metric(d.new_users,'Novas nos últimos 7 dias')+metric(d.online_accounts,'Contas online')+metric(d.active_rooms,'Salas ativas')+metric(d.public_rooms,'Salas públicas')+metric(d.connected,'Conexões ao vivo')+metric(d.sessions,'Sessões registradas')+metric(d.ratings,'Avaliações')+'</div>'+perfHtml+'<div class="admin-backup"><h4>Backup seguro</h4><div class="admin-db"><span>Banco de dados</span><b>'+esc((Number(d.database_bytes)/1048576).toFixed(1).replace('.',','))+' MB</b></div>'+expiry+'<p>Exporte os dados persistidos em um arquivo criptografado. A senha de exportação é necessária para restaurar; as sessões de login não são incluídas.</p><p class="small" id="adminLast">'+(last?'Última exportação neste navegador: '+esc(new Date(last).toLocaleString('pt-BR')):'Nenhuma exportação registrada neste navegador.')+'</p><button type="button" id="adminBackupOpen">Criar backup criptografado</button><p class="small">O backup automático externo exige configuração do destino seguro. Não está ativo por padrão.</p></div></div>');
     $('adminRefresh').onclick=openAdmin;$('adminBackupOpen').onclick=openBackupForm;
   }catch(e){ if(seq===adminSequence&&$('mbody').firstElementChild===anchor)modal('<h3>Administração</h3><p class="err">'+esc(e.message)+'</p>');}
 }
@@ -4154,13 +4157,13 @@ sock.on('invite', ({ from, room: rc }) => {
     if (!joinedOnce) { $('code').value = rc; if ($('name').value.trim()) join(); else { $('lobby').classList.add('entry-open'); $('name').focus(); toast('Digite seu nome para entrar.'); } }
   };
 });
-sock.on('invite-sent', ({ username, n }) => { const b = document.querySelector('#minv [data-iv="' + username.toLowerCase() + '"]'); if (b) { b.textContent = n ? 'Convite enviado' : 'Não está online'; b.disabled = true; } });
+sock.on('invite-sent', ({ username, n }) => { const b = document.querySelector('#minv [data-iv="' + username.toLowerCase() + '"]'); if (b) { b.textContent = n ? 'Convite enviado' : 'Indisponível'; b.disabled = true; } });
 document.addEventListener('click', async e => {
   if (!e.target.closest('#bInvite')) return;
   let d; try { d = await api('GET', '/api/friends'); } catch (er) { return toast(er.message); }
-  FR = d; const on = d.friends.filter(u => u.online && u.room !== room);
-  modal('<h3>Convidar amigos</h3>' + (on.length ? '<div class="frl" id="minv">' + on.map(u => '<div class="frr">' + frAvaOn(u, true) + '<span class="fn">' + esc(u.username) + (u.room ? ' <small class="small">(em outra sala)</small>' : '') + '</span><button type="button" data-iv="' + esc(u.username.toLowerCase()) + '">Convidar</button></div>').join('') + '</div>'
-    : '<p class="small">Nenhum amigo online agora.' + (d.friends.length ? '' : ' Adicione amigos na página inicial.') + ' Você também pode copiar o link da sala e mandar por mensagem.</p>'));
+  FR = d; const on = d.friends.filter(u => (u.online||u.pushAvailable) && u.room !== room);
+  modal('<h3>Convidar amigos</h3>' + (on.length ? '<div class="frl" id="minv">' + on.map(u => '<div class="frr">' + frAvaOn(u, u.online) + '<span class="fn">' + esc(u.username) + (u.room ? ' <small class="small">(em outra sala)</small>' : !u.online&&u.pushAvailable?' <small class="small">(por notificação)</small>':'') + '</span><button type="button" data-iv="' + esc(u.username.toLowerCase()) + '">Convidar</button></div>').join('') + '</div>'
+    : '<p class="small">Nenhum amigo disponível para receber convites agora.' + (d.friends.length ? '' : ' Adicione amigos na página inicial.') + ' Você também pode copiar o link da sala e mandar por mensagem.</p>'));
   const box = $('minv'); if (box) box.onclick = ev => { const b = ev.target.closest('[data-iv]'); if (!b || b.disabled) return; sock.emit('invite', b.dataset.iv); b.textContent = 'Enviando…'; b.disabled = true; setTimeout(() => { if (b.textContent === 'Enviando…') { b.textContent = 'Convidar'; b.disabled = false; } }, 4000); };
 });
 async function pullFavs() {
@@ -4188,6 +4191,44 @@ async function openFriendProfile(name){
   }catch(e){if($('friendProfileLoad')===marker&&!$('modal').classList.contains('hide')){modal('<h3>Perfil de '+esc(name)+'</h3><p>'+esc(e.message)+'</p><button id="friendProfileBack" class="sec">Voltar aos amigos</button>');back();}}
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-fprofile]');if(b)openFriendProfile(b.dataset.fprofile);});
+function pushKey(value){const raw=atob(value.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-value.length%4)%4));return Uint8Array.from(raw,c=>c.charCodeAt(0));}
+async function bindPushSettings(){
+  const b=$('profilePush'), status=$('profilePushStatus'), uid=AUTH.user?.id;
+  if(!b||!status)return;
+  const live=()=>b.isConnected&&AUTH.user?.id===uid;
+  if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)){b.textContent='Indisponível neste navegador';status.textContent='No iPhone, tente instalar o Cine Sofá na tela de início.';return;}
+  let reg,sub,config;
+  try{
+    [reg,config]=await Promise.all([Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>setTimeout(()=>reject(new Error('Aguarde o aplicativo terminar de carregar e abra a conta novamente.')),5000))]),api('GET','/api/push/config')]);
+    if(!live())return;
+    if(!config.available){b.textContent='Avisos indisponíveis';return;}
+    sub=await reg.pushManager.getSubscription();if(!live())return;
+    // A browser subscription may belong to a previous session. The server
+    // confirms the current session before the control claims it is active.
+    const registered=sub?await api('POST','/api/push/status',{endpoint:sub.endpoint}).catch(()=>({active:false})):{active:false};
+    if(!live())return;
+    let active=!!registered.active;
+    const draw=()=>{b.textContent=active?'Desativar avisos':'Ativar avisos';b.disabled=false;b.setAttribute('aria-pressed',String(active));status.textContent=active?'Avisos ativos neste aparelho.':'Avisos desligados para esta sessão.';};
+    draw();
+    b.onclick=async()=>{
+      b.disabled=true;status.textContent='Atualizando…';
+      try{
+        if(active){await api('DELETE','/api/push/subscribe',{endpoint:sub.endpoint});await sub.unsubscribe().catch(()=>{});sub=null;active=false;}
+        else{
+          let permission=Notification.permission;if(permission==='default')permission=await Notification.requestPermission();
+          if(permission!=='granted')throw new Error('Permissão não concedida. Libere os avisos nas configurações do navegador.');
+          sub=await reg.pushManager.getSubscription();
+          const newKey=pushKey(config.publicKey);
+          if(sub&&sub.options?.applicationServerKey){const oldKey=new Uint8Array(sub.options.applicationServerKey);if(oldKey.length!==newKey.length||oldKey.some((x,i)=>x!==newKey[i])){await sub.unsubscribe();sub=null;}}
+          if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:newKey});
+          if(!live())return;
+          await api('POST','/api/push/subscribe',sub.toJSON());active=true;
+        }
+        if(live())draw();
+      }catch(e){if(live()){b.disabled=false;status.textContent=e.message||'Não foi possível atualizar os avisos.';}}
+    };
+  }catch(e){if(live()){b.textContent='Avisos indisponíveis';status.textContent=e.message;}}
+}
 async function showProfile(tab) {
   let me; try { me = await api('GET', '/api/me'); } catch (e) { AUTH.user = null; renderAcct(); return showAuth('login'); }
   const u = me.user, st = me.stats, T = { perfil: 'Perfil', historico: 'Histórico', favoritas: 'Favoritas', notas: 'Avaliações', diario:'Diário e estreias', retrospectiva:'Retrospectiva', recomendacoes:'Recomendações', conta: 'Conta' };
@@ -4227,6 +4268,7 @@ async function showProfile(tab) {
     catch(e){body='<p class="err">'+esc(e.message)+'</p>';}
   } else {
     body = '<p>Email: <b>' + esc(u.email) + '</b></p><p class="small">Conta criada em ' + esc(new Date(u.since).toLocaleDateString('pt-BR')) + '</p>' +
+      '<section class="push-settings"><h4>Avisos com o site fechado</h4><p class="small">Receba convites, pedidos de amizade e novas sessões de clubes neste aparelho. O conteúdo das conversas não é enviado.</p><button type="button" class="sec" id="profilePush" disabled>Verificando…</button><p class="small" id="profilePushStatus" role="status"></p></section>' +
       '<div class="row"><a class="btn" href="/api/me/export" download>Exportar meus dados</a><button class="sec" id="bout">Sair da conta</button></div>' +
       '<p class="small" style="margin-top:18px">Excluir a conta apaga seu perfil, histórico, favoritas, notas, figurinhas, amigos e bloqueios. Não dá para desfazer.</p><button class="danger" id="bdel">Excluir minha conta</button>';
   }
@@ -4269,7 +4311,8 @@ async function showProfile(tab) {
     });
   }
   if (tab === 'conta') {
-    $('bout').onclick = async () => { await api('POST', '/api/logout', {}).catch(() => {}); AUTH.user = null; $('name').value = ''; closeModal(); renderAcct(); reconnect(); toast('Você saiu da conta.'); };
+    bindPushSettings();
+    $('bout').onclick = async () => {const b=$('bout');b.disabled=true;try{await api('POST','/api/logout',{});AUTH.user=null;$('name').value='';closeModal();renderAcct();reconnect();toast('Você saiu da conta.');}catch(e){if(b.isConnected)b.disabled=false;toast('Não consegui sair da conta. Tente novamente com internet.');}};
     $('bdel').onclick = async () => {
       const pw = prompt('Digite sua senha para confirmar a exclusão da conta:'); if (!pw) return;
       try { await api('DELETE', '/api/me', { password: pw }); AUTH.user = null; $('name').value = ''; closeModal(); renderAcct(); reconnect(); toast('Conta excluída.'); }
@@ -4924,5 +4967,8 @@ function stopShare(){
 <div id="invbar" class="hide" role="alert"></div>
 <p id="guideStatus" class="guide-status" role="status" hidden></p>
 <script defer src="/cine-guide.js"></script>
+<script defer src="/vendor/web-vitals-6.2.3.js"></script>
+<script defer src="/quality.js?v=1"></script>
+<script defer src="/mobile-media.js?v=1"></script>
 </body>
 </html>

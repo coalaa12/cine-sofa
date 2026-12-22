@@ -189,3 +189,10 @@ html:is(:not([data-theme]),[data-theme=""]){--bg:#131416;--panel:#1b1d20;--card:
 #lobby #acct #bProfile {min-width:0;max-width:100%; overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 #send:disabled {opacity:.55; cursor:wait;}
 #offline {overflow-wrap:anywhere; padding-top:max(.55em,env(safe-area-inset-top));}
+
+/* Account notifications, clear and compact on narrow screens. */
+.push-settings {margin:18px 0;padding:16px;border:1px solid var(--line);border-radius:8px;}
+.push-settings h4 {margin:0 0 6px;}
+.push-settings p {margin:0 0 10px;overflow-wrap:anywhere;}
+.push-settings p:last-child {margin:8px 0 0;}
+.push-settings button {min-height:44px;max-width:100%;white-space:normal;}

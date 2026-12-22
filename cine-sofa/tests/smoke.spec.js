@@ -10,6 +10,7 @@ const socialCookie='a'.repeat(64), tokenHash=crypto.createHash('sha256').update(
 const bobCookie='b'.repeat(64),bobHash=crypto.createHash('sha256').update(bobCookie).digest('hex');
 const clubFixture={id:'0123456789abcdef',owner_id:1,owner:'Alice',name:'Cine de sexta',description:'Filmes entre amigos',room_info:null,is_public:false,cover:'cinema'};
 let membership='invited',profileCover='cinema';
+let pushFixtureKeys=null;const pushFixtureSubs=new Map();
 const clubSessionFixtures=[],clubRsvps=new Map(),diaryFixtures=[],postFixtures=[];
 const path = require('node:path');
 let server, base;
@@ -19,6 +20,11 @@ test.beforeAll(async () => {
   execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-y','-f','lavfi','-i','testsrc=size=160x90:rate=10','-t','5','-c:v','libx264','-pix_fmt','yuv420p','-g','10','-f','hls','-hls_time','1','-hls_list_size','0',path.join(fixture,'test.m3u8')]);
   // All account queries are fake and never reach production.
   server=build({query:async(sql,args=[])=>{
+    if(sql.startsWith('INSERT INTO push_vapid')){pushFixtureKeys ||= {public_key:args[0],private_key:args[1]};return{rows:[]};}
+    if(sql.startsWith('SELECT public_key,private_key FROM push_vapid'))return{rows:pushFixtureKeys?[pushFixtureKeys]:[]};
+    if(sql.startsWith('INSERT INTO push_subscriptions')){pushFixtureSubs.set(args[0],{endpoint:args[0],session_hash:args[1],user_id:args[2]});return{rows:[{endpoint:args[0]}]};}
+    if(sql.startsWith('SELECT 1 FROM push_subscriptions WHERE endpoint'))return{rows:pushFixtureSubs.get(args[0])?.session_hash===args[1]?[{}]:[]};
+    if(sql.startsWith('DELETE FROM push_subscriptions WHERE endpoint')&& pushFixtureSubs.get(args[0])?.session_hash===args[1]){pushFixtureSubs.delete(args[0]);return{rows:[]};}
     if(sql.includes('FROM sessions s JOIN users u')&&args[0]===tokenHash)return {rows:[{id:1,username:'Alice',username_lc:'alice',avatar:'0',bio:'',status:'',email:'test@example.invalid',msg_count:0,created_at:new Date(),share_profile:false,profile_cover:profileCover}]};
     if(sql.startsWith('SELECT id,title,day::text,kind,note FROM film_diary'))return {rows:diaryFixtures.filter(d=>d.user_id===args[0])};
     if(sql.startsWith('INSERT INTO film_diary')){const [id,user_id,title,day,kind,note]=args;diaryFixtures.push({id,user_id,title,day,kind,note});return {rows:[{id}]};}
@@ -1018,5 +1024,151 @@ test('chat preserves drafts during disconnection and clears after confirmed deli
     await p.locator('#msg').press('Enter');
     await expect(p.locator('#log .mtext')).toHaveText('Mensagem preservada');await expect(p.locator('#msg')).toHaveValue('');
     await expect(p.locator('#send')).toBeEnabled();
+  }finally{await ctx.close();}
+});
+
+test('quality endpoint rejects unsafe metrics and requires same-origin requests',async({request})=>{
+  const endpoint=base+'/api/quality',headers={'x-cs':'1','X-Forwarded-For':'198.51.100.90'};
+  expect((await request.post(endpoint,{data:{metric:'LCP',value:2300}})).status()).toBe(403);
+  expect((await request.post(endpoint,{headers:{...headers,origin:'https://other.invalid'},data:{metric:'LCP',value:2300}})).status()).toBe(403);
+  expect((await request.post(endpoint,{headers,data:{metric:'LCP',value:2300}})).status()).toBe(204);
+  expect((await request.post(endpoint,{headers,data:{metric:'user_email',value:1}})).status()).toBe(400);
+  expect((await request.post(endpoint,{headers,data:{metric:'LCP',value:Infinity}})).status()).toBe(400);
+  expect((await request.get(base+'/vendor/web-vitals-6.2.3.js')).status()).toBe(200);
+  expect((await request.get(base+'/vendor/workbox-7.4.1/workbox-core.prod.js')).status()).toBe(200);
+  expect((await request.get(base+'/vendor/workbox-7.4.1/package.json')).status()).toBe(404);
+});
+
+test('workbox serves a generic offline page and never caches account or room data',async({browser})=>{
+  const ctx=await browser.newContext({reducedMotion:'reduce'});
+  try{
+    const p=await ctx.newPage();
+    await p.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());
+    await p.goto(base);
+    await p.evaluate(()=>navigator.serviceWorker.ready);
+    await p.reload({waitUntil:'domcontentloaded'});
+    await expect.poll(()=>p.evaluate(()=>!!navigator.serviceWorker.controller)).toBe(true);
+    await p.evaluate(async()=>{await fetch('/logo-sofa.png');await fetch('/api/config');await fetch('/api/me');});
+    await expect.poll(()=>p.evaluate(async()=>{const c=await caches.open('cs-public-v1-assets');return !!await c.match('/logo-sofa.png');})).toBe(true);
+    expect(await p.evaluate(async()=>{const keys=await caches.keys();const requests=(await Promise.all(keys.map(async k=>(await (await caches.open(k)).keys()).map(r=>new URL(r.url).pathname)))).flat();return requests.some(p=>p.startsWith('/api/')||p.startsWith('/socket.io/')||p==='/');})).toBe(false);
+    await ctx.setOffline(true);
+    await p.reload({waitUntil:'domcontentloaded'});
+    await expect(p.getByRole('heading',{name:'Sem conexão no momento.'})).toBeVisible();
+    await expect(p.getByRole('button',{name:'Tentar novamente'})).toBeVisible();
+    await ctx.setOffline(false);
+    await p.getByRole('button',{name:'Tentar novamente'}).click();
+    await expect(p.locator('#lobby')).toBeVisible();
+  }finally{await ctx.close();}
+});
+
+test('native radio media controls and playback wake lock release on pause',async({browser})=>{
+  const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce',extraHTTPHeaders:{'X-Forwarded-For':'198.51.100.91'}});
+  try{
+    await ctx.addInitScript(()=>{
+      window.mediaHandlers={};window.mediaState={setActionHandler:(n,f)=>window.mediaHandlers[n]=f};
+      Object.defineProperty(navigator,'mediaSession',{configurable:true,value:window.mediaState});
+      window.MediaMetadata=class{constructor(data){Object.assign(this,data);}};
+      window.wakeRequests=0;window.wakeReleases=0;
+      Object.defineProperty(navigator,'wakeLock',{configurable:true,value:{request:async()=>{
+        window.wakeRequests++;const lock=new EventTarget();lock.released=false;
+        lock.release=async()=>{if(!lock.released){lock.released=true;window.wakeReleases++;lock.dispatchEvent(new Event('release'));}};return lock;
+      }}});
+    });
+    const p=await ctx.newPage();await p.goto(base);
+    if(await p.locator('#sofaRadioAudio').evaluate(v=>v.paused))await p.locator('#radioToggle').tap();
+    await expect.poll(()=>p.evaluate(()=>window.mediaState.metadata?.title)).toBe('Trance (Instrumental)');
+    await p.evaluate(()=>window.mediaHandlers.pause());
+    await expect.poll(()=>p.locator('#sofaRadioAudio').evaluate(v=>v.paused)).toBe(true);
+    await p.evaluate(()=>window.mediaHandlers.play());
+    await expect.poll(()=>p.locator('#sofaRadioAudio').evaluate(v=>v.paused)).toBe(false);
+    await p.locator('#rdMobileEntry').tap();await p.locator('#name').fill('Mobile mídia');await p.locator('#code').fill('wake-'+Date.now());await p.locator('#enter').tap();
+    await expect(p.locator('#room')).toBeVisible();
+    await expect.poll(()=>p.evaluate(()=>window.mediaState.metadata)).toBeNull();
+    await p.locator('#mtTools').tap();await p.locator('#bLink').tap();await p.locator('#videoSourceUrl').fill(base+'/__test/test.m3u8');await p.locator('#videoSourceSubmit').tap();
+    await expect.poll(()=>p.locator('#v').evaluate(v=>v.readyState)).toBeGreaterThan(0);
+    await p.locator('#v').evaluate(v=>v.play());
+    await expect.poll(()=>p.evaluate(()=>window.wakeRequests)).toBeGreaterThan(0);
+    await p.locator('#v').evaluate(v=>v.pause());
+    await expect.poll(()=>p.evaluate(()=>window.wakeReleases)).toBeGreaterThan(0);
+  }finally{await ctx.close();}
+});
+
+test('push subscription validation rejects internal and untrusted endpoints and sends only generic content',async()=>{
+  const {createPush,validSubscription}=require('../push-service'),webpush=require('web-push');
+  const key=webpush.generateVAPIDKeys(),auth=crypto.randomBytes(16).toString('base64url');
+  const sub={endpoint:'https://fcm.googleapis.com/fcm/send/test-fixture',keys:{p256dh:key.publicKey,auth}};
+  expect(validSubscription(sub)).toEqual(sub);
+  for(const endpoint of ['https://127.0.0.1/test','https://fcm.googleapis.com.evil.invalid/test','http://fcm.googleapis.com/test','https://user@fcm.googleapis.com/test','https://fcm.googleapis.com:444/test'])expect(validSubscription({...sub,endpoint})).toBeNull();
+  const queries=[];let delivered;
+  const deliver=async(s,p,o)=>{delivered={s,p:JSON.parse(p),o};return{};};
+  {
+    const push=createPush(async(sql,args=[])=>{queries.push({sql,args});if(sql.startsWith('SELECT public_key'))return{rows:[{public_key:key.publicKey,private_key:key.privateKey}]};if(sql.startsWith('SELECT p.endpoint'))return{rows:[{endpoint:sub.endpoint,p256dh:key.publicKey,auth}]};if(sql.startsWith('INSERT INTO push_subscriptions'))return{rows:[{endpoint:sub.endpoint}]};return{rows:[]};},s=>s,'https://cine-sofa.onrender.com',deliver);
+    expect(await push.subscribe({id:5,tok:'test-session'},sub)).toBe(true);
+    expect(await push.send(5,'room','demo-room')).toBe(1);
+    expect(delivered.p).toEqual({kind:'room',room:'demo-room'});
+    expect(await push.send(5,'room','demo-room')).toBe(0);
+    await push.unsubscribe({id:5,tok:'test-session'},sub.endpoint);
+    expect(queries.at(-1).args).toEqual([sub.endpoint,'test-session']);
+  }
+});
+
+test('push configuration and subscription APIs require an authenticated account',async({request})=>{
+  expect((await request.get(base+'/api/push/config')).status()).toBe(401);
+  expect((await request.post(base+'/api/push/subscribe',{headers:{'x-cs':'1'},data:{endpoint:'https://example.invalid/'}})).status()).toBe(401);
+  expect((await request.post(base+'/api/push/subscribe',{headers:{'x-cs':'1',Cookie:'cs_sid='+socialCookie},data:{endpoint:'https://example.invalid/'}})).status()).toBe(400);
+  const headers={'x-cs':'1',Cookie:'cs_sid='+socialCookie,'X-Forwarded-For':'198.51.100.92'},other={...headers,Cookie:'cs_sid='+bobCookie};
+  const conf=await (await request.get(base+'/api/push/config',{headers})).json();
+  expect(conf.available).toBe(true);expect(conf.publicKey).toMatch(/^[-_A-Za-z0-9]{87}$/);expect(conf.privateKey).toBeUndefined();
+  const sub={endpoint:'https://fcm.googleapis.com/fcm/send/isolated-test',keys:{p256dh:require('web-push').generateVAPIDKeys().publicKey,auth:crypto.randomBytes(16).toString('base64url')}};
+  expect((await request.post(base+'/api/push/subscribe',{headers,data:sub})).status()).toBe(200);
+  expect(await (await request.post(base+'/api/push/status',{headers,data:{endpoint:sub.endpoint}})).json()).toEqual({active:true});
+  expect(await (await request.post(base+'/api/push/status',{headers:other,data:{endpoint:sub.endpoint}})).json()).toEqual({active:false});
+  expect((await request.delete(base+'/api/push/subscribe',{headers:other,data:{endpoint:sub.endpoint}})).status()).toBe(200);
+  expect(await (await request.post(base+'/api/push/status',{headers,data:{endpoint:sub.endpoint}})).json()).toEqual({active:true});
+  expect((await request.delete(base+'/api/push/subscribe',{headers,data:{endpoint:sub.endpoint}})).status()).toBe(200);
+  expect(await (await request.post(base+'/api/push/status',{headers,data:{endpoint:sub.endpoint}})).json()).toEqual({active:false});
+});
+
+test('mobile account shows opt-in notifications without prompting automatically',async({browser})=>{
+  const ctx=await browser.newContext({viewport:{width:320,height:568},isMobile:true,hasTouch:true,reducedMotion:'reduce',extraHTTPHeaders:{'X-Forwarded-For':'198.51.100.93'}});
+  try{
+    await ctx.addCookies([{name:'cs_sid',value:socialCookie,url:base}]);
+    await ctx.addInitScript(()=>{
+      window.permissionCalls=0;window.mockSubscription=null;
+      Object.defineProperty(Notification,'permission',{configurable:true,get:()=>window.permissionCalls?'granted':'default'});
+      Notification.requestPermission=async()=>{window.permissionCalls++;return'granted';};
+      window.PushManager ||= class{};
+      Object.defineProperty(ServiceWorkerRegistration.prototype,'pushManager',{configurable:true,get:()=>({
+        getSubscription:async()=>window.mockSubscription,
+        subscribe:async options=>{
+          const endpoint='https://fcm.googleapis.com/fcm/send/browser-simulation';
+          window.mockSubscription={endpoint,options,toJSON:()=>({endpoint,keys:{p256dh:'x',auth:'y'}}),unsubscribe:async()=>{window.mockSubscription=null;return true;}};
+          return window.mockSubscription;
+        }
+      })});
+    });
+    const p=await ctx.newPage();let registered=false;
+    await p.route('**/api/push/**',r=>{
+      const path=new URL(r.request().url()).pathname;
+      if(path.endsWith('/config'))return r.fulfill({json:{available:true,publicKey:require('web-push').generateVAPIDKeys().publicKey}});
+      if(path.endsWith('/status'))return r.fulfill({json:{active:registered}});
+      if(path.endsWith('/subscribe')){registered=r.request().method()==='POST';return r.fulfill({json:{ok:true}});}
+      return r.abort();
+    });
+    await p.goto(base);
+    await p.locator('#bProfile').tap();await expect(p.locator('#pform')).toBeVisible();
+    await p.locator('#mbody [data-t="conta"]').tap();
+    await expect(p.locator('#profilePush')).toHaveText('Ativar avisos');
+    expect(await p.evaluate(()=>window.permissionCalls)).toBe(0);
+    await p.locator('#profilePush').scrollIntoViewIfNeeded();
+    await p.screenshot({path:'/tmp/cs-push-profile-320.png'});
+    await p.locator('#profilePush').tap();
+    await expect(p.locator('#profilePush')).toHaveText('Desativar avisos');
+    expect(registered).toBe(true);
+    expect(await p.evaluate(()=>window.permissionCalls)).toBe(1);
+    await p.locator('#profilePush').tap();
+    await expect(p.locator('#profilePush')).toHaveText('Ativar avisos');
+    expect(registered).toBe(false);
+    expect(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   }finally{await ctx.close();}
 });

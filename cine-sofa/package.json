@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@emoji-mart/data": "1.2.1",
+    "@sentry/node": "11.29.0",
     "compression": "1.8.2",
     "dompurify": "3.5.2",
     "emoji-mart": "5.6.0",
@@ -19,11 +20,19 @@
     "lucide-static": "1.94.0",
     "motion": "15.0.3",
     "pg": "^8.23.1",
+    "pino": "10.4.0",
     "socket.io": "^4.7.5",
-    "swiper": "14.5.0"
+    "swiper": "14.5.0",
+    "web-push": "4.0.0",
+    "web-vitals": "6.2.3",
+    "workbox-core": "7.4.1",
+    "workbox-expiration": "7.4.1",
+    "workbox-routing": "7.4.1",
+    "workbox-strategies": "7.4.1",
+    "workbox-sw": "7.4.1"
   },
   "engines": {
-    "node": ">=18"
+    "node": "24.x"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

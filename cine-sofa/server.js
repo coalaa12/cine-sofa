@@ -7,6 +7,8 @@ const http = require('http');
 const fs = require('fs');
 const crypto = require('crypto');
 const { createBackup } = require('./backup');
+const { logger,report,quality }=require('./observability');
+const {createPush}=require('./push-service');
 const playerSources=require('./public/player-sources');
 const JELLYFIN_BASE=playerSources.base(process.env.JELLYFIN_BASE_URL||'');
 const { Server } = require('socket.io');
@@ -28,6 +30,9 @@ const SCHEMA = [ // so cria o que nao existe; nunca apaga nada
   `CREATE TABLE IF NOT EXISTS stickers (id SERIAL PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), key TEXT NOT NULL UNIQUE, mime TEXT NOT NULL, size INTEGER NOT NULL, data BYTEA NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now())`,
   `CREATE INDEX IF NOT EXISTS stickers_user ON stickers (user_id)`,
   `CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), expires_at TIMESTAMPTZ NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS push_vapid (singleton BOOLEAN PRIMARY KEY CHECK(singleton), public_key TEXT NOT NULL, private_key TEXT NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS push_subscriptions (endpoint TEXT PRIMARY KEY, session_hash TEXT NOT NULL REFERENCES sessions(token_hash) ON DELETE CASCADE, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, p256dh TEXT NOT NULL, auth TEXT NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT now())`,
+  `CREATE INDEX IF NOT EXISTS push_subscriptions_user ON push_subscriptions(user_id)`,
   `CREATE TABLE IF NOT EXISTS favorites (user_id INTEGER NOT NULL REFERENCES users(id), room TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (user_id, room))`,
   `CREATE TABLE IF NOT EXISTS movies (id INTEGER PRIMARY KEY, title TEXT NOT NULL, year TEXT NOT NULL DEFAULT '', poster TEXT)`,
   `CREATE TABLE IF NOT EXISTS ratings (user_id INTEGER NOT NULL REFERENCES users(id), movie_id INTEGER NOT NULL REFERENCES movies(id), stars SMALLINT NOT NULL CHECK (stars BETWEEN 1 AND 5), updated_at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (user_id, movie_id))`,
@@ -75,6 +80,7 @@ async function ytTitle(id) { // so consulta o endereco fixo do YouTube, com o co
 function build(pool) {
 
 const app = express();
+const measurements=quality();
 app.set('trust proxy', true);
 const server = http.createServer(app);
 app.disable('x-powered-by');
@@ -117,7 +123,10 @@ const vendorFiles = {
   'emoji-pt-1.2.1.json': '@emoji-mart/data/i18n/pt.json',
   'motion-mini-15.0.3.js': 'framer-motion/dist/dom-mini.js',
   'swiper-14.5.0.js': 'swiper/swiper-bundle.min.js',
-  'swiper-14.5.0.css': 'swiper/swiper-bundle.min.css'
+  'swiper-14.5.0.css': 'swiper/swiper-bundle.min.css',
+  'web-vitals-6.2.3.js':'web-vitals/dist/web-vitals.iife.js',
+  'workbox-7.4.1/workbox-sw.js':'workbox-sw/build/workbox-sw.js',
+  ...Object.fromEntries(['core','routing','strategies','expiration'].map(m=>['workbox-7.4.1/workbox-'+m+'.prod.js','workbox-'+m+'/build/workbox-'+m+'.prod.js']))
 };
 for (const [name, file] of Object.entries(vendorFiles))
   app.get('/vendor/' + name, (req, res) => res.sendFile(path.join(__dirname, 'node_modules', file), { maxAge: '7d' }));
@@ -146,6 +155,12 @@ app.use(express.static(__dirname + '/public', {
   }
 }));
 app.use('/api', (req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
+app.post('/api/quality', express.json({limit:'1kb'}), (req,res)=>{
+  if(req.get('x-cs')!=='1'||!sameSocketOrigin(req))return res.sendStatus(403);
+  if(!limitIp(req.ip,'quality',45,60000))return res.sendStatus(429);
+  if(!measurements.ingest(req.body?.metric,req.body?.value))return res.sendStatus(400);
+  res.sendStatus(204);
+}, (err,req,res,next)=>res.sendStatus(400));
 
 const rooms = Object.create(null);
 const events = new Map(); // sessoes marcadas: id -> {id,title,room,at,by,rsvp:{token:{n,y}}}
@@ -405,7 +420,7 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
 
   /* ---------- contas (PostgreSQL). Sem banco configurado, o site segue so com visitantes ---------- */
   let dbOk = false;
-  const ready = pool ? initDb(pool).then(() => { dbOk = true; }).catch(e => console.error('Banco de dados indisponivel:', e.message)) : Promise.resolve();
+  const ready = pool ? initDb(pool).then(() => { dbOk = true; }).catch(()=>report('database_unavailable')) : Promise.resolve();
   /* ---------- salas sobrevivem a reinicios: copia no banco a cada 10 s, restaurada ao ligar ---------- */
   const SNAP_TTL_H = 6, SNAP_EVERY = 10000, CLAIM_MS = 15 * 60 * 1000;
   const lastSnap = new Map(); let stopping = false;
@@ -465,6 +480,8 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
   }
   const sha = t => crypto.createHash('sha256').update(t).digest('hex');
   const q = (t, p) => pool.query(t, p);
+  // A fixed public HTTPS service origin is used as the VAPID contact.
+  const push=createPush(q,sha, /^https:\/\/[a-z0-9.-]+$/i.test(process.env.RENDER_EXTERNAL_URL||'')?process.env.RENDER_EXTERNAL_URL:'https://cine-sofa.onrender.com');
   // Both values must be configured and match the authenticated DB account.
   const isAdmin = u => !!(u && /^[1-9]\d*$/.test(process.env.ADMIN_USER_ID || '') &&
     String(u.id) === process.env.ADMIN_USER_ID && process.env.ADMIN_USERNAME &&
@@ -490,7 +507,7 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
     });
   });
   const DUMMY = 'scrypt$' + '00'.repeat(16) + '$' + '00'.repeat(64);
-  const wrap = fn => (req, res, next) => fn(req, res, next).catch(e => { console.error('api_error', {method:req.method, route:req.route?.path||'middleware', code:/^[A-Z0-9_]{1,24}$/.test(String(e.code||''))?e.code:'unknown'}); res.status(500).json({ error: 'Erro interno.' }); });
+  const wrap = fn => (req, res, next) => fn(req, res, next).catch(e => { measurements.apiError({route:req.route?.path,method:req.method,code:e.code}); res.status(500).json({ error: 'Erro interno.' }); });
   async function startSession(req, res, uid) {
     const tok = crypto.randomBytes(32).toString('hex');
     await q('INSERT INTO sessions(token_hash, user_id, expires_at) VALUES($1, $2, $3)', [sha(tok), uid, new Date(Date.now() + 30 * 864e5)]);
@@ -566,7 +583,7 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
       connected: io.sockets.sockets.size, active_rooms: active.length,
       public_rooms: active.filter(code=>rooms[code].public).length,
       database_expiry: /^\d{4}-\d{2}-\d{2}$/.test(process.env.ADMIN_DB_EXPIRY || '') ? process.env.ADMIN_DB_EXPIRY : null,
-      backup: 'manual_encrypted' });
+      backup: 'manual_encrypted', quality:measurements.summary() });
   }));
   let backupBusy = false;
   api.post('/admin/backup', needAdmin, wrap(async (req,res) => {
@@ -618,6 +635,26 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
   api.post('/logout', wrap(async (req, res) => {
     if (req.user) await q('DELETE FROM sessions WHERE token_hash = $1', [sha(req.user.tok)]);
     clearCookie(res); res.json({ ok: true });
+  }));
+  api.get('/push/config', need, wrap(async(req,res)=>{
+    if(!limitIp(req.ip,'push-config',30,60000))return res.sendStatus(429);
+    const key=await push.keys();res.json({available:!!key,publicKey:key?.publicKey||null});
+  }));
+  api.post('/push/status',need,wrap(async(req,res)=>{
+    if(!limitIp(req.ip,'push-status',30,60000))return res.sendStatus(429);
+    const endpoint=req.body?.endpoint;
+    if(typeof endpoint!=='string'||endpoint.length>2048)return res.status(400).json({active:false});
+    const {rows}=await q('SELECT 1 FROM push_subscriptions WHERE endpoint=$1 AND session_hash=$2',[endpoint,sha(req.user.tok)]);
+    res.json({active:!!rows.length});
+  }));
+  api.post('/push/subscribe',need,wrap(async(req,res)=>{
+    if(!limitIp(req.ip,'push-subscribe',10,60000))return res.status(429).json({error:'Aguarde um pouco.'});
+    if(!await push.subscribe(req.user,req.body))return res.status(400).json({error:'Não foi possível ativar os avisos neste navegador.'});
+    res.json({ok:true});
+  }));
+  api.delete('/push/subscribe',need,wrap(async(req,res)=>{
+    if(!limitIp(req.ip,'push-subscribe',10,60000))return res.sendStatus(429);
+    await push.unsubscribe(req.user,req.body?.endpoint);res.json({ok:true});
   }));
   api.get('/me', need, wrap(async (req, res) => {
     res.json({ user: { ...pubUser(req.user), email: req.user.email, since: req.user.created_at }, stats: await stats(req.user.id, req.user.msg_count) });
@@ -711,7 +748,8 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
     const presencas=(await q('SELECT s.title,s.starts_at,c.name AS club FROM club_session_rsvps r JOIN club_sessions s ON s.id=r.session_id JOIN clubs c ON c.id=s.club_id WHERE r.user_id=$1 AND (c.owner_id=$1 OR EXISTS(SELECT 1 FROM club_members m WHERE m.club_id=c.id AND m.user_id=$1 AND m.status=\'accepted\'))',[u.id])).rows;
     const diario=(await q('SELECT title,day::text,kind,note FROM film_diary WHERE user_id=$1',[u.id])).rows;
     const mural=(await q('SELECT p.body,p.created_at,c.name AS club FROM club_posts p JOIN clubs c ON c.id=p.club_id WHERE p.user_id=$1',[u.id])).rows;
-    res.json({ diario,mural,programacao, presencas, clubes:clubs, conta: { usuario: u.username, email: u.email, avatar: AVATARS[+u.avatar] || AVATARS[0], bio: u.bio, status: u.status, foto_perfil: u.photo || null, compartilhar_perfil: !!u.share_profile, capa_perfil:profileCover(u.profile_cover), mensagens_enviadas: u.msg_count, criada_em: u.created_at }, favoritas: fav, historico: his, avaliacoes: avs, bloqueados: blk.map(x => x.username), amigos: ami.map(x => ({ usuario: x.username, situacao: x.status === 'accepted' ? 'amigo' : 'pedido pendente' })) });
+    const subscriptionCount=(await q('SELECT count(*)::int AS n FROM push_subscriptions WHERE user_id=$1',[u.id])).rows[0]?.n||0;
+    res.json({ avisos_push_dispositivos:subscriptionCount,diario,mural,programacao, presencas, clubes:clubs, conta: { usuario: u.username, email: u.email, avatar: AVATARS[+u.avatar] || AVATARS[0], bio: u.bio, status: u.status, foto_perfil: u.photo || null, compartilhar_perfil: !!u.share_profile, capa_perfil:profileCover(u.profile_cover), mensagens_enviadas: u.msg_count, criada_em: u.created_at }, favoritas: fav, historico: his, avaliacoes: avs, bloqueados: blk.map(x => x.username), amigos: ami.map(x => ({ usuario: x.username, situacao: x.status === 'accepted' ? 'amigo' : 'pedido pendente' })) });
   }));
   api.delete('/me', need, wrap(async (req, res) => { // exclusao da conta (LGPD)
     if (!limitIp(req.ip, 'del', 5, 600000)) return res.status(429).json({ error: 'Muitas tentativas. Espere alguns minutos.' });
@@ -847,18 +885,21 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
   /* ---------- amigos: pedidos, lista com online e convite para a sala ---------- */
   const presence = new Map(); // id da conta -> sockets conectados (em qualquer tela do site)
   const sockOf = uid => [...(presence.get(uid) || [])];
-  const notify = (uid, ev, d) => sockOf(uid).forEach(k => k.emit(ev, d));
+  const notify = (uid, ev, d) => {
+    const sockets=sockOf(uid);sockets.forEach(k=>k.emit(ev,d));
+    const kind=({'friend-req':'friend','club-invite':'club'})[ev];if(kind&&!sockets.length)void push.send(uid,kind);
+  };
   const pair = (x, y) => (x < y ? [x, y] : [y, x]);
   const FRIEND_MAX = 100, UNAME = /^[a-zA-Z0-9_]{3,20}$/;
   const frOut = (u, extra) => ({ username: u.username, avatar: AVATARS[+u.avatar] || AVATARS[0], photo: photoUrl(u), ...extra });
   api.get('/friends', need, wrap(async (req, res) => {
     const me = req.user.id;
-    const r = await q('SELECT f.requester, f.status, u.id, u.username, u.avatar, u.photo_key, u.invisible FROM friendships f JOIN users u ON u.id = CASE WHEN f.a = $1 THEN f.b ELSE f.a END WHERE f.a = $1 OR f.b = $1 ORDER BY u.username_lc', [me]);
+    const r = await q('SELECT f.requester, f.status, u.id, u.username, u.avatar, u.photo_key, u.invisible, EXISTS(SELECT 1 FROM push_subscriptions p JOIN sessions ps ON ps.token_hash=p.session_hash WHERE p.user_id=u.id AND ps.expires_at>now()) AS push_available FROM friendships f JOIN users u ON u.id = CASE WHEN f.a = $1 THEN f.b ELSE f.a END WHERE f.a = $1 OR f.b = $1 ORDER BY u.username_lc', [me]);
     const friends = [], incoming = [], outgoing = [];
     for (const x of r.rows) {
       if (x.status === 'accepted') {
         const ss = x.invisible ? [] : sockOf(x.id), inRoom = ss.find(k => k.room && rooms[k.room] && !rooms[k.room].club);
-        friends.push(frOut(x, { online: ss.length > 0, room: inRoom ? inRoom.room : null }));
+        friends.push(frOut(x, { online: ss.length > 0, room: inRoom ? inRoom.room : null, pushAvailable:!x.invisible&&!!x.push_available }));
       } else if (+x.requester === me) outgoing.push(frOut(x));
       else incoming.push(frOut(x));
     }
@@ -962,6 +1003,8 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
       [sid,id,req.user.id,title,description,new Date(starts).toISOString()]);
     if(!result.rows.length)return res.status(409).json({error:'Limite de 20 sessões próximas por clube.'});
     res.status(201).json({id:sid});
+    // Announce newly scheduled sessions to members who opted into push.
+    void q("SELECT user_id FROM club_members WHERE club_id=$1 AND status='accepted' LIMIT 30",[id]).then(async({rows})=>{for(const m of rows)if(m.user_id!==req.user.id)await push.send(m.user_id,'session');}).catch(()=>{});
   }));
   api.put('/clubs/:id/sessions/:sid/rsvp',wrap(async(req,res)=>{
     const id=clubId(req.params.id),sid=clubId(req.params.sid),attending=req.body?.attending;
@@ -1558,7 +1601,8 @@ io.on('connection', s => {
       if ((await q('SELECT 1 FROM blocks WHERE (blocker = $1 AND blocked = $2) OR (blocker = $2 AND blocked = $1)', [s.user.id, t.id])).rows.length) return;
       const ss = sockOf(t.id).filter(k => k.room !== s.room);
       ss.forEach(k => k.emit('invite', { from: s.user.username, room: s.room }));
-      s.emit('invite-sent', { username: t.username, n: ss.length });
+      const sent=ss.length||await push.send(t.id,'room',s.room);
+      s.emit('invite-sent', { username: t.username, n: sent });
     } catch (e) {}
   });
   s.on('disconnect', () => {
