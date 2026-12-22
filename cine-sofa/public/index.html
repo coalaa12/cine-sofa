@@ -830,7 +830,7 @@ input[type=date],input[type=time]{color-scheme:dark}
 .pw button.x{flex:none}
 .wsp{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 </style>
-<link rel="stylesheet" href="/redesign.css?v=turn-recovery-social-2">
+<link rel="stylesheet" href="/redesign.css?v=turn-recovery-social-3">
 <link rel="stylesheet" href="/vendor/swiper-14.5.0.css">
 <link rel="stylesheet" href="/visual-effects.css?v=8">
 </head>
@@ -1229,11 +1229,12 @@ function loadIce(force=false) {
   if (!force&&Date.now()-iceLoaded < (HAS_RELAY?30*60e3:30e3)) return Promise.resolve();
   icePending = (async () => {
     try {
-      const response=await fetch('/api/ice',{cache:'no-store',signal:AbortSignal.timeout(7000)});
+      const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),7000);
+      let response;try{response=await fetch('/api/ice',{cache:'no-store',signal:controller.signal});}finally{clearTimeout(timer);}
       if(!response.ok){iceProviderStatus={state:'http_'+response.status};return;}
       const j=await response.json();
       if (Array.isArray(j.iceServers) && j.iceServers.length) { ICE=j.iceServers; HAS_RELAY=!!j.relay; iceProviderStatus=j.status||{state:j.relay?'ok':'no_turn'};iceLoaded=Date.now(); }
-    } catch(e) {}
+    } catch(e) {iceProviderStatus={state:'unreachable'};}
   })().finally(() => icePending=null);
   return icePending;
 }
@@ -4423,6 +4424,7 @@ async function shareFailure(id){
 }
 function shareActive(id){
   if(!id || id===sock.id || stream)return;
+  if(currentSharer===id&&shareMeta.get(id)?.hasFrame&&!shareMeta.get(id)?.stalled)return;
   if(currentSharer!==id){
     if(currentSharer)closeSharePeer(currentSharer);
     currentSharer=id;shareRetry=0;shareRetrying=false;lastShareRetry=0;
@@ -4431,14 +4433,14 @@ function shareActive(id){
   clearTimeout(shareWait);shareWait=setTimeout(()=>{shareRetrying=false;shareFailure(id);},18000);
 }
 sock.on('share-active',({id})=>shareActive(id));
-addEventListener('online',()=>{if(currentSharer&&!stream&&!shareMeta.get(currentSharer)?.hasFrame)requestShareRetry(currentSharer,false);});
+addEventListener('online',()=>{const m=shareMeta.get(currentSharer);if(currentSharer&&!stream&&(!m?.hasFrame||m.stalled||m.pc.connectionState!=='connected')){shareRetry=0;lastShareRetry=0;requestShareRetry(currentSharer,'auto');}});
 function mk(id,session,sender,strategy='auto'){
   if(strategy===true)strategy='relay';if(strategy===false)strategy='auto';
   if(!HAS_RELAY)strategy='auto';
   const tcp=tcpIceServers();
   if(strategy==='tcp'&&!tcp.length)strategy='relay';
   const relay=strategy!=='auto';
-  const pc=new RTCPeerConnection({iceServers:strategy==='tcp'?tcp:ICE,iceTransportPolicy:relay&&(!sender||strategy==='tcp')?'relay':'all'});
+  const pc=new RTCPeerConnection({iceServers:strategy==='tcp'?tcp:ICE,iceTransportPolicy:relay?'relay':'all'});
   const m={id,session,sender,relay,strategy,pc,pending:[],outgoing:[],sent:false,ready:false,draining:false,remoteStream:new MediaStream(),candidateCounts:{host:0,srflx:0,relay:0,other:0},iceErrors:new Set()};
   peers[id]=pc;shareMeta.set(id,m);
   const key=id+'|'+session;
@@ -4549,8 +4551,40 @@ function diagnosticRows(){
   }).join('');
 }
 function refreshDiagnostics(){const panel=$('diagnosticBody');if(panel&&!$('modal').classList.contains('hide')){panel.innerHTML=diagnosticRows();const t=$('turnProviderState');if(t)t.textContent=HAS_RELAY?'TURN configurado · '+(tcpIceServers().length?'TCP/TLS disponível':'somente outras rotas'):'TURN indisponível · '+(iceProviderStatus.state||'sem resposta');}}
+async function testTurnRoute(output,button){
+  button.disabled=true;output.textContent='Testando acesso ao TURN…';
+  let a,b,timer,settled=false;
+  const finish=msg=>{if(settled)return;settled=true;clearTimeout(timer);a?.close();b?.close();if(output.isConnected){output.textContent=msg;button.disabled=false;}};
+  try{
+    await loadIce(true);
+    if(!HAS_RELAY)return finish('TURN indisponível: '+(iceProviderStatus.state||'sem resposta'));
+    const routes=tcpIceServers(),servers=routes.length?routes:ICE.filter(x=>/^turns?:/i.test(String(x.urls)));
+    a=new RTCPeerConnection({iceServers:servers,iceTransportPolicy:'relay'});
+    b=new RTCPeerConnection({iceServers:servers,iceTransportPolicy:'relay'});
+    const waitingA=[],waitingB=[];let countA=0,countB=0;
+    const add=(target,list,candidate)=>{if(target.remoteDescription)target.addIceCandidate(candidate).catch(()=>{});else list.push(candidate);};
+    a.onicecandidate=e=>{if(e.candidate){if(e.candidate.type==='relay')countA++;add(b,waitingB,e.candidate);}};
+    b.onicecandidate=e=>{if(e.candidate){if(e.candidate.type==='relay')countB++;add(a,waitingA,e.candidate);}};
+    const channel=a.createDataChannel('cine-sofa-route-test');
+    b.ondatachannel=e=>{e.channel.onmessage=()=>e.channel.send('ok');};
+    channel.onmessage=e=>{if(e.data==='ok')finish('TURN '+(routes.length?'TCP/TLS':'')+' funcionando: conexão de teste concluída. Isso não garante a rede do outro participante.');};
+    channel.onopen=()=>channel.send('teste');
+    timer=setTimeout(()=>finish('TURN sem resposta completa. Rotas obtidas: '+countA+' / '+countB+'. Tente outra rede ou envie este diagnóstico.'),18000);
+    await a.setLocalDescription(await a.createOffer());await b.setRemoteDescription(a.localDescription);
+    for(const c of waitingB.splice(0))await b.addIceCandidate(c).catch(()=>{});
+    await b.setLocalDescription(await b.createAnswer());await a.setRemoteDescription(b.localDescription);
+    for(const c of waitingA.splice(0))await a.addIceCandidate(c).catch(()=>{});
+  }catch(_){finish('Não foi possível completar o teste TURN.');}
+}
+function copyShareDiagnostics(){
+  const rows=[...shareMeta.values()].map(m=>({papel:m.sender?'transmissor':'espectador',estado:m.pc.connectionState,ice:m.pc.iceConnectionState,coleta:m.pc.iceGatheringState,estrategia:m.strategy,rotas:m.candidateCounts,erros:[...m.iceErrors],quadros:m.telemetry?.fps??null,rota:m.telemetry?.route??null}));
+  const result={turn:iceProviderStatus.state||'unknown',relay:HAS_RELAY,tcp:!!tcpIceServers().length,participantes:rows};
+  const text=JSON.stringify(result,null,2);navigator.clipboard?.writeText(text).then(()=>toast('Diagnóstico copiado.')).catch(()=>showDiagnosticText(text))||showDiagnosticText(text);
+}
+function showDiagnosticText(text){const field=$('shareDiagnosticCopy');if(field){field.classList.remove('hide');field.value=text;field.select();}}
 function openDiagnostics(){
-  modal('<h3>Conexão da transmissão</h3><p class="small">Medições do seu navegador. — indica dado indisponível. A latência é da conexão, não o atraso total do filme.</p><div id="diagnosticBody" class="rtc-diagnostics">'+diagnosticRows()+'</div><p class="small" id="turnProviderState"></p>');
+  modal('<h3>Conexão da transmissão</h3><p class="small">Medições do seu navegador. — indica dado indisponível. A latência é da conexão, não o atraso total do filme.</p><div id="diagnosticBody" class="rtc-diagnostics">'+diagnosticRows()+'</div><p class="small" id="turnProviderState"></p><div class="row"><button class="sec" type="button" id="testTurn">Testar conexão TURN</button><button class="sec" type="button" id="copyTurn">Copiar diagnóstico</button></div><p class="small" id="turnTestResult" role="status"></p><textarea class="hide" readonly id="shareDiagnosticCopy" aria-label="Diagnóstico de conexão"></textarea>');
+  $('testTurn').onclick=()=>testTurnRoute($('turnTestResult'),$('testTurn'));$('copyTurn').onclick=copyShareDiagnostics;
   if(currentSharer&&!stream){const b=document.createElement('button');b.type='button';b.className='sec';b.textContent='Reconectar meu vídeo';b.onclick=()=>{closeModal();$('rdShareRetry').click();};$('mbody').append(b);}
   pollShareHealth();
 }

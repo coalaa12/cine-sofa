@@ -570,6 +570,7 @@ test('file transmission negotiates with viewers including late join and stops cl
   const file=path.join(fixture,'cast.mp4');
   execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-y','-f','lavfi','-i','testsrc=size=160x90:rate=15','-f','lavfi','-i','sine=frequency=440','-t','45','-c:v','libx264','-pix_fmt','yuv420p','-c:a','aac','-movflags','+faststart',file]);
   const room='cast-'+Date.now(), contexts=[], errors=[];
+  const turn=process.env.CS_LOOPBACK_TURN?await require('./helpers/loopback-turn').startLoopbackTurn():null;
   const visitor=async(name,blockSound=false)=>{
     const ctx=await browser.newContext();contexts.push(ctx);
     if(blockSound)await ctx.addInitScript(()=>{
@@ -580,7 +581,7 @@ test('file transmission negotiates with viewers including late join and stops cl
       };
     });
     const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));
-    await p.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());
+    await p.route('**/*',r=>turn&&r.request().url().endsWith('/api/ice')?r.fulfill({json:{relay:true,iceServers:turn.iceServers,status:{state:'ok',relay:true,tcp:true,udp:false}}}):r.request().url().startsWith(base+'/')?r.continue():r.abort());
     await p.goto(base);await p.locator('#name').fill(name);await p.locator('#code').fill(room);await p.locator('#enter').click();await expect(p.locator('#room')).toBeVisible();return p;
   };
   const signaling=p=>expect.poll(()=>p.evaluate(()=>({
@@ -597,10 +598,25 @@ test('file transmission negotiates with viewers including late join and stops cl
     const late=await visitor('Late');
     await signaling(late);
     if(!process.env.CS_SIGNAL_ONLY)await frames(late);
+    if(turn){
+      const original=await viewer.evaluate(()=>shareMeta.get(currentSharer).session),originalLate=await late.evaluate(()=>shareMeta.get(currentSharer).session);
+      expect(turn.counts.allocations).toBeGreaterThanOrEqual(4);expect(turn.counts.packets).toBeGreaterThan(0);
+      await viewer.evaluate(()=>{lastShareRetry=0;requestShareRetry(currentSharer,'relay');});
+      await expect.poll(()=>viewer.evaluate(()=>shareMeta.get(currentSharer)?.session)).not.toBe(original);
+      await signaling(viewer);await frames(viewer);
+      await expect.poll(()=>late.evaluate(()=>shareMeta.get(currentSharer).session)).toBe(originalLate);
+      await viewer.evaluate(()=>{sock.disconnect();sock.connect();});
+      await signaling(viewer);await frames(viewer);
+      await expect.poll(()=>late.evaluate(()=>shareMeta.get(currentSharer).session)).toBe(originalLate);
+      const received=()=>viewer.evaluate(async()=>{const r=await shareMeta.get(currentSharer).pc.getStats();const streams=[...r.values()].filter(x=>x.type==='inbound-rtp');return {video:streams.some(x=>x.kind==='video'&&x.packetsReceived>0&&x.framesDecoded>0),audio:streams.some(x=>x.kind==='audio'&&x.packetsReceived>0)};});
+      await expect.poll(received,{timeout:10000}).toEqual({video:true,audio:true});
+      // Exercise the actual diagnostic with two local TURN allocations and data-channel echo.
+      await viewer.locator('#rdWatchStatus').click();await viewer.locator('#testTurn').click();await expect(viewer.locator('#turnTestResult')).toContainText('funcionando',{timeout:22000});await viewer.locator('#mclose').click();
+    }
     await host.locator('#bCast').click();
     await expect(viewer.locator('#s')).toBeHidden();await expect(late.locator('#s')).toBeHidden();
     expect(errors).toEqual([]);
-  }finally{await Promise.all(contexts.map(c=>c.close()));}
+  }finally{await Promise.all(contexts.map(c=>c.close()));if(turn)await turn.close();}
 });
 
 test('screen sharing starts, retries over configured relay and stops for mobile viewers',async({browser})=>{
@@ -616,9 +632,10 @@ test('screen sharing starts, retries over configured relay and stops for mobile 
     }});
   });
   const room='screen-'+Date.now(), errs=[];
+  const turn=process.env.CS_LOOPBACK_TURN?await require('./helpers/loopback-turn').startLoopbackTurn():null;
   const join=async(ctx,name)=>{
     const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));
-    await p.route('**/*',r=>r.request().url().endsWith('/api/ice')?r.fulfill({json:{relay:true,iceServers:[{urls:'turn:127.0.0.1:3478',username:'test',credential:'test'},{urls:'turn:127.0.0.1:3478?transport=tcp',username:'test',credential:'test'}]}}):r.request().url().startsWith(base+'/')?r.continue():r.abort());
+    await p.route('**/*',r=>r.request().url().endsWith('/api/ice')?r.fulfill({json:{relay:true,iceServers:turn?turn.iceServers:[{urls:'turn:127.0.0.1:3478',username:'test',credential:'test'},{urls:'turn:127.0.0.1:3478?transport=tcp',username:'test',credential:'test'}]}}):r.request().url().startsWith(base+'/')?r.continue():r.abort());
     await p.goto(base);if(await p.locator('#rdMobileEntry').isVisible())await p.locator('#rdMobileEntry').click();
     await p.locator('#name').fill(name);await p.locator('#code').fill(room);await p.locator('#enter').click();await expect(p.locator('#room')).toBeVisible();return p;
   };
@@ -635,13 +652,14 @@ test('screen sharing starts, retries over configured relay and stops for mobile 
     await expect.poll(()=>state(other)).toEqual({stable:true,relay:false});
     const originalOther=await other.evaluate(()=>shareMeta.get(currentSharer).session);
     const originalViewer=await viewer.evaluate(()=>shareMeta.get(currentSharer).session);
-    await expect(viewer.locator('#shareOverlay')).toBeVisible();
-    await expect(viewer.locator('#rdWatchLabel')).toHaveText('Aguardando transmissão');
-    await viewer.locator('#shareOverlayAction').click();
+    const frames=()=>expect.poll(()=>viewer.locator('#s').evaluate(v=>v.videoWidth>0&&!v.paused),{timeout:15000}).toBe(true);
+    if(turn){await frames();await expect(viewer.locator('#shareOverlay')).toBeHidden();await viewer.evaluate(()=>requestShareRetry(currentSharer,'relay'));}
+    else {await expect(viewer.locator('#shareOverlay')).toBeVisible();await expect(viewer.locator('#rdWatchLabel')).toHaveText('Aguardando transmissão');await viewer.locator('#shareOverlayAction').click();}
     await expect.poll(()=>state(viewer)).toEqual({stable:true,relay:true});
     await expect.poll(()=>viewer.evaluate(()=>shareMeta.get(currentSharer).session)).not.toBe(originalViewer);
     await expect.poll(()=>other.evaluate(()=>shareMeta.get(currentSharer).session)).toBe(originalOther);
-    await expect.poll(()=>state(host)).toEqual({stable:true,relay:false});
+    await expect.poll(()=>state(host)).toEqual({stable:true,relay:true});
+    if(turn)await frames();
     // Force the next bounded retry without waiting for the full production timeout.
     await viewer.evaluate(()=>{lastShareRetry=0;shareRetry=1;shareFailure(currentSharer);});
     await expect.poll(()=>viewer.evaluate(()=>shareMeta.get(currentSharer)?.strategy)).toBe('tcp');
@@ -650,14 +668,17 @@ test('screen sharing starts, retries over configured relay and stops for mobile 
     expect(tcpState).toEqual({policy:'relay',onlyTcp:true});
     await expect.poll(()=>host.evaluate(()=>[...shareMeta.values()].some(m=>m.strategy==='tcp'&&m.pc.getConfiguration().iceTransportPolicy==='relay'))).toBe(true);
     await expect.poll(()=>other.evaluate(()=>shareMeta.get(currentSharer).session)).toBe(originalOther);
-    // Both sides negotiated the retry; actual TURN media is not available on the isolated test network.
+    await viewer.evaluate(()=>{sock.disconnect();sock.connect();});
+    await expect.poll(()=>viewer.evaluate(()=>!!sock.connected&&[...shareMeta.values()].some(m=>m.ready&&m.pc.signalingState==='stable'))).toBe(true);
+    await expect.poll(()=>other.evaluate(()=>shareMeta.get(currentSharer).session)).toBe(originalOther);
+    if(turn){await frames();expect(turn.counts.packets).toBeGreaterThan(0);}
     await host.locator('#shareAction').click();
     await expect(viewer.locator('#s')).toBeHidden();
     await expect(viewer.locator('#shareStatus')).toBeHidden();
     await expect(viewer.locator('#shareOverlay')).toBeHidden();
     await expect(viewer.locator('#rdShareRetry')).toBeHidden();
     expect(errs).toEqual([]);
-  }finally{await hostCtx.close();await viewerCtx.close();}
+  }finally{await hostCtx.close();await viewerCtx.close();if(turn)await turn.close();}
 });
 
 test('profile cover selection previews and persists approved images only',async({browser,request})=>{
