@@ -51,6 +51,10 @@ const SCHEMA = [ // so cria o que nao existe; nunca apaga nada
   `CREATE TABLE IF NOT EXISTS club_posts (id TEXT PRIMARY KEY, club_id TEXT NOT NULL REFERENCES clubs(id) ON DELETE CASCADE, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, body TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now())`,
   `CREATE INDEX IF NOT EXISTS club_posts_club ON club_posts(club_id,created_at DESC)`,
   `CREATE TABLE IF NOT EXISTS history (id SERIAL PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), room TEXT NOT NULL, joined_at TIMESTAMPTZ NOT NULL DEFAULT now(), left_at TIMESTAMPTZ)`,
+  `CREATE INDEX IF NOT EXISTS history_user_recent ON history(user_id,joined_at DESC)`,
+  `CREATE INDEX IF NOT EXISTS friendships_reverse ON friendships(b,a)`,
+  `CREATE INDEX IF NOT EXISTS room_snap_updated ON room_snap(updated_at)`,
+  `CREATE INDEX IF NOT EXISTS push_subscriptions_session ON push_subscriptions(session_hash)`,
 ];
 async function initDb(pool) { for (const sql of SCHEMA) await pool.query(sql); }
 
@@ -131,7 +135,7 @@ const vendorFiles = {
 for (const [name, file] of Object.entries(vendorFiles))
   app.get('/vendor/' + name, (req, res) => res.sendFile(path.join(__dirname, 'node_modules', file), { maxAge: '7d' }));
 const listBans = r => [...(r.banned || new Map()).values()].map(b => ({ key: b.key, name: b.name }));
-app.get('/healthz', (req, res) => res.send('ok'));
+app.get('/healthz', (req, res) => res.set('Cache-Control','no-store').send('ok'));
 app.get('/', (req, res) => {
   res.setHeader('Cache-Control', 'no-cache');
   const host = /^[a-z0-9.\-:]{1,100}$/i.test(req.get('host') || '') ? req.get('host') : 'localhost';
@@ -350,7 +354,7 @@ app.get('/api/public-rooms', (req, res) => {
   if (!limitIp(req.ip, 'pubrooms', 60, 60000)) return res.status(429).json({ rooms: [] });
   const out = [];
   for (const [code, r] of Object.entries(rooms)) {
-    if (!r.public || r.restored || /^clb-[0-9a-f]{16}$/.test(code)) continue;
+    if (!r.public || r.restored || r.reconnectTimer || /^clb-[0-9a-f]{16}$/.test(code)) continue;
     const src = r.state && r.state.src;
     const title = !src ? '' : src.kind === 'yt' ? 'YouTube' : src.kind === 'file' ? src.name : srcTitle(src);
     out.push({ code, n: (io.sockets.adapter.rooms.get(code) || new Set()).size, pw: !!r.pass, title, info:roomInfo(r.info) });
@@ -1216,6 +1220,7 @@ io.on('connection', s => {
       quick: null, score: Object.create(null), stats: { react: {}, msgs: Object.create(null), watched: [] }, sharer: null, voice: new Set(), lastCtl: null,
     });
     if(club){r.club=true;r.public=false;if(!ex||r.restored)r.info=roomInfo(club.room_info||{title:club.name,description:club.description,theme:'classic'});r.pass=null;}
+    if (r.reconnectTimer) { clearTimeout(r.reconnectTimer); delete r.reconnectTimer; r.host=s.id; }
     if (r.restored) { delete r.restored; r.host = s.id; }
     let state = r.state;
     if (state && state.playing) state = { ...state, time: state.time + (Date.now() - state.at) / 1000 };
@@ -1605,7 +1610,7 @@ io.on('connection', s => {
       s.emit('invite-sent', { username: t.username, n: sent });
     } catch (e) {}
   });
-  s.on('disconnect', () => {
+  s.on('disconnect', reason => {
     if (s.user && presence.has(s.user.id)) { const st = presence.get(s.user.id); st.delete(s); if (!st.size) presence.delete(s.user.id); }
     if (pool && s.user) {
       if (s.hid) pool.query('UPDATE history SET left_at = now() WHERE id = $1', [s.hid]).catch(() => {});
@@ -1614,8 +1619,20 @@ io.on('connection', s => {
     if (!s.room) return;
     s.to(s.room).emit('user-left', s.id);
     const r = rooms[s.room], left = users(s.room);
-    if (!left.length) { delete rooms[s.room]; if (!stopping) dropSnap(s.room); return; }
     if (!r) return;
+    if (!left.length) {
+      // Keep the room for a short network interruption, not an explicit leave.
+      // Stale peer IDs must never inherit privileges or an active media stream.
+      if (!stopping && ['transport close','transport error','ping timeout'].includes(reason)) {
+        r.voice.clear(); r.cams?.clear(); r.readyUsers?.clear(); r.mods?.clear();
+        r.sharer=null; r.host=null;
+        const code=s.room;
+        r.reconnectTimer=setTimeout(()=>{
+          if(rooms[code]===r&&!users(code).length){delete rooms[code];dropSnap(code);}
+        },60000).unref();
+      } else { delete rooms[s.room]; if (!stopping) dropSnap(s.room); }
+      return;
+    }
     r.voice.delete(s.id); if (r.cams) r.cams.delete(s.id);
     r.readyUsers?.delete(s.id); io.to(s.room).emit('room-ready', readyView(r,s.room));
     if (r.sharer === s.id) { r.sharer = null; s.to(s.room).emit('share-stop'); }

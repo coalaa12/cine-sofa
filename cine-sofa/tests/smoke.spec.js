@@ -170,6 +170,39 @@ test('switching a shared source clears stale file requests; reconnect to empty r
     expect(errors).toEqual([]);
   }finally{await ctx.close();}
 });
+test('unexpected network interruption restores the solo room and draft',async({browser})=>{
+  const ctx=await browser.newContext({reducedMotion:'reduce',viewport:{width:390,height:844},isMobile:true,hasTouch:true,extraHTTPHeaders:{'X-Forwarded-For':'198.51.100.155'}});
+  try{
+    const p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
+    await p.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());await p.goto(base);
+    await p.locator('#rdMobileEntry').tap();await p.locator('#name').fill('Reconexão');await p.locator('#code').fill('resume-'+Date.now());await p.locator('#enter').tap();
+    await expect(p.locator('#room')).toBeVisible();
+    await p.locator('#msg').fill('Histórico preservado');await p.locator('#send').tap();await expect(p.locator('#log')).toContainText('Histórico preservado');
+    await p.locator('#msg').fill('Rascunho local');const oldId=await p.evaluate(()=>sock.id);
+    // Close the underlying transport, not the namespace: mimics a network interruption.
+    await p.evaluate(()=>sock.io.engine.close());
+    await expect.poll(()=>p.evaluate(()=>roomReady&&sock.id!==null&&sock.connected&&sock.id)).not.toBe(oldId);
+    await expect(p.locator('#offline')).toBeHidden();
+    await expect(p.locator('#msg')).toHaveValue('Rascunho local');
+    await expect(p.locator('#log')).toContainText('Histórico preservado');
+    await expect(p.locator('#send')).toBeInViewport({ratio:1});
+    expect(errors).toEqual([]);
+  }finally{await ctx.close();}
+});
+test('voice quality adapts to slower networks and economy preference',async({browser})=>{
+  const ctx=await browser.newContext({reducedMotion:'reduce'});
+  try{
+    const p=await ctx.newPage();await p.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());await p.goto(base);
+    const rates=await p.evaluate(()=>{
+      Object.defineProperty(navigator,'connection',{value:{effectiveType:'4g'},configurable:true});
+      localStorage.setItem('cs-economy','off');const normal=voiceBudget();
+      navigator.connection.effectiveType='3g';const slow=voiceBudget();
+      navigator.connection.effectiveType='2g';const slower=voiceBudget();
+      navigator.connection.effectiveType='4g';localStorage.setItem('cs-economy','on');return [normal,slow,slower,voiceBudget()];
+    });
+    expect(rates).toEqual([64000,40000,24000,40000]);
+  }finally{await ctx.close();}
+});
 test('push-to-talk stops when focus changes before key release',async({browser})=>{
   const ctx=await browser.newContext({reducedMotion:'reduce'});
   try{

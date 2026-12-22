@@ -45,7 +45,7 @@ th{color:var(--mute);font-weight:600}
 <thead><tr><th>Dado</th><th>Quando</th><th>Onde fica e por quanto tempo</th></tr></thead>
 <tbody>
 <tr><td>Nome na sala e código da sala</td><td>Ao entrar numa sala, com ou sem conta</td><td>Na memória do servidor, enquanto você está na sala.</td></tr>
-<tr><td>Mensagens do chat (últimas 50), fila, votações e estado do vídeo</td><td>Durante a sessão na sala</td><td>Na memória. Uma cópia fica no banco de dados por até 6 horas para a sala voltar caso o servidor reinicie. Depois disso, é apagada.</td></tr>
+<tr><td>Mensagens do chat (últimas 50), fila, votações e estado do vídeo</td><td>Durante a sessão na sala</td><td>Na memória. Se a última pessoa perder a conexão, a sala fica disponível por até um minuto para reconectar. Uma cópia fica no banco de dados por até 6 horas para a sala voltar caso o servidor reinicie. Depois disso, é apagada.</td></tr>
 <tr><td>Fotos e áudios enviados no chat</td><td>Quando você envia</td><td>Só na memória do servidor, nunca no banco. Somem quando a sala fecha, quando a mensagem sai das últimas 50, quando é apagada ou quando o servidor reinicia.</td></tr>
 <tr><td>Email, nome de usuário e senha</td><td>Ao criar a conta</td><td>No banco de dados, até você excluir a conta. A senha é guardada apenas como um código irreversível (hash scrypt), nunca em texto.</td></tr>
 <tr><td>Perfil: avatar, foto, bio, status</td><td>Se você preencher</td><td>No banco, até você mudar ou excluir a conta. A foto é reduzida (128x128) e é visível para quem está na sala com você.</td></tr>

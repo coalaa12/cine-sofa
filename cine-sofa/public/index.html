@@ -299,7 +299,7 @@ aside{animation:riseIn .7s .15s var(--ease) both}
 #splash .sp-bar i{display:block;width:40%;height:100%;border-radius:3px;background:linear-gradient(90deg,var(--lamp),var(--hi));animation:spSlide 1.2s ease-in-out infinite}
 @keyframes spSlide{from{transform:translateX(-110%)}to{transform:translateX(280%)}}
 #splash p{margin:0;color:var(--mute);max-width:32ch}
-#offline{position:fixed;top:0;left:0;right:0;z-index:85;background:var(--red);color:#fff;text-align:center;padding:.55em 1em;font-weight:600;font-size:.9rem;animation:riseIn .3s var(--ease) both}
+#offline{position:fixed;top:0;left:0;right:0;z-index:85;background:var(--red);color:#fff;text-align:center;padding:calc(.55em + env(safe-area-inset-top,0px)) max(1em,env(safe-area-inset-right,0px)) .55em max(1em,env(safe-area-inset-left,0px));font-weight:600;font-size:.9rem;overflow-wrap:anywhere;animation:riseIn .3s var(--ease) both}
 .inv{margin:0;padding:.6em .9em;border-radius:12px;background:color-mix(in srgb,var(--lamp) 18%,var(--card));border:1px solid color-mix(in srgb,var(--lamp) 50%,var(--line));font-size:.95rem}
 .mtext a{color:var(--hi);text-decoration:underline;text-underline-offset:2px}
 .cap{margin-top:4px}
@@ -863,7 +863,7 @@ input[type=date],input[type=time]{color-scheme:dark}
   } catch (_) {}
 })();
 </script>
-<div id="offline" class="hide" role="alert">📡 Sem conexão. Tentando reconectar…</div>
+<div id="offline" class="hide" role="status" aria-live="polite">📡 Sem conexão. Tentando reconectar…</div>
 
 <div id="lobby" role="main"><div id="scene" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMaxYMid slice">
   <defs>
@@ -948,7 +948,7 @@ input[type=date],input[type=time]{color-scheme:dark}
       <button id="bHist" class="sec" title="Filmes que você já assistiu" aria-label="Histórico"><i data-ic="film"></i><span class="lbl"> Histórico</span></button>
       <button id="bLook" class="sec" title="Cores e foto de fundo" aria-label="Aparência"><i data-ic="palette"></i><span class="lbl"> Aparência</span></button>
       <button id="bInstall" class="sec hide" title="Instalar o Cine Sofá no aparelho" aria-label="Instalar app"><span class="lbl"> Instalar app</span></button>
-      <span id="conn" class="pill load">Conectando ao servidor…</span>
+      <span id="conn" class="pill load" role="status" aria-live="polite">Conectando ao servidor…</span>
       <div id="acct" class="hide"></div>
     </div>
   </div>
@@ -1202,6 +1202,7 @@ const v = $('v'), scr = $('s');
 const lag = new Set(), muted = new Set(), vin = new Set(), meta = {};
 let lastQ = [];
 let joinedOnce = false, joinInfo = null, roomReady = false, chatSending = false;
+let resumeBlocked=false, resumeTimer=null;
 let isClub = false, currentRoomInfo={title:'',description:'',theme:'classic'}, isPublic = false, hasPw = false, loadingHist = false, tabUnread = 0;
 let hostId = null, modIds = [], locked = false, users = {}, peers = {}, stream = null, applying = false, wantFile = false, pendingCtl = null, room = '';
 const isMod = id => !!id && (id === hostId || modIds.includes(id));
@@ -1295,11 +1296,11 @@ function join() {
   try { localStorage.setItem('cs-name', name); } catch (e) {}
   room = code;
   history.replaceState(null, '', '?sala=' + encodeURIComponent(code));
-  joinInfo = { room: code, name }; sock.emit('join', joinInfo);
+  joinInfo = { room: code, name }; resumeBlocked=false; sock.emit('join', joinInfo);
 }
 
 sock.on('joined', ({ id, state, users: list, host, mods, locked: lk, pw, public: pub, club, info, subs, jam: jm, chat, queue, poll, quick: qk, voice, sharer }) => {
-  const firstArrival = !joinedOnce; joinedOnce = true; roomReady = true;
+  const firstArrival = !joinedOnce; joinedOnce = true; roomReady = true; resumeBlocked=false; clearTimeout(resumeTimer);
   $('offline').classList.add('hide'); if(!firstArrival)toast('Reconectado à sala.');
   if(!firstArrival){
     Object.keys(vpeers).forEach(vdrop);camOn.clear();Object.keys(camStream).forEach(id=>delete camStream[id]);
@@ -1391,20 +1392,33 @@ $('who').onclick = e => {
   else if (b.dataset.sy) { sock.emit('sync-to', b.dataset.sy); toast('Sincronizando…'); }
   else if (b.dataset.id && confirm('Remover esta pessoa e impedir que volte a esta sala?')) sock.emit('kick', b.dataset.id);
 };
-sock.on('denied', why => { if(joinedOnce&&!roomReady) roomConnection('Não foi possível voltar à sala. Atualize a página para tentar novamente.'); toast(why === 'limit' ? 'Muitas tentativas. Espere um minuto.' : why === 'ban' ? 'O anfitrião removeu você desta sala.' : why==='club'?'Entre com uma conta que tenha acesso ao clube.': 'Esta sala é antiga e tem senha. Use outro código.'); if (why !== 'limit' && why !== 'ban' && why !== 'club') $('code').focus(); });
-sock.on('busy', () => {if(joinedOnce&&!roomReady)roomConnection('Sala cheia. Atualize a página para tentar novamente.');toast('Esta sala (ou o servidor) está cheia no momento.');});
+sock.on('denied', why => { resumeBlocked=true;clearTimeout(resumeTimer);if(joinedOnce&&!roomReady) roomConnection('Não foi possível voltar à sala. Atualize a página para tentar novamente.'); toast(why === 'limit' ? 'Muitas tentativas. Espere um minuto.' : why === 'ban' ? 'O anfitrião removeu você desta sala.' : why==='club'?'Entre com uma conta que tenha acesso ao clube.': 'Esta sala é antiga e tem senha. Use outro código.'); if (why !== 'limit' && why !== 'ban' && why !== 'club') $('code').focus(); });
+sock.on('busy', () => {resumeBlocked=true;clearTimeout(resumeTimer);if(joinedOnce&&!roomReady)roomConnection('Sala cheia. Atualize a página para tentar novamente.');toast('Esta sala (ou o servidor) está cheia no momento.');});
 sock.on('bad-room', () => toast('Use só letras, números, - e _ no código da sala.'));
 sock.on('error', () => toast('Calma! Muitas ações em pouco tempo.'));
 function roomConnection(message) {
   roomReady=false;
   if(joinedOnce){$('offline').textContent=message;$('offline').classList.remove('hide');}
 }
-sock.on('connect', () => {
-  if (joinedOnce && joinInfo) { roomConnection('Conectado ao servidor. Voltando à sala…'); sock.emit('join', joinInfo); }
+function resumeRoom(){
+  if(!joinedOnce||!joinInfo||roomReady||resumeBlocked||!navigator.onLine)return;
+  if(!sock.connected){if(!sock.active)sock.connect();return;}
+  // Restore the room before accepting chat and media actions.
+  roomConnection('Conectado ao servidor. Voltando à sala…');
+  sock.emit('join',joinInfo);
+  clearTimeout(resumeTimer);
+  resumeTimer=setTimeout(()=>{if(!roomReady&&!resumeBlocked){roomConnection('Não foi possível voltar à sala. Verifique a conexão e atualize a página.');}},15000);
+}
+sock.on('connect',resumeRoom);
+sock.on('disconnect', reason=>{
+  clearTimeout(resumeTimer);roomConnection('Sem conexão. Tentando reconectar…');
+  if(reason==='io server disconnect'){resumeBlocked=true;roomConnection('A conexão com a sala terminou. Atualize a página para entrar novamente.');}
+  // Release push-to-talk and all stale voice connections while keeping the user's microphone muted.
+  if(joinedOnce){releaseTalk();if(mic)setMic(false);Object.keys(vpeers).forEach(vdrop);}
 });
-sock.on('disconnect', () => roomConnection('Sem conexão. Tentando reconectar…'));
-addEventListener('offline', () => { if(joinedOnce){$('offline').textContent='Sem internet. Aguardando conexão…';$('offline').classList.remove('hide');} });
-addEventListener('online', () => { if (sock.connected && roomReady) $('offline').classList.add('hide'); });
+addEventListener('offline',()=>{if(joinedOnce){$('offline').textContent='Sem internet. Aguardando conexão…';$('offline').classList.remove('hide');}});
+addEventListener('online',()=>{if(sock.connected&&roomReady)$('offline').classList.add('hide');else if(sock.connected)resumeRoom();else if(!resumeBlocked&&!sock.active)sock.connect();});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&joinedOnce&&!sock.connected&&!resumeBlocked&&navigator.onLine&&!sock.active)sock.connect();});
 sock.on('share-denied', () => { toast('Outra pessoa já está transmitindo, ou os controles estão bloqueados.'); stopShare(); });
 sock.on('kicked', () => { alert('Você foi removido da sala.'); location.href = location.pathname; });
 let lastJoinSnd = 0;
@@ -2437,7 +2451,7 @@ const AP_PALETTES = [
 const AP_PRESETS = [['Âmbar','#F2BE60'],['Índigo','#5865F2'],['Crimson','#E50914'],['Esmeralda','#23A55A'],['Azul celeste','#A6C8FF']];
 const validColor = c => /^#[0-9a-f]{6}$/i.test(c || '');
 function isEconomy(){let setting;try{setting=localStorage.getItem('cs-economy');}catch(_){};return setting==='on'||(setting!=='off'&&!!navigator.connection?.saveData);}
-function applyEconomy(){document.documentElement.dataset.economy=isEconomy()?'on':'off';if(isEconomy()){document.documentElement.dataset.ambient='off';document.documentElement.dataset.cardMotion='off';document.documentElement.dataset.motion='off';}if(hlsPlayer)hlsPlayer.autoLevelCapping=isEconomy()?Math.max(0,hlsPlayer.levels.findLastIndex(l=>l.height<=480)):-1;setTimeout(()=>{shareMeta.forEach(m=>{if(m.sender)applyShareQuality(m.pc);});},0);}
+function applyEconomy(){document.documentElement.dataset.economy=isEconomy()?'on':'off';if(isEconomy()){document.documentElement.dataset.ambient='off';document.documentElement.dataset.cardMotion='off';document.documentElement.dataset.motion='off';}if(hlsPlayer)hlsPlayer.autoLevelCapping=isEconomy()?Math.max(0,hlsPlayer.levels.findLastIndex(l=>l.height<=480)):-1;setTimeout(()=>{shareMeta.forEach(m=>{if(m.sender)applyShareQuality(m.pc);});refreshVoiceRates();},0);}
 function applyEffects(ambient, cards, motion = apGet('cs-motion') || 'cinematic') {
   const R = document.documentElement;
   R.dataset.ambient = ambient ? 'on' : 'off';
@@ -3064,16 +3078,31 @@ function vdrop(id) {
   const a = document.getElementById('va-' + id); if (a) a.remove();
   vin.delete(id); renderUsers();
 }
+function voiceBudget(){
+  const type=navigator.connection?.effectiveType;
+  return ['slow-2g','2g'].includes(type)?24000:type==='3g'||isEconomy()?40000:64000;
+}
+function updateVoiceRate(pc){
+  if(!pc||pc.connectionState==='closed')return;
+  const cap=voiceBudget();
+  for(const sender of pc.getSenders()){
+    if(sender.track?.kind!=='audio')continue;
+    try{const params=sender.getParameters();if(params.encodings?.length&&params.encodings[0].maxBitrate!==cap){params.encodings[0].maxBitrate=cap;sender.setParameters(params).catch(()=>{});}}catch(_){}
+  }
+}
+function refreshVoiceRates(){Object.values(vpeers).forEach(updateVoiceRate);}
+navigator.connection?.addEventListener?.('change',refreshVoiceRates);
 function vmk(id, answering) {
   const pc = new RTCPeerConnection({ iceServers: ICE });
-  pc.onicecandidate = e => e.candidate && sock.emit('vsignal', { to: id, data: { ice: e.candidate } });
+  pc.onicecandidate = e => {if(e.candidate&&sock.connected&&roomReady&&vpeers[id]===pc)sock.emit('vsignal',{to:id,data:{ice:e.candidate}});};
   pc.ontrack = e => {
     if (e.track.kind === 'video') { camStream[id] = new MediaStream([e.track]); camRender(); return; }
     let a = document.getElementById('va-' + id);
     if (!a) { a = document.createElement('audio'); a.id = 'va-' + id; a.autoplay = true; document.body.appendChild(a); }
     a.volume=voiceVolume/100;a.muted=voiceMuted;a.srcObject = e.streams[0]||new MediaStream([e.track]);
   };
-  mic.getTracks().forEach(t => pc.addTrack(t, mic));
+  mic.getTracks().forEach(t=>pc.addTrack(t,mic));
+  pc.addEventListener('connectionstatechange',()=>{if(pc.connectionState==='connected'&&vpeers[id]===pc)updateVoiceRate(pc);});
   if (!answering) vslot(pc, pc.addTransceiver('video', { direction: 'sendrecv' })); // vaga fixa para a camera: ligar/desligar so troca a imagem, sem renegociar
   vpeers[id] = pc; return pc;
 }
@@ -3082,9 +3111,14 @@ function vslot(pc, vt) {
   if (cam) vt.sender.replaceTrack(cam.getVideoTracks()[0]).catch(() => {});
 }
 async function vcall(id) {
-  if (!mic) return;
-  const pc = vmk(id), o = await pc.createOffer(); await pc.setLocalDescription(o);
-  sock.emit('vsignal', { to: id, data: { sdp: pc.localDescription } });
+  if (!mic||!roomReady||!sock.connected||vpeers[id]) return;
+  const pc=vmk(id);
+  try{
+    const o=await pc.createOffer();
+    if(vpeers[id]!==pc||!sock.connected||!roomReady)return;
+    await pc.setLocalDescription(o);
+    if(vpeers[id]===pc&&sock.connected&&roomReady)sock.emit('vsignal',{to:id,data:{sdp:pc.localDescription}});
+  }catch(_){if(vpeers[id]===pc)vdrop(id);}
 }
 sock.on('vsignal', async ({ from, data }) => {
   if (!mic) return;
@@ -3263,7 +3297,7 @@ document.addEventListener('click', e => {
   }
   let px = 0, py = 0, cx = 0, cy = 0, on = true, run = false;
   addEventListener('pointermove', e => { px = e.clientX / innerWidth - .5; py = e.clientY / innerHeight - .5; }, { passive: true });
-  const ok = () => !document.hidden && !$('lobby').classList.contains('hide');
+  const ok = () => !document.hidden && !RM() && !isEconomy() && !$('lobby').classList.contains('hide');
   function tick(t) {
     if (!ok()) { run = false; return; }
     const s = t / 1000, tx = px * 1.6 + Math.sin(s * .17) * .35, ty = py * 1.2 + Math.cos(s * .13) * .25;
@@ -4386,11 +4420,13 @@ function updateMobileViewport(){
   if(softKeyboard&&active.closest('#modal'))requestAnimationFrame(()=>{if(document.activeElement===active){const r=active.getBoundingClientRect(),box=$('mbody').getBoundingClientRect();if(r.top<box.top||r.bottom>box.bottom)active.scrollIntoView({block:'nearest',inline:'nearest'});}});
   if(atBottom&&focused)requestAnimationFrame(()=>$('log').scrollTop=$('log').scrollHeight);
 }
-window.visualViewport?.addEventListener('resize',updateMobileViewport);
-window.visualViewport?.addEventListener('scroll',updateMobileViewport);
-addEventListener('resize',updateMobileViewport);
-document.addEventListener('focusin',updateMobileViewport);
-document.addEventListener('focusout',()=>requestAnimationFrame(updateMobileViewport));
+let viewportFrame=0;
+function queueMobileViewport(){if(!viewportFrame)viewportFrame=requestAnimationFrame(()=>{viewportFrame=0;updateMobileViewport();});}
+window.visualViewport?.addEventListener('resize',queueMobileViewport);
+window.visualViewport?.addEventListener('scroll',queueMobileViewport);
+addEventListener('resize',queueMobileViewport);
+document.addEventListener('focusin',queueMobileViewport);
+document.addEventListener('focusout',queueMobileViewport);
 updateMobileViewport();
 new ResizeObserver(()=>{if(atBottom&&chatRoom.dataset.m==='chat')$('log').scrollTop=$('log').scrollHeight;}).observe($('log'));
 
