@@ -199,7 +199,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;padding:.6em
 #mtabs button.on{color:var(--ink);box-shadow:inset 0 -3px 0 var(--lamp)}
 #mtabs .dot::after{content:'';position:absolute;top:6px;right:10px;width:8px;height:8px;border-radius:50%;background:var(--lamp)}
 .pp+.pp::before{content:' · '}
-@media(max-width:860px){
+@media(max-width:960px){
 #room{display:flex;flex-direction:column;gap:8px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));height:100vh;height:var(--vh,100dvh);overflow:hidden}
 #room>section{display:contents}
 .top{flex:none;margin:0;flex-wrap:nowrap;gap:6px}.top b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.top .lbl{display:none}
@@ -218,7 +218,7 @@ aside{display:none;flex:1;min-height:0;height:auto;position:static}
 .tools button,.tools select{flex:1 1 45%}
 body.cine #mtabs,body.cine #panel,body.cine aside{display:none!important}
 #nav{flex-wrap:wrap}.search{order:3;max-width:none;flex-basis:100%;margin-left:0}}
-@media(max-width:900px) and (orientation:landscape) and (max-height:520px){
+@media(max-width:960px) and (orientation:landscape) and (max-height:520px){
 #room{height:auto;overflow:visible}.stage{position:sticky;top:0;z-index:20;max-height:70vh;max-height:70dvh}
 #panel,aside{flex:none}aside{height:70vh}}
 .ph{width:1.4em;height:1.4em;border-radius:50%;object-fit:cover;vertical-align:-.35em;background:var(--line)}
@@ -288,7 +288,7 @@ aside{animation:riseIn .7s .15s var(--ease) both}
 .tile{flex-direction:column;align-items:flex-start;justify-content:flex-start;text-align:left;gap:2px;padding:.75em .9em;border-radius:12px}
 .tile::after{content:attr(data-hint);font-weight:400;font-size:.76rem;opacity:.75;line-height:1.3}
 #tabs button{font-size:.92rem}
-@media(max-width:860px){.tile{min-height:76px}#tabs button{padding:.5em .65em;font-size:.86rem}}
+@media(max-width:960px){.tile{min-height:76px}#tabs button{padding:.5em .65em;font-size:.86rem}}
 
 /* ---- Melhorias: carregamento, convite, avisos, salas abertas ---- */
 #splash{position:fixed;inset:0;z-index:90;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:24px}
@@ -327,7 +327,7 @@ aside{animation:riseIn .7s .15s var(--ease) both}
 #jamMini input[type=range]{width:100%;padding:0;border:0;background:none;accent-color:var(--lamp);min-height:0}
 #jamMini button{min-height:0;padding:.2em .5em}
 body.jamon #room>section{padding-bottom:210px}body.jamon #panel{padding-bottom:100px}
-@media(max-width:860px){#jamMini{width:150px;left:8px;bottom:calc(80px + env(safe-area-inset-bottom))}}
+@media(max-width:960px){#jamMini{width:150px;left:8px;bottom:calc(80px + env(safe-area-inset-bottom))}}
 
 /* ---- Refinos v2: acabamento, avisos, abas, chat, estado vazio ---- */
 html{color-scheme:dark;-webkit-tap-highlight-color:transparent}
@@ -391,7 +391,7 @@ aside{position:sticky}
 #reacts #bDraw,#reacts #bSfx{font-size:.9rem;padding:.45em .8em}
 #sfxVol{width:96px;flex:none;padding:0;border:0;background:none;accent-color:var(--lamp);min-height:0;cursor:pointer}
 .fwcv{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none}
-@media(max-width:860px){aside{position:relative}#jump{bottom:70px}.empty{gap:2px;padding:10px}.empty .eIc{width:46px;height:46px;margin-bottom:2px}.empty .eIc svg{width:22px;height:22px}.empty b{font-size:1.05rem}.empty span{font-size:.84rem}.empty button{margin-top:6px;padding:.4em .9em}}
+@media(max-width:960px){aside{position:relative}#jump{bottom:70px}.empty{gap:2px;padding:10px}.empty .eIc{width:46px;height:46px;margin-bottom:2px}.empty .eIc svg{width:22px;height:22px}.empty b{font-size:1.05rem}.empty span{font-size:.84rem}.empty button{margin-top:6px;padding:.4em .9em}}
 @media (prefers-reduced-motion:reduce){.tools,.note,#toast,#jump,.td i,.empty .eIc,#count{animation:none!important}#tabs::after{transition:none}}
 
 /* ---- Home v3: visual de cinema em casa ---- */
@@ -830,11 +830,11 @@ input[type=date],input[type=time]{color-scheme:dark}
 .pw button.x{flex:none}
 .wsp{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 </style>
-<link rel="stylesheet" href="/redesign.css?v=turn-recovery-social-3">
+<link rel="stylesheet" href="/redesign.css?v=mobile-4">
 <link rel="stylesheet" href="/vendor/swiper-14.5.0.css">
-<link rel="stylesheet" href="/visual-effects.css?v=8">
-<link rel="stylesheet" href="/lobby.css?v=studio-3">
-<link rel="stylesheet" href="/cinema-club.css?v=3">
+<link rel="stylesheet" href="/visual-effects.css?v=9">
+<link rel="stylesheet" href="/lobby.css?v=studio-4">
+<link rel="stylesheet" href="/cinema-club.css?v=4">
 </head>
 <body>
 <div id="bgphoto" aria-hidden="true"></div><div id="bgveil" aria-hidden="true"></div>
@@ -1064,7 +1064,7 @@ input[type=date],input[type=time]{color-scheme:dark}
     <div id="reacts"><button>😂</button><button>😱</button><button>❤️</button><button>👏</button><button>🔥</button><button id="bDraw" class="sec" title="Desenhar sobre o vídeo (todos veem)" aria-pressed="false" aria-label="Desenhar sobre o vídeo"><i data-ic="draw"></i><span>Desenhar</span></button><button id="bTheater" class="sec" title="Teatro virtual: todo mundo sentado na plateia, com a câmera de quem ligar" aria-pressed="false">Teatro</button><span class="sg"><button id="bSfx" class="sec" title="Ligar ou silenciar os sons" aria-pressed="false">🔊 Sons</button><input id="sfxVol" type="range" min="0" max="100" step="5" value="80" title="Volume dos sons" aria-label="Volume dos sons"></span></div>
 <div id="mtabs" role="tablist" aria-label="Painéis da sala">
       <button role="tab" id="mtChat" data-m="chat" class="on" aria-selected="true"><i data-ic="chat" aria-hidden="true"></i>Chat <span id="unread" class="nx hide"></span></button>
-      <button role="tab" id="mtPeople" data-m="people" aria-selected="false"><i data-ic="user" aria-hidden="true"></i>Pessoas</button>
+      <button role="tab" id="mtPeople" data-m="people" aria-selected="false"><i data-ic="user" aria-hidden="true"></i><span id="mtPeopleLabel">Pessoas</span></button>
       <button role="tab" id="mtTools" data-m="tools" aria-selected="false"><i data-ic="palette" aria-hidden="true"></i>Controles</button>
     </div>
     <div id="shareStatus" class="hide" role="status"><span id="shareStatusText"></span><button id="shareAction" type="button" class="sec hide"></button></div>
@@ -1376,7 +1376,7 @@ function renderUsers() {
   renderReady(); savePeople(); try { camRender(); } catch (e) {}
   const me = isMod(sock.id), host = sock.id === hostId, n = Object.keys(users).length;
   { const c = $('count'), t = n + (n === 1 ? ' pessoa' : ' pessoas'); if (c.textContent !== t) { const first = !c.textContent; c.textContent = t; if (!first) { c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); } } }
-  $('mtPeople').textContent = 'Pessoas (' + n + ')'; renderQueue(lastQ);
+  $('mtPeopleLabel').textContent = 'Pessoas (' + n + ')'; renderQueue(lastQ);
   $('who').innerHTML = Object.entries(users).map(([id, nm]) => '<span class="pp' + (seenPP.has(id) ? '' : ' new') + '">' + (id === hostId ? '👑 ' : modIds.includes(id) ? '🛡️ ' : '') + (vin.has(id) ? '🎙️ ' : '') + (lag.has(id) ? '⚠️ ' : '') + ava(meta[id]) + esc(nm) + (lag.has(id) && (me || id === sock.id) ? ' <button class="x" data-sy="' + id + '" title="Sincronizar com a sala">🔄</button>' : '') + (meta[id] && meta[id].acct ? ' <small title="Conta cadastrada">✓</small>' : '') +
     (id !== sock.id ? ' <button class="x" data-m="' + esc(nm) + '" title="Silenciar no chat">' + (muted.has(nm) ? '🔈' : '🔇') + '</button>' : '') +
     (me && id !== sock.id && id !== hostId ? (host ? ' <button class="x" data-h="' + id + '" title="Passar anfitrião">👑</button> <button class="x" data-mod="' + id + '" data-on="' + (modIds.includes(id) ? 0 : 1) + '" title="' + (modIds.includes(id) ? 'Tirar co-anfitrião' : 'Tornar co-anfitrião (pode controlar o vídeo, a fila e remover pessoas)') + '">🛡️</button>' : '') + (host || !modIds.includes(id) ? ' <button class="x" data-id="' + id + '" title="Remover da sala">✕</button>' : '') : '') + '</span>').join('') + (AUTH.user&&!isClub ? '<button type="button" class="sec invb" id="bInvite">Convidar amigos</button>' : '');
@@ -2217,7 +2217,7 @@ function openSourcePicker(queue=false){
     else if(select.value==='vimeo')src=CineSources.vimeo(value)||{error:'Link Vimeo inválido.'};
     else if(select.value==='auto'){
       const pli=playlistId(value);
-      if(pli&&(!pli.hasVideo||confirm('Carregar a playlist inteira?'))){closeModal();return loadPlaylist(pli.list,!queue);}
+      if(pli&&(!pli.hasVideo||confirm('Carregar a playlist inteira?'))){closeModal();if(!queue)revealWatch();return loadPlaylist(pli.list,!queue);}
       src=parseLink(value);
     }
     if(!src){const direct=CineSources.direct(value);if(!direct||/\.torrent$/i.test(u.pathname)){error.textContent='Use um link de vídeo direto, sem credenciais ou tokens.';return;}src={kind:'url',url:direct};}
@@ -2225,7 +2225,7 @@ function openSourcePicker(queue=false){
     submit.disabled=true;
     sock.timeout(6000).emit(queue?'queue-add':'source',src,(err,result)=>{
       if(err||!result?.ok){if(error.isConnected){error.textContent=result?.error||'Não foi possível confirmar a fonte. Tente novamente.';submit.disabled=false;}return;}
-      if(!queue){wantFile=false;pendingCtl=null;applySource(result.src);sesSrc(result.src);}
+      if(!queue){wantFile=false;pendingCtl=null;applySource(result.src);sesSrc(result.src);revealWatch();}
       if(error.isConnected)closeModal();
       if(queue)toast('Adicionado à fila.');
     });
@@ -2242,7 +2242,7 @@ $('file').onchange = e => {
   localFileURL=URL.createObjectURL(f);wantFile=false;
   setVideoSource(localFileURL);showPlayer();note('');
   if(!matching)sock.emit('source',{kind:'file',name:f.name});
-  e.target.value='';curSrc={kind:'file',name:f.name};offerResume(curSrc);
+  e.target.value='';curSrc={kind:'file',name:f.name};offerResume(curSrc);revealWatch();
 };
 
 function cur() {
@@ -2351,7 +2351,7 @@ for(const el of [v,scr])el.addEventListener('volumechange',()=>{if(localPlayer()
 function setTV(on){
   if(on&&document.body.classList.contains('cine'))setCinema(false);
   const body=document.body;body.classList.toggle('tv-mode',on);$('rdTV').setAttribute('aria-pressed',String(on));$('tvControls').classList.toggle('hide',!on);
-  if(on){$('room').classList.remove('chat-expanded','chat-keyboard');updateLocalVolumeUI();$('tvExit').focus();}
+  if(on){setChatExpanded(false);$('room').classList.remove('chat-keyboard');updateLocalVolumeUI();$('tvExit').focus();}
   else $('rdTV').focus();
 }
 $('rdTV').onclick=()=>setTV(!document.body.classList.contains('tv-mode'));
@@ -2793,7 +2793,14 @@ $('sfxVol').oninput = () => {
 $('sfxVol').onchange = () => { if (sfxOn && sfxVol > 0) { lastJoinSnd = 0; try { playSfx('entrou'); } catch (e) {} } }; // ao soltar, toca um aviso curto para voce ouvir o volume
 
 $('bOv').onclick = () => { ovOn = !ovOn; $('bOv').textContent = ovOn ? '💭 Chat no vídeo: ligado' : '💭 Chat no vídeo'; if (!ovOn) $('ov').innerHTML = ''; };
-$('bFull').onclick = () => { const st = document.querySelector('.stage'); if (st.requestFullscreen) st.requestFullscreen(); };
+$('bFull').onclick = () => {
+  if(isMob() && $('room').dataset.m==='tools')setM('chat');
+  const st = document.querySelector('.stage');
+  // iOS and some embedded browsers do not support fullscreen on a section.
+  // The local TV mode remains a usable fullscreen-like alternative.
+  if(!st.requestFullscreen){setTV(true);return;}
+  try{const result=st.requestFullscreen();result?.catch(()=>setTV(true));}catch(_){setTV(true);}
+};
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
 
 /* ---------- Sincronia, intervalo, enquetes, bingo, resumo ---------- */
@@ -3133,7 +3140,7 @@ $('seats').onclick = e => {
   if (el.dataset.id === sock.id) return $('bCam').click();
   if (el.classList.contains('cam')) el.classList.toggle('big');
 };
-$('bTheater').onclick = () => { theater = !theater; try { localStorage.setItem('cs-theater', theater ? '1' : '0'); } catch (e) {} seatsRender(); toast(theater ? 'Teatro virtual ligado. Clique na sua poltrona para ligar a câmera.' : 'Teatro virtual desligado.'); };
+$('bTheater').onclick = () => { theater = !theater; if(theater&&isMob()){setM('chat');setChatExpanded(false);} try { localStorage.setItem('cs-theater', theater ? '1' : '0'); } catch (e) {} seatsRender(); toast(theater ? 'Teatro virtual ligado. Clique na sua poltrona para ligar a câmera.' : 'Teatro virtual desligado.'); };
 sock.on('react2', ({ id, e }) => {
   if (!theater || typeof e !== 'string') return;
   const el = [...$('seats').children].find(x => x.dataset.id === id); if (!el) return;
@@ -3450,7 +3457,7 @@ function dMode(on) {
   DR.on = on; dcv.classList.toggle('on', on); $('dtools').classList.toggle('hide', !on); $('bDraw').setAttribute('aria-pressed', String(on)); $('bDraw').classList.toggle('active', on);
   if (!on) dEnd(); else dSync();
 }
-$('bDraw').onclick = () => { dMode(!DR.on); if (DR.on && isMob()) toast('Desenhe no vídeo com o dedo. Toque em ✕ para sair.'); };
+$('bDraw').onclick = () => { dMode(!DR.on); if (DR.on && isMob()) {setM('chat');setChatExpanded(false);toast('Desenhe no vídeo com o dedo. Toque em ✕ para sair.');} };
 $('dtools').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.c) { DR.c = b.dataset.c; dSync(); }
@@ -3678,7 +3685,7 @@ const reconnect = () => { sock.disconnect(); sock.connect(); };
 let modalReturnFocus=null;
 const modal = h => {
   const m=$('modal');if(m.classList.contains('hide')) modalReturnFocus=document.activeElement;
-  clearTimeout(closeModal.t);$('mbody').innerHTML=h;m.classList.remove('hide','out');
+  clearTimeout(closeModal.t);$('mbody').innerHTML=h;$('mbody').scrollTop=0;m.classList.remove('hide','out');
   const box=m.querySelector('.mbox'),title=$('mbody').querySelector('h2,h3');
   if(title){if(!title.id)title.id='csDialogTitle';box.setAttribute('aria-labelledby',title.id);box.removeAttribute('aria-label');}
   else{box.removeAttribute('aria-labelledby');box.setAttribute('aria-label','Janela do CineSofá');}
@@ -4199,6 +4206,8 @@ async function showProfile(tab) {
       '<p class="small" style="margin-top:18px">Excluir a conta apaga seu perfil, histórico, favoritas, notas, figurinhas, amigos e bloqueios. Não dá para desfazer.</p><button class="danger" id="bdel">Excluir minha conta</button>';
   }
   modal('<div class="profile-view">' + head + '<div class="profile-content">' + body + '</div></div>');
+  const profileTabs=$('mbody').querySelector('.mt'),selectedTab=profileTabs.querySelector('.on');
+  if(selectedTab&&profileTabs.scrollWidth>profileTabs.clientWidth){const row=profileTabs.getBoundingClientRect(),current=selectedTab.getBoundingClientRect();profileTabs.scrollLeft+=Math.max(0,current.right-row.right+12);}
   $('rdProfileFriends').onclick = openFriends;
   $('rdProfileLook').onclick = () => $('bLook').click();
   if ($('rdAdmin')) $('rdAdmin').onclick = openAdmin;
@@ -4253,15 +4262,16 @@ async function showProfile(tab) {
 
 /* ---------- Celular: paineis Chat / Pessoas / Controles e altura com teclado ---------- */
 let unread = 0;
-const isMob = () => matchMedia('(max-width:860px)').matches;
+const isMob = () => matchMedia('(max-width:960px)').matches;
 $('room').dataset.m = 'chat';
 function setM(m) {
   $('room').dataset.m = m;
   document.querySelectorAll('#mtabs button').forEach(b => { const on = b.dataset.m === m; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
   if (m === 'chat') { unread = 0; $('unread').classList.add('hide'); $('log').scrollTop = $('log').scrollHeight; }
-  if (m !== 'chat') { setChatExpanded(false); chatMore(false); }
+  if (m !== 'chat') { if(document.activeElement===messageField)messageField.blur(); setChatExpanded(false); chatMore(false); }
   if (m === 'tools') $('mtTools').classList.remove('dot');
 }
+function revealWatch(){if(isMob()&&$('room').dataset.m==='tools'){setM('chat');setChatExpanded(false);}}
 function ping() { if (isMob() && $('room').dataset.m !== 'tools') $('mtTools').classList.add('dot'); }
 $('mtabs').onclick = e => { const b = e.target.closest('button'); if (b) setM(b.dataset.m); };
 const chatRoom=$('room'), messageField=$('msg');
@@ -4281,7 +4291,7 @@ function chatMore(on){
 const moreButton=$('chatMore');
 // No celular a perda de foco fecha o teclado e desloca o botão antes do click.
 $('chat').addEventListener('pointerdown',e=>{
-  if(isMob()&&document.activeElement===messageField&&e.target.closest('#chatMore,#bEmoji,#chatAttachments button'))e.preventDefault();
+  if(isMob()&&document.activeElement===messageField&&e.target.closest('#send,#chatMore,#bEmoji,#chatAttachments button'))e.preventDefault();
 });
 moreButton.onclick=()=>chatMore(!$('chat').classList.contains('more-open'));
 messageField.addEventListener('focus',()=>chatMore(false));
@@ -4294,21 +4304,25 @@ document.addEventListener('keydown',e=>{
 let restingHeight=window.visualViewport?.height||innerHeight, restingWidth=innerWidth;
 function updateMobileViewport(){
   const vv=window.visualViewport,h=Math.round(vv?.height||innerHeight),width=innerWidth;
-  const focused=document.activeElement===messageField;
+  const active=document.activeElement,focused=active===messageField;
+  const editing=active?.matches?.('textarea,input:not([type=button],[type=submit],[type=checkbox],[type=radio],[type=range],[type=color],[type=file]),[contenteditable=true]');
   if(Math.abs(restingWidth-width)>80){restingHeight=h;restingWidth=width;}
-  if(!focused)restingHeight=Math.max(restingHeight,h);
-  const keyboard=isMob()&&focused&&(restingHeight-h>110||h<500);
+  if(!editing)restingHeight=Math.max(restingHeight,h);
+  const softKeyboard=isMob()&&editing&&(restingHeight-h>110||h<500);
+  const keyboard=focused&&softKeyboard;
+  document.documentElement.classList.toggle('soft-keyboard',!!softKeyboard);
   document.documentElement.style.setProperty('--vh',h+'px');
   document.documentElement.style.setProperty('--vv-top',Math.round(vv?.offsetTop||0)+'px');
   chatRoom.classList.toggle('chat-keyboard',keyboard);
   if(!$('stpick').classList.contains('hide'))requestAnimationFrame(positionStickerPicker);
+  if(softKeyboard&&active.closest('#modal'))requestAnimationFrame(()=>{if(document.activeElement===active){const r=active.getBoundingClientRect(),box=$('mbody').getBoundingClientRect();if(r.top<box.top||r.bottom>box.bottom)active.scrollIntoView({block:'nearest',inline:'nearest'});}});
   if(atBottom&&focused)requestAnimationFrame(()=>$('log').scrollTop=$('log').scrollHeight);
 }
 window.visualViewport?.addEventListener('resize',updateMobileViewport);
 window.visualViewport?.addEventListener('scroll',updateMobileViewport);
 addEventListener('resize',updateMobileViewport);
-messageField.addEventListener('focus',updateMobileViewport);
-messageField.addEventListener('blur',()=>requestAnimationFrame(updateMobileViewport));
+document.addEventListener('focusin',updateMobileViewport);
+document.addEventListener('focusout',()=>requestAnimationFrame(updateMobileViewport));
 updateMobileViewport();
 new ResizeObserver(()=>{if(atBottom&&chatRoom.dataset.m==='chat')$('log').scrollTop=$('log').scrollHeight;}).observe($('log'));
 
@@ -4324,7 +4338,7 @@ $('castfile').onchange = e => {
   const job = ++fileJob;
   fileCast = true;
   if(fileURL) URL.revokeObjectURL(fileURL);
-  fileURL=URL.createObjectURL(f); setVideoSource(fileURL); showPlayer(); e.target.value = '';
+  fileURL=URL.createObjectURL(f); setVideoSource(fileURL); showPlayer(); e.target.value = '';revealWatch();
   $('bCast').textContent = '⏹ Parar transmissão';
   note('Dê play no vídeo para começar a transmitir. Deixe esta aba aberta.');
   const fail = () => {
@@ -4718,7 +4732,7 @@ $('bShare').onclick=async()=>{
   const capture=stream;
   capture.getVideoTracks()[0].addEventListener('ended',()=>{if(stream===capture)stopShare();},{once:true});
   $('bShare').textContent='⏹ Parar de compartilhar';
-  announceShare();
+  announceShare();revealWatch();
 };
 function stopShare(){
   const active=!!stream||fileCast;
@@ -4850,7 +4864,13 @@ function stopShare(){
   $('lobby').addEventListener('click', e => { if (e.target.closest('[data-go],[data-rs]')) { openEntry(); chooseEntry(false); } }, true);
   // Links de convite precisam mostrar o formulário mesmo no celular.
   if (new URLSearchParams(location.search).has('sala')) openEntry();
-  $('rdEntryBack').onclick = () => { $('lobby').classList.remove('entry-open'); window.scrollTo(0,0); $('rdMobileEntry').focus(); };
+  const updateLobbyNav = () => {
+    const hash=location.hash;
+    for(const nav of document.querySelectorAll('.side-rail a.rail-link,#rdHome')){const active=nav.id==='rdHome'?!['#catalog','#clubs'].includes(hash):nav.getAttribute('href')===hash;if(active)nav.setAttribute('aria-current','location');else nav.removeAttribute('aria-current');}
+  };
+  const goHome=()=>{if(location.hash)history.replaceState(history.state,'',location.pathname+location.search);updateLobbyNav();$('lobby').classList.remove('entry-open');window.scrollTo({top:0,behavior:'auto'});};
+  addEventListener('hashchange',updateLobbyNav);updateLobbyNav();
+  $('rdEntryBack').onclick = () => { goHome(); $('rdMobileEntry').focus({preventScroll:true}); };
   $('rdMobileSched').onclick = () => $('bSched0').click();
   const focusEntry = create => {
     openEntry(); chooseEntry(create);
@@ -4859,7 +4879,7 @@ function stopShare(){
   };
   $('rdNew').onclick = () => focusEntry(true);
   $('rdMobileEntry').onclick = () => focusEntry(false);
-  $('rdHome').onclick = () => { $('lobby').classList.remove('entry-open'); window.scrollTo({top:0,behavior:'auto'}); };
+  $('rdHome').onclick = goHome;
   $('rdHistory').onclick = () => $('bHist').click();
   $('rdAppearance').onclick = () => $('bLook').click();
   $('rdVoice').onclick = () => $('bVoice').click();

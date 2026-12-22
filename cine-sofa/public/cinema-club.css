@@ -119,7 +119,7 @@ body.cine #room{grid-template-columns:1fr}
  #lobby .side-rail .rail-brand img{width:25px}
  #lobby .side-rail .rail-add{color:var(--hi)}
 }
-@media(max-width:860px){
+@media(max-width:960px){
  #room{gap:5px;--rd-space:8px}
  #room .top{min-height:48px}
  #room .watch-toolbar{margin:0;padding:2px 0;border:0}
@@ -173,4 +173,97 @@ body.cine #room{grid-template-columns:1fr}
 .profile-content .stats{border:0}
 .profile-content .stats div:nth-child(n+3){border-top:0}
 #lobby .genre-filter[aria-pressed=true]:hover{background:var(--lamp);color:var(--on)}
-@media(max-width:860px){#room .empty .eIc{width:36px;height:36px}#room .empty b{font-size:clamp(1.05rem,4vw,1.4rem)}#room .stage{border-radius:8px}#room>aside{border-radius:8px}}
+@media(max-width:960px){#room .empty .eIc{width:36px;height:36px}#room .empty b{font-size:clamp(1.05rem,4vw,1.4rem)}#room .stage{border-radius:8px}#room>aside{border-radius:8px}}
+
+/* Responsive watch-party controls. The same room, not a separate mobile app. */
+@media(max-width:960px){
+  /* The tools tab needs its own usable scroll area, even on a short phone. */
+  body:not(.cine):not(.tv-mode) #room[data-m=tools] .stage{display:none}
+  #room[data-m=tools] #panel{flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scroll-padding-bottom:12px}
+  #room #tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;overflow:visible;position:sticky;top:-9px;background:var(--panel);z-index:3}
+  #room #tabs button{min-width:0;min-height:44px;padding:6px 2px;white-space:normal;line-height:1.2;font-size:clamp(.71rem,2vw,.84rem)}
+  #room #mtabs button{min-height:44px}
+  #room #chat{grid-template-columns:minmax(0,1fr) 40px 40px auto}
+  #room #chat :is(button,#msg){min-height:44px}
+  #room #chat #msg{font-size:16px}
+  #room .chat-heading h2{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #room .chat-heading button{min-height:40px;flex:none}
+  #room .watch-actions button{min-height:40px;min-width:38px}
+  #room .top button{min-height:40px;min-width:38px}
+  #room .top{padding-top:max(6px,env(safe-area-inset-top))}
+  #room:not(.hide){padding-inline:max(8px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-right))}
+  #lobby{padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}
+  #lobby:not(.entry-open) .side-rail{padding-inline:max(6px,env(safe-area-inset-left)) max(6px,env(safe-area-inset-right))}
+  #lobby .side-rail :is(button,a.rail-link)[aria-current=location]{color:var(--hi);background:var(--card)}
+  #lobby .side-rail :is(button,a.rail-link){touch-action:manipulation}
+  #lobby #nav{padding-top:max(10px,env(safe-area-inset-top))}
+  #lobby #nav .navr button,#lobby #acct button{min-height:44px}
+  /* Safari zooms inputs smaller than 16px. Do not disable pinch zoom. */
+  #lobby :is(input:not([type=range],[type=color],[type=checkbox],[type=radio],[type=file]),select,textarea),
+  #room :is(input:not([type=range],[type=color],[type=checkbox],[type=radio],[type=file]),select,textarea),
+  #modal :is(input:not([type=range],[type=color],[type=checkbox],[type=radio],[type=file]),select,textarea){font-size:16px}
+  /* Use the actual visible viewport when the browser's keyboard is open. */
+  #modal:not(.hide){inset:var(--vv-top,0px) 0 auto;height:var(--vh,100dvh);padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));overflow:hidden;overscroll-behavior:contain}
+  #modal .mbox{max-height:100%;max-width:100%;display:flex;flex-direction:column;overflow:hidden;min-height:0;box-shadow:none}
+  #modal #mbody{min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scroll-padding-block:8px 16px}
+  #modal #mclose{z-index:5;min-width:44px;min-height:44px;top:8px;right:8px;background:var(--panel);color:var(--ink)}
+  #modal:has(.ap-view) .mbox{border-radius:16px 16px 0 0}
+  #modal:has(.ap-view) #mclose{top:12px;right:8px}
+  #modal .mbox :is(h2,h3,h4,p,.journal-row,.club-copy,.profile-bio){overflow-wrap:anywhere}
+  body:has(#modal:not(.hide)){overflow:hidden;overscroll-behavior:none}
+}
+@media(max-width:960px) and (orientation:portrait) and (max-height:740px){
+  /* Keep reactions available in Controles; spend short chat screens on messages. */
+  #room[data-m=chat] #reacts,#room[data-m=people] #reacts{display:none}
+  #room .stage:has(#empty:not(.hide)){max-height:140px}
+  #room .stage:has(#empty:not(.hide)) .empty .eIc{display:none}
+  #room .stage:has(#empty:not(.hide)) .empty{gap:6px;padding:8px}
+  #room .stage:has(#empty:not(.hide)) .empty button{min-height:36px}
+  body.tv-mode #room .stage:has(#empty:not(.hide)),body.cine #room .stage:has(#empty:not(.hide)){max-height:none}
+}
+@media(max-width:360px){
+  #room #chat{grid-template-columns:minmax(0,1fr) 38px 38px auto;gap:4px}
+  #room #chat #send{padding-inline:7px}
+  #room .chat-heading{gap:3px;padding-inline:5px}
+  #room .chat-heading h2{font-size:.82rem}
+  #room #rdVoice,#room #expandChat{padding-inline:5px;font-size:.68rem}
+  #room .watch-actions{gap:0}
+  #room .watch-actions button{min-width:35px;padding-inline:5px}
+  #lobby #nav .navr{gap:3px}
+  #lobby #nav .logo{font-size:1rem}
+  #lobby #nav .logo img{width:27px}
+}
+@media(max-width:960px) and (orientation:landscape) and (max-height:520px){
+  body:not(.tv-mode):not(.cine) #room:not(.chat-expanded):not(.chat-keyboard) .stage{position:relative;top:auto;z-index:auto;max-height:50dvh}
+  body:not(.tv-mode):not(.cine) #room:not(.chat-expanded):not(.chat-keyboard)>aside{height:max(290px,65dvh)}
+  body:not(.tv-mode):not(.cine) #room:not(.chat-expanded):not(.chat-keyboard)[data-m=tools] #panel{flex:none;max-height:none;overflow:visible}
+  body:not(.tv-mode):not(.cine) #room:not(.chat-expanded):not(.chat-keyboard) #tabs{position:static}
+  #room.chat-keyboard[data-m=chat] #mtabs,#room.chat-keyboard[data-m=chat] .chat-heading{display:none}
+}
+/* A phone held sideways gets a true side-by-side watch layout, rather than
+   a long page that makes the chat composer disappear below the fold. */
+@media(max-width:960px) and (orientation:landscape) and (max-height:520px){
+  body.room-open:not(.tv-mode):not(.cine){overflow:hidden}
+  body:not(.tv-mode):not(.cine) #room:not(.hide):not(.chat-expanded):not(.chat-keyboard){
+    position:fixed;inset:var(--vv-top,0px) 0 auto;display:grid;
+    grid-template-columns:minmax(0,1.12fr) minmax(280px,.88fr);
+    grid-template-rows:auto minmax(0,1fr);height:var(--vh,100dvh);max-height:var(--vh,100dvh);overflow:hidden;align-items:stretch;gap:6px
+  }
+  #room:not(.chat-expanded):not(.chat-keyboard)>.theater-column{display:flex;flex-direction:column;min-height:0;min-width:0;overflow-y:auto;overscroll-behavior:contain;gap:4px}
+  body:not(.tv-mode):not(.cine) #room:not(.chat-expanded):not(.chat-keyboard) .stage{flex:1 1 auto;min-height:100px;max-height:50dvh;aspect-ratio:16/9}
+  #room:not(.chat-expanded):not(.chat-keyboard) #mtabs{order:-1;flex:none}
+  body:not(.tv-mode):not(.cine) #room:not(.chat-expanded):not(.chat-keyboard)>aside{height:100%;min-height:0;align-self:stretch}
+  body:not(.tv-mode):not(.cine) #room:not(.chat-expanded):not(.chat-keyboard)[data-m=tools]{grid-template-columns:minmax(0,1fr)}
+  #room:not(.chat-expanded):not(.chat-keyboard)[data-m=tools]>.theater-column{display:grid;grid-template-columns:minmax(0,.78fr) minmax(0,1.22fr);grid-template-rows:repeat(5,auto) minmax(0,1fr);align-content:start;gap:6px;overflow:auto}
+  #room:not(.chat-expanded):not(.chat-keyboard)[data-m=tools]>.theater-column>:not(#panel){grid-column:1}
+  body:not(.tv-mode):not(.cine) #room:not(.chat-expanded):not(.chat-keyboard)[data-m=tools] #panel{grid-column:2;grid-row:1/span 6;height:100%;max-height:100%;min-height:0;overflow:auto}
+  #room[data-m=tools] #seats{display:none}
+}
+@media(max-width:360px){
+  #room .top #count{display:none}
+  #room .top .room-identity{flex:1;min-width:0}
+}
+@media(max-width:960px){
+  html.soft-keyboard #lobby:not(.entry-open) .side-rail{display:none}
+  html.soft-keyboard #lobby:not(.entry-open){padding-bottom:env(safe-area-inset-bottom)}
+}

@@ -102,7 +102,7 @@ html:not([data-theme]), html[data-theme=""] {
 html[data-ambient=on] #room .stage {box-shadow:0 0 28px -17px color-mix(in srgb,var(--lamp) 36%,transparent);}
 #room #reacts,#room #panel {border-radius:7px;}
 @media(max-width:1200px){.lobby-pulse .pulse-card:nth-child(3){border-inline-start:0;}}
-@media(max-width:860px){
+@media(max-width:960px){
   .hero-copy h1 {font-size:clamp(2.4rem,8.3vw,3.8rem);}
   .hero-inner {padding-block:26px;}
   .hero .chips {column-gap:14px;}
@@ -137,7 +137,7 @@ html[data-ambient=on] #room .stage {box-shadow:0 0 28px -17px color-mix(in srgb,
 .milestone.unlocked b {color:var(--hi);}
 .radio-cover {background:linear-gradient(140deg,var(--card),var(--rd-low));border:1px solid var(--line);border-radius:5px;}
 body.cine .session-desk {display:none;}
-@media(max-width:860px){.session-desk {flex-direction:column;align-items:stretch;margin:8px 0;padding:9px 0;gap:7px;}.session-actions{justify-content:flex-start;}.session-actions button{flex:1;min-width:0;font-size:.74rem;padding-inline:5px;}.session-info{display:grid;grid-template-columns:1fr auto;}.session-ready-list{grid-column:1/-1;}.session-kicker{align-self:center;}.session-info strong{font-size:.9rem;}}
+@media(max-width:960px){.session-desk {flex-direction:column;align-items:stretch;margin:8px 0;padding:9px 0;gap:7px;}.session-actions{justify-content:flex-start;}.session-actions button{flex:1;min-width:0;font-size:.74rem;padding-inline:5px;}.session-info{display:grid;grid-template-columns:1fr auto;}.session-ready-list{grid-column:1/-1;}.session-kicker{align-self:center;}.session-info strong{font-size:.9rem;}}
 
 /* Accessible social profiles and reviews */
 .tmdbc a { color:var(--text,#f0ece4); text-decoration:underline; text-underline-offset:3px; }

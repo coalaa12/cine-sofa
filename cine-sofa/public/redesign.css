@@ -222,7 +222,7 @@ html[data-theme=claro] .hero::before {background:linear-gradient(90deg,#fff8f3 0
   #lobby {padding-left:0;}
   .side-rail {display:none;}
 }
-@media(max-width:860px) {
+@media(max-width:960px) {
   #nav {padding:10px 14px;}
   .navr .lbl {display:none;}
   .navr>button,#acct button {padding:7px 9px;font-size:.78rem;min-height:36px;}
@@ -302,7 +302,7 @@ html[data-theme=claro] .hero::before {background:linear-gradient(90deg,#fff8f3 0
   .profile-avatar {width:50px;height:50px;}
   .profile-banner {padding:14px;}
 }
-@media(max-width:900px) and (orientation:landscape) and (max-height:520px) {
+@media(max-width:960px) and (orientation:landscape) and (max-height:520px) {
   #room {height:auto;overflow:visible;}
   .stage {max-height:70dvh;}
   #room>aside {height:70dvh;flex:none;}
@@ -314,7 +314,7 @@ body.cine #room {grid-template-columns:1fr;}
 /* Compact mobile lobby, with an independent entry view and a bound form. */
 .mobile-entry-actions,.entry-back {display:none;}
 .hero::before {background-image:linear-gradient(90deg,#110e08 0%,#110e08 36%,#110e08b8 62%,#110e0860 100%),url("/redesign-hero.webp");}
-@media(max-width:860px) {
+@media(max-width:960px) {
   #room {align-items:stretch;}
   #room #reacts,#room #mtabs,#room #panel,#room>aside {min-width:0;max-width:100%;width:100%;}
   #room #reacts {overflow-x:auto;}
@@ -508,7 +508,7 @@ html[data-card-motion=off] #lobby .rc *,html[data-card-motion=off] #lobby .mc * 
 body.cine #rdExitCinema {display:flex;}
 body.cine #room .watch-toolbar,body.cine #room #reacts {display:none;}
 body.cine #room .stage {max-height:calc(100dvh - 50px);width:min(100%,calc((100dvh - 50px)*16/9));}
-@media(min-width:861px) {
+@media(min-width:961px) {
   #room.people-collapsed #who {display:none;}
   #rdPeopleToggle {margin-left:auto;padding:5px 7px;}
   .chat-heading {gap:5px;}
@@ -524,7 +524,7 @@ body.cine #room .stage {max-height:calc(100dvh - 50px);width:min(100%,calc((100d
 @media(max-width:1200px) {
   .lobby-pulse {grid-template-columns:repeat(2,minmax(0,1fr));}
 }
-@media(max-width:860px) {
+@media(max-width:960px) {
   #lobby.entry-open .lobby-pulse {display:none;}
   .lobby-pulse {gap:8px;padding:12px 14px 4px;}
   .lobby-pulse .pulse-card {padding:10px;min-height:70px;gap:8px;}
@@ -616,7 +616,7 @@ body.cine #room .stage {max-height:calc(100dvh - 50px);width:min(100%,calc((100d
 #backupMessage {color:var(--hi);font-size:.85rem;line-height:1.4;}
 @media(max-width:1400px){.catalog-grid{grid-template-columns:repeat(6,minmax(0,1fr));}}
 @media(max-width:1050px){.catalog-grid{grid-template-columns:repeat(4,minmax(0,1fr));}}
-@media(max-width:860px){
+@media(max-width:960px){
   #catalog {padding-top:18px;}
   .catalog-head {gap:8px;}
   .catalog-head h2 {font-size:1.25rem;}
@@ -676,7 +676,7 @@ body.cine #room .stage {max-height:calc(100dvh - 50px);width:min(100%,calc((100d
 #shareStatus {display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:.82rem;}
 #shareStatusText {min-width:0;overflow-wrap:anywhere;}
 #shareAction {flex:none;min-height:34px;padding:5px 10px;font-size:.78rem;}
-@media (max-width:860px) {
+@media (max-width:960px) {
   body.room-open {overflow:hidden;overscroll-behavior:none;}
   #room:not(.hide) {position:fixed;inset:var(--vv-top,0px) 0 auto;height:var(--vh,100dvh);max-height:var(--vh,100dvh);min-height:0;overflow:hidden;gap:5px;}
   #room .stage {max-height:min(34dvh,calc(var(--vh,100dvh) * .31));}
@@ -722,7 +722,7 @@ body.cine #room .stage {max-height:calc(100dvh - 50px);width:min(100%,calc((100d
   #csEmojiPicker {max-height:calc(var(--vh,100dvh) - 100px)!important;bottom:calc(max(0px,100vh - var(--vh,100dvh)) + 64px)!important;}
   body.cine #room:not(.hide) {justify-content:center;}
 }
-@media(max-width:860px) and (orientation:landscape) and (max-height:520px) {
+@media(max-width:960px) and (orientation:landscape) and (max-height:520px) {
   #room:not(.hide):not(.chat-expanded):not(.chat-keyboard) {position:static;height:auto;max-height:none;overflow:visible;}
   body.room-open:has(#room:not(.chat-expanded):not(.chat-keyboard)) {overflow:auto;}
   #room:not(.chat-expanded):not(.chat-keyboard)>aside {flex:none;height:65dvh;}
@@ -760,7 +760,7 @@ body.tv-mode #tvControls {display:flex;position:absolute;z-index:25;top:max(12px
 #tvControls button {background:#24252a;border:1px solid #575963;color:#fff;min-height:40px;padding:6px 10px;display:grid;place-items:center}
 #tvVolume {width:90px;accent-color:var(--lamp);vertical-align:middle}
 #tvControls button[aria-pressed=true] {border-color:var(--hi)}
-@media(max-width:860px){#pform .club-cover-options{grid-template-columns:repeat(2,minmax(0,1fr))}.watch-actions #rdCinema>span{display:none}.watch-actions #rdTV>i{display:none}.profile-banner[data-cover]{min-height:150px}#tvControls button{min-height:38px}#tvVolume{width:60px}}
+@media(max-width:960px){#pform .club-cover-options{grid-template-columns:repeat(2,minmax(0,1fr))}.watch-actions #rdCinema>span{display:none}.watch-actions #rdTV>i{display:none}.profile-banner[data-cover]{min-height:150px}#tvControls button{min-height:38px}#tvVolume{width:60px}}
 @media(max-width:360px){.watch-actions #rdShareRetry>span{display:none}.watch-status{max-width:90px;line-height:1.2}.watch-actions{gap:3px}}
 
 /* Connection telemetry is a compact readout, not decorative metrics. */
@@ -792,7 +792,7 @@ body.tv-mode #tvControls {display:flex;position:absolute;z-index:25;top:max(12px
 #room #chat #msg {border-color:var(--line);border-radius:9px}
 #room #chat #send {border-radius:9px}
 #room #typing:empty {min-height:0;padding:0}
-@media(max-width:860px){#room #log{padding:8px 6px}#log .msg.first{margin-top:10px}#log .mtext{font-size:.9rem}#mentionList{max-height:110px}#room #chat #msg{font-size:16px}}
+@media(max-width:960px){#room #log{padding:8px 6px}#log .msg.first{margin-top:10px}#log .mtext{font-size:.9rem}#mentionList{max-height:110px}#room #chat #msg{font-size:16px}}
 
 /* Agenda dos clubes: datas e títulos como uma programação de cinema, sem cartões decorativos. */
 #lobby .hero-inner {padding-block:clamp(30px,4vw,56px);}

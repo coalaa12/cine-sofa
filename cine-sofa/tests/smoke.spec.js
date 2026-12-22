@@ -862,3 +862,111 @@ test('Cinema Club navigation and genre filter work on mobile without changing se
     expect(await p.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   }finally{await ctx.close();}
 });
+
+test('mobile room fits short phones, tablets and sideways phones with usable chat and tools',async({browser})=>{
+  const sizes=[[320,568],[360,640],[390,844],[412,915],[768,1024],[844,390],[915,412]];
+  for(const [i,[width,height]] of sizes.entries()){
+    const ctx=await browser.newContext({viewport:{width,height},isMobile:true,hasTouch:true,reducedMotion:'reduce',extraHTTPHeaders:{'X-Forwarded-For':'198.51.100.'+(40+i)}});
+    try{
+      const p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
+      await p.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());
+      await p.goto(base);await expect(p.locator('#rdMobileEntry')).toBeVisible();
+      await p.locator('#rdMobileEntry').tap();await p.locator('#name').fill('Visitante com nome longo');await p.locator('#code').fill('mobile-size-'+width);await p.locator('#enter').tap();
+      await expect(p.locator('#room')).toBeVisible();
+      for(const id of ['#msg','#send','#mtabs'])await expect(p.locator(id)).toBeInViewport({ratio:1});
+      expect((await p.locator('#log').boundingBox()).height).toBeGreaterThanOrEqual(135);
+      expect(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+      await p.locator('#mtTools').tap();await expect(p.locator('#panel')).toBeVisible();
+      expect((await p.locator('#panel').boundingBox()).height).toBeGreaterThanOrEqual(200);
+      await p.locator('#connectionDetails').scrollIntoViewIfNeeded();
+      await p.locator('#connectionDetails').tap();await expect(p.locator('#diagnosticBody')).toBeVisible();
+      await expect(p.locator('#mclose')).toBeInViewport({ratio:1});await p.locator('#mclose').tap();await expect(p.locator('#modal')).toBeHidden();
+      await p.locator('#mtPeople').tap();await expect(p.locator('#who')).toContainText('Visitante com nome longo');
+      await p.locator('#mtChat').tap();await expect(p.locator('#send')).toBeInViewport({ratio:1});
+      if(width===390){
+        await p.setViewportSize({width:915,height:412});
+        await expect(p.locator('#send')).toBeInViewport({ratio:1});await expect(p.locator('#mtabs')).toBeVisible();
+        const side=await p.locator('aside').boundingBox(),stage=await p.locator('.stage').boundingBox();
+        expect(side.x).toBeGreaterThan(stage.x+stage.width-2);
+        await p.setViewportSize({width:390,height:844});await expect(p.locator('#send')).toBeInViewport({ratio:1});
+      }
+      if(process.env.CS_VISUAL_CHECK)await p.screenshot({path:'/tmp/cs-mobile-matrix-'+width+'.png'});
+      expect(errors).toEqual([]);
+    }finally{await ctx.close();}
+  }
+});
+
+test('mobile send keeps composer focused when keyboard is open, and fullscreen has a fallback',async({browser})=>{
+  const ctx=await browser.newContext({viewport:{width:320,height:568},isMobile:true,hasTouch:true,reducedMotion:'reduce',extraHTTPHeaders:{'X-Forwarded-For':'198.51.100.60'}});
+  try{
+    const p=await ctx.newPage();await p.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());await p.goto(base);
+    await p.locator('#rdMobileEntry').tap();await p.locator('#name').fill('Teclado');await p.locator('#code').fill('mobile-send');await p.locator('#enter').tap();await expect(p.locator('#room')).toBeVisible();
+    await p.locator('#msg').focus();await p.setViewportSize({width:320,height:300});await expect(p.locator('#room')).toHaveClass(/chat-keyboard/);
+    await expect(p.locator('#send')).toBeInViewport({ratio:1});await p.locator('#msg').fill('Mensagem pelo botão');
+    await p.locator('#send').tap();await expect(p.locator('#log')).toContainText('Mensagem pelo botão');
+    await expect(p.locator('#msg')).toBeFocused();await expect(p.locator('#msg')).toHaveValue('');
+    await p.locator('#chatMore').tap();await expect(p.locator('#bPhoto')).toBeInViewport({ratio:1});await expect(p.locator('#msg')).toBeFocused();
+    await p.locator('#chatMore').tap();await p.locator('#msg').blur();await p.setViewportSize({width:320,height:568});
+    await expect(p.locator('#room')).not.toHaveClass(/chat-keyboard/);
+    await p.locator('#expandChat').tap();await expect(p.locator('.stage')).toBeHidden();
+    await p.locator('#expandChat').tap();await expect(p.locator('.stage')).toBeVisible();
+    await p.evaluate(()=>Object.defineProperty(document.querySelector('.stage'),'requestFullscreen',{value:undefined,configurable:true}));
+    await p.locator('#rdFull').tap();await expect(p.locator('#tvControls')).toBeVisible();await expect(p.locator('#tvExit')).toBeInViewport({ratio:1});
+    await p.locator('#tvExit').tap();await expect(p.locator('#send')).toBeInViewport({ratio:1});
+    await p.locator('#mtTools').tap();await p.locator('#bLink').tap();
+    await p.locator('#videoSourceUrl').fill(base+'/__test/test.m3u8');await p.locator('#videoSourceSubmit').tap();
+    await expect(p.locator('#room')).toHaveAttribute('data-m','chat');await expect(p.locator('.stage')).toBeVisible();
+    await expect.poll(()=>p.locator('#v').evaluate(v=>v.videoWidth),{timeout:15000}).toBeGreaterThan(0);
+  }finally{await ctx.close();}
+});
+
+test('mobile profile, clubs and dialogs keep close controls reachable while scrolling and typing',async({browser})=>{
+  const ctx=await browser.newContext({viewport:{width:320,height:568},isMobile:true,hasTouch:true,reducedMotion:'reduce',extraHTTPHeaders:{'X-Forwarded-For':'198.51.100.61'}});
+  try{
+    await ctx.addCookies([{name:'cs_sid',value:socialCookie,url:base}]);
+    const p=await ctx.newPage();await p.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());await p.goto(base);
+    await p.locator('#bProfile').tap();await expect(p.locator('#pform')).toBeVisible();
+    await p.locator('#pform input[name=status]').scrollIntoViewIfNeeded();
+    await expect(p.locator('#mclose')).toBeInViewport({ratio:1});
+    expect(await p.locator('#pform input[name=status]').evaluate(e=>parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(16);
+    await p.locator('#pform input[name=status]').focus();await p.setViewportSize({width:320,height:300});
+    await expect(p.locator('#mclose')).toBeInViewport({ratio:1});await p.locator('#pform input[name=status]').scrollIntoViewIfNeeded();
+    await expect(p.locator('#pform input[name=status]')).toBeInViewport({ratio:1});
+    await p.locator('#pform input[name=status]').blur();await p.setViewportSize({width:320,height:568});
+    await p.locator('#mclose').tap();await expect(p.locator('#modal')).toBeHidden();
+    await p.locator('.side-rail a[href="#clubs"]').tap();await expect(p.locator('.side-rail a[href="#clubs"]')).toHaveAttribute('aria-current','location');
+    await p.locator('#clubLobby [data-club-detail]').tap();await expect(p.locator('.club-detail')).toBeVisible();
+    await p.locator('#clubInviteForm').scrollIntoViewIfNeeded();await expect(p.locator('#mclose')).toBeInViewport({ratio:1});
+    await p.locator('#clubInviteForm input').focus();await p.setViewportSize({width:320,height:300});
+    await p.locator('#clubInviteForm input').scrollIntoViewIfNeeded();await expect(p.locator('#clubInviteForm input')).toBeInViewport({ratio:1});
+    await p.locator('#mclose').tap();await expect(p.locator('#modal')).toBeHidden();
+    await p.setViewportSize({width:320,height:568});await p.locator('#rdHome').tap();
+    expect(await p.evaluate(()=>location.hash)).toBe('');await expect(p.locator('#rdHome')).toHaveAttribute('aria-current','location');
+    expect(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  }finally{await ctx.close();}
+});
+
+test('mobile catalog genre strip responds to touch swipe without triggering a filter',async({browser})=>{
+  const ctx=await browser.newContext({viewport:{width:320,height:568},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
+  try{
+    const p=await ctx.newPage(),genres=['Action','Adventure','Animation','Biography','Comedy','Crime','Drama','Fantasy','History','Horror','Mystery','Romance','Sci-Fi','Thriller'];
+    const movies=genres.map((genre,i)=>({id:1000+i,title:'Título '+i,type:'movie',year:'2024',genre}));
+    await p.route('**/*',r=>r.request().url().includes('/api/movies/discover')?r.fulfill({json:{movies}}):r.request().url().startsWith(base+'/')?r.continue():r.abort());
+    await p.goto(base);await p.locator('.side-rail a[href="#catalog"]').tap();await expect(p.locator('#catGenres')).toBeVisible();
+    await p.locator('#catGenres').scrollIntoViewIfNeeded();
+    const rect=await p.locator('#catGenres').boundingBox(),cdp=await ctx.newCDPSession(p);
+    expect(await p.locator('#catGenres').evaluate(e=>e.scrollWidth>e.clientWidth)).toBe(true);
+    const y=rect.y+rect.height/2,x=rect.x+rect.width-25;
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+    for(let i=1;i<=9;i++)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x-(rect.width-50)*i/9,y}]});
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    await expect.poll(()=>p.locator('#catGenres').evaluate(e=>e.scrollLeft)).toBeGreaterThan(60);
+    await expect(p.locator('#catGenres button[aria-pressed=true]')).toHaveText('Todos os gêneros');
+    await p.getByRole('button',{name:'Ficção científica',exact:true}).tap();
+    await expect(p.locator('#catGrid .cat-card')).toHaveCount(1);
+    await p.locator('#catQuery').focus();await p.setViewportSize({width:320,height:300});
+    await expect(p.locator('.side-rail')).toBeHidden();
+    await p.locator('#catQuery').blur();await p.setViewportSize({width:320,height:568});
+    await expect(p.locator('.side-rail')).toBeVisible();
+  }finally{await ctx.close();}
+});

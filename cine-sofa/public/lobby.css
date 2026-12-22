@@ -86,11 +86,11 @@ html.has-bg #lobby .hero-art{background-image:var(--ap-hero-photo);filter:blur(v
 #lobby .club-lobby-list{border-radius:6px}
 #lobby .club-section-head{gap:12px}
 #lobby .legalf{border-top:1px solid var(--line);padding-top:18px;max-width:calc(1480px - 2 * var(--rd-space))}
-@media (min-width:861px) and (max-width:1180px){
+@media (min-width:961px) and (max-width:1180px){
   #lobby .hero-inner{grid-template-columns:minmax(0,1.15fr) minmax(330px,1fr)}
   #lobby .hero-content{padding:24px}
 }
-@media(max-width:860px){
+@media(max-width:960px){
   #lobby{--rd-space:16px}
   #lobby .hero-inner{display:block;padding:14px var(--rd-space) 0}
   #lobby .hero-copy{min-height:0;display:block}
@@ -157,8 +157,8 @@ html:is(:not([data-theme]),[data-theme=""]){--bg:#131416;--panel:#1b1d20;--card:
 #lobby .cat-card .cat-bookmark{border:0;border-radius:50%}
 #lobby .cat-card .cat-poster{border:0;border-radius:8px}
 #lobby .cat-card .cat-open:hover .cat-poster{outline:2px solid var(--hi);outline-offset:-2px}
-@media(min-width:861px){#lobby #rdEntry{align-content:center}#lobby .hero-content{min-height:0}#lobby .hero-inner{gap:20px}}
-@media(max-width:860px){
+@media(min-width:961px){#lobby #rdEntry{align-content:center}#lobby .hero-content{min-height:0}#lobby .hero-inner{gap:20px}}
+@media(max-width:960px){
  #lobby .hero-copy{border-radius:10px}
  #lobby .hero-content{padding:18px}
  #lobby .hero-content{display:grid;grid-template-columns:1fr auto;column-gap:16px;align-items:center}
