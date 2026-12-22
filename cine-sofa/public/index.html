@@ -1317,7 +1317,7 @@ sock.on('joined', ({ id, state, users: list, host, mods, locked: lk, pw, public:
 
   if (pendingResume) { const pr = pendingResume, e = RES[pr.key]; pendingResume = null; if (e && Date.now() - pr.at < 60000) { if (state && state.src) toast('Essa sala já está com um vídeo. Para trocar, use "Colar link".'); else startSaved(e); } }
   closeAllSharePeers();
-  if (stream) announceShare(); else if (sharer && sharer !== sock.id) shareActive(sharer); else if (currentSharer) clearShareView();
+  if (stream) announceShare(); else if (sharer && sharer !== sock.id) {if(!firstArrival&&currentSharer)clearShareView();shareActive(sharer);} else if (currentSharer) clearShareView();
   if (mic) { vin.add(sock.id); sock.emit('voice-join'); if (cam) sock.emit('cam', true); }
 });
 $('invite').onclick = () => (navigator.share && matchMedia('(pointer:coarse)').matches

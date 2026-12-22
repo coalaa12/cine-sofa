@@ -605,10 +605,12 @@ test('file transmission negotiates with viewers including late join and stops cl
       await expect.poll(()=>viewer.evaluate(()=>shareMeta.get(currentSharer)?.session)).not.toBe(original);
       await signaling(viewer);await frames(viewer);
       await expect.poll(()=>late.evaluate(()=>shareMeta.get(currentSharer).session)).toBe(originalLate);
+      const beforeReconnect=await viewer.evaluate(()=>({id:sock.id,session:shareMeta.get(currentSharer).session}));
       await viewer.evaluate(()=>{sock.disconnect();sock.connect();});
+      await expect.poll(()=>viewer.evaluate(x=>!!sock.id&&sock.id!==x.id&&!!shareMeta.get(currentSharer)?.session&&shareMeta.get(currentSharer).session!==x.session,beforeReconnect)).toBe(true);
       await signaling(viewer);await frames(viewer);
       await expect.poll(()=>late.evaluate(()=>shareMeta.get(currentSharer).session)).toBe(originalLate);
-      const received=()=>viewer.evaluate(async()=>{const r=await shareMeta.get(currentSharer).pc.getStats();const streams=[...r.values()].filter(x=>x.type==='inbound-rtp');return {video:streams.some(x=>x.kind==='video'&&x.packetsReceived>0&&x.framesDecoded>0),audio:streams.some(x=>x.kind==='audio'&&x.packetsReceived>0)};});
+      const received=()=>viewer.evaluate(async()=>{const m=shareMeta.get(currentSharer);if(!m)return {video:false,audio:false};const r=await m.pc.getStats();const streams=[...r.values()].filter(x=>x.type==='inbound-rtp');return {video:streams.some(x=>x.kind==='video'&&x.packetsReceived>0&&x.framesDecoded>0),audio:streams.some(x=>x.kind==='audio'&&x.packetsReceived>0)};});
       await expect.poll(received,{timeout:10000}).toEqual({video:true,audio:true});
       // Exercise the actual diagnostic with two local TURN allocations and data-channel echo.
       await viewer.locator('#rdWatchStatus').click();await viewer.locator('#testTurn').click();await expect(viewer.locator('#turnTestResult')).toContainText('funcionando',{timeout:22000});await viewer.locator('#mclose').click();
@@ -668,8 +670,10 @@ test('screen sharing starts, retries over configured relay and stops for mobile 
     expect(tcpState).toEqual({policy:'relay',onlyTcp:true});
     await expect.poll(()=>host.evaluate(()=>[...shareMeta.values()].some(m=>m.strategy==='tcp'&&m.pc.getConfiguration().iceTransportPolicy==='relay'))).toBe(true);
     await expect.poll(()=>other.evaluate(()=>shareMeta.get(currentSharer).session)).toBe(originalOther);
+    const beforeReconnect=await viewer.evaluate(()=>({id:sock.id,session:shareMeta.get(currentSharer).session}));
     await viewer.evaluate(()=>{sock.disconnect();sock.connect();});
-    await expect.poll(()=>viewer.evaluate(()=>!!sock.connected&&[...shareMeta.values()].some(m=>m.ready&&m.pc.signalingState==='stable'))).toBe(true);
+    await expect.poll(()=>viewer.evaluate(x=>!!sock.id&&sock.id!==x.id&&[...shareMeta.values()].some(m=>m.session!==x.session&&m.ready&&m.pc.signalingState==='stable'),beforeReconnect)).toBe(true);
+    if(turn)await frames();
     await expect.poll(()=>other.evaluate(()=>shareMeta.get(currentSharer).session)).toBe(originalOther);
     if(turn){await frames();expect(turn.counts.packets).toBeGreaterThan(0);}
     await host.locator('#shareAction').click();
