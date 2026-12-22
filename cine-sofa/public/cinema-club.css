@@ -6,8 +6,8 @@
   font-family:var(--rd-body);
 }
 html:is(:not([data-theme]),[data-theme=""]) :is(#room,.mbox:has(.profile-view,.club-detail,.club-wall-head,#clubModalList,#clubDiscoverList,#clubAgendaModal,.cat-detail)){
-  --bg:#10100f;--panel:#1b1a17;--card:#22201c;--line:#48443d;
-  --ink:#f2eee5;--mute:#bdb6aa;--lamp:#d8ad72;--hi:#e8c294;--gold:#d8ad72;--rd-low:#141311;--rd-high:#272520;--on:#241b10;
+  --bg:#131416;--panel:#1b1d20;--card:#25272a;--line:#36383d;
+  --ink:#f5f3ef;--mute:#b1b3b8;--lamp:#efb48b;--hi:#f6c9a9;--gold:#efb48b;--rd-low:#181a1c;--rd-high:#2b2e32;--on:#201712;
   color:var(--ink);background:var(--bg);
 }
 :is(#room,.mbox:has(.profile-view,.club-detail,.club-wall-head,#clubModalList,#clubDiscoverList,#clubAgendaModal,.cat-detail)) :is(button,input,select,textarea){font-family:var(--rd-body)}
@@ -15,31 +15,31 @@ html:is(:not([data-theme]),[data-theme=""]) :is(#room,.mbox:has(.profile-view,.c
 #room{--rd-space:clamp(12px,1.6vw,28px);gap:14px;grid-template-columns:minmax(0,1fr) minmax(310px,340px)}
 #room .top{min-height:58px}
 #room .stage{border-radius:7px;box-shadow:none;background:#090909}
-#room .stage:has(#empty:not(.hide)){background:linear-gradient(0deg,#11100fef,#15100fb0),url("/club-covers/cinema.webp") center 45%/cover}
+#room .stage:has(#empty:not(.hide)){background:#101113}
 #room .empty{gap:9px;color:#e5dcd0}
-#room .empty b{font-family:"Cine Bodoni",Georgia,serif;font-size:clamp(1.5rem,2.5vw,2.4rem);font-weight:400;color:#f6eadc;line-height:1.15}
-#room .empty .eIc{background:#27211c;border:1px solid #9e8262;color:#e8c294;border-radius:7px}
+#room .empty b{font-family:var(--rd-body);font-size:clamp(1.25rem,2vw,1.75rem);font-weight:700;color:#f5f3ef;line-height:1.15}
+#room .empty .eIc{background:none;border:0;color:#b1b3b8;border-radius:0}
 #room .empty button{min-height:44px;border-radius:6px}
 #room .watch-toolbar{padding:7px 0;border-bottom:1px solid var(--line);margin-top:4px}
 #room .watch-status{background:transparent;border-color:transparent;color:var(--mute)}
-#room .watch-actions button,#room .top button{border-radius:6px}
+#room .watch-actions button,#room .top button{border-radius:8px;background:transparent;border-color:transparent}#room .watch-actions button:hover,#room .top button:hover{background:var(--card)}
 #room .session-desk{margin-top:12px;padding:12px 0;border:0;border-block:1px solid var(--line);background:transparent;border-radius:0}
 #room #reacts{background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:6px 0}
-#room #reacts button{border-radius:6px}
+#room #reacts button{border-radius:8px;background:transparent;border-color:transparent}#room #reacts button:hover{background:var(--card)}
 #room #panel{border-radius:8px;padding:14px;background:var(--panel)}
 #room #tabs{border-bottom:1px solid var(--line)}
 #room #tabs button{border-radius:0;font-weight:700;font-size:.84rem}
 #room .tools .tiles .tile{border-radius:7px;background:var(--rd-low);min-height:68px}
 #room .tools .tiles .tile:hover{background:var(--card)}
 #room .tools .tiles .tile i{border-radius:5px}
-#room>aside{border-radius:8px;border-color:var(--line);top:72px;height:calc(100dvh - 86px);background:var(--panel);box-shadow:none}
-#room .chat-heading{background:var(--rd-low);padding:12px;min-height:48px}
+#room>aside{border-radius:10px;border-color:transparent;top:72px;height:calc(100dvh - 86px);background:var(--panel);box-shadow:none}
+#room .chat-heading{background:var(--panel);padding:12px;min-height:48px}
 #room .chat-heading h2{font-size:.95rem}
-#room #who{background:var(--rd-low);border-bottom:1px solid var(--line)}
+#room #who{background:var(--panel);border-bottom:1px solid var(--line)}
 #room #log{padding:15px 10px}
 #room #log .msg{border-radius:6px}
 #room #log .msg.me{border:1px solid color-mix(in srgb,var(--lamp) 32%,var(--line));background:color-mix(in srgb,var(--lamp) 9%,var(--panel))}
-#room #chat{background:var(--rd-low);border-top:1px solid var(--line)}
+#room #chat{background:var(--panel);border-top:1px solid var(--line)}
 #room #chat :is(#msg,button){border-radius:6px}
 #room #chat #msg{min-height:44px}
 #room #chat #send{font-weight:700}
@@ -53,17 +53,17 @@ body.cine #room{grid-template-columns:1fr}
 #lobby #catalog .catalog-grid.cs-carousel .swiper-slide{width:clamp(150px,15vw,220px)}
 #lobby #catalog .catalog-grid:not(.cs-carousel){grid-template-columns:repeat(auto-fill,minmax(min(100%,165px),1fr));gap:18px 12px}
 #lobby .catalog-genres{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 16px}
-#lobby .genre-filter{border-radius:6px;min-height:40px;padding:6px 12px;font-weight:600;background:transparent}
-#lobby .genre-filter[aria-pressed=true]{color:var(--hi);background:var(--rd-high);border-color:var(--lamp)}
+#lobby .genre-filter{border-radius:99px;min-height:38px;padding:6px 13px;font-weight:600;border-color:transparent;background:var(--card)}
+#lobby .genre-filter[aria-pressed=true]{color:var(--on);background:var(--lamp);border-color:var(--lamp)}
 #lobby .cat-poster{border:1px solid var(--line);border-radius:6px}
 #lobby .cat-card .cat-open:hover{background:none}
 #lobby .cat-card .cat-open:hover .cat-poster{border-color:var(--lamp)}
-#lobby .cat-bookmark{background:#151311e8;color:#f5ede2}
-#lobby .cat-bookmark.saved{color:#241b10;background:#d8ad72}
+#lobby .cat-bookmark{background:#131416e8;color:#f5f3ef}
+#lobby .cat-bookmark.saved{color:#201712;background:#efb48b}
 #lobby .cat-name{font-weight:700}
 .mbox:has(.cat-detail){width:min(850px,100%);padding:24px}
 .cat-detail{grid-template-columns:minmax(145px,220px) minmax(0,1fr);align-items:start;gap:24px}
-.cat-detail h3{font-family:"Cine Bodoni",Georgia,serif!important;font-size:clamp(1.8rem,3vw,2.8rem);font-weight:400!important;line-height:1.1}
+.cat-detail h3{font-family:var(--rd-body)!important;font-size:clamp(1.5rem,2.4vw,2.2rem);font-weight:700!important;line-height:1.1}
 .cat-detail-tags span{border-radius:5px}
 .cat-detail-actions button{min-height:44px}
 
@@ -71,8 +71,8 @@ body.cine #room{grid-template-columns:1fr}
 .mbox:has(.profile-view){width:min(960px,100%);border-radius:10px}
 .profile-banner[data-cover]{min-height:216px;padding:30px 26px;background:#151412;color:#fff}
 .profile-banner[data-cover]::before{background-image:linear-gradient(90deg,#14100ff2,#14100f85 60%,#14100f30),var(--profile-cover)}
-.profile-identity h3{font-family:"Cine Bodoni",Georgia,serif!important;font-weight:400!important;font-size:clamp(2rem,4vw,3rem)}
-.profile-avatar{border-color:#e8c294}
+.profile-identity h3{font-family:var(--rd-body)!important;font-weight:700!important;font-size:clamp(1.8rem,3vw,2.5rem)}
+.profile-avatar{border-color:#f5f3ef}
 .profile-actions button{border-radius:6px;background:#241c1ae8;color:#f4e9da;border-color:#8d7767}
 .profile-view>.mt{padding:8px 20px 0;gap:2px;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:thin}
 .profile-view>.mt button{flex:none;min-height:44px;border-radius:0;font-weight:600}
@@ -80,10 +80,10 @@ body.cine #room{grid-template-columns:1fr}
 .profile-content{padding:24px}
 .profile-content .stats{border-block:1px solid var(--line);gap:0}
 .profile-content .stats div{border:0;border-radius:0;background:transparent;padding:16px 12px}
-.profile-content .stats div+div{border-inline-start:1px solid var(--line)}
-.profile-content .stats b{font-family:var(--rd-body);font-weight:700;color:var(--hi);font-variant-numeric:tabular-nums;font-size:1.55rem}
+.profile-content .stats div+div{border-inline-start:0}
+.profile-content .stats b{font-family:var(--rd-body);font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;font-size:1.55rem}
 .profile-content :is(.phrow,#pform){border-radius:8px}
-.profile-content #diaryForm{border:1px solid var(--line);border-radius:8px;padding:16px;background:var(--panel)}
+.profile-content #diaryForm{border:0;border-radius:10px;padding:16px;background:var(--panel)}
 .profile-content .journal-row{padding:14px 0}
 .profile-content .journal-row p{line-height:1.6}
 .profile-content .journal-row small,.profile-content .journal-rec small{color:var(--mute)}
@@ -91,7 +91,7 @@ body.cine #room{grid-template-columns:1fr}
 
 /* Club cards expose actual covers, actions and membership, without new data. */
 #lobby #clubLobby:has(.club-row){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px;max-width:none;background:none;border:0;padding:0}
-#lobby #clubLobby .club-row{display:flex;flex-direction:column;align-items:stretch;border:1px solid var(--line);border-radius:8px;padding:0;overflow:hidden;background:var(--panel);gap:0}
+#lobby #clubLobby .club-row{display:flex;flex-direction:column;align-items:stretch;border:0;border-radius:10px;padding:0;overflow:hidden;background:var(--panel);gap:0}
 #lobby #clubLobby .club-cover{aspect-ratio:2.05/1;width:100%;border-radius:0}
 #lobby #clubLobby .club-copy{padding:14px 15px;flex:1}
 #lobby #clubLobby .club-copy h3{font-size:1.18rem;font-weight:700}
@@ -99,13 +99,13 @@ body.cine #room{grid-template-columns:1fr}
 #lobby #clubLobby .club-actions button{min-height:44px;border-radius:6px}
 .mbox:has(.club-detail,.club-wall-head,#clubModalList,#clubDiscoverList,#clubAgendaModal){width:min(790px,100%);border-radius:10px;padding:24px}
 .club-detail>.club-cover-wide,.club-wall-head>.club-cover-wide{aspect-ratio:2.8/1;border-radius:6px;margin-bottom:18px}
-.club-detail>h3,.club-wall-head h3{font-size:clamp(1.9rem,4vw,2.7rem);font-family:"Cine Bodoni",Georgia,serif!important;font-weight:400!important;line-height:1.15}
+.club-detail>h3,.club-wall-head h3{font-size:clamp(1.65rem,3vw,2.2rem);font-family:var(--rd-body)!important;font-weight:700!important;line-height:1.15}
 .club-detail-actions button{border-radius:6px;min-height:44px}
 .club-detail .club-agenda{padding:16px 0;margin:16px 0;border-block:1px solid var(--line)}
 .club-detail .agenda-list{border:0}
 .club-detail .agenda-date{background:var(--panel);border-radius:6px}
 .club-detail .agenda-row{align-items:start}
-.club-detail :is(#clubCoverForm,#clubVisibilityForm,#clubInviteForm),#wallForm{padding:14px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.club-detail :is(#clubCoverForm,#clubVisibilityForm,#clubInviteForm),#wallForm{padding:14px;border:0;border-radius:10px;background:var(--panel)}
 #wallPosts .journal-row{padding:16px 0;border-bottom:1px solid var(--line)}
 #wallPosts .journal-row p{line-height:1.6}
 #wallPosts .journal-row small{color:var(--mute)}
@@ -130,9 +130,9 @@ body.cine #room{grid-template-columns:1fr}
  #room .chat-heading{min-height:0;padding:5px 7px}
  #room #log{padding:8px 6px}
  #room #chat{padding:6px}
- #room #mtabs{background:var(--rd-low);border-radius:5px;border:1px solid var(--line)}
+ #room #mtabs{background:var(--panel);border-radius:8px;border:0}
  #room #mtabs button{min-height:40px;display:flex;align-items:center;justify-content:center;gap:5px;padding:5px;border-radius:4px;box-shadow:none}
- #room #mtabs button.on{background:var(--card);color:var(--hi);box-shadow:inset 0 -2px var(--lamp)}
+ #room #mtabs button.on{background:var(--card);color:var(--ink);box-shadow:inset 0 -2px var(--lamp)}
  #room.chat-expanded #mtabs button,#room.chat-keyboard #mtabs button{min-height:36px}
  #room .empty b{font-size:clamp(1.05rem,4vw,1.65rem)}
  #room .empty button{min-height:34px}
@@ -159,3 +159,18 @@ body.cine #room{grid-template-columns:1fr}
 }
 @media(max-width:360px){#room #mtabs i{display:none}.cat-detail{display:block}.cat-detail-poster{width:112px;margin-bottom:12px}}
 @media(prefers-reduced-motion:reduce){.genre-filter,.side-rail button{transition:none!important}}
+
+/* Preserve an unobtrusive watch surface, not a decorative splash page. */
+#room .stage{border:0;border-radius:10px}
+#room .empty{color:#b1b3b8;gap:8px}
+#room .empty .eIc{width:52px;height:52px}
+#room .watch-toolbar,#room #reacts{border-bottom-color:var(--line)}
+#room #chat :is(button:not(#send),#msg){background:var(--rd-low);border-color:transparent}
+#room #chat button:not(#send):hover{background:var(--card)}
+#room .chat-heading button{border-color:transparent}
+#room .chat-heading h2 i{color:var(--mute)}
+#room .top .pill{background:none;border-color:transparent}
+.profile-content .stats{border:0}
+.profile-content .stats div:nth-child(n+3){border-top:0}
+#lobby .genre-filter[aria-pressed=true]:hover{background:var(--lamp);color:var(--on)}
+@media(max-width:860px){#room .empty .eIc{width:36px;height:36px}#room .empty b{font-size:clamp(1.05rem,4vw,1.4rem)}#room .stage{border-radius:8px}#room>aside{border-radius:8px}}
