@@ -1,0 +1,135 @@
+/* Cinema Club — lobby only; room and account styles keep the incumbent design. */
+@font-face{font-family:"Cine Manrope";src:url("/fonts/manrope-regular.woff") format("woff");font-weight:400 599;font-display:swap}
+@font-face{font-family:"Cine Manrope";src:url("/fonts/manrope-bold.woff") format("woff");font-weight:600 900;font-display:swap}
+@font-face{font-family:"Cine Bodoni";src:url("/fonts/bodoni-moda.woff") format("woff");font-weight:400;font-display:swap}
+#lobby {
+  --rd-body: "Cine Manrope", "Instrument Sans", system-ui, sans-serif;
+  --rd-display: "Cine Manrope", "Instrument Sans", system-ui, sans-serif;
+  --rd-space:clamp(20px,3vw,48px);
+  font-family:var(--rd-body);
+  background:var(--bg);
+  color:var(--ink);
+  color-scheme:dark;
+}
+html:not([data-theme]) #lobby,html[data-theme=""] #lobby{
+  --bg:#10100f;--panel:#1b1a17;--card:#22201c;--line:#48443d;
+  --ink:#f2eee5;--mute:#bdb6aa;--lamp:#d8ad72;--hi:#e8c294;--gold:#d8ad72;
+  --rd-low:#141311;--rd-high:#272520;--on:#241b10;
+}
+html[data-theme=claro] #lobby{color-scheme:light}
+#lobby ::selection{background:var(--lamp);color:var(--on)}
+#lobby input{caret-color:var(--hi)}
+#lobby :is(button,a,input,select):focus-visible{outline:2px solid var(--hi);outline-offset:3px}
+#lobby #nav{backdrop-filter:none;background:var(--bg);border-color:var(--line);min-height:64px;padding-block:10px}
+#lobby #nav .logo{font-weight:700;font-size:1.35rem;letter-spacing:-.03em}
+#lobby .logo img{width:35px;height:auto;animation:none;filter:none}
+#lobby #nav .search{border-radius:6px;max-width:360px;border-color:var(--line)}
+#lobby #nav .navr button{border-radius:6px}
+#lobby .side-rail{border-color:var(--line);background:var(--rd-low);gap:10px}
+#lobby .side-rail :is(button,a.rail-link){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:58px;min-height:56px;height:auto;border-radius:7px;color:var(--mute);background:none;border:1px solid transparent;text-decoration:none;padding:6px 2px;font-size:10px;line-height:1.15;white-space:nowrap;font-weight:700}
+#lobby .side-rail :is(button,a.rail-link):hover{background:var(--rd-high);border-color:var(--line);color:var(--ink)}
+#lobby .side-rail .rail-brand{color:var(--hi);background:var(--card);border-color:var(--line)}
+#lobby .side-rail .rail-brand img{width:29px}
+#lobby .side-rail .rail-add{border-radius:7px;color:var(--hi)}
+#lobby .side-rail .rail-room{width:42px;height:42px;min-height:42px;border-radius:50%;border-color:var(--line);font-size:.8rem}
+#lobby .rail-rooms{max-height:32vh}
+#lobby .rail-bottom{gap:4px}
+/* Photograph occupies the left half, rather than sitting under unrelated controls. */
+#lobby .hero{background:none;border:0;isolation:auto}
+#lobby .hero::before,#lobby .hero::after{display:none}
+#lobby .hero-inner{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(340px,.95fr);align-items:stretch;gap:18px;max-width:1480px;padding:24px var(--rd-space) 0;margin:0 auto}
+#lobby .hero-copy{position:relative;display:flex;align-items:flex-end;isolation:isolate;overflow:hidden;border-radius:8px;min-height:370px;color:#f9f3e9;background:#25191a}
+#lobby .hero-art{position:absolute;inset:0;z-index:-1;background:url("/club-covers/cinema.webp") 50% 50%/cover no-repeat}
+html.has-bg #lobby .hero-art{background-image:var(--ap-hero-photo);filter:blur(var(--bgblur,0px))}
+#lobby .hero-copy::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,#120d1200 10%,#160e13a8 48%,#150f13f5 100%)}
+#lobby .hero-content{padding:clamp(24px,3vw,42px);max-width:100%;width:100%}
+#lobby .hero-copy h1{font-family:"Cine Bodoni","Instrument Serif",Georgia,serif;font-size:clamp(2.1rem,3.55vw,3.65rem);line-height:1.06;letter-spacing:-.03em;text-wrap:initial;max-width:none;margin:0 0 14px;color:#f9f3e9;animation:none}
+#lobby .hero-copy h1 span{font-style:normal;color:#efc892!important;background:none;-webkit-text-fill-color:currentColor}
+#lobby .hero-copy p{color:#f0e4d6;max-width:47ch;margin:0 0 16px;font-size:.94rem;line-height:1.6}
+#lobby #guideLobby{color:#f9f3e9;background:#24191ad9;border-color:#a08b78;border-radius:6px;min-height:40px;padding-inline:11px;box-shadow:none}
+#lobby #rdEntry{align-content:center;min-width:0;max-width:none;gap:12px;padding:clamp(18px,2.2vw,30px);border-radius:8px;background:var(--panel);border:1px solid var(--line);box-shadow:none;backdrop-filter:none;animation:none;margin:0}
+#lobby .entry-head h2{font-family:var(--rd-body);font-weight:700;font-size:1.33rem;letter-spacing:-.025em}
+#lobby .entry-head span{font-size:.72rem;color:var(--mute)}
+#lobby .entry-modes{background:transparent;padding:0;gap:0;border:0;border-bottom:1px solid var(--line);border-radius:0}
+#lobby .entry-modes button{border-radius:0;border-bottom:2px solid transparent;font-size:.83rem;padding:9px 3px;min-height:44px;font-weight:700;box-shadow:none}
+#lobby .entry-modes button.on{color:var(--hi);background:none;border-bottom-color:var(--lamp)}
+#lobby #rdEntry .inp input{min-height:44px;border-radius:6px;font-size:.92rem}
+#lobby #rdEntry .row button{min-height:46px;border-radius:6px;font-weight:700}
+#lobby #rdEntry #bSched0{font-size:.82rem;color:var(--hi);min-height:40px}
+#lobby .radio-sofa{max-width:1480px;margin:0 auto;padding:12px var(--rd-space) 0;background:none;border:0;justify-content:flex-start;gap:16px;min-height:56px}
+#lobby .radio-identity{gap:9px}
+#lobby .radio-icon{background:var(--card);border:1px solid var(--line);border-radius:5px}
+#lobby .radio-controls button{width:38px;height:38px;min-height:38px;flex-basis:38px;border-radius:6px}
+#lobby .radio-volume input{min-height:32px}
+#lobby .lobby-pulse{gap:0;padding:12px var(--rd-space) 0;margin:auto;max-width:1480px;border:0}
+#lobby .lobby-pulse .pulse-card{background:transparent;border:0;border-block:1px solid var(--line);border-radius:0;min-height:69px;padding:10px 11px}
+#lobby .lobby-pulse .pulse-card+.pulse-card{border-inline-start:1px solid var(--line)}
+#lobby .lobby-pulse .pulse-card:hover{background:var(--panel)}
+#lobby .pulse-icon{color:var(--hi)}
+#lobby .pulse-card strong{font-size:.95rem}
+#lobby .pulse-card small{font-size:.74rem}
+#lobby .rail{margin-top:28px;padding:0 var(--rd-space);max-width:1480px;animation:none;scroll-margin-top:95px}
+#lobby .rail h2{font-family:var(--rd-body);font-size:clamp(1.25rem,2vw,1.65rem);font-weight:700;line-height:1.3;letter-spacing:-.03em}
+#lobby .catalog-head{align-items:flex-end;margin-bottom:13px}
+#lobby .catalog-head h2 i{display:none}
+#lobby .catalog-head p{margin-top:3px;color:var(--mute)}
+#lobby .catalog-search{max-width:100%;grid-template-columns:minmax(0,1fr) minmax(120px,170px) auto;gap:8px;margin-bottom:16px}
+#lobby .catalog-search :is(input,select,button){min-height:44px;border-radius:6px}
+#lobby .catalog-meta b{font-size:.87rem;color:var(--ink);font-weight:700}
+#lobby .cat-card{border:0;border-radius:0;background:none}
+#lobby .cat-poster{border-radius:5px;background:var(--panel)}
+#lobby .cat-name{padding:8px 0 2px;min-height:0;font-size:.93rem}
+#lobby .cat-year{padding:2px 0 9px;font-size:.76rem}
+#lobby .cat-bookmark{width:36px;height:36px;min-height:36px;border-radius:6px}
+#lobby .cat-card .cat-open:focus-visible{outline-offset:-2px}
+#lobby .catalog-empty{border-style:solid;border-radius:6px;background:var(--panel)}
+#lobby .club-lobby-list{border-radius:6px}
+#lobby .club-section-head{gap:12px}
+#lobby .legalf{border-top:1px solid var(--line);padding-top:18px;max-width:calc(1480px - 2 * var(--rd-space))}
+@media (min-width:861px) and (max-width:1180px){
+  #lobby .hero-inner{grid-template-columns:minmax(0,1.15fr) minmax(330px,1fr)}
+  #lobby .hero-content{padding:24px}
+}
+@media(max-width:860px){
+  #lobby{--rd-space:16px}
+  #lobby .hero-inner{display:block;padding:14px var(--rd-space) 0}
+  #lobby .hero-copy{min-height:0;display:block}
+  #lobby .hero-art{position:relative;height:clamp(148px,43vw,295px);background-position:center 46%;z-index:0}
+  #lobby .hero-copy::after{display:none}
+  #lobby .hero-content{position:relative;background:#261b1e;padding:20px}
+  #lobby .hero-copy h1{font-size:clamp(1.95rem,7.2vw,3rem);line-height:1.08;margin-bottom:10px}
+  #lobby .hero-copy p{font-size:.88rem;line-height:1.5;margin-bottom:14px}
+  #lobby .mobile-entry-actions{grid-template-columns:1fr;gap:8px;margin:0 0 12px}
+  #lobby .mobile-entry-actions button{min-height:46px;border-radius:6px;justify-content:center;white-space:normal}
+  #lobby #rdMobileEntry{background:#d8ad72;color:#241b10}
+  #lobby #rdMobileSched{background:transparent;color:#f9f3e9;border-color:#a08b78}
+  #lobby #guideLobby{background:transparent;min-height:40px}
+  #lobby.entry-open .hero{min-height:0}
+  #lobby.entry-open #rdEntry{margin:0 auto;max-width:520px}
+  #lobby.entry-open .hero-inner{padding-top:16px}
+  #lobby .radio-sofa{justify-content:space-between;gap:8px;padding-top:10px}
+  #lobby .radio-volume input{width:55px}
+  #lobby .lobby-pulse{padding-top:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+  #lobby .lobby-pulse .pulse-card{min-height:64px;padding:9px 6px;gap:6px;border-bottom:0}
+  #lobby .lobby-pulse .pulse-card:nth-child(odd){border-inline-start:0}
+  #lobby .lobby-pulse .pulse-card:nth-child(n+3){border-bottom:1px solid var(--line)}
+  #lobby .pulse-icon{width:24px}
+  #lobby .pulse-card>i:last-child{display:none}
+  #lobby .rail{margin-top:24px;scroll-margin-top:132px}
+  #lobby .catalog-head{align-items:flex-start;gap:8px}
+  #lobby .catalog-search{grid-template-columns:minmax(0,1fr) auto}
+  #lobby .catalog-search .search{grid-column:1/-1}
+  #lobby .catalog-head p{font-size:.8rem}
+  #lobby .cat-name{font-size:.85rem}
+  #lobby .cat-year{font-size:.72rem}
+  #lobby #nav .search{max-width:none}
+  #lobby #nav .logo{font-size:1.12rem}
+}
+@media(max-width:360px){
+  #lobby{--rd-space:12px}
+  #lobby .hero-content{padding:16px}
+  #lobby .entry-head{flex-wrap:wrap}
+  #lobby .radio-sofa{gap:4px}
+  #lobby .radio-volume input{width:45px}
+}
+@media(prefers-reduced-motion:reduce){#lobby *{scroll-behavior:auto!important}}

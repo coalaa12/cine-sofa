@@ -802,3 +802,29 @@ test('private diary and club wall: access boundaries and mobile economy preferen
   expect((await request.delete(url+'/'+pid,{headers:alice})).status()).toBe(200);
   expect((await request.delete(base+'/api/me/diary/'+id,{headers:alice})).status()).toBe(200);
 });
+
+test('Cinema Club lobby responds to small screens without clipping its room entry',async({browser})=>{
+  for(const width of [320,390,768,1024,1440]){
+    const ctx=await browser.newContext({viewport:{width,height:850},isMobile:width<=768,hasTouch:width<=768,reducedMotion:'reduce'});
+    try{
+      const p=await ctx.newPage();
+      await p.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());
+      await p.goto(base);
+      await p.evaluate(()=>document.fonts.ready);
+      await expect(p.locator('.hero-copy h1')).toBeVisible();
+      expect(await p.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      if(width<=768){
+        await expect(p.locator('#rdMobileEntry')).toBeVisible();
+        await p.locator('#rdMobileEntry').click();
+      }
+      await expect(p.locator('#name')).toBeVisible();
+      await expect(p.locator('#code')).toBeVisible();
+      await p.locator('#rdCreateMode').click();
+      await expect(p.locator('#create')).toBeVisible();
+      await p.locator('#rdJoinMode').click();
+      await expect(p.locator('#enter')).toBeVisible();
+      expect(await p.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      expect(await p.locator('#enter').boundingBox()).toMatchObject({height:expect.any(Number)});
+    }finally{await ctx.close();}
+  }
+});
