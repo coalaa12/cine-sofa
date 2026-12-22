@@ -761,7 +761,8 @@ test('mobile chat mentions select the recipient and voice control is independent
   const contexts=[];try{
     const room='mention-'+Date.now(),pages=[];
     for(const [name,viewport] of [['Bia',{width:1440,height:900}],['Leo',{width:390,height:844}]]){
-      const ctx=await browser.newContext({viewport,reducedMotion:'reduce'});contexts.push(ctx);
+      // Simulate separate visitors so earlier room tests do not exhaust this IP's join limit.
+      const ctx=await browser.newContext({viewport,reducedMotion:'reduce',extraHTTPHeaders:{'X-Forwarded-For':name==='Bia'?'192.0.2.26':'192.0.2.27'}});contexts.push(ctx);
       const p=await ctx.newPage();pages.push(p);await p.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());await p.goto(base);if(await p.locator('#rdMobileEntry').isVisible())await p.locator('#rdMobileEntry').click();await p.locator('#name').fill(name);await p.locator('#code').fill(room);await p.locator('#enter').click();await expect(p.locator('#room')).toBeVisible();
     }
     const [bia,leo]=pages;
@@ -827,4 +828,37 @@ test('Cinema Club lobby responds to small screens without clipping its room entr
       expect(await p.locator('#enter').boundingBox()).toMatchObject({height:expect.any(Number)});
     }finally{await ctx.close();}
   }
+});
+
+test('Cinema Club navigation and genre filter work on mobile without changing search',async({browser})=>{
+  const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
+  try{
+    const p=await ctx.newPage();
+    const movies=[{id:123,title:'Drama exemplo',year:'2024',type:'movie',genre:'Drama'},{id:456,title:'Ficção exemplo',year:'2025',type:'movie',genre:'Action, Sci-Fi'},{id:789,title:'Sem gênero',type:'movie'}];
+    await p.route('**/*',r=>{
+      const url=r.request().url();
+      if(url.includes('/api/movies/discover'))return r.fulfill({json:{movies}});
+      if(url.includes('/api/movies/search'))return r.fulfill({json:{results:[movies[0]]}});
+      return url.startsWith(base+'/')?r.continue():r.abort();
+    });
+    await p.goto(base);
+    await expect(p.locator('.side-rail')).toBeVisible();
+    await p.locator('.side-rail a[href="#catalog"]').tap();
+    await expect(p.locator('#catGenres')).toBeVisible();
+    await p.getByRole('button',{name:'Ficção científica',exact:true}).tap();
+    await expect(p.locator('#catGrid .cat-card')).toHaveCount(1);
+    await expect(p.locator('#catGrid')).toContainText('Ficção exemplo');
+    await expect(p.getByRole('button',{name:'Ficção científica',exact:true})).toHaveAttribute('aria-pressed','true');
+    await p.getByRole('button',{name:'Todos os gêneros',exact:true}).tap();
+    await expect(p.locator('#catGrid .cat-card')).toHaveCount(3);
+    await p.locator('#catQuery').fill('Drama');
+    await p.locator('#catForm').press('Enter');
+    await expect(p.locator('#catGenres')).toBeHidden();
+    await expect(p.locator('#catGrid .cat-card')).toHaveCount(1);
+    await p.locator('#rdHome').tap();
+    await p.locator('#rdNew').tap();
+    await expect(p.locator('#rdEntry #name')).toBeVisible();
+    await expect(p.locator('.side-rail')).toBeHidden();
+    expect(await p.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  }finally{await ctx.close();}
 });

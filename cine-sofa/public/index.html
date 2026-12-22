@@ -834,6 +834,7 @@ input[type=date],input[type=time]{color-scheme:dark}
 <link rel="stylesheet" href="/vendor/swiper-14.5.0.css">
 <link rel="stylesheet" href="/visual-effects.css?v=8">
 <link rel="stylesheet" href="/lobby.css?v=cinema-club-1">
+<link rel="stylesheet" href="/cinema-club.css?v=2">
 </head>
 <body>
 <div id="bgphoto" aria-hidden="true"></div><div id="bgveil" aria-hidden="true"></div>
@@ -1004,7 +1005,7 @@ input[type=date],input[type=time]{color-scheme:dark}
   <section id="catalog" class="rail" aria-label="Catálogo de filmes e séries">
     <div class="catalog-head"><div><h2><i data-ic="film"></i> Descubra filmes</h2><p>Encontre filmes e séries para a próxima sessão.</p></div><button type="button" id="catSaved" class="sec" aria-pressed="false"><i data-ic="star"></i> Minha lista <span id="catSavedCount">0</span></button></div>
     <form id="catForm" class="catalog-search"><label class="search"><i data-ic="search"></i><input id="catQuery" type="search" placeholder="Buscar filme ou série..." aria-label="Buscar filme ou série" maxlength="80" autocomplete="off"></label><select id="catType" aria-label="Tipo de título"><option value="all">Filmes e séries</option><option value="movie">Filmes</option><option value="series">Séries</option></select><button type="submit">Buscar</button></form>
-    <div class="catalog-meta"><b id="catTitle">Seleção Cine Sofá</b><div class="cat-meta-right"><span id="catStatus" role="status">Buscando títulos…</span><div id="catNav" class="hide" role="group" aria-label="Navegar pelos filmes"><button type="button" class="sec" id="catPrev" aria-label="Filme anterior"><i data-ic="left"></i></button><button type="button" class="sec" id="catNext" aria-label="Próximo filme"><i data-ic="right"></i></button></div></div></div>
+    <div id="catGenres" class="catalog-genres hide" role="group" aria-label="Filtrar seleção por gênero"></div><div class="catalog-meta"><b id="catTitle">Seleção Cine Sofá</b><div class="cat-meta-right"><span id="catStatus" role="status">Buscando títulos…</span><div id="catNav" class="hide" role="group" aria-label="Navegar pelos filmes"><button type="button" class="sec" id="catPrev" aria-label="Filme anterior"><i data-ic="left"></i></button><button type="button" class="sec" id="catNext" aria-label="Próximo filme"><i data-ic="right"></i></button></div></div></div>
     <div id="catGrid" class="catalog-grid" aria-label="Títulos"></div>
     <p class="small tmdbc">Dados e capas: <a href="https://www.omdbapi.com/" target="_blank" rel="noopener noreferrer">OMDb</a>. O catálogo não hospeda filmes.</p>
   </section>
@@ -1062,9 +1063,9 @@ input[type=date],input[type=time]{color-scheme:dark}
     <div id="seats" class="hide" role="list" aria-label="Plateia do teatro virtual"></div>
     <div id="reacts"><button>😂</button><button>😱</button><button>❤️</button><button>👏</button><button>🔥</button><button id="bDraw" class="sec" title="Desenhar sobre o vídeo (todos veem)" aria-pressed="false" aria-label="Desenhar sobre o vídeo"><i data-ic="draw"></i><span>Desenhar</span></button><button id="bTheater" class="sec" title="Teatro virtual: todo mundo sentado na plateia, com a câmera de quem ligar" aria-pressed="false">Teatro</button><span class="sg"><button id="bSfx" class="sec" title="Ligar ou silenciar os sons" aria-pressed="false">🔊 Sons</button><input id="sfxVol" type="range" min="0" max="100" step="5" value="80" title="Volume dos sons" aria-label="Volume dos sons"></span></div>
 <div id="mtabs" role="tablist" aria-label="Painéis da sala">
-      <button role="tab" id="mtChat" data-m="chat" class="on" aria-selected="true">Chat <span id="unread" class="nx hide"></span></button>
-      <button role="tab" id="mtPeople" data-m="people" aria-selected="false">Pessoas</button>
-      <button role="tab" id="mtTools" data-m="tools" aria-selected="false">Controles</button>
+      <button role="tab" id="mtChat" data-m="chat" class="on" aria-selected="true"><i data-ic="chat" aria-hidden="true"></i>Chat <span id="unread" class="nx hide"></span></button>
+      <button role="tab" id="mtPeople" data-m="people" aria-selected="false"><i data-ic="user" aria-hidden="true"></i>Pessoas</button>
+      <button role="tab" id="mtTools" data-m="tools" aria-selected="false"><i data-ic="palette" aria-hidden="true"></i>Controles</button>
     </div>
     <div id="shareStatus" class="hide" role="status"><span id="shareStatusText"></span><button id="shareAction" type="button" class="sec hide"></button></div>
     <div id="note" class="note hide"></div>
@@ -3701,7 +3702,7 @@ addEventListener('keydown',e=>{
 });
 
 /* ---------- Catálogo público e lista pessoal neste navegador ---------- */
-const CAT = { featured:[], results:[], mode:'featured', loading:false, started:false, seq:0, error:'' };
+const CAT = { featured:[], results:[], mode:'featured', genre:'', loading:false, started:false, seq:0, error:'' };
 const catalogKey = () => 'cs-watchlist-v1:'+(AUTH.user?'account:'+AUTH.user.id:'guest');
 function catalogSaved() {
   try { const a=JSON.parse(localStorage.getItem(catalogKey()) || '[]'); return Array.isArray(a)?a.filter(m=>m && Number.isSafeInteger(m.id) && typeof m.title==='string').slice(0,100):[]; } catch(_) { return []; }
@@ -3714,15 +3715,26 @@ function toggleCatalogSaved(m) {
   const b=$('catDetailSave'); if(b){b.textContent=exists?'+ Minha lista':'✓ Na minha lista';b.setAttribute('aria-pressed',String(!exists));}
   toast(exists?'Removido da sua lista.':'Salvo para assistir depois.');
 }
+const GENRE_NAMES={Action:'Ação',Adventure:'Aventura',Animation:'Animação',Biography:'Biografia',Comedy:'Comédia',Crime:'Crime',Drama:'Drama',Fantasy:'Fantasia',History:'História',Horror:'Terror',Mystery:'Mistério',Romance:'Romance','Sci-Fi':'Ficção científica',Thriller:'Suspense',War:'Guerra',Music:'Música',Family:'Família'};
+const genreName=g=>Object.hasOwn(GENRE_NAMES,g)?GENRE_NAMES[g]:g;
+const genresOf=m=>typeof m.genre==='string'?m.genre.split(',').map(g=>g.trim()).filter(g=>g&&g!=='N/A'):[];
 function renderCatalog() {
   const list=catalogSaved(), saved=new Set(list.map(m=>m.id));
   $('catSavedCount').textContent=list.length;
   $('catSaved').setAttribute('aria-pressed',String(CAT.mode==='saved'));
   $('catTitle').textContent=CAT.mode==='saved'?'Minha lista':CAT.mode==='search'?'Resultados da busca': 'Seleção Cine Sofá';
-  const movies=CAT.mode==='saved'?list:CAT.mode==='search'?CAT.results:CAT.featured;
+  const filter=$('catGenres'), genres=[...new Set(CAT.featured.flatMap(genresOf))].sort((a,b)=>genreName(a).localeCompare(genreName(b),'pt-BR'));
+  filter.classList.toggle('hide',CAT.mode!=='featured'||genres.length===0);
+  if(!genres.includes(CAT.genre))CAT.genre='';
+  if(CAT.mode==='featured'&&genres.length){
+    const focused=filter.contains(document.activeElement)?document.activeElement.dataset.genre:null;
+    filter.innerHTML=['',...genres].map(g=>'<button type="button" class="sec genre-filter" data-genre="'+esc(g)+'" aria-pressed="'+(CAT.genre===g)+'">'+esc(genreName(g)||'Todos os gêneros')+'</button>').join('');
+    if(focused!==null)[...filter.querySelectorAll('button')].find(b=>b.dataset.genre===focused)?.focus();
+  }
+  const movies=CAT.mode==='saved'?list:CAT.mode==='search'?CAT.results:CAT.genre?CAT.featured.filter(m=>genresOf(m).includes(CAT.genre)):CAT.featured;
   $('catStatus').textContent=CAT.loading&&CAT.mode!=='saved'?'Buscando títulos…':CAT.error&&CAT.mode!=='saved'?CAT.error:CAT.mode==='saved'?'Salvos neste navegador': movies.length?movies.length+' títulos':'';
   const el=$('catGrid');
-  window.CineVisual?.stopCarousel(CAT.mode==='featured');
+  window.CineVisual?.stopCarousel(CAT.mode==='featured'&&!CAT.genre);
   if(!movies.length) {
     el.innerHTML=CAT.loading&&CAT.mode!=='saved'?Array.from({length:4},()=>'<div class="cat-skeleton" aria-hidden="true"></div>').join(''):'<p class="catalog-empty">'+(CAT.mode==='saved'?'Adicione filmes e séries para assistir depois.':CAT.error?esc(CAT.error):CAT.mode==='search'?'Nenhum título encontrado.':'A seleção aparecerá aqui.')+'</p>';
     return;
@@ -3731,7 +3743,7 @@ function renderCatalog() {
     const yes=saved.has(m.id), type=m.type==='series'?'Série':'Filme';
     return '<article class="cat-card"><button type="button" class="cat-open" data-cat="'+m.id+'"><div class="cat-poster" aria-hidden="true">'+poster(m,'cat-image')+'</div><span class="cat-name">'+esc(m.title)+'</span><span class="cat-year">'+esc(m.year||type)+(m.year?' · '+type:'')+'</span></button><button class="cat-bookmark sec'+(yes?' saved':'')+'" type="button" data-save-cat="'+m.id+'" aria-label="'+(yes?'Remover da lista':'Adicionar à lista')+': '+esc(m.title)+'" aria-pressed="'+yes+'" title="'+(yes?'Remover da lista':'Salvar para depois')+'">'+(yes?'✓':'+')+'</button></article>';
   }).join('');
-  if(CAT.mode==='featured') window.CineVisual?.startCarousel(el);
+  if(CAT.mode==='featured'&&!CAT.genre) window.CineVisual?.startCarousel(el);
 }
 async function loadFeatured() {
   if(CAT.started)return; CAT.started=true; CAT.loading=true; CAT.error=''; renderCatalog();
@@ -3768,6 +3780,7 @@ $('catGrid').onclick=e=>{
   const m=movies.find(x=>x.id===+(b.dataset.cat||b.dataset.saveCat));if(!m)return;
   if(b.dataset.saveCat)toggleCatalogSaved(m);else openCatalogMovie(m);
 };
+$('catGenres').onclick=e=>{const b=e.target.closest('[data-genre]');if(b){CAT.genre=b.dataset.genre;renderCatalog();}};
 $('catForm').onsubmit=e=>{e.preventDefault();searchCatalog();};
 $('catType').onchange=()=>{if($('catQuery').value.trim().length>=2)searchCatalog();};
 $('catQuery').oninput=()=>{if(!$('catQuery').value.trim()&&CAT.mode==='search')searchCatalog();};
@@ -3909,7 +3922,7 @@ async function openClubDiscovery(){
   }catch(e){if(anchor.isConnected)anchor.textContent=e.message;}
 }
 async function openClubWall(c){
-  const account=AUTH.user?.id;modal('<h3>Mural · '+esc(c.name)+'</h3><form id="wallForm" class="source-form"><label>Publicação<textarea name="body" rows="3" required maxlength="500" placeholder="Compartilhe uma ideia com o clube"></textarea></label><button>Publicar</button></form><p id="wallError" class="err" role="alert"></p><div id="wallPosts" role="status">Carregando…</div><button type="button" class="sec" id="wallBack">Voltar ao clube</button>');
+  const account=AUTH.user?.id;modal('<div class="club-wall-head">'+clubCover(c.cover,true)+'<h3>Mural · '+esc(c.name)+'</h3></div><form id="wallForm" class="source-form"><label>Publicação<textarea name="body" rows="3" required maxlength="500" placeholder="Compartilhe uma ideia com o clube"></textarea></label><button>Publicar</button></form><p id="wallError" class="err" role="alert"></p><div id="wallPosts" role="status">Carregando…</div><button type="button" class="sec" id="wallBack">Voltar ao clube</button>');
   const anchor=$('wallPosts'),form=$('wallForm'),url='/api/clubs/'+c.id+'/posts';$('wallBack').onclick=()=>openClub(c.id);
   const active=()=>anchor.isConnected&&AUTH.user?.id===account;
   const refresh=async()=>{try{const d=await api('GET',url);if(!active())return;anchor.innerHTML=d.posts.length?d.posts.map(x=>'<article class="journal-row"><div><b>'+esc(x.username)+'</b><small>'+esc(new Date(x.created_at).toLocaleString('pt-BR'))+'</small><p>'+esc(x.body)+'</p></div>'+((x.mine||d.owner)?'<button type="button" class="sec" data-wall-remove="'+esc(x.id)+'">Excluir</button>':'')+'</article>').join(''):'<p class="small">O mural está vazio.</p>';anchor.querySelectorAll('[data-wall-remove]').forEach(b=>b.onclick=async()=>{if(!confirm('Excluir esta publicação?'))return;try{await api('DELETE',url+'/'+b.dataset.wallRemove,{});refresh();}catch(e){if(active())$('wallError').textContent=e.message;}});}catch(e){if(active())anchor.textContent=e.message;}};
@@ -4145,7 +4158,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-fprofile]'
 async function showProfile(tab) {
   let me; try { me = await api('GET', '/api/me'); } catch (e) { AUTH.user = null; renderAcct(); return showAuth('login'); }
   const u = me.user, st = me.stats, T = { perfil: 'Perfil', historico: 'Histórico', favoritas: 'Favoritas', notas: 'Avaliações', diario:'Diário e estreias', retrospectiva:'Retrospectiva', recomendacoes:'Recomendações', conta: 'Conta' };
-  const head = '<div class="profile-banner" data-cover="'+profileCoverKey(u.cover)+'"><div class="profile-identity">' + (u.photo && PH_OK.test(u.photo) ? '<img class="profile-avatar" src="' + u.photo + '" alt="">' : '<span class="profile-avatar">' + esc(u.avatar) + '</span>') + '<div><h3>' + esc(u.username) + '</h3><p>@' + esc(u.username) + (u.status ? ' · ' + esc(u.status) : '') + '</p></div></div>' + (u.bio ? '<p class="profile-bio">' + esc(u.bio) + '</p>' : '') + '<div class="profile-actions"><button type="button" class="sec" id="rdProfileFriends">Amigos</button><button type="button" class="sec" id="rdProfileLook">Aparência</button>' + (u.isAdmin ? '<button type="button" class="sec admin-link" id="rdAdmin"><i>⚙</i> Administração</button>' : '') + '</div></div><div class="mt">' + Object.keys(T).map(t => '<button class="sec' + (t === tab ? ' on' : '') + '" data-t="' + t + '">' + T[t] + '</button>').join('') + '</div>';
+  const head = '<div class="profile-banner" data-cover="'+profileCoverKey(u.cover)+'"><div class="profile-identity">' + (u.photo && PH_OK.test(u.photo) ? '<img class="profile-avatar" src="' + u.photo + '" alt="">' : '<span class="profile-avatar">' + esc(u.avatar) + '</span>') + '<div><h3>' + esc(u.username) + '</h3><p>@' + esc(u.username) + (u.status ? ' · ' + esc(u.status) : '') + '</p></div></div>' + (u.bio ? '<p class="profile-bio">' + esc(u.bio) + '</p>' : '') + '<div class="profile-actions"><button type="button" class="sec" id="rdProfileFriends">Amigos</button><button type="button" class="sec" id="rdProfileLook">Aparência</button>' + (u.isAdmin ? '<button type="button" class="sec admin-link" id="rdAdmin"><i>⚙</i> Administração</button>' : '') + '</div></div><div class="mt">' + Object.keys(T).map(t => '<button class="sec' + (t === tab ? ' on' : '') + '" aria-pressed="'+(t===tab)+'" data-t="' + t + '">' + T[t] + '</button>').join('') + '</div>';
   let body = '', recommendations=[];
   if (tab === 'perfil') {
     const sessions=Math.max(0,Number(st.sessions)||0),minutes=Math.max(0,Number(st.minutes)||0),rooms=Math.max(0,Number(st.rooms)||0);
