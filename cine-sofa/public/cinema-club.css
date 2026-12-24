@@ -267,3 +267,68 @@ body.cine #room{grid-template-columns:1fr}
   html.soft-keyboard #lobby:not(.entry-open) .side-rail{display:none}
   html.soft-keyboard #lobby:not(.entry-open){padding-bottom:env(safe-area-inset-bottom)}
 }
+
+/* Editorial cinema polish — keep the existing room layout and appearance themes. */
+#lobby .hero-copy {border-radius:14px}
+#lobby .hero-content {max-width:680px}
+#lobby .hero-copy h1 {
+  font-family:"Cine Bodoni","Cine Manrope",Georgia,serif;
+  font-size:clamp(2.55rem,3.65vw,3.9rem);
+  font-weight:400;line-height:1.08;letter-spacing:-.027em;
+  max-width:100%;text-wrap:balance;margin-bottom:16px;
+}
+#lobby .hero-copy h1 span {color:#f8d1b3!important}
+#lobby .hero-copy p {font-size:1rem;max-width:42ch;color:#f1e8e1}
+#lobby .hero-copy::after {background:linear-gradient(90deg,#171514f2 0%,#171514c9 43%,#17151455 82%,#17151422 100%)}
+#lobby #rdEntry {border-radius:14px}
+#lobby .entry-head h2 {font-size:1.45rem;line-height:1.25}
+#lobby .entry-modes {gap:4px;padding:4px;background:var(--rd-low);border:0;border-radius:8px}
+#lobby #rdEntry .entry-modes button {border:1px solid transparent;border-radius:6px}
+#lobby #rdEntry .entry-modes button.on {background:var(--card);border-color:var(--line);color:var(--ink);box-shadow:none}
+#lobby #rdEntry .entry-modes button:not(.on):hover {color:var(--ink);background:var(--panel)}
+#lobby #rdEntry .entry-hint {font-size:.85rem;line-height:1.5}
+#lobby #rdEntry .fld {font-size:.85rem}
+#lobby #rdEntry .inp:focus-within {color:var(--hi)}
+#lobby .side-rail :is(button,a.rail-link)[aria-current=location] {
+  background:color-mix(in srgb,var(--lamp) 13%,var(--panel));
+  color:var(--hi);border-color:color-mix(in srgb,var(--lamp) 24%,var(--line));
+}
+#lobby .side-rail :is(button,a.rail-link):focus-visible {outline-offset:1px}
+#lobby .lobby-pulse .pulse-card {border-radius:5px}
+#lobby .pulse-card small {font-size:.78rem;line-height:1.35}
+#lobby #radioTrack {font-size:.78rem;line-height:1.4}
+#lobby .cat-card .cat-poster {border-radius:9px}
+#lobby .cat-card .cat-name {font-size:.95rem;line-height:1.35;min-height:2.7em;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+#lobby .cat-card .cat-year {font-size:.8rem;line-height:1.3}
+#lobby .cat-bookmark.saved {background:var(--lamp);color:var(--on)}
+#lobby .cat-open:focus-visible {outline-offset:-2px}
+#room .chat-heading h2 {font-weight:700}
+#room #log .mtext {font-size:.95rem;line-height:1.55}
+#room #log .mhead b {font-size:.94rem}
+#room #chat #msg {border:1px solid var(--line);background:var(--rd-low)}
+#room #chat #msg:focus {border-color:var(--hi)}
+#room #chat button:focus-visible,#room #mtabs button:focus-visible {outline-offset:-2px}
+#room #mtabs button.on {color:var(--hi)}
+#room #log,#room #who,#modal #mbody {scrollbar-color:var(--line) transparent;scrollbar-width:thin}
+@media(min-width:961px) {
+  #lobby .hero-inner {grid-template-columns:minmax(0,1.55fr) minmax(340px,.95fr);gap:24px}
+  #lobby .hero-copy {min-height:345px}
+  #lobby #radioTrack {max-width:380px}
+  #lobby .lobby-pulse .pulse-card + .pulse-card {border-inline-start:1px solid var(--line)}
+}
+@media(max-width:960px) {
+  #lobby .hero-copy h1 {font-size:clamp(2rem,6.2vw,3.25rem);margin-bottom:10px}
+  #lobby .hero-copy p {font-size:.95rem;margin-bottom:15px}
+  #lobby .hero-content {max-width:100%}
+  #lobby .hero-copy::after {background:linear-gradient(90deg,#171514f5 0%,#171514c9 65%,#17151465 100%)}
+  #lobby #rdMobileEntry {border-radius:8px;min-height:48px}
+  #lobby .pulse-card small {font-size:.72rem}
+  #lobby .cat-card .cat-name {font-size:.87rem}
+  #lobby .cat-card .cat-year {font-size:.75rem}
+  #room #log .mtext {font-size:.91rem}
+}
+@media(max-width:360px) {
+  #lobby .hero-copy h1 {font-size:1.9rem;letter-spacing:-.025em}
+  #lobby .hero-content {column-gap:8px}
+  #lobby .entry-head h2 {font-size:1.28rem}
+}
