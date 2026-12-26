@@ -292,7 +292,17 @@ async function getIce() {
     let v=STUN_ONLY,provider='none',state='not_configured';
     try {
       const E=process.env;let response=null,raw;
-      if(E.CF_TURN_KEY_ID&&E.CF_TURN_API_TOKEN){
+      // Metered Free (20 GB): use the dedicated TURN credential, never the REST API key.
+      if(E.TURN_PROVIDER==='metered-free'){
+        provider='metered-free';
+        const username=E.TURN_USERNAME?.trim(), credential=E.TURN_CREDENTIAL?.trim();
+        const urls=(E.TURN_URLS||'').split(',').map(x=>x.trim()).filter(Boolean);
+        if(!username||!credential||credential===E.METERED_API_KEY||!urls.some(x=>/^turns?:/i.test(x))){
+          state='invalid_config';
+        }else{
+          raw=STUN_ONLY.concat(urls.map(url=>({urls:url,username,credential})));
+        }
+      }else if(E.CF_TURN_KEY_ID&&E.CF_TURN_API_TOKEN){
         provider='cloudflare';
         response=await fetch('https://rtc.live.cloudflare.com/v1/turn/keys/'+encodeURIComponent(E.CF_TURN_KEY_ID)+'/credentials/generate-ice-servers',{method:'POST',headers:{Authorization:'Bearer '+E.CF_TURN_API_TOKEN,'Content-Type':'application/json'},body:JSON.stringify({ttl:86400}),signal:AbortSignal.timeout(5000)});
         if(response.ok)raw=(await response.json()).iceServers;
@@ -310,7 +320,7 @@ async function getIce() {
       }
       if(response&&!response.ok)state='http_'+response.status;
       else if(raw){v=normalizeIceServers(raw);state=iceStatus(v,provider,'ok').relay?'ok':'no_turn';}
-      else if(provider!=='none'&&state!=='invalid_app')state='invalid_response';
+      else if(provider!=='none'&&state==='not_configured')state='invalid_response';
     }catch(_){state='unreachable';}
     const status=iceStatus(v,provider,state);
     // Nunca registre respostas do provedor, endereços de candidatos, API keys ou credenciais.
