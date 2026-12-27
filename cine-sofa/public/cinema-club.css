@@ -343,3 +343,46 @@ html.has-bg #room :is(.watch-toolbar,.session-desk,#reacts){
 @media(max-width:960px){
   html.has-bg #room :is(.watch-toolbar,.session-desk,#reacts){padding-inline:6px}
 }
+
+/* Lobby: a practical start screen, not a promotional landing page. */
+#lobby .hero-inner{align-items:start;grid-template-columns:minmax(0,1fr) minmax(320px,.82fr);gap:clamp(24px,5vw,64px)}
+#lobby .hero-copy{display:block;background:transparent;color:var(--ink);min-height:0;border-radius:0;overflow:visible;isolation:auto}
+#lobby .hero-copy::after,#lobby .hero-art{display:none}
+#lobby .hero-content{padding:8px 0 0;max-width:none;width:100%;min-height:0}
+#lobby .hero-copy h1{font-family:var(--rd-body);font-size:clamp(1.6rem,2.7vw,2.55rem);font-weight:800;line-height:1.18;letter-spacing:-.04em;max-width:none;margin:0 0 8px;color:var(--ink);text-wrap:pretty}
+#lobby .hero-copy p{color:var(--mute);font-size:.93rem;max-width:none;margin:0 0 12px}
+#lobby #guideLobby{color:var(--mute);min-height:36px;margin-bottom:10px}
+#lobby #guideLobby:hover{color:var(--ink)}
+#lobby .hero-content .lobby-pulse{display:grid;grid-template-columns:minmax(0,1fr);padding:0;margin:0;gap:0;border-top:1px solid var(--line);max-width:none}
+#lobby .hero-content .lobby-pulse .pulse-card{min-height:47px;padding:8px 2px;gap:10px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent}
+#lobby .hero-content .lobby-pulse .pulse-card:hover{background:var(--panel)}
+#lobby .hero-content .pulse-card>span:nth-child(2){flex-direction:row;align-items:center;justify-content:space-between;gap:12px}
+#lobby .hero-content .pulse-card strong{font-size:.86rem;flex-shrink:0;font-weight:700}
+#lobby .hero-content .pulse-card small{font-size:.76rem;text-align:right}
+#lobby .hero-content .pulse-icon{width:24px;height:24px;flex:none}
+#lobby #rdEntry{border:1px solid var(--line);border-radius:10px;padding:20px;gap:8px}
+#lobby .entry-head h2{font-size:1.25rem}
+#lobby #rdEntry #bSched0{min-height:32px}
+#lobby .radio-sofa{padding-top:12px}
+html.has-bg #lobby .hero-copy{background:var(--panel);border:1px solid var(--line);border-radius:10px}
+html.has-bg #lobby .hero-content{padding:18px}
+@media(max-width:960px){
+  #lobby .hero-inner{display:block}
+  #lobby .hero-content{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:8px 0 0}
+  #lobby .hero-copy h1{font-size:clamp(1.5rem,6vw,2.05rem);margin:0 0 2px}
+  #lobby .hero-copy p{font-size:.88rem;margin:0 0 10px}
+  #lobby .hero-content .lobby-pulse{grid-column:1/-1}
+  #lobby .hero-content .lobby-pulse .pulse-card{min-height:44px}
+  #lobby .hero-content .pulse-card>i:last-child{display:block}
+  #lobby #guideLobby{min-height:44px;margin:0}
+  #lobby #rdMobileSched{color:var(--mute)}
+  #lobby #rdMobileEntry{background:var(--lamp);color:var(--on)}
+  #lobby #rdEntry{padding:16px}
+  html.has-bg #lobby .hero-content{padding:14px}
+  #lobby.entry-open .hero-copy{display:none}
+}
+@media(max-width:360px){
+  #lobby .hero-content .pulse-card strong{font-size:.78rem}
+  #lobby .hero-content .pulse-card small{font-size:.69rem}
+  #lobby .hero-content .pulse-card>span:nth-child(2){gap:6px}
+}
