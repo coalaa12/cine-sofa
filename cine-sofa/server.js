@@ -11,6 +11,7 @@ const { logger,report,quality }=require('./observability');
 const {createPush}=require('./push-service');
 const playerSources=require('./public/player-sources');
 const laVoice=require('./la-voice');
+const {enrichMovieCovers}=require('./catalog-covers');
 const JELLYFIN_BASE=playerSources.base(process.env.JELLYFIN_BASE_URL||'');
 const { Server } = require('socket.io');
 const { createLiveKitShare } = require('./livekit-share');
@@ -580,14 +581,11 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
           message=movies.length?'Encontrei '+movies.length+' '+(movies.length===1?'título.':'títulos.'):'Não encontrei esse título. Tente o nome original ou outra busca.';
         }catch(_){if(!movies.length)return res.status(502).json({error:'A busca online está indisponível. Tente outro pedido ou volte mais tarde.'});message='Encontrei na minha seleção. A busca online está indisponível.';}
       }else if(!movies.length)message='A busca online está indisponível. Tente um gênero ou um título da seleção.';
-    }else if(movies.length&&omdbOn()){
-      // Enrich curated results without making one call per card beyond the first six.
-      // The global cache/quota and concurrency limit also protect the original catalogue.
-      movies=await Promise.all(movies.map(async(m,i)=>{
-        if(i>=6)return m;
-        try{const details=await catalogDetails(m.id);return {...m,...details,title:m.title,year:m.year,type:m.type};}catch(_){return m;}
-      }));
     }
+    // Every visible recommendation gets details; title searches request only missing covers.
+    // Results are already bounded (8 recommendations or 10 exact-search matches);
+    // cachedOmdb coalesces requests and preserves the daily free-provider budget.
+    if(movies.length&&omdbOn())movies=await enrichMovieCovers(movies,catalogDetails,found.mode!=='title');
     res.json({mode:found.mode,movies:movies.map(({tags,original,minutes,...m})=>m),message});
   }));
   api.get('/movies/search', wrap(async (req, res) => {
@@ -814,18 +812,19 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
   const imdbNum = x => { const m = /^tt(\d{1,9})$/.exec(String(x || '')); return m ? Number(m[1]) : 0; };
   const POSTER_RE = /^https:\/\/m\.media-amazon\.com\/images\/M\/([\w@.,%-]{5,200})$/;
   // Bound and coalesce the new catalog requests to protect the configured OMDb quota.
-  const movieCache = new Map(), moviePending = new Map();
+  const movieCache = new Map(), moviePending = new Map(), knownMoviePosters = new Map();
   let catalogDay='', catalogCalls=0;
   async function cachedOmdb(params) {
     const key=JSON.stringify(params), cached=movieCache.get(key);
-    if (cached && Date.now()-cached.at<6*3600e3) return cached.data;
+    const ttl=params.i&&cached?.data.Response==='True'?7*86400e3:6*3600e3;
+    if (cached && Date.now()-cached.at<ttl) return cached.data;
     if (moviePending.has(key)) return moviePending.get(key);
     const day=new Date().toISOString().slice(0,10); if(day!==catalogDay){catalogDay=day;catalogCalls=0;}
-    if(catalogCalls>=250 || moviePending.size>=20) throw new Error('Catálogo temporariamente ocupado.');
+    if(catalogCalls>=250 || moviePending.size>=20){if(cached?.data.Response==='True')return cached.data;throw new Error('Catálogo temporariamente ocupado.');}
     catalogCalls++;
     const promise = omdb(params).then(data=>{
       if(data.Response==='True' || /not found/i.test(String(data.Error))){
-        if(movieCache.size>=200) movieCache.delete(movieCache.keys().next().value);
+        if(movieCache.size>=500&&!movieCache.has(key)) movieCache.delete(movieCache.keys().next().value);
         movieCache.set(key,{at:Date.now(),data});
       }
       return data;
@@ -839,7 +838,12 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
     const field=(v,n)=>v && v!=='N/A'?txt(v,n):'';
     return {...movieOut(j),type:j.Type==='series'?'series':'movie',plot:field(j.Plot,650),genre:field(j.Genre,100),runtime:field(j.Runtime,30),director:field(j.Director,120),actors:field(j.Actors,140),imdb:field(j.imdbRating,10)};
   }
-  const movieOut = m => { const p = POSTER_RE.exec(String(m.Poster || '')); return { id: imdbNum(m.imdbID), title: txt(m.Title, 150), year: /^\d{4}/.test(m.Year || '') ? String(m.Year).slice(0, 4) : '', poster: p ? p[1] : null }; };
+  const movieOut = m => {
+    const id=imdbNum(m.imdbID), p=POSTER_RE.exec(String(m.Poster || ''));
+    // Search and details sometimes disagree. Reuse a valid poster already seen for this exact IMDb ID.
+    if(id&&p){if(knownMoviePosters.size>=600&&!knownMoviePosters.has(id))knownMoviePosters.delete(knownMoviePosters.keys().next().value);knownMoviePosters.set(id,p[1]);}
+    return {id,title:txt(m.Title,150),year:/^\d{4}/.test(m.Year||'')?String(m.Year).slice(0,4):'',poster:p?p[1]:knownMoviePosters.get(id)||null};
+  };
   /* ---------- sessoes marcadas: evento com link, contagem e confirmacao de presenca ---------- */
   const evOut = (e, tok) => ({ id: e.id, title: e.title, room: e.room, at: e.at, by: e.by, going: Object.values(e.rsvp).filter(r => r.y).map(r => r.n), me: !!(tok && e.rsvp[tok] && e.rsvp[tok].y) });
   const evSave = e => { if (pool && dbOk) pool.query('INSERT INTO events(id, data, start_at) VALUES($1, $2::jsonb, to_timestamp($3 / 1000.0)) ON CONFLICT (id) DO UPDATE SET data = $2::jsonb', [e.id, JSON.stringify(e), e.at]).catch(() => {}); };

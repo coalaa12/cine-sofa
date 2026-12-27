@@ -576,3 +576,7 @@ html:is(:not([data-theme]),[data-theme=""]) :is(#room,.mbox:has(.profile-view,.c
 .voice-room .voice-identity h3{margin:0 0 4px}
 .voice-room .voice-identity p{margin:0}
 @media(max-width:600px){.voice-identity{gap:8px}.voice-identity .voice-mark{width:46px;height:46px}#lobby .voice-identity .voice-heading{font-size:1.1rem}}
+
+/* Cover placeholder only when the source has no valid artwork or economy mode is active. */
+.cat-image.poster-empty{display:grid;place-items:center;background:linear-gradient(150deg,var(--panel),var(--rd-low,var(--panel)));color:var(--mute);font-size:.8rem;text-align:center;padding:10px;box-sizing:border-box}
+.cat-image.poster-empty span{max-width:100%;overflow-wrap:anywhere}

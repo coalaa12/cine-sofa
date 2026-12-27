@@ -834,7 +834,7 @@ input[type=date],input[type=time]{color-scheme:dark}
 <link rel="stylesheet" href="/vendor/swiper-14.5.0.css">
 <link rel="stylesheet" href="/visual-effects.css?v=9">
 <link rel="stylesheet" href="/lobby.css?v=studio-6">
-<link rel="stylesheet" href="/cinema-club.css?v=11">
+<link rel="stylesheet" href="/cinema-club.css?v=12">
 </head>
 <body>
 <div id="bgphoto" aria-hidden="true"></div><div id="bgveil" aria-hidden="true"></div>
@@ -2047,8 +2047,12 @@ function defTitle(x) {
 /* ---------- ranking global de filmes (precisa de conta; dados do OMDb) ---------- */
 const TMDB_IMG = 'https://m.media-amazon.com/images/M/', posterOk = x => typeof x === 'string' && /^[\w@.,%-]{5,200}$/.test(x);
 const fmtAvg = a => String(a).replace('.', ',');
-const poster = (m, c) => posterOk(m.poster) && !isEconomy() ? '<img class="' + c + '" loading="lazy" decoding="async" alt="" src="' + TMDB_IMG + m.poster + '">' : '<div class="' + c + ' np">🎬</div>';
-document.addEventListener('error',event=>{const it=event.target;if(it instanceof HTMLImageElement&&it.src.startsWith(TMDB_IMG)){const fallback=document.createElement('div');fallback.className=it.className+' np';fallback.textContent='🎬';fallback.setAttribute('aria-hidden','true');it.replaceWith(fallback);}},true);
+const poster = (m,c) => {
+  const economy=isEconomy();
+  if(posterOk(m.poster)&&!economy)return '<img class="'+c+'" loading="lazy" decoding="async" alt="" src="'+TMDB_IMG+m.poster+'">';
+  return c==='cat-image'?'<div class="'+c+' np poster-empty" aria-hidden="true"><span>'+(economy?'Modo economia':'Capa indisponível')+'</span></div>':'<div class="'+c+' np">🎬</div>';
+};
+document.addEventListener('error',event=>{const it=event.target;if(it instanceof HTMLImageElement&&it.src.startsWith(TMDB_IMG)){const fallback=document.createElement('div');fallback.className=it.className+' np';if(it.classList.contains('cat-image')){fallback.classList.add('poster-empty');const label=document.createElement('span');label.textContent='Capa indisponível';fallback.append(label);}else fallback.textContent='🎬';fallback.setAttribute('aria-hidden','true');it.replaceWith(fallback);}},true);
 
 const cleanTitle = t => String(t || '').replace(/\.[a-z0-9]{2,4}$/i, '').replace(/[._]+/g, ' ').replace(/\b(19|20)\d{2}\b.*$/, '').replace(/\b(1080p|720p|2160p|4k|bluray|brrip|webrip|web-dl|dublado|legendado|x264|x265|hdr).*$/i, '').replace(/[\[\(].*$/, '').trim();
 async function loadTop() {
