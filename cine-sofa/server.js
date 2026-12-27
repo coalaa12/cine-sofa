@@ -566,7 +566,7 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
   }));
   api.get('/movies/voice', wrap(async (req,res) => {
     if(!limitIp(req.ip,'voice-search',18,60000)) return res.status(429).json({error:'Espere um pouco antes de pedir outra sugestão.'});
-    const query=txt(req.query.q,180), type=['all','movie','series'].includes(req.query.type)?req.query.type:'all', random=req.query.random==='1';
+    const query=txt(req.query.q,280), type=['all','movie','series'].includes(req.query.type)?req.query.type:'all', random=req.query.random==='1';
     if(!query&&!random)return res.json({movies:[],message:'Digite um título ou descreva o que quer assistir.'});
     const offset=Math.max(0,Math.min(100,Number(req.query.offset)||0)), exclude=Number(req.query.exclude)||0;
     const found=laVoice.search(query,type,random,{offset:Number.isInteger(offset)?offset:0,exclude});
@@ -591,7 +591,7 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
     // Results are bounded (8 recommendations or up to 18 merged title matches);
     // cachedOmdb coalesces requests and preserves the daily free-provider budget.
     if(movies.length&&omdbOn())movies=await enrichMovieCovers(movies,catalogDetails,found.mode!=='title');
-    res.json({mode:found.mode,movies:movies.map(({tags,original,minutes,...m})=>m),message,nextOffset:found.nextOffset??null});
+    res.json({mode:found.mode,movies:movies.map(({tags,original,minutes,...m})=>m),message,criteria:found.criteria||[],nextOffset:found.nextOffset??null});
   }));
   api.get('/movies/search', wrap(async (req, res) => {
     if (!limitIp(req.ip, 'msearch', 30, 60000)) return res.status(429).json({ error: 'Muitas buscas. Espere um pouco.' });

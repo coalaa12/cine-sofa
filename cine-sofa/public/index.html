@@ -834,7 +834,7 @@ input[type=date],input[type=time]{color-scheme:dark}
 <link rel="stylesheet" href="/vendor/swiper-14.5.0.css">
 <link rel="stylesheet" href="/visual-effects.css?v=9">
 <link rel="stylesheet" href="/lobby.css?v=studio-6">
-<link rel="stylesheet" href="/cinema-club.css?v=20">
+<link rel="stylesheet" href="/cinema-club.css?v=21">
 </head>
 <body>
 <div id="bgphoto" aria-hidden="true"></div><div id="bgveil" aria-hidden="true"></div>
@@ -1002,16 +1002,16 @@ input[type=date],input[type=time]{color-scheme:dark}
   <section id="friends" class="rail hide"><h2>Amigos <button type="button" id="bFrAdd" class="sec">Adicionar amigo</button></h2><div class="cards"></div></section>
   <section id="sched" class="rail hide"><h2>Sessões marcadas <button type="button" id="bSched" class="sec">Marcar sessão</button></h2><div class="cards"></div></section>
   <section id="catalog" class="rail" aria-label="Catálogo de filmes e séries">
-    <div class="catalog-head"><div class="voice-identity"><span class="voice-mark" aria-hidden="true"><img src="/la-voice-avatar.webp" alt="" width="736" height="981" decoding="async"></span><div><h2 class="voice-heading">La Voice</h2><p>Oi! O que a gente vai assistir hoje?</p></div></div><button type="button" id="catSaved" class="sec" aria-pressed="false"><i data-ic="star"></i> Minha lista <span id="catSavedCount">0</span></button></div>
+    <div class="catalog-head"><div class="voice-identity"><span class="voice-mark" aria-hidden="true"><img src="/la-voice-avatar.webp" alt="" width="736" height="981" decoding="async"></span><div><h2 class="voice-heading">La Voice</h2><p>Encontre o que assistir pelo nome ou contando o tipo de história que você quer ver.</p></div></div><button type="button" id="catSaved" class="sec" aria-pressed="false"><i data-ic="star"></i> Minha lista <span id="catSavedCount">0</span></button></div>
     <div class="voice-panel">
-      <form id="catForm" class="catalog-search voice-form"><label class="search"><i data-ic="search"></i><input id="catQuery" type="search" placeholder="Ex.: terror psicológico, até 2 horas" aria-label="O que você quer assistir?" maxlength="180" autocomplete="off"></label><select id="catType" aria-label="Tipo de título"><option value="all">Filmes e séries</option><option value="movie">Filmes</option><option value="series">Séries</option></select><button type="submit">Buscar</button></form>
-      <div class="voice-prompts" aria-label="Sugestões de busca"><button type="button" class="sec" data-voice-prompt="Terror psicológico até 2 horas">Terror psicológico</button><button type="button" class="sec" data-voice-prompt="Comédia leve">Comédia leve</button><button type="button" class="sec" data-voice-prompt="Séries de mistério">Séries de mistério</button><button type="button" class="sec" data-voice-prompt="Filme emocionante">Para se emocionar</button><button type="button" class="sec voice-random" id="catRandom">Surpreenda-me</button></div>
+      <form id="catForm" class="catalog-search voice-form"><label class="voice-query-field" for="catQuery"><span>O que você quer assistir?</span><textarea id="catQuery" rows="2" placeholder="Ex.: grupo de amigos preso numa floresta, com suspense e até 2 horas" maxlength="280" autocomplete="off"></textarea></label><select id="catType" aria-label="Tipo de título"><option value="all">Filmes e séries</option><option value="movie">Filmes</option><option value="series">Séries</option></select><button type="submit" id="catSubmit">Encontrar títulos</button></form>
+      <div class="voice-prompts" aria-label="Sugestões de busca"><button type="button" class="sec" data-voice-prompt="Filme de suspense com final inesperado, até 2 horas">Final inesperado</button><button type="button" class="sec" data-voice-prompt="Comédia leve">Comédia leve</button><button type="button" class="sec" data-voice-prompt="Séries de mistério com investigação">Séries de mistério</button><button type="button" class="sec" data-voice-prompt="Filme parecido com Interestelar">Parecido com Interestelar</button><button type="button" class="sec voice-random" id="catRandom">Surpreenda-me</button></div>
       <details id="voiceTaste" class="voice-taste"><summary>Meu gosto <span id="voiceTasteCount"></span></summary><p class="small">Escolha até três gêneros para eu sugerir algo do seu estilo. Fica salvo apenas neste navegador.</p><div class="voice-taste-choices" aria-label="Gêneros preferidos"><button type="button" class="sec" data-taste="Terror" aria-pressed="false">Terror</button><button type="button" class="sec" data-taste="Comédia" aria-pressed="false">Comédia</button><button type="button" class="sec" data-taste="Ficção científica" aria-pressed="false">Ficção científica</button><button type="button" class="sec" data-taste="Ação" aria-pressed="false">Ação</button><button type="button" class="sec" data-taste="Romance" aria-pressed="false">Romance</button><button type="button" class="sec" data-taste="Suspense" aria-pressed="false">Suspense</button><button type="button" class="sec" data-taste="Animação" aria-pressed="false">Animação</button></div><div class="voice-taste-actions"><button type="button" id="catPersonal" disabled>Recomende para mim</button><button type="button" id="catTasteClear" class="sec" disabled>Limpar</button></div></details>
-      <div class="voice-response hide" id="voiceResponse"><p id="voiceReply" role="status" aria-live="polite"></p><div class="voice-followup"><button type="button" class="sec hide" id="catMore">Mais opções</button><button type="button" class="sec" id="catReset">Voltar à seleção</button></div></div>
+      <div class="voice-response hide" id="voiceResponse"><div class="voice-answer"><p id="voiceReply" role="status" aria-live="polite"></p><p id="voiceCriteria" class="hide"></p></div><div class="voice-followup"><button type="button" class="sec hide" id="catMore">Mais opções</button><button type="button" class="sec" id="catReset">Voltar à seleção</button></div></div>
     </div>
     <div id="catGenres" class="catalog-genres hide" role="group" aria-label="Filtrar seleção por gênero"></div><div class="catalog-meta"><b id="catTitle">Seleção Cine Sofá</b><div class="cat-meta-right"><span id="catStatus" role="status">Buscando títulos…</span><div id="catNav" class="hide" role="group" aria-label="Navegar pelos filmes"><button type="button" class="sec" id="catPrev" aria-label="Filme anterior"><i data-ic="left"></i></button><button type="button" class="sec" id="catNext" aria-label="Próximo filme"><i data-ic="right"></i></button></div></div></div>
     <div id="catGrid" class="catalog-grid" aria-label="Títulos com capa"></div><details id="catNoCover" class="voice-no-cover hide"><summary>Outros títulos sem capa <span id="catNoCoverCount"></span></summary><div id="catNoCoverList" class="voice-no-cover-list" aria-label="Títulos sem capa"></div></details>
-    <p class="small tmdbc">Recomendações de uma seleção de títulos; busca por nome, dados e capas: <a href="https://www.omdbapi.com/" target="_blank" rel="noopener noreferrer">OMDb</a>. O catálogo não hospeda filmes.</p>
+    <p class="small tmdbc">Recomendações por características usam uma seleção de títulos. Busca por nome, dados e capas: <a href="https://www.omdbapi.com/" target="_blank" rel="noopener noreferrer">OMDb</a>. O catálogo não hospeda filmes.</p>
   </section>
   <section id="clubs" class="rail clubs-rail" aria-labelledby="clubsTitle"><div class="club-section-head"><div><h2 id="clubsTitle">Clubes de cinema</h2><p class="small">Grupos para compartilhar sessões, com uma sala fixa.</p></div><button type="button" id="clubOpen" class="sec">Meus clubes</button></div><div id="clubLobby" class="club-lobby-list" aria-live="polite"><p class="small">Entre na sua conta para criar ou participar de clubes.</p></div></section>
   <section id="topr" class="rail hide"><h2>Mais bem avaliados <button type="button" id="bRate" class="sec">Avaliar um filme</button></h2><div class="cards tops"></div><p class="small tmdbc">Notas dos usuários do Cine Sofá. Dados e capas: OMDb (omdbapi.com).</p></section>
@@ -1102,7 +1102,7 @@ input[type=date],input[type=time]{color-scheme:dark}
     <div class="tools hide" data-g="sala">
       <h4 class="tg">Começar juntos</h4>
       <div class="tr">
-        <button id="bCount" class="sec tile" data-hint="Para Netflix, Prime… todos dão play juntos">⏱ Contagem manual (vídeo externo)</button>
+        <button id="bCount" class="sec tile" data-hint="Para Netflix, Prime… todos dão play juntos">⏱ Contagem para vídeo externo</button>
         <button id="bSchedRoom" class="sec">📅 Agendar sessão</button>
         <button id="bBreak" class="sec consolidated-control">☕ Intervalo</button>
         <button id="bGo" class="sec consolidated-control" title="Todos pausam, aparece 3-2-1 e o play é dado junto">🎬 Contagem 3-2-1</button>
@@ -1199,6 +1199,7 @@ input[type=date],input[type=time]{color-scheme:dark}
 <script src="/player-sources.js?v=1"></script>
 <script src="/rtc-health.js?v=1"></script>
 <script src="/livekit-share.js?v=1"></script>
+<script src="/voice-speech.js?v=1"></script>
 <script>
 const $ = id => document.getElementById(id);
 const sock = io();
@@ -1347,7 +1348,7 @@ function localVoiceForBot(){
 function speakLaVoice(m){
   if(!m?.bot||!laVoiceSpeak||!laVoiceState.enabled||!laVoiceState.voice||document.hidden||!('speechSynthesis' in window))return;
   const voice=localVoiceForBot();if(!voice)return;
-  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(m.text||'').replace(/https?:\/\/\S+/g,'').slice(0,500));u.voice=voice;u.lang=voice.lang;u.rate=laVoiceState.personality==='lesado'?.84:1;u.pitch=laVoiceState.personality==='lesado'?.88:1;speechSynthesis.speak(u);}catch(_){}
+  try{const text=window.CineVoiceSpeech(m.text,500);if(!/[\p{L}\p{N}]/u.test(text))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.voice=voice;u.lang=voice.lang;u.rate=laVoiceState.personality==='lesado'?.84:1;u.pitch=laVoiceState.personality==='lesado'?.88:1;speechSynthesis.speak(u);}catch(_){}
 }
 const VOICE_COMMANDS=[
   {label:'Recomendar filme',cmd:'recomenda um filme',desc:'Encontre filmes ou séries por gênero'},
@@ -3807,7 +3808,7 @@ addEventListener('keydown',e=>{
 });
 
 /* ---------- Catálogo público e lista pessoal neste navegador ---------- */
-const CAT = { featured:[], results:[], mode:'featured', genre:'', featuredState:'idle', featuredError:'', searchLoading:false, searchError:'', voiceReply:'', voiceRandom:false, voiceNext:null, voiceQuery:'', voiceType:'all', voiceLastPick:0, seq:0, savedFrom:'featured' };
+const CAT = { featured:[], results:[], mode:'featured', genre:'', featuredState:'idle', featuredError:'', searchLoading:false, searchError:'', voiceReply:'', voiceCriteria:[], voiceRandom:false, voiceNext:null, voiceQuery:'', voiceType:'all', voiceLastPick:0, seq:0, savedFrom:'featured' };
 const catalogKey = () => 'cs-watchlist-v1:'+(AUTH.user?'account:'+AUTH.user.id:'guest');
 function catalogSaved() {
   try { const a=JSON.parse(localStorage.getItem(catalogKey()) || '[]'); return Array.isArray(a)?a.filter(m=>m && Number.isSafeInteger(m.id) && typeof m.title==='string').slice(0,100):[]; } catch(_) { return []; }
@@ -3859,7 +3860,10 @@ function renderCatalog() {
   $('catSaved').setAttribute('aria-pressed',String(CAT.mode==='saved'));
   $('catTitle').textContent=CAT.mode==='saved'?'Minha lista':CAT.mode==='search'?'Escolhas da La Voice': 'Seleção Cine Sofá';
   $('voiceResponse').classList.toggle('hide',CAT.mode!=='search');
+  $('catSubmit').disabled=CAT.searchLoading;
   $('voiceReply').textContent=CAT.searchLoading?'Já vou encontrar algo para vocês…':CAT.searchError||CAT.voiceReply;
+  $('voiceCriteria').classList.toggle('hide',CAT.searchLoading||!CAT.voiceCriteria.length||!!CAT.searchError);
+  $('voiceCriteria').textContent=CAT.voiceCriteria.length?'Entendi: '+CAT.voiceCriteria.join(' · '):'';
   $('catMore').classList.toggle('hide',CAT.mode!=='search'||CAT.searchLoading||!Number.isInteger(CAT.voiceNext));
   voiceMood($('catalog'),CAT.mode!=='search'?'idle':CAT.searchLoading?'thinking':CAT.searchError||!CAT.results.length?'empty':'ready');
   const filter=$('catGenres'), genres=[...new Set(CAT.featured.flatMap(genresOf))].sort((a,b)=>genreName(a).localeCompare(genreName(b),'pt-BR'));
@@ -3898,12 +3902,12 @@ async function loadFeatured(force=false) {
 }
 async function searchCatalog(random=false,offset=0,personal=false) {
   const query=$('catQuery').value.trim(), type=$('catType').value, seq=++CAT.seq;
-  if(query.length<2&&!random) { CAT.mode='featured';CAT.searchLoading=false;CAT.voiceReply='';CAT.voiceRandom=false;CAT.voiceNext=null;renderCatalog();if(CAT.featuredState==='idle')loadFeatured();return; }
-  CAT.mode='search';CAT.searchLoading=true;CAT.searchError='';CAT.voiceReply='';$('catNoCover').open=false;CAT.voiceRandom=random;CAT.voiceNext=null;CAT.voiceQuery=query;CAT.voiceType=type;CAT.results=[];renderCatalog();
+  if(query.length<2&&!random) { CAT.mode='featured';CAT.searchLoading=false;CAT.voiceReply='';CAT.voiceCriteria=[];CAT.voiceRandom=false;CAT.voiceNext=null;renderCatalog();if(CAT.featuredState==='idle')loadFeatured();return; }
+  CAT.mode='search';CAT.searchLoading=true;CAT.searchError='';CAT.voiceReply='';CAT.voiceCriteria=[];$('catNoCover').open=false;CAT.voiceRandom=random;CAT.voiceNext=null;CAT.voiceQuery=query;CAT.voiceType=type;CAT.results=[];renderCatalog();
   try {
     const r=await api('GET','/api/movies/voice?q='+encodeURIComponent(query)+'&type='+encodeURIComponent(type)+(random?'&random=1&exclude='+CAT.voiceLastPick:'')+(offset?'&offset='+offset:''));
     if(seq!==CAT.seq)return;
-    CAT.results=Array.isArray(r.movies)?r.movies:[];CAT.voiceNext=Number.isInteger(r.nextOffset)?r.nextOffset:null;
+    CAT.results=Array.isArray(r.movies)?r.movies:[];CAT.voiceCriteria=Array.isArray(r.criteria)?r.criteria:[];CAT.voiceNext=Number.isInteger(r.nextOffset)?r.nextOffset:null;
     if(random&&CAT.results.length)CAT.voiceLastPick=CAT.results[0].id;
     CAT.voiceReply=(personal?'Pelo seu gosto por '+query+': ':offset?'Vamos de mais opções! ':'')+(r.message||'');
   }catch(e){if(seq===CAT.seq){CAT.searchError=e.message;CAT.voiceNext=null;}}
@@ -3932,6 +3936,7 @@ $('catGrid').onclick=$('catNoCoverList').onclick=e=>{
 };
 $('catGenres').onclick=e=>{const b=e.target.closest('[data-genre]');if(b){CAT.genre=b.dataset.genre;renderCatalog();}};
 $('catForm').onsubmit=e=>{e.preventDefault();searchCatalog();};
+$('catQuery').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('catForm').requestSubmit();}});
 $('catRandom').onclick=()=>searchCatalog(true);
 $('catMore').onclick=()=>{if(!Number.isInteger(CAT.voiceNext))return;$('catQuery').value=CAT.voiceQuery;$('catType').value=CAT.voiceType;searchCatalog(false,CAT.voiceNext);};
 $('catReset').onclick=()=>{$('catQuery').value='';CAT.genre='';searchCatalog();};

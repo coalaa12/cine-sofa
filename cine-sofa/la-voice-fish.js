@@ -1,4 +1,5 @@
 'use strict';
+const cleanSpeechText=require('./public/voice-speech');
 // Experimental voice synthesis: deliberately never falls back to a billable model.
 const VOICE_ID='909c4658af7b4bae88b6c75e812aa340',MODEL='s3-pro-free',MAX_BYTES=256*1024;
 const PREVIEW='Olá, rapaziada! Eu sou a La Voice. Bora escolher um filme e preparar a pipoca?';
@@ -13,11 +14,12 @@ function sourceText(r,s,id){
   const m=r.chat?.find(x=>x.id===id);
   // Only the host's own addressed bot response, never ordinary chat or another person's reply.
   if(!m?.bot||m.reply?.name!==s.name||typeof m.text!=='string')return null;
-  const clean=m.text.replace(/https?:\/\/\S+/gi,'').replace(/[\u0000-\u001f]/g,' ').trim().slice(0,450);
-  return clean||null;
+  const clean=cleanSpeechText(m.text,450);
+  return /[\p{L}\p{N}]/u.test(clean)?clean:null;
 }
 async function synthesize(text,style='amigavel'){
-  if(!available()||typeof text!=='string'||!text.trim()||text.length>450)return null;
+  if(!available()||typeof text!=='string'||text.length>450)return null;
+  text=cleanSpeechText(text,450);if(!/[\p{L}\p{N}]/u.test(text))return null;
   const now=Date.now(),today=new Date(now).toISOString().slice(0,10);
   if(day!==today){day=today;count=0;}minute=minute.filter(t=>now-t<60000);
   const key=style+'\0'+text,prior=cache.get(key);

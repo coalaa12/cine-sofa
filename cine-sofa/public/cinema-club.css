@@ -721,3 +721,19 @@ html:is(:not([data-theme]),[data-theme=""]) :is(#room,.mbox:has(.profile-view,.c
 #room .voice-trigger-label{font-size:.71rem;font-weight:650;white-space:nowrap}
 #room .chat-heading .voice-chat-trigger .voice-chat-avatar{width:25px;height:25px;flex-basis:25px}
 @media(max-width:360px){#room .voice-trigger-label{display:none}#room .chat-heading .voice-chat-trigger{width:36px;padding:3px}}
+
+/* Descriptive movie search: same catalog and one clear search action. */
+#lobby .voice-form{display:grid;grid-template-columns:minmax(0,1fr) minmax(120px,170px) auto;align-items:end;gap:9px}
+#lobby .voice-query-field{display:flex;flex-direction:column;gap:6px;min-width:0}
+#lobby .voice-query-field>span{font-size:.85rem;font-weight:650;color:var(--ink)}
+#lobby .voice-query-field textarea{display:block;width:100%;min-width:0;min-height:66px;max-height:180px;padding:10px 12px;resize:vertical;line-height:1.45;font-size:1rem;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);box-sizing:border-box}
+#lobby .voice-query-field textarea:focus-visible{outline:2px solid var(--lamp);outline-offset:1px}
+#lobby .voice-form :is(#catType,#catSubmit){min-height:44px;min-width:0;width:100%;white-space:normal}
+#lobby .voice-answer{min-width:0;flex:1}
+#lobby #voiceCriteria{margin-top:6px;color:var(--mute);font-size:.78rem;line-height:1.45}
+@media(max-width:700px){#lobby .voice-form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#lobby .voice-query-field{grid-column:1/-1}#lobby .voice-form :is(#catType,#catSubmit){min-height:46px}#lobby .voice-query-field textarea{min-height:80px}}
+@media(max-width:340px){#lobby .voice-form{grid-template-columns:minmax(0,1fr)}}
+
+/* The empty player already has the same link action; don't show it twice on desktop.
+   On mobile the video and controls are separate interaction contexts. */
+@media(min-width:961px){#room:has(#empty:not(.hide)) #bLink{display:none!important}}
