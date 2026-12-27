@@ -567,3 +567,12 @@ html:is(:not([data-theme]),[data-theme=""]) :is(#room,.mbox:has(.profile-view,.c
  .voice-room-form input{flex:1 1 100%}
  .voice-room-form button{width:100%}
 }
+
+/* La Voice's official portrait, reused in the catalogue and voting dialog. */
+.voice-identity{display:flex;align-items:center;gap:12px;min-width:0}
+.voice-identity>div{min-width:0}
+.voice-identity .voice-mark{display:block;flex:0 0 auto;width:60px;height:60px;overflow:hidden;border-radius:50%;border:1px solid color-mix(in srgb,var(--lamp) 45%,var(--line));background:var(--panel)}
+.voice-mark img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 27%;transform:scale(1.5);transform-origin:50% 28%}
+.voice-room .voice-identity h3{margin:0 0 4px}
+.voice-room .voice-identity p{margin:0}
+@media(max-width:600px){.voice-identity{gap:8px}.voice-identity .voice-mark{width:46px;height:46px}#lobby .voice-identity .voice-heading{font-size:1.1rem}}

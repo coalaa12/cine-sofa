@@ -834,7 +834,7 @@ input[type=date],input[type=time]{color-scheme:dark}
 <link rel="stylesheet" href="/vendor/swiper-14.5.0.css">
 <link rel="stylesheet" href="/visual-effects.css?v=9">
 <link rel="stylesheet" href="/lobby.css?v=studio-6">
-<link rel="stylesheet" href="/cinema-club.css?v=10">
+<link rel="stylesheet" href="/cinema-club.css?v=11">
 </head>
 <body>
 <div id="bgphoto" aria-hidden="true"></div><div id="bgveil" aria-hidden="true"></div>
@@ -1001,7 +1001,7 @@ input[type=date],input[type=time]{color-scheme:dark}
   <section id="friends" class="rail hide"><h2>Amigos <button type="button" id="bFrAdd" class="sec">Adicionar amigo</button></h2><div class="cards"></div></section>
   <section id="sched" class="rail hide"><h2>Sessões marcadas <button type="button" id="bSched" class="sec">Marcar sessão</button></h2><div class="cards"></div></section>
   <section id="catalog" class="rail" aria-label="Catálogo de filmes e séries">
-    <div class="catalog-head"><div><h2 class="voice-heading"><span class="voice-mark" aria-hidden="true"><i data-ic="film"></i></span> La Voice</h2><p>Seu assistente de filmes e séries.</p></div><button type="button" id="catSaved" class="sec" aria-pressed="false"><i data-ic="star"></i> Minha lista <span id="catSavedCount">0</span></button></div>
+    <div class="catalog-head"><div class="voice-identity"><span class="voice-mark" aria-hidden="true"><img src="/la-voice-avatar.webp" alt="" width="736" height="981" decoding="async"></span><div><h2 class="voice-heading">La Voice</h2><p>Seu assistente de filmes e séries.</p></div></div><button type="button" id="catSaved" class="sec" aria-pressed="false"><i data-ic="star"></i> Minha lista <span id="catSavedCount">0</span></button></div>
     <div class="voice-panel">
       <form id="catForm" class="catalog-search voice-form"><label class="search"><i data-ic="search"></i><input id="catQuery" type="search" placeholder="Ex.: terror psicológico, até 2 horas" aria-label="O que você quer assistir?" maxlength="180" autocomplete="off"></label><select id="catType" aria-label="Tipo de título"><option value="all">Filmes e séries</option><option value="movie">Filmes</option><option value="series">Séries</option></select><button type="submit">Buscar</button></form>
       <div class="voice-prompts" aria-label="Sugestões de busca"><button type="button" class="sec" data-voice-prompt="Terror psicológico até 2 horas">Terror psicológico</button><button type="button" class="sec" data-voice-prompt="Comédia leve">Comédia leve</button><button type="button" class="sec" data-voice-prompt="Séries de mistério">Séries de mistério</button><button type="button" class="sec voice-random" id="catRandom">Surpreenda-me</button></div>
@@ -2595,7 +2595,7 @@ sock.on('roulette', ({ items, idx, by }) => {
   })(t0);
 });
 $('bSug').onclick = () => {
-  modal('<div class="voice-room"><h3>La Voice</h3><p class="small">Encontre títulos para votar com a sala.</p><form id="voiceRoomForm" class="voice-room-form"><input id="wq" placeholder="Ex.: filme de comédia ou Matrix" maxlength="180" autocomplete="off" aria-label="O que vocês querem assistir?"><button type="submit">Buscar</button></form><div class="voice-prompts"><button class="sec" type="button" data-room-voice="Terror psicológico">Terror</button><button class="sec" type="button" data-room-voice="Comédia leve">Comédia</button><button class="sec" type="button" id="wRandom">Surpreenda-me</button></div><p id="wReply" class="voice-room-reply small" role="status" aria-live="polite">Digite um nome ou descreva o que quer assistir.</p><div id="wres" class="mres" aria-label="Resultados"></div><div class="wsp"><button type="button" id="wname" class="sec">Adicionar só pelo nome</button><button type="button" id="wx" class="sec">Fechar</button></div></div>');
+  modal('<div class="voice-room"><div class="voice-identity"><span class="voice-mark" aria-hidden="true"><img src="/la-voice-avatar.webp" alt="" width="736" height="981" decoding="async"></span><div><h3>La Voice</h3><p class="small">Encontre títulos para votar com a sala.</p></div></div><form id="voiceRoomForm" class="voice-room-form"><input id="wq" placeholder="Ex.: filme de comédia ou Matrix" maxlength="180" autocomplete="off" aria-label="O que vocês querem assistir?"><button type="submit">Buscar</button></form><div class="voice-prompts"><button class="sec" type="button" data-room-voice="Terror psicológico">Terror</button><button class="sec" type="button" data-room-voice="Comédia leve">Comédia</button><button class="sec" type="button" id="wRandom">Surpreenda-me</button></div><p id="wReply" class="voice-room-reply small" role="status" aria-live="polite">Digite um nome ou descreva o que quer assistir.</p><div id="wres" class="mres" aria-label="Resultados"></div><div class="wsp"><button type="button" id="wname" class="sec">Adicionar só pelo nome</button><button type="button" id="wx" class="sec">Fechar</button></div></div>');
   const input=$('wq'), result=$('wres'), reply=$('wReply'); let seq=0;
   const current=()=> $('wq')===input&&!$('modal').classList.contains('hide');
   const go=async(random=false)=>{
