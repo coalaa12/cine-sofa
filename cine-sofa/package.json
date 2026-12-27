@@ -5,7 +5,8 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "playwright test"
+    "test": "playwright test",
+    "test:livekit": "node tests/livekit-share.test.cjs"
   },
   "dependencies": {
     "@emoji-mart/data": "1.2.1",
@@ -17,6 +18,8 @@
     "express-rate-limit": "8.7.6",
     "helmet": "8.3.1",
     "hls.js": "1.7.5",
+    "livekit-client": "2.26.3",
+    "livekit-server-sdk": "2.21.0",
     "lucide-static": "1.94.0",
     "motion": "15.0.3",
     "pg": "^8.23.1",
@@ -36,6 +39,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
-    "@playwright/test": "1.66.1"
+    "@playwright/test": "1.66.1",
+    "socket.io-client": "4.8.3"
   }
 }

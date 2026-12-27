@@ -1195,6 +1195,7 @@ input[type=date],input[type=time]{color-scheme:dark}
 <script src="/visual-effects.js?v=2"></script>
 <script src="/player-sources.js?v=1"></script>
 <script src="/rtc-health.js?v=1"></script>
+<script src="/livekit-share.js?v=1"></script>
 <script>
 const $ = id => document.getElementById(id);
 const sock = io();
@@ -1299,7 +1300,7 @@ function join() {
   joinInfo = { room: code, name }; resumeBlocked=false; sock.emit('join', joinInfo);
 }
 
-sock.on('joined', ({ id, state, users: list, host, mods, locked: lk, pw, public: pub, club, info, subs, jam: jm, chat, queue, poll, quick: qk, voice, sharer }) => {
+sock.on('joined', ({ id, state, users: list, host, mods, locked: lk, pw, public: pub, club, info, subs, jam: jm, chat, queue, poll, quick: qk, voice, sharer, shareTransport: transport }) => {
   const firstArrival = !joinedOnce; joinedOnce = true; roomReady = true; resumeBlocked=false; clearTimeout(resumeTimer);
   $('offline').classList.add('hide'); if(!firstArrival)toast('Reconectado à sala.');
   if(!firstArrival){
@@ -1326,7 +1327,7 @@ sock.on('joined', ({ id, state, users: list, host, mods, locked: lk, pw, public:
 
   if (pendingResume) { const pr = pendingResume, e = RES[pr.key]; pendingResume = null; if (e && Date.now() - pr.at < 60000) { if (state && state.src) toast('Essa sala já está com um vídeo. Para trocar, use "Colar link".'); else startSaved(e); } }
   closeAllSharePeers();
-  if (stream) announceShare(); else if (sharer && sharer !== sock.id) {if(!firstArrival&&currentSharer)clearShareView();shareActive(sharer);} else if (currentSharer) clearShareView();
+  if (stream) announceShare(); else if (sharer && sharer !== sock.id) {if(!firstArrival&&currentSharer)clearShareView();shareActive(sharer,transport);} else if (currentSharer) clearShareView();
   if (mic) { vin.add(sock.id); sock.emit('voice-join'); if (cam) sock.emit('cam', true); }
 });
 $('invite').onclick = () => (navigator.share && matchMedia('(pointer:coarse)').matches
@@ -1414,7 +1415,7 @@ sock.on('disconnect', reason=>{
   clearTimeout(resumeTimer);roomConnection('Sem conexão. Tentando reconectar…');
   if(reason==='io server disconnect'){resumeBlocked=true;roomConnection('A conexão com a sala terminou. Atualize a página para entrar novamente.');}
   // Release push-to-talk and all stale voice connections while keeping the user's microphone muted.
-  if(joinedOnce){releaseTalk();if(mic)setMic(false);Object.keys(vpeers).forEach(vdrop);}
+  if(joinedOnce){releaseTalk();if(mic)setMic(false);Object.keys(vpeers).forEach(vdrop);closeLiveKit();}
 });
 addEventListener('offline',()=>{if(joinedOnce){$('offline').textContent='Sem internet. Aguardando conexão…';$('offline').classList.remove('hide');}});
 addEventListener('online',()=>{if(sock.connected&&roomReady)$('offline').classList.add('hide');else if(sock.connected)resumeRoom();else if(!resumeBlocked&&!sock.active)sock.connect();});
@@ -2396,7 +2397,7 @@ addEventListener('keydown',e=>{
 
 $('rdPeopleToggle').onclick = () => { const collapsed = $('room').classList.toggle('people-collapsed'); $('rdPeopleToggle').setAttribute('aria-expanded', String(!collapsed)); $('rdPeopleToggle').setAttribute('aria-label', collapsed ? 'Mostrar pessoas' : 'Recolher lista de pessoas'); $('rdPeopleToggle').title = collapsed ? 'Mostrar pessoas' : 'Recolher lista de pessoas'; };
 addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('cine') && $('modal').classList.contains('hide') && !document.fullscreenElement) setCinema(false); });
-const watchState = () => { if(typeof currentSharer!=='undefined'&&currentSharer&&!stream){const m=shareMeta.get(currentSharer);const active=!!m?.hasFrame&&!m.stalled;$('rdWatchLabel').textContent=active?'Transmissão em andamento':'Aguardando transmissão';$('rdWatchStatus').classList.toggle('active',active);return;} const active = $('empty').classList.contains('hide'); $('rdWatchLabel').textContent = active ? 'Sessão em andamento' : 'Aguardando vídeo'; $('rdWatchStatus').classList.toggle('active', active); };
+const watchState = () => { if(typeof currentSharer!=='undefined'&&currentSharer&&!stream){const m=shareTransport==='livekit'?lkShare:shareMeta.get(currentSharer);const active=!!m?.hasFrame&&!m.stalled;$('rdWatchLabel').textContent=active?'Transmissão em andamento':'Aguardando transmissão';$('rdWatchStatus').classList.toggle('active',active);return;} const active = $('empty').classList.contains('hide'); $('rdWatchLabel').textContent = active ? 'Sessão em andamento' : 'Aguardando vídeo'; $('rdWatchStatus').classList.toggle('active', active); };
 new MutationObserver(watchState).observe($('empty'), {attributes:true,attributeFilter:['class']});
 /* ---------- Aparencia: cores do tema e foto de fundo (salvas neste navegador) ---------- */
 const THEMES = [
@@ -4434,7 +4435,7 @@ new ResizeObserver(()=>{if(atBottom&&chatRoom.dataset.m==='chat')$('log').scroll
 let fileCast = false, fileJob = 0, fileURL = null, captureTimer;
 $('bCast').onclick = () => {
   if (fileCast) return stopShare();
-  if (stream) return toast('Pare a tela compartilhada antes.');
+  if (stream||currentSharer) return toast('Encerre a transmissão atual antes.');
   $('castfile').click();
 };
 $('castfile').onchange = e => {
@@ -4489,6 +4490,86 @@ sock.on('count', () => {
 const setLocal=(pc,description)=>pc.setLocalDescription(description);
 let sharingActive=false, currentSharer=null, shareWait, shareEpoch=0, shareRetry=0, shareRetrying=false, sharePicking=false;
 const shareMeta=new Map(), earlyIce=new Map(), pendingOffers=new Map(), pendingCalls=new Map();
+let shareTransport='p2p', lkShare=null;
+function closeLiveKit(){
+  const m=lkShare;lkShare=null;
+  if(!m)return;
+  clearTimeout(m.deadline);clearInterval(m.monitor);
+  if(m.playing){scr.removeEventListener('playing',m.playing);scr.removeEventListener('loadeddata',m.playing);}
+  if(m.room)Promise.resolve(m.room.disconnect(false)).catch(()=>{});
+}
+function liveKitFailure(m){
+  if(lkShare!==m)return;
+  if(m.publisher){stopShare();note('Não foi possível iniciar a tela pelo LiveKit. Confira a conexão e tente novamente.');return;}
+  closeLiveKit();scr.pause();scr.srcObject=null;scr.classList.add('hide');
+  shareStatus('Não foi possível receber a tela pelo LiveKit.','Reconectar',()=>requestShareRetry(currentSharer));
+}
+async function startLiveKit(sharer,capture=null){
+  closeLiveKit();
+  const m={publisher:!!capture,hasFrame:false,stalled:false,room:null,remoteStream:new MediaStream()};
+  lkShare=m;
+  const active=()=>lkShare===m&&sock.connected&&(m.publisher?stream===capture&&sharingActive:currentSharer===sharer&&!stream);
+  m.deadline=setTimeout(()=>liveKitFailure(m),30000);
+  try{
+    const [sdk,auth]=await Promise.all([window.CineLiveKit.sdk(),new Promise((resolve,reject)=>{
+      sock.timeout(8000).emit('livekit-share-token',{sharer},(err,result)=>err||!result?.ok?reject(Error('token')):resolve(result));
+    })]);
+    if(!active())return;
+    const lk=new sdk.Room({adaptiveStream:false,dynacast:true,stopLocalTrackOnUnpublish:false});
+    m.room=lk;
+    const show=()=>{
+      if(!active()||!m.remoteStream.getVideoTracks().length)return;
+      scr.srcObject=m.remoteStream;scr.classList.remove('hide');v.classList.add('hide');$('ytbox').classList.add('hide');$('empty').classList.add('hide');
+      if(mode==='tw'||mode==='ext')stopExt();
+      v.pause();if(ytp&&ytp.pauseVideo)ytp.pauseVideo();
+      scr.muted=touch||localMute;scr.volume=localVolume/100;
+      m.playing=()=>{
+        if(!active()||scr.srcObject!==m.remoteStream||!scr.videoWidth||scr.readyState<2||scr.paused)return;
+        if(m.hasFrame&&!m.stalled)return;
+        m.hasFrame=true;m.stalled=false;clearTimeout(m.deadline);
+        if(scr.muted&&!localMute)shareStatus('Transmissão conectada pelo LiveKit.','Ativar som',()=>{scr.muted=false;scr.play().then(()=>shareStatus()).catch(()=>{scr.muted=true;});});
+        else shareStatus();
+      };
+      scr.addEventListener('playing',m.playing);scr.addEventListener('loadeddata',m.playing);
+      scr.play().then(m.playing).catch(async()=>{
+        if(!active())return;scr.muted=true;
+        try{await scr.play();m.playing();}catch(_){if(active()){clearTimeout(m.deadline);shareStatus('Toque para iniciar o vídeo.','Reproduzir',()=>scr.play().then(m.playing).catch(()=>{}));}}
+      });
+      let previous=-1,lastProgress=Date.now();
+      m.monitor=setInterval(()=>{
+        if(!active()||document.hidden||scr.paused){lastProgress=Date.now();return;}
+        const frames=scr.getVideoPlaybackQuality?.().totalVideoFrames??scr.currentTime;
+        if(frames!==previous){previous=frames;lastProgress=Date.now();m.playing();}
+        else if(m.hasFrame&&Date.now()-lastProgress>12000){m.stalled=true;shareStatus('A imagem parou de atualizar.','Reconectar',()=>requestShareRetry(sharer));}
+      },1500);
+    };
+    lk.on(sdk.RoomEvent.TrackSubscribed,(track,pub,participant)=>{
+      if(!active()||m.publisher||participant.identity!==sharer||![sdk.Track.Source.ScreenShare,sdk.Track.Source.ScreenShareAudio].includes(pub.source))return;
+      const t=track.mediaStreamTrack;
+      if(!m.remoteStream.getTrackById(t.id))m.remoteStream.addTrack(t);
+      if(!m.playing&&m.remoteStream.getVideoTracks().length)show();
+    });
+    lk.on(sdk.RoomEvent.TrackUnsubscribed,(track,pub,participant)=>{
+      if(!active()||participant.identity!==sharer)return;
+      m.remoteStream.removeTrack(track.mediaStreamTrack);
+      if(pub.source===sdk.Track.Source.ScreenShare){m.hasFrame=false;m.stalled=true;clearInterval(m.monitor);if(m.playing){scr.removeEventListener('playing',m.playing);scr.removeEventListener('loadeddata',m.playing);m.playing=null;}scr.pause();scr.srcObject=null;scr.classList.add('hide');shareStatus('Aguardando imagem do LiveKit…','Reconectar',()=>requestShareRetry(sharer));}
+    });
+    lk.on(sdk.RoomEvent.Reconnecting,()=>{if(active()&&!m.publisher){m.stalled=true;shareStatus('Reconectando pelo LiveKit…');}});
+    lk.on(sdk.RoomEvent.Reconnected,()=>{if(active()&&!m.publisher){m.stalled=false;m.hasFrame=false;m.playing?.();}});
+    lk.on(sdk.RoomEvent.Disconnected,()=>{if(active())liveKitFailure(m);});
+    await lk.connect(auth.url,auth.token,{autoSubscribe:!m.publisher,maxRetries:1,peerConnectionTimeout:12000,websocketTimeout:10000});
+    if(!active()){await lk.disconnect(false);return;}
+    if(m.publisher){
+      for(const track of capture.getTracks().filter(t=>t.readyState==='live')){
+        if(!active())return;
+        await lk.localParticipant.publishTrack(track,{source:track.kind==='video'?sdk.Track.Source.ScreenShare:sdk.Track.Source.ScreenShareAudio,...(track.kind==='video'?{screenShareEncoding:{maxBitrate:shareCeiling()*1000,maxFramerate:30},simulcast:false}: {})});
+      }
+      if(!active())return;clearTimeout(m.deadline);
+      shareStatus(capture.getAudioTracks().length?'Transmitindo imagem e áudio pelo LiveKit.':'Transmitindo pelo LiveKit sem áudio.','Parar',stopShare);
+    }
+  }catch(_){if(active())liveKitFailure(m);}
+}
+
 const sessionId=()=>crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36)+Math.random().toString(36).slice(2);
 const valid=m=>shareMeta.get(m.id)===m;
 function closeSharePeer(id){
@@ -4496,13 +4577,13 @@ function closeSharePeer(id){
   if(m){clearTimeout(m.deadline);clearTimeout(m.disconnect);clearInterval(m.monitor);if(m.playing){scr.removeEventListener('playing',m.playing);scr.removeEventListener('loadeddata',m.playing);}m.pc.ontrack=null;m.pc.onicecandidate=null;m.pc.onconnectionstatechange=null;m.pc.close();shareMeta.delete(id);}
   delete peers[id]; pendingOffers.delete(id);
 }
-function closeAllSharePeers(){Object.keys(peers).forEach(closeSharePeer);earlyIce.clear();pendingOffers.clear();pendingCalls.clear();}
+function closeAllSharePeers(){closeLiveKit();Object.keys(peers).forEach(closeSharePeer);earlyIce.clear();pendingOffers.clear();pendingCalls.clear();}
 function sendShare(m,data){if(valid(m))sock.emit('signal',{to:m.id,data:{...data,session:m.session}});}
 function shareStatus(text='',action='',handler=null){
   $('shareStatus').classList.toggle('hide',!text);
   $('shareStatusText').textContent=text;
   const b=$('shareAction');b.textContent=action;b.classList.toggle('hide',!action);b.onclick=handler;
-  const watching=!!currentSharer&&!stream, m=shareMeta.get(currentSharer);
+  const watching=!!currentSharer&&!stream, m=shareTransport==='livekit'?lkShare:shareMeta.get(currentSharer);
   const waiting=watching&&(!m?.hasFrame||m.stalled||action==='Reproduzir');
   $('rdShareRetry').classList.toggle('hide',!watching);$('tvReconnect').classList.toggle('hide',!watching);
   $('shareOverlay').classList.toggle('hide',!waiting);
@@ -4529,6 +4610,7 @@ function nextShareStrategy(m){
 function requestShareRetry(id,strategy='auto'){
   if(currentSharer!==id||stream||!sock.connected)return;
   if(Date.now()-lastShareRetry<1500)return;
+  if(shareTransport==='livekit'){lastShareRetry=Date.now();scr.pause();scr.srcObject=null;scr.classList.add('hide');startLiveKit(id);shareStatus('Reconectando pelo LiveKit…');return;}
   if(strategy===true)strategy='relay';if(strategy===false)strategy='auto';
   if(strategy==='tcp'&&!tcpIceServers().length)strategy='relay';
   if(!HAS_RELAY)strategy='auto';
@@ -4560,8 +4642,14 @@ async function shareFailure(id){
   const text=!HAS_RELAY?'Não recebemos imagem. Servidor TURN indisponível; tente reconectar ou mudar de rede.':'Não recebemos imagem nesta conexão, mesmo após testar rotas alternativas.';
   shareStatus(text,'Reconectar',()=>requestShareRetry(id,nextShareStrategy(m)));
 }
-function shareActive(id){
+function shareActive(id,transport='p2p'){
   if(!id || id===sock.id || stream)return;
+  if(transport==='livekit'){
+    if(currentSharer===id&&shareTransport==='livekit'&&lkShare)return;
+    closeAllSharePeers();clearTimeout(shareWait);scr.pause();scr.srcObject=null;scr.classList.add('hide');currentSharer=id;shareTransport='livekit';lastShareRetry=0;
+    shareStatus('Conectando pelo LiveKit…');startLiveKit(id);return;
+  }
+  if(shareTransport==='livekit'){closeLiveKit();shareTransport='p2p';}
   if(currentSharer===id&&shareMeta.get(id)?.hasFrame&&!shareMeta.get(id)?.stalled)return;
   if(currentSharer!==id){
     if(currentSharer)closeSharePeer(currentSharer);
@@ -4570,8 +4658,8 @@ function shareActive(id){
   shareStatus('Conectando à transmissão…');
   clearTimeout(shareWait);shareWait=setTimeout(()=>{shareRetrying=false;shareFailure(id);},18000);
 }
-sock.on('share-active',({id})=>shareActive(id));
-addEventListener('online',()=>{const m=shareMeta.get(currentSharer);if(currentSharer&&!stream&&(!m?.hasFrame||m.stalled||m.pc.connectionState!=='connected')){shareRetry=0;lastShareRetry=0;requestShareRetry(currentSharer,'auto');}});
+sock.on('share-active',({id,transport})=>shareActive(id,transport));
+addEventListener('online',()=>{const m=shareTransport==='livekit'?lkShare:shareMeta.get(currentSharer);if(currentSharer&&!stream&&(!m?.hasFrame||m.stalled||(m.pc&&m.pc.connectionState!=='connected'))){shareRetry=0;lastShareRetry=0;requestShareRetry(currentSharer,'auto');}});
 function mk(id,session,sender,strategy='auto'){
   if(strategy===true)strategy='relay';if(strategy===false)strategy='auto';
   if(!HAS_RELAY)strategy='auto';
@@ -4672,9 +4760,10 @@ async function applyShareQuality(pc,requested=shareCeiling()){
   }catch(_){}finally{m.adjusting=false;const next=m.pendingQuality;m.pendingQuality=null;if(valid(m)&&next!=null&&next!==requested)applyShareQuality(pc,next);}
 }
 try{const saved=localStorage.getItem('cs-share-quality');if(['auto','3000','1500','800'].includes(saved))$('qual').value=saved;}catch(_){}
-$('qual').onchange=()=>{try{localStorage.setItem('cs-share-quality',$('qual').value);}catch(_){}if(stream&&sharingActive){shareMeta.forEach(m=>{if(m.sender){m.adaptation=null;applyShareQuality(m.pc);}});toast('Preferência de qualidade atualizada.');}};
+$('qual').onchange=()=>{try{localStorage.setItem('cs-share-quality',$('qual').value);}catch(_){}if(stream&&sharingActive){shareMeta.forEach(m=>{if(m.sender){m.adaptation=null;applyShareQuality(m.pc);}});toast(shareTransport==='livekit'?'Qualidade salva para a próxima transmissão.':'Preferência de qualidade atualizada.');}};
 const rtcState={new:'Conectando',connecting:'Conectando',connected:'Conectado',disconnected:'Reconectando',failed:'Falha na conexão',closed:'Encerrado'};
 function diagnosticRows(){
+  if(shareTransport==='livekit'&&(currentSharer||sharingActive))return '<p class="small">LiveKit SFU · '+(lkShare?.room?.state==='connected'?'Conectado':'Conectando')+'</p>';
   if(!currentSharer&&!sharingActive)return '<p class="small">Nenhuma transmissão de tela ou arquivo em andamento.</p>';
   const list=[...shareMeta.values()].filter(m=>m.sender?sharingActive:m.id===currentSharer);
   if(!list.length)return '<p class="small">'+(sharingActive?'Aguardando espectadores.':'Negociando a conexão…')+'</p>';
@@ -4688,7 +4777,7 @@ function diagnosticRows(){
     (m.sender?'<div><dt>Limite do encoder</dt><dd>'+value(m.appliedKbps,' kb/s')+'</dd></div>':'')+'</dl></section>';
   }).join('');
 }
-function refreshDiagnostics(){const panel=$('diagnosticBody');if(panel&&!$('modal').classList.contains('hide')){panel.innerHTML=diagnosticRows();const t=$('turnProviderState');if(t)t.textContent=HAS_RELAY?'TURN configurado · '+(tcpIceServers().length?'TCP/TLS disponível':'somente outras rotas'):'TURN indisponível · '+(iceProviderStatus.state||'sem resposta');}}
+function refreshDiagnostics(){const panel=$('diagnosticBody');if(panel&&!$('modal').classList.contains('hide')){panel.innerHTML=diagnosticRows();const t=$('turnProviderState');if(t)t.textContent=shareTransport==='livekit'?'LiveKit SFU para tela · TURN abaixo é usado pela voz e arquivos':HAS_RELAY?'TURN configurado · '+(tcpIceServers().length?'TCP/TLS disponível':'somente outras rotas'):'TURN indisponível · '+(iceProviderStatus.state||'sem resposta');}}
 async function testTurnRoute(output,button){
   button.disabled=true;output.textContent='Testando acesso ao TURN…';
   let a,b,timer,settled=false;
@@ -4716,7 +4805,7 @@ async function testTurnRoute(output,button){
 }
 function copyShareDiagnostics(){
   const rows=[...shareMeta.values()].map(m=>({papel:m.sender?'transmissor':'espectador',estado:m.pc.connectionState,ice:m.pc.iceConnectionState,coleta:m.pc.iceGatheringState,estrategia:m.strategy,rotas:m.candidateCounts,erros:[...m.iceErrors],quadros:m.telemetry?.fps??null,rota:m.telemetry?.route??null}));
-  const result={turn:iceProviderStatus.state||'unknown',relay:HAS_RELAY,tcp:!!tcpIceServers().length,participantes:rows};
+  const result={transporteTela:shareTransport,livekit:lkShare?.room?.state||null,turn:iceProviderStatus.state||'unknown',relay:HAS_RELAY,tcp:!!tcpIceServers().length,participantes:rows};
   const text=JSON.stringify(result,null,2);navigator.clipboard?.writeText(text).then(()=>toast('Diagnóstico copiado.')).catch(()=>showDiagnosticText(text))||showDiagnosticText(text);
 }
 function showDiagnosticText(text){const field=$('shareDiagnosticCopy');if(field){field.classList.remove('hide');field.value=text;field.select();}}
@@ -4743,7 +4832,7 @@ async function pollShareHealth(){
 }
 setInterval(()=>{if(shareMeta.size||($('diagnosticBody')&&!$('modal').classList.contains('hide')))pollShareHealth();},4000);
 async function call(id,force=false,strategy='auto'){
-  if(!stream||!sharingActive||id===sock.id||!users[id])return;
+  if(shareTransport==='livekit'||!stream||!sharingActive||id===sock.id||!users[id])return;
   const capture=stream, tracks=capture.getTracks().filter(t=>t.readyState==='live'), signature=tracks.map(t=>t.id).sort().join(',');
   if(!tracks.some(t=>t.kind==='video'))return;
   if(!force&&shareMeta.get(id)?.signature===signature)return;
@@ -4766,18 +4855,19 @@ async function announceShare(){
   if(!stream)return;
   sharingActive=false;
   const capture=stream, epoch=++shareEpoch;
-  await loadIce();
+  if(fileCast)await loadIce();
   if(stream!==capture||epoch!==shareEpoch)return;
-  sock.timeout(8000).emit('share-start',(err,reply)=>{
+  sock.timeout(8000).emit('share-start',{livekit:!fileCast},(err,reply)=>{
     if(stream!==capture||epoch!==shareEpoch)return;
     if(err||!reply?.ok){stopShare();note('Não foi possível iniciar a transmissão. Confira a conexão e tente novamente.');return;}
-    sharingActive=true;
+    sharingActive=true;shareTransport=reply.transport==='livekit'?'livekit':'p2p';
+    if(shareTransport==='livekit'){note('');shareStatus('Iniciando transmissão pelo LiveKit…');startLiveKit(sock.id,capture);return;}
     note('');shareStatus(capture.getAudioTracks().length?'Transmitindo imagem e áudio.':'Transmitindo sem áudio. Confira a opção de compartilhar som.','Parar',stopShare);
     Object.keys(users).forEach(id=>id!==sock.id&&call(id));
   });
 }
 sock.on('signal',async({from,data})=>{
-  if(!data||!users[from])return;
+  if(shareTransport==='livekit'||!data||!users[from])return;
   if(data.retry){if(stream&&sharingActive)call(from,true,data.strategy==='tcp'?'tcp':data.relay===true?'relay':'auto');return;}
   const session=typeof data.session==='string'?data.session:(shareMeta.get(from)?.session||'legacy');
   let m=shareMeta.get(from);
@@ -4812,7 +4902,7 @@ sock.on('signal',async({from,data})=>{
   }catch(e){if(m&&valid(m)&&!m.sender)shareFailure(from);}
 });
 function clearShareView(){
-  clearTimeout(shareWait);currentSharer=null;shareRetry=0;shareRetrying=false;closeAllSharePeers();
+  clearTimeout(shareWait);currentSharer=null;shareRetry=0;shareRetrying=false;closeAllSharePeers();shareTransport='p2p';
   scr.pause();scr.srcObject=null;scr.classList.add('hide');shareStatus();
   if(mode==='yt')$('ytbox').classList.remove('hide');
   else if((mode==='tw'||mode==='ext')&&lastExt)showExt(lastExt);
@@ -4822,6 +4912,7 @@ function clearShareView(){
 sock.on('share-stop',clearShareView);
 $('bShare').onclick=async()=>{
   if(stream||fileCast)return stopShare();
+  if(currentSharer)return toast('Outra pessoa já está transmitindo.');
   if(sharePicking)return;
   if(!navigator.mediaDevices?.getDisplayMedia)return toast('Este navegador não permite capturar a tela. Use Chrome ou Edge no computador; no celular, você pode assistir à transmissão normalmente.');
   sharePicking=true;
@@ -4843,7 +4934,7 @@ function stopShare(){
   if(!active)return;
   ++shareEpoch;++fileJob;clearTimeout(captureTimer);sharingActive=false;
   if(stream){stream.onaddtrack=null;stream.onremovetrack=null;stream.getTracks().forEach(t=>t.stop());stream=null;}
-  closeAllSharePeers();
+  closeAllSharePeers();shareTransport='p2p';
   if(fileCast){v.pause();if(fileURL){if(v.src===fileURL){v.removeAttribute('src');v.load();v.classList.add('hide');$('empty').classList.remove('hide');}URL.revokeObjectURL(fileURL);fileURL=null;}}
   fileCast=false;$('bCast').textContent='📡 Transmitir arquivo';
   sock.emit('share-stop');$('bShare').textContent='🖥️ Compartilhar tela';note('');shareStatus();

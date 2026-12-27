@@ -12,6 +12,7 @@ const {createPush}=require('./push-service');
 const playerSources=require('./public/player-sources');
 const JELLYFIN_BASE=playerSources.base(process.env.JELLYFIN_BASE_URL||'');
 const { Server } = require('socket.io');
+const { createLiveKitShare } = require('./livekit-share');
 let Pool; try { ({ Pool } = require('pg')); } catch (e) { Pool = null; }
 const AVATARS = ['🎬', '🍿', '🎥', '📽️', '🦊', '🐼', '🐙', '🦄', '🐸', '🐯', '🦉', '🐧', '🚀', '🎮', '🎧', '⭐', '🔥', '🌙', '🌈', '🍕', '🧛', '🤖', '👻', '🐳'];
 const SCHEMA = [ // so cria o que nao existe; nunca apaga nada
@@ -82,6 +83,7 @@ async function ytTitle(id) { // so consulta o endereco fixo do YouTube, com o co
 }
 
 function build(pool) {
+  const livekit = createLiveKitShare();
 
 const app = express();
 const measurements=quality();
@@ -120,6 +122,7 @@ app.use(compression({ threshold: 1024, filter: (req, res) =>
 }));
 // Only these fixed browser assets are exposed, never the node_modules directory.
 const vendorFiles = {
+  'livekit-2.26.3.js': 'livekit-client/dist/livekit-client.umd.js',
   'purify-3.5.2.js': 'dompurify/dist/purify.min.js',
   'hls-1.7.5.js': 'hls.js/dist/hls.light.min.js',
   'emoji-5.6.0.js': 'emoji-mart/dist/browser.js',
@@ -136,6 +139,7 @@ for (const [name, file] of Object.entries(vendorFiles))
   app.get('/vendor/' + name, (req, res) => res.sendFile(path.join(__dirname, 'node_modules', file), { maxAge: '7d' }));
 const listBans = r => [...(r.banned || new Map()).values()].map(b => ({ key: b.key, name: b.name }));
 app.get('/healthz', (req, res) => res.set('Cache-Control','no-store').send('ok'));
+app.get('/api/livekit/status',(req,res)=>res.set('Cache-Control','no-store').json({enabled:livekit.enabled}));
 app.get('/', (req, res) => {
   res.setHeader('Cache-Control', 'no-cache');
   const host = /^[a-z0-9.\-:]{1,100}$/i.test(req.get('host') || '') ? req.get('host') : 'localhost';
@@ -1224,7 +1228,7 @@ io.on('connection', s => {
     if (r.restored) { delete r.restored; r.host = s.id; }
     let state = r.state;
     if (state && state.playing) state = { ...state, time: state.time + (Date.now() - state.at) / 1000 };
-    s.emit('joined', { id: s.id, state, users: users(room), host: r.host, mods: r.mods ? [...r.mods] : [], locked: r.locked, pw: !!r.pass, public: !!r.public, club:!!r.club, info:roomInfo(r.info), subs: r.subs ? { name: r.subs.name, key: r.subs.key } : null, jam: jamView(r, room), chat: r.chat, queue: ql(r), poll: r.poll, quick: r.quick ? qv(r) : null, voice: [...r.voice], sharer: r.sharer });
+    s.emit('joined', { id: s.id, state, users: users(room), host: r.host, mods: r.mods ? [...r.mods] : [], locked: r.locked, pw: !!r.pass, public: !!r.public, club:!!r.club, info:roomInfo(r.info), subs: r.subs ? { name: r.subs.name, key: r.subs.key } : null, jam: jamView(r, room), chat: r.chat, queue: ql(r), poll: r.poll, quick: r.quick ? qv(r) : null, voice: [...r.voice], sharer: r.sharer, shareTransport: r.livekitRoom ? 'livekit' : 'p2p' });
     io.to(room).emit('room-ready', readyView(r, room));
     if (r.breakState?.endsAt > Date.now()) s.emit('break', {...r.breakState, serverNow: Date.now()});
     s.to(room).emit('user-joined', { id: s.id, name: s.name, av: s.user ? AVATARS[+s.user.avatar] || AVATARS[0] : '', ph: photoUrl(s.user), acct: !!s.user });
@@ -1529,17 +1533,31 @@ io.on('connection', s => {
   });
 
   /* ---------- transmissao de tela/arquivo: so uma pessoa por vez ---------- */
-  s.on('share-start', ack => {
+  s.on('share-start', (options, ack) => {
+    if (typeof options === 'function') { ack=options; options=null; }
     const r = rooms[s.room], reply = typeof ack === 'function' ? ack : () => {};
     if (!r || (r.sharer && r.sharer !== s.id) || !can(s)) {
       reply({ok:false}); return s.emit('share-denied');
     }
+    if (r.livekitRoom) livekit.end(r.livekitRoom);
     r.sharer = s.id;
-    reply({ok:true}); s.to(s.room).emit('share-active', {id:s.id});
+    r.livekitRoom = livekit.enabled && options?.livekit === true ? livekit.newRoom() : null;
+    const transport = r.livekitRoom ? 'livekit' : 'p2p';
+    reply({ok:true,transport}); s.to(s.room).emit('share-active', {id:s.id,transport});
+  });
+  s.on('livekit-share-token', async (request, ack) => {
+    if (typeof ack !== 'function') return;
+    const r=rooms[s.room], lkRoom=r?.livekitRoom, sharer=r?.sharer;
+    if (!lkRoom || !sharer || request?.sharer!==sharer || !s.rooms.has(s.room) || !limit(s,'livekit-token',8,60000)) return ack({ok:false});
+    try {
+      const auth=await livekit.token(lkRoom,s.id,s.id===sharer);
+      if (!s.connected || rooms[s.room]!==r || r.livekitRoom!==lkRoom) return ack({ok:false});
+      ack({ok:true,...auth});
+    } catch (_) { ack({ok:false}); }
   });
   s.on('share-stop', () => {
     const r = rooms[s.room];
-    if (r && r.sharer === s.id) { r.sharer = null; s.to(s.room).emit('share-stop'); }
+    if (r && r.sharer === s.id) { livekit.end(r.livekitRoom); r.livekitRoom=null; r.sharer = null; s.to(s.room).emit('share-stop'); }
   });
   s.on('astat', ok => { // quem assiste avisa quem transmite se o som esta chegando
     const r = rooms[s.room]; if (!r || !r.sharer || r.sharer === s.id) return;
@@ -1547,7 +1565,7 @@ io.on('connection', s => {
   });
   s.on('signal', ({ to, data } = {}) => {
     const r = rooms[s.room], t = io.sockets.sockets.get(to);
-    if (!r || !t || t.room !== s.room || !data || typeof data !== 'object') return;
+    if (!r || r.livekitRoom || !t || t.room !== s.room || !data || typeof data !== 'object') return;
     if (r.sharer !== s.id && r.sharer !== to) return;
     if (data.sdp && data.sdp.type === 'offer' && r.sharer !== s.id) return; // so quem transmite pode ofertar
     t.emit('signal', { from: s.id, data });
@@ -1620,6 +1638,10 @@ io.on('connection', s => {
     s.to(s.room).emit('user-left', s.id);
     const r = rooms[s.room], left = users(s.room);
     if (!r) return;
+    if (r.livekitRoom) {
+      if (r.sharer === s.id || !left.length) { livekit.end(r.livekitRoom); r.livekitRoom=null; }
+      else livekit.remove(r.livekitRoom,s.id);
+    }
     if (!left.length) {
       // Keep the room for a short network interruption, not an explicit leave.
       // Stale peer IDs must never inherit privileges or an active media stream.
