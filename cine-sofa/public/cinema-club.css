@@ -676,3 +676,13 @@ html:is(:not([data-theme]),[data-theme=""]) :is(#room,.mbox:has(.profile-view,.c
 }
 @media(prefers-reduced-motion:no-preference){html:not([data-motion=off]):not([data-economy=on]) #voiceChatPopup:not(.hide){animation:voice-pop-in .16s ease-out both}}
 @keyframes voice-pop-in{from{opacity:0;transform:translateY(-4px) scale(.98)}to{opacity:1;transform:none}}
+
+/* Room assistant settings: generic full-width inputs must not size checkboxes. */
+#voicePopupBody{width:100%;min-width:0;box-sizing:border-box;overflow-x:hidden;overflow-y:auto}
+#voicePopupBody .voice-chat-dialog,#voicePopupBody .voice-host-settings{min-width:0;max-width:100%;box-sizing:border-box}
+#voicePopupBody .voice-setting{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;justify-content:normal;gap:12px;min-width:0;width:100%;box-sizing:border-box}
+#voicePopupBody .voice-setting>span{min-width:0;max-width:100%;white-space:normal;word-break:normal;overflow-wrap:break-word;line-height:1.45}
+#voicePopupBody .voice-setting input[type=checkbox]{appearance:auto;accent-color:var(--lamp);width:20px;height:20px;min-width:20px;min-height:20px;max-width:20px;padding:0;margin:0;justify-self:end;cursor:pointer}
+#voicePopupBody .voice-setting select{width:clamp(100px,36%,142px);min-width:112px;max-width:142px;padding:6px 8px;justify-self:end;font-size:.82rem}
+#voicePopupBody .voice-setting:has(select){grid-template-columns:minmax(0,1fr) minmax(112px,46%)}
+#voicePopupBody .voice-setting select{width:100%}
