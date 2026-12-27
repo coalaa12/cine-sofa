@@ -386,3 +386,142 @@ html.has-bg #lobby .hero-content{padding:18px}
   #lobby .hero-content .pulse-card small{font-size:.69rem}
   #lobby .hero-content .pulse-card>span:nth-child(2){gap:6px}
 }
+
+/* Social Lounge: the selected Figma direction. Accessible, low-cost motion. */
+html:is(:not([data-theme]),[data-theme=""]),
+html:is(:not([data-theme]),[data-theme=""]) :is(#lobby,#room,.mbox){
+  --bg:#111822;--panel:#192433;--card:#233345;--line:#304255;--ink:#ecf3f9;--mute:#a8b9c9;
+  --lamp:#76e4c3;--hi:#9bf0d7;--gold:#76e4c3;--blue:#79b8ee;--lamp-d:#53c9aa;
+  --rd-low:#15202c;--rd-high:#28394a;--on:#102b25;
+}
+html[data-theme=ambar]{
+  --bg:#131416;--panel:#1b1d20;--card:#25272a;--line:#36383d;--ink:#f5f3ef;--mute:#b1b3b8;
+  --lamp:#efb48b;--hi:#f6c9a9;--gold:#efb48b;--rd-low:#181a1c;--rd-high:#2b2e32;--on:#201712;
+}
+#lobby .hero-inner{grid-template-columns:minmax(0,1.25fr) minmax(320px,.85fr);gap:18px;align-items:start}
+#lobby .hero-copy{background:none;border:0}
+#lobby .hero-content{padding:0}
+#lobby .hero-copy h1{font-size:clamp(1.55rem,2.4vw,2.1rem);letter-spacing:-.035em}
+#lobby .hero-copy p{margin-bottom:4px}
+#lobby #guideLobby{margin-bottom:6px}
+#lobby #rdEntry{background:var(--panel);border-radius:12px;gap:12px;padding:22px}
+#lobby #rdEntry .fld{font-size:.85rem}
+#lobby #rdEntry .inp input{min-height:46px}
+#lobby #rdEntry .row button{min-height:48px}
+#lobby :is(#pulseLive,#rdMobileSched,#bSched0){display:none!important}
+#lobby .hero-content .lobby-pulse{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:5px 12px;margin-top:14px}
+#lobby .hero-content .lobby-pulse .pulse-card{padding:8px 2px}
+#lobby .hero-content .lobby-pulse .pulse-card:last-child{border-bottom:0}
+#lobby .hero-content .lobby-pulse .pulse-card:hover{background:var(--card)}
+#lobby .hero-content #live.social-live{margin:8px 0 0;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--panel);max-width:none;scroll-margin-top:100px}
+#lobby .social-live-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+#lobby #live h2{font-size:1.13rem;display:flex;align-items:center;gap:8px;margin:0}
+#lobby #live .live-dot{background:var(--mute);box-shadow:none;width:8px;height:8px}
+#lobby #live.has-live .live-dot{background:#76e4c3}
+#lobby .social-live-count{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;border-radius:6px;background:var(--card);color:var(--ink);font-size:.76rem}
+#lobby #liveRefresh{min-height:36px;padding:6px 9px;background:var(--rd-low);font-size:.77rem}
+#lobby #liveStatus{font-size:.83rem;line-height:1.5;margin:4px 0 6px;color:var(--mute)}
+#lobby #liveFilterWrap{margin:8px 0;max-width:none}
+#lobby #live .cards{display:flex;flex-direction:column;gap:0}
+#lobby #live .cards:empty{display:none}
+#lobby #live .rc{width:100%;min-width:0;display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:10px;margin:0;padding:10px 0;border:0;border-top:1px solid var(--line);border-radius:0;background:none;box-shadow:none}
+#lobby #live .rc>div:first-child{min-width:0;overflow-wrap:anywhere}
+#lobby #live .rc b{font-size:.9rem}
+#lobby #live .rc .rb{flex:none}
+#lobby #live .rc .go{min-height:38px;background:var(--card);color:var(--hi)}
+#lobby #live .rc small{color:var(--mute)}
+#lobby .radio-sofa{padding-top:10px}
+#lobby .rail h2{font-size:clamp(1.2rem,1.8vw,1.5rem)}
+html.has-bg #lobby .hero-copy{background:var(--panel);padding:14px;border-radius:12px;border:1px solid var(--line)}
+html.has-bg #lobby .hero-content{padding:0}
+#room :is(.watch-toolbar,.session-desk,#reacts){background:var(--panel);border:1px solid var(--line);border-radius:10px;padding-inline:10px}
+#room #panel,#room>aside{border:1px solid var(--line);border-radius:12px}
+#room #rdVoice{background:var(--rd-low);color:var(--hi);border:1px solid var(--line)}
+#room #rdVoice.active{background:var(--card);color:var(--hi);border-color:var(--hi)}
+/* Keep IDs and delegation for shortcuts; only remove duplicate visible controls. */
+#room :is(#bGo,#bBreak,#connectionDetails){display:none!important}
+#room #bCount{white-space:normal}
+@media(min-width:1100px){
+  #lobby{--rd-rail:170px;padding-left:var(--rd-rail)}
+  #lobby .side-rail{width:var(--rd-rail);padding:18px 10px;align-items:stretch;background:var(--panel);gap:5px}
+  #lobby .side-rail :is(button,a.rail-link){flex-direction:row;justify-content:flex-start;width:100%;min-height:44px;font-size:.82rem;gap:11px;padding:8px 12px}
+  #lobby .side-rail .rail-bottom{align-items:stretch}
+  #lobby .side-rail .rail-rooms{align-items:stretch}
+  #lobby .side-rail .rail-room{width:100%;height:40px;min-height:40px;border-radius:7px}
+  #lobby .side-rail .rail-divider{width:100%}
+  #lobby .side-rail #rdNew{display:none}
+}
+@media(min-width:961px){#room #bVoice{display:none!important}}
+@media(max-width:960px){
+  #lobby .hero-inner{display:block}
+  #lobby .hero-content{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+  #lobby .hero-content :is(.social-live,.lobby-pulse,#rdMobileEntry,#guideLobby){grid-column:1/-1}
+  #lobby #guideLobby{justify-self:start;margin:0}
+  #lobby #rdEntry{padding:16px}
+  #lobby .hero-content .lobby-pulse{margin-top:8px}
+  #lobby #live.social-live{padding:12px}
+  #lobby #live h2{font-size:1rem}
+  #lobby .side-rail .rail-add{display:none}
+  #room :is(.watch-toolbar,.session-desk,#reacts){padding-inline:6px}
+  #room #panel{border-radius:10px}
+  #room #bVoice{display:inline-flex}
+}
+/* Microinteractions: no extra media, no scroll hijack, no moving video. */
+@keyframes lounge-in{from{opacity:.64;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@keyframes lounge-live{0%,100%{box-shadow:0 0 0 0 #76e4c333}50%{box-shadow:0 0 0 5px #76e4c300}}
+@media(prefers-reduced-motion:no-preference){
+  html:not([data-motion=off]):not([data-economy=on]) :is(#lobby,#room) :is(button,a.rail-link){transition:background-color .16s ease,border-color .16s ease,color .16s ease,transform .16s ease}
+  html:not([data-motion=off]):not([data-economy=on]) :is(#lobby,#room) :is(button:not(:disabled),a.rail-link):active{transform:scale(.975)}
+  html:not([data-motion=off]):not([data-economy=on]) #lobby .hero-content,
+  html:not([data-motion=off]):not([data-economy=on]) #lobby #rdEntry,
+  html:not([data-motion=off]):not([data-economy=on]) #lobby #live .rc,
+  html:not([data-motion=off]):not([data-economy=on]) #room .tools:not(.hide){animation:lounge-in .24s ease-out both}
+  html[data-motion=cinematic]:not([data-economy=on]) #lobby #live.has-live .live-dot,
+  html[data-motion=cinematic]:not([data-economy=on]) #room .watch-status.active .watch-dot{animation:lounge-live 2.8s ease-out infinite}
+  @media(hover:hover){
+    html:not([data-motion=off]):not([data-economy=on]) #lobby .pulse-card:hover>i:last-child{transform:translateX(3px);transition:transform .16s ease}
+    html:not([data-motion=off]):not([data-economy=on]) #lobby .cat-open:hover{filter:brightness(1.06)}
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  #lobby *,#room *{animation:none!important;transition:none!important}
+}
+
+/* Match the chosen palette on the player and all existing dialogs. */
+html:is(:not([data-theme]),[data-theme=""]) :is(#room,.mbox:has(.profile-view,.club-detail,.club-wall-head,#clubModalList,#clubDiscoverList,#clubAgendaModal,.cat-detail)){
+  --bg:#111822;--panel:#192433;--card:#233345;--line:#304255;--ink:#ecf3f9;--mute:#a8b9c9;
+  --lamp:#76e4c3;--hi:#9bf0d7;--gold:#76e4c3;--rd-low:#15202c;--rd-high:#28394a;--on:#102b25;
+}
+#lobby #rdNew{display:none!important}
+#lobby .hero-inner>.lobby-pulse{display:grid;grid-template-columns:minmax(0,1fr);padding:5px 12px;margin:0;gap:0;border:1px solid var(--line);border-radius:12px;background:var(--panel);max-width:none}
+#lobby .hero-inner>.lobby-pulse .pulse-card{min-height:44px;padding:8px 2px;gap:10px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent}
+#lobby .hero-inner>.lobby-pulse .pulse-card:last-child{border-bottom:0}
+#lobby .hero-inner>.lobby-pulse .pulse-card:hover{background:var(--card)}
+#lobby .hero-inner>.lobby-pulse .pulse-card>span:nth-child(2){flex-direction:row;align-items:center;justify-content:space-between;gap:10px}
+#lobby .hero-inner>.lobby-pulse .pulse-card strong{font-size:.86rem;flex-shrink:0}
+#lobby .hero-inner>.lobby-pulse .pulse-card small{font-size:.76rem;text-align:right}
+#lobby .hero-inner>.lobby-pulse .pulse-icon{width:24px;height:24px;flex:none}
+@media(min-width:961px){
+  #lobby .hero-inner{grid-template-rows:auto 1fr}
+  #lobby .hero-copy{grid-column:1;grid-row:1/span 2}
+  #lobby #rdEntry{grid-column:2;grid-row:1}
+  #lobby .hero-inner>.lobby-pulse{grid-column:2;grid-row:2;align-self:start}
+}
+@media(max-width:960px){
+  #lobby .hero-inner>.lobby-pulse{margin-top:12px}
+  #lobby.entry-open .hero-inner>.lobby-pulse{display:none}
+  #lobby .hero-inner>.lobby-pulse .pulse-card>i:last-child{display:block}
+}
+@media(max-width:360px){
+  #lobby .hero-inner>.lobby-pulse .pulse-card strong{font-size:.77rem}
+  #lobby .hero-inner>.lobby-pulse .pulse-card small{font-size:.68rem}
+}
+#lobby #live .cards{max-height:320px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+#lobby #live .rc:hover{background:color-mix(in srgb,var(--card) 40%,transparent)}
+#room #sessionReady[aria-pressed=true]{background:color-mix(in srgb,var(--lamp) 15%,var(--panel));border-color:var(--hi);color:var(--hi)}
+@keyframes lounge-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:no-preference){
+ html:not([data-motion=off]):not([data-economy=on]) #liveRefresh[aria-busy=true] i{display:inline-flex;animation:lounge-spin .85s linear infinite}
+ html:not([data-motion=off]):not([data-economy=on]) #room .session-ready-list .is-ready{animation:lounge-in .2s ease-out both}
+}
+@media(max-width:960px){#lobby #live .cards{max-height:260px}}

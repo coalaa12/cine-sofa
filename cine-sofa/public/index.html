@@ -834,7 +834,7 @@ input[type=date],input[type=time]{color-scheme:dark}
 <link rel="stylesheet" href="/vendor/swiper-14.5.0.css">
 <link rel="stylesheet" href="/visual-effects.css?v=9">
 <link rel="stylesheet" href="/lobby.css?v=studio-6">
-<link rel="stylesheet" href="/cinema-club.css?v=7">
+<link rel="stylesheet" href="/cinema-club.css?v=8">
 </head>
 <body>
 <div id="bgphoto" aria-hidden="true"></div><div id="bgveil" aria-hidden="true"></div>
@@ -957,16 +957,16 @@ input[type=date],input[type=time]{color-scheme:dark}
       <div class="hero-copy">
         
         <div class="hero-content">
-        <h1>Assista com seus amigos</h1>
-        <p>Crie uma sala ou entre com o código que recebeu.</p>
+        <h1>Suas sessões</h1>
+        <p>Encontre uma sala aberta ou assista com seus amigos.</p>
         <div class="mobile-entry-actions"><button type="button" id="rdMobileEntry" class="mobile-entry">Criar ou entrar em sala <i data-ic="arrow"></i></button><button type="button" id="rdMobileSched" class="sec">Marcar sessão</button></div>
         <button type="button" id="guideLobby" class="sec guide-trigger"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.7 9a2.4 2.4 0 0 1 4.7.5c0 1.6-2.4 1.9-2.4 3.5m0 3h.01"/></svg><span>Como usar</span></button>
-  <section class="lobby-pulse" aria-label="Atividade do Cine Sofá">
-    <button type="button" class="pulse-card sec" id="pulseLive"><span class="pulse-icon"><i data-ic="film"></i></span><span><strong>Salas públicas</strong><small id="pulseLiveCount">—</small></span><i data-ic="arrow"></i></button>
-    <button type="button" class="pulse-card sec" id="pulseFriends"><span class="pulse-icon green"><i data-ic="user"></i></span><span><strong id="pulseFriendCount">Amigos</strong><small id="pulseFriendHint">Entre para ver a atividade</small></span><i data-ic="arrow"></i></button>
-    <button type="button" class="pulse-card sec" id="pulseSched"><span class="pulse-icon"><i data-ic="calendar"></i></span><span><strong>Sessões marcadas</strong><small id="pulseSchedCount">0</small></span><i data-ic="arrow"></i></button>
-    <button type="button" class="pulse-card sec notice-button" id="pulseNotice"><span class="pulse-icon purple"><i data-ic="bell"></i><span class="notice-dot hide" aria-hidden="true"></span></span><span><strong>Notificações</strong><small id="pulseNoticeHint">Nenhum aviso novo</small></span><i data-ic="arrow"></i></button>
-  </section>
+<section id="live" class="rail social-live" aria-labelledby="liveTitle">
+  <div class="social-live-head"><h2 id="liveTitle"><span class="live-dot" aria-hidden="true"></span> Salas públicas <span id="pulseLiveCount" class="social-live-count">—</span></h2><button id="liveRefresh" type="button" class="sec" title="Atualizar salas" aria-label="Atualizar salas"><i data-ic="sync"></i> Atualizar</button></div>
+  <label id="liveFilterWrap" class="search hide"><i data-ic="search"></i><input id="liveFilter" type="search" autocomplete="off" placeholder="Filtrar salas públicas" aria-label="Filtrar salas públicas"></label>
+  <p id="liveStatus" role="status" class="small">Buscando salas públicas…</p><div class="cards"></div>
+</section>
+
         </div>
       </div>
       <div class="form" id="rdEntry">
@@ -985,6 +985,12 @@ input[type=date],input[type=time]{color-scheme:dark}
       <p id="rdEntryHint" class="entry-hint">Peça o código a quem criou a sala.</p>
       <button type="button" id="bSched0" class="lnk">Marcar sessão</button>
       </div>
+  <section class="lobby-pulse" aria-label="Atividade do Cine Sofá">
+    <button type="button" class="pulse-card sec" id="pulseLive"><span class="pulse-icon"><i data-ic="film"></i></span><span><strong>Salas públicas</strong><small>Ver salas</small></span><i data-ic="arrow"></i></button>
+    <button type="button" class="pulse-card sec" id="pulseFriends"><span class="pulse-icon green"><i data-ic="user"></i></span><span><strong id="pulseFriendCount">Amigos</strong><small id="pulseFriendHint">Entre para ver a atividade</small></span><i data-ic="arrow"></i></button>
+    <button type="button" class="pulse-card sec" id="pulseSched"><span class="pulse-icon"><i data-ic="calendar"></i></span><span><strong>Sessões marcadas</strong><small id="pulseSchedCount">0</small></span><i data-ic="arrow"></i></button>
+    <button type="button" class="pulse-card sec notice-button" id="pulseNotice"><span class="pulse-icon purple"><i data-ic="bell"></i><span class="notice-dot hide" aria-hidden="true"></span></span><span><strong>Notificações</strong><small id="pulseNoticeHint">Nenhum aviso novo</small></span><i data-ic="arrow"></i></button>
+  </section>
     </div>
   </section>
   <section class="radio-sofa" aria-label="Rádio Sofá">
@@ -997,7 +1003,7 @@ input[type=date],input[type=time]{color-scheme:dark}
   </section>
 
   <section id="clubCalendar" class="rail club-calendar hide" aria-labelledby="clubCalendarTitle"><div class="club-section-head"><h2 id="clubCalendarTitle">Próximas sessões dos clubes</h2><button type="button" id="clubCalendarOpen" class="sec">Ver agenda</button></div><div id="clubCalendarRows" class="agenda-list"></div></section>
-  <section id="live" class="rail hide"><h2><span class="live-dot"></span> Salas abertas agora</h2><div class="cards"></div></section>
+
   <section id="friends" class="rail hide"><h2>Amigos <button type="button" id="bFrAdd" class="sec">Adicionar amigo</button></h2><div class="cards"></div></section>
   <section id="sched" class="rail hide"><h2>Sessões marcadas <button type="button" id="bSched" class="sec">Marcar sessão</button></h2><div class="cards"></div></section>
   <section id="recent" class="rail hide"><h2>Salas recentes</h2><div class="cards"></div></section>
@@ -1101,7 +1107,7 @@ input[type=date],input[type=time]{color-scheme:dark}
     <div class="tools hide" data-g="sala">
       <h4 class="tg">Começar juntos</h4>
       <div class="tr">
-        <button id="bCount" class="sec tile" data-hint="Para Netflix, Prime… todos dão play juntos">⏱ Contagem para dar play</button>
+        <button id="bCount" class="sec tile" data-hint="Para Netflix, Prime… todos dão play juntos">⏱ Contagem manual (vídeo externo)</button>
         <button id="bSchedRoom" class="sec">📅 Agendar sessão</button>
         <button id="bBreak" class="sec">☕ Intervalo</button>
         <button id="bGo" class="sec" title="Todos pausam, aparece 3-2-1 e o play é dado junto">🎬 Contagem 3-2-1</button>
@@ -2446,7 +2452,8 @@ async function fotoFundo(file) { // reduz a foto (maior lado 1600px) para caber 
   } finally { URL.revokeObjectURL(url); }
 }
 const AP_PALETTES = [
-  ['', 'Cinema Âmbar', 'Clima de cinema', ['#17130D','#F2BE60','#C1B4A2']],
+  ['', 'Social Lounge', 'Azul escuro e verde menta', ['#111822','#76E4C3','#97AABD']],
+  ['ambar', 'Cinema Âmbar', 'Clima de cinema', ['#131416','#EFB48B','#B1B3B8']],
   ['meianoite', 'Meia-Noite Discord', 'Foco em voz e chat', ['#10121C','#5865F2','#A6C8FF']],
   ['crimson', 'Estreia Crimson', 'Clima de sessão ao vivo', ['#180F11','#E50914','#EBE1D6']]
 ];
@@ -3610,18 +3617,34 @@ function renderHome() {
   $('homeEmpty').textContent = all.length ? 'Nenhuma sala encontrada para essa busca.' : 'As salas que você entrar aparecem aqui, só neste navegador.';
 }
 $('find').oninput = renderHome;
-let liveBusy = false, liveSignature = '';
-async function loadLive() {
+let liveBusy = false, liveSignature = '', liveRooms = [], liveLoaded = false;
+function renderPublicRooms() {
+  const q = $('liveFilter').value.trim().toLocaleLowerCase('pt-BR');
+  const rooms = liveRooms.filter(r => [r.code,r.info?.title,r.title,r.info?.description].some(v=>String(v||'').toLocaleLowerCase('pt-BR').includes(q)));
+  $('liveFilterWrap').classList.toggle('hide',liveRooms.length < 2 && !q);
+  $('liveStatus').textContent = !liveLoaded ? 'Buscando salas públicas…' : !liveRooms.length ? 'Nenhuma sala pública agora. Crie uma e torne-a pública durante a sessão.' : !rooms.length ? 'Nenhuma sala corresponde à busca.' : rooms.length + (rooms.length === 1 ? ' sala disponível' : ' salas disponíveis');
+  $('live').classList.toggle('has-live',liveRooms.length>0);
+  $('live').querySelector('.cards').innerHTML = rooms.map(r => '<div class="rc"><div><b>' + esc(r.info?.title||r.code) + (r.pw ? ' 🔒' : '') + '</b><small>' + r.n + (r.n === 1 ? ' pessoa' : ' pessoas') + (r.title ? ' · ' + esc(r.title) : '') + '</small>'+(r.info?.description?'<p class="small">'+esc(r.info.description)+'</p>':'')+'</div><div class="rb"><button class="go" data-go="' + esc(r.code) + '">Entrar ' + ic('arrow') + '</button></div></div>').join('');
+}
+$('liveFilter').oninput=renderPublicRooms;
+$('liveRefresh').onclick=()=>loadLive(true);
+async function loadLive(manual=false) {
   if (liveBusy || document.hidden || $('lobby').classList.contains('hide')) return;
-  liveBusy = true;
+  liveBusy = true; $('liveRefresh').disabled=true; $('liveRefresh').setAttribute('aria-busy','true');
   try {
-    const j = await (await fetch('/api/public-rooms', { cache: 'no-store' })).json(), el = $('live');
-    if (!Array.isArray(j.rooms)) return;
-    $('pulseLiveCount').textContent = j.rooms.length;
-    const signature = JSON.stringify(j.rooms); if (signature === liveSignature) return; liveSignature = signature;
-    el.classList.toggle('hide', !j.rooms.length);
-    el.querySelector('.cards').innerHTML = j.rooms.map(r => '<div class="rc"><div><b>' + esc(r.info?.title||r.code) + (r.pw ? ' 🔒' : '') + '</b><small>' + r.n + (r.n === 1 ? ' pessoa' : ' pessoas') + (r.title ? ' · ' + esc(r.title) : '') + '</small>'+(r.info?.description?'<p class="small">'+esc(r.info.description)+'</p>':'')+'</div><div class="rb"><button class="go" data-go="' + esc(r.code) + '">Entrar ' + ic('arrow') + '</button></div></div>').join('');
-  } catch (e) {} finally { liveBusy = false; }
+    const response = await fetch('/api/public-rooms', {cache:'no-store'});
+    if(!response.ok)throw Error('HTTP '+response.status);
+    const j=await response.json(); if(!Array.isArray(j.rooms))throw Error('Resposta inválida');
+    const count=$('pulseLiveCount'), previous=count.textContent;
+    count.textContent=j.rooms.length;
+    if(previous!==String(j.rooms.length)&&liveLoaded&&document.documentElement.dataset.motion!=='off'&&!matchMedia('(prefers-reduced-motion: reduce)').matches){count.animate?.([{transform:'scale(1)',opacity:.6},{transform:'scale(1.15)',opacity:1},{transform:'scale(1)'}],{duration:260});}
+    const signature=JSON.stringify(j.rooms), changed=!liveLoaded||signature!==liveSignature;
+    liveLoaded=true; liveSignature=signature; liveRooms=j.rooms;
+    if(changed||manual||$('liveStatus').textContent.startsWith('Não foi possível'))renderPublicRooms();
+    if(manual)toast('Salas atualizadas.');
+  } catch(e) {
+    $('liveStatus').textContent=liveLoaded?'Não foi possível atualizar. Mostrando a última consulta.':'Não foi possível carregar as salas. Tente atualizar.';
+  } finally {liveBusy=false;$('liveRefresh').disabled=false;$('liveRefresh').removeAttribute('aria-busy');}
 }
 loadLive(); setInterval(loadLive, 15000);
 $('lobby').addEventListener('click', e => {
@@ -4103,7 +4126,7 @@ function openNoticeCenter() {
 }
 function showLobbyRail(id) { $('lobby').classList.remove('entry-open'); $(id).scrollIntoView({behavior:RM()?'auto':'smooth',block:'start'}); }
 $('pulseNotice').onclick = $('roomNotice').onclick = openNoticeCenter;
-$('pulseLive').onclick = () => { if (!$('live').classList.contains('hide')) showLobbyRail('live'); else { $('rdCreateMode').click(); $('lobby').classList.add('entry-open'); $('rdEntry').scrollIntoView({block:'center'}); $('name').focus(); } };
+$('pulseLive').onclick = () => { showLobbyRail('live'); };
 $('pulseFriends').onclick = () => { if (!AUTH.user) { if (AUTH.on) showAuth('login'); else toast('Contas indisponíveis no momento.'); } else if ($('friends').classList.contains('hide')) openFriends(); else showLobbyRail('friends'); };
 $('pulseSched').onclick = () => { if (clubSessions.length && AUTH.user) showLobbyRail('clubCalendar'); else if (!$('sched').classList.contains('hide')) showLobbyRail('sched'); else if(AUTH.user) showLobbyRail('clubCalendar'); else $('bSched0').click(); };
 updateNoticeBadge();
@@ -4129,8 +4152,8 @@ function renderFriends() {
   const el = $('friends'); el.classList.toggle('hide', !AUTH.user);
   if (!AUTH.user) { friendSignature = ''; $('pulseFriendCount').textContent = 'Amigos'; $('pulseFriendHint').textContent = 'Entre para ver a atividade'; return; }
   const online = FR.friends.filter(u => u.online).length, watching = FR.friends.filter(u => u.room).length;
-  $('pulseFriendCount').textContent = online + ' online';
-  $('pulseFriendHint').textContent = FR.incoming.length ? FR.incoming.length + ' pedido(s) de amizade' : watching ? watching + (watching === 1 ? ' em uma sala' : ' em salas') : 'Ver seus amigos';
+  $('pulseFriendCount').textContent = 'Amigos';
+  $('pulseFriendHint').textContent = FR.incoming.length ? FR.incoming.length + ' pedido(s) de amizade' : watching ? watching + (watching === 1 ? ' em uma sala' : ' em salas') : online + ' online';
   FR.incoming.forEach(u => addNotice('Pedido de amizade', u.username + ' quer ser seu amigo.', 'friends', 'request:' + u.username.toLowerCase()));
   const signature = JSON.stringify([AUTH.user.username,FR]); if (friendSignature === signature) return; friendSignature = signature;
   const inc = FR.incoming.map(u => '<div class="rc fr"><div class="fh">' + frAva(u) + '<div><b>' + esc(u.username) + '</b><small>quer ser seu amigo</small></div></div><div class="rb"><button type="button" data-fa="' + esc(u.username) + '">Aceitar</button><button type="button" class="sec" data-fx="' + esc(u.username) + '">Recusar</button><button type="button" class="x" data-bl="' + esc(u.username) + '" title="Recusar e impedir novos pedidos desta pessoa">Bloquear</button></div></div>').join('');
