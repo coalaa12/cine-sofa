@@ -525,3 +525,18 @@ html:is(:not([data-theme]),[data-theme=""]) :is(#room,.mbox:has(.profile-view,.c
  html:not([data-motion=off]):not([data-economy=on]) #room .session-ready-list .is-ready{animation:lounge-in .2s ease-out both}
 }
 @media(max-width:960px){#lobby #live .cards{max-height:260px}}
+
+/* Session-first navigation: no old-room search or empty history placeholders. */
+#lobby #nav{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"logo navr";gap:12px;align-items:center}
+#lobby #nav .navr{justify-self:end}
+#lobby .hero-content .mobile-entry-actions{margin-bottom:4px}
+@media(max-width:960px){
+  #lobby #nav{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"logo navr";min-height:60px;gap:8px}
+  #lobby #nav .logo{min-width:0;white-space:nowrap}
+  #lobby .hero-inner{padding-top:14px}
+  #lobby #nav .navr{max-width:100%;justify-self:end}
+}
+@media(max-width:360px){
+  #lobby #nav .navr{gap:3px}
+  #lobby #nav .logo{font-size:1rem}
+}

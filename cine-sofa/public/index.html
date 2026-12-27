@@ -834,7 +834,7 @@ input[type=date],input[type=time]{color-scheme:dark}
 <link rel="stylesheet" href="/vendor/swiper-14.5.0.css">
 <link rel="stylesheet" href="/visual-effects.css?v=9">
 <link rel="stylesheet" href="/lobby.css?v=studio-6">
-<link rel="stylesheet" href="/cinema-club.css?v=8">
+<link rel="stylesheet" href="/cinema-club.css?v=9">
 </head>
 <body>
 <div id="bgphoto" aria-hidden="true"></div><div id="bgveil" aria-hidden="true"></div>
@@ -936,14 +936,10 @@ input[type=date],input[type=time]{color-scheme:dark}
     <button type="button" class="rail-brand" id="rdHome" aria-label="Início"><i data-ic="home"></i><span>Início</span></button>
     <a class="rail-link" href="#catalog" aria-label="Descubra filmes"><i data-ic="film"></i><span>Filmes</span></a>
     <a class="rail-link" href="#clubs" aria-label="Clubes de cinema"><i data-ic="user"></i><span>Clubes</span></a>
-    <span class="rail-divider"></span>
-    <div id="rdRooms" class="rail-rooms" role="group" aria-label="Salas recentes"></div>
-    <button type="button" class="rail-add" id="rdNew" title="Criar ou entrar em sala" aria-label="Nova sala: criar ou entrar"><i data-ic="plus"></i><span>Nova sala</span></button>
     <div class="rail-bottom"><button type="button" class="rail-action" id="rdHistory" title="Histórico" aria-label="Histórico"><i data-ic="film"></i><span>Histórico</span></button><button type="button" class="rail-action" id="rdAppearance" title="Aparência" aria-label="Aparência"><i data-ic="palette"></i><span>Aparência</span></button></div>
   </nav>
   <div id="nav" role="group" aria-label="Cabeçalho">
     <div class="logo"><img src="logo-sofa.png" alt="" width="46" height="31"><span>Cine <b>Sofá</b></span></div>
-    <label class="search"><i data-ic="search"></i><input id="find" placeholder="Buscar nas suas salas..." aria-label="Buscar nas suas salas" autocomplete="off"></label>
     <div class="navr">
       <button id="bHist" class="sec" title="Filmes que você já assistiu" aria-label="Histórico"><i data-ic="film"></i><span class="lbl"> Histórico</span></button>
       <button id="bLook" class="sec" title="Cores e foto de fundo" aria-label="Aparência"><i data-ic="palette"></i><span class="lbl"> Aparência</span></button>
@@ -959,7 +955,7 @@ input[type=date],input[type=time]{color-scheme:dark}
         <div class="hero-content">
         <h1>Suas sessões</h1>
         <p>Encontre uma sala aberta ou assista com seus amigos.</p>
-        <div class="mobile-entry-actions"><button type="button" id="rdMobileEntry" class="mobile-entry">Criar ou entrar em sala <i data-ic="arrow"></i></button><button type="button" id="rdMobileSched" class="sec">Marcar sessão</button></div>
+        <div class="mobile-entry-actions"><button type="button" id="rdMobileEntry" class="mobile-entry">Criar ou entrar em sala <i data-ic="arrow"></i></button></div>
         <button type="button" id="guideLobby" class="sec guide-trigger"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.7 9a2.4 2.4 0 0 1 4.7.5c0 1.6-2.4 1.9-2.4 3.5m0 3h.01"/></svg><span>Como usar</span></button>
 <section id="live" class="rail social-live" aria-labelledby="liveTitle">
   <div class="social-live-head"><h2 id="liveTitle"><span class="live-dot" aria-hidden="true"></span> Salas públicas <span id="pulseLiveCount" class="social-live-count">—</span></h2><button id="liveRefresh" type="button" class="sec" title="Atualizar salas" aria-label="Atualizar salas"><i data-ic="sync"></i> Atualizar</button></div>
@@ -983,10 +979,8 @@ input[type=date],input[type=time]{color-scheme:dark}
         <button id="create" class="sec"><i data-ic="plus"></i> Criar sala nova</button>
       </div>
       <p id="rdEntryHint" class="entry-hint">Peça o código a quem criou a sala.</p>
-      <button type="button" id="bSched0" class="lnk">Marcar sessão</button>
       </div>
   <section class="lobby-pulse" aria-label="Atividade do Cine Sofá">
-    <button type="button" class="pulse-card sec" id="pulseLive"><span class="pulse-icon"><i data-ic="film"></i></span><span><strong>Salas públicas</strong><small>Ver salas</small></span><i data-ic="arrow"></i></button>
     <button type="button" class="pulse-card sec" id="pulseFriends"><span class="pulse-icon green"><i data-ic="user"></i></span><span><strong id="pulseFriendCount">Amigos</strong><small id="pulseFriendHint">Entre para ver a atividade</small></span><i data-ic="arrow"></i></button>
     <button type="button" class="pulse-card sec" id="pulseSched"><span class="pulse-icon"><i data-ic="calendar"></i></span><span><strong>Sessões marcadas</strong><small id="pulseSchedCount">0</small></span><i data-ic="arrow"></i></button>
     <button type="button" class="pulse-card sec notice-button" id="pulseNotice"><span class="pulse-icon purple"><i data-ic="bell"></i><span class="notice-dot hide" aria-hidden="true"></span></span><span><strong>Notificações</strong><small id="pulseNoticeHint">Nenhum aviso novo</small></span><i data-ic="arrow"></i></button>
@@ -1006,9 +1000,6 @@ input[type=date],input[type=time]{color-scheme:dark}
 
   <section id="friends" class="rail hide"><h2>Amigos <button type="button" id="bFrAdd" class="sec">Adicionar amigo</button></h2><div class="cards"></div></section>
   <section id="sched" class="rail hide"><h2>Sessões marcadas <button type="button" id="bSched" class="sec">Marcar sessão</button></h2><div class="cards"></div></section>
-  <section id="recent" class="rail hide"><h2>Salas recentes</h2><div class="cards"></div></section>
-  <section id="favs" class="rail hide"><h2><i data-ic="star"></i> Favoritas</h2><div class="cards"></div></section>
-  <section id="resume" class="rail hide"><h2>▶ Continuar assistindo <button class="x" id="resClear" title="Esquecer tudo neste navegador">Limpar</button></h2><div class="cards"></div></section>
   <section id="catalog" class="rail" aria-label="Catálogo de filmes e séries">
     <div class="catalog-head"><div><h2><i data-ic="film"></i> Descubra filmes</h2><p>Encontre filmes e séries para a próxima sessão.</p></div><button type="button" id="catSaved" class="sec" aria-pressed="false"><i data-ic="star"></i> Minha lista <span id="catSavedCount">0</span></button></div>
     <form id="catForm" class="catalog-search"><label class="search"><i data-ic="search"></i><input id="catQuery" type="search" placeholder="Buscar filme ou série..." aria-label="Buscar filme ou série" maxlength="80" autocomplete="off"></label><select id="catType" aria-label="Tipo de título"><option value="all">Filmes e séries</option><option value="movie">Filmes</option><option value="series">Séries</option></select><button type="submit">Buscar</button></form>
@@ -1018,7 +1009,6 @@ input[type=date],input[type=time]{color-scheme:dark}
   </section>
   <section id="clubs" class="rail clubs-rail" aria-labelledby="clubsTitle"><div class="club-section-head"><div><h2 id="clubsTitle">Clubes de cinema</h2><p class="small">Grupos para compartilhar sessões, com uma sala fixa.</p></div><button type="button" id="clubOpen" class="sec">Meus clubes</button></div><div id="clubLobby" class="club-lobby-list" aria-live="polite"><p class="small">Entre na sua conta para criar ou participar de clubes.</p></div></section>
   <section id="topr" class="rail hide"><h2>Mais bem avaliados <button type="button" id="bRate" class="sec">Avaliar um filme</button></h2><div class="cards tops"></div><p class="small tmdbc">Notas dos usuários do Cine Sofá. Dados e capas: OMDb (omdbapi.com).</p></section>
-  <p id="homeEmpty" class="muted"></p>
   <p class="muted legalf"><a href="/termos.html" target="_blank" rel="noopener">Termos de uso</a> · <a href="/privacidade.html" target="_blank" rel="noopener">Privacidade</a></p>
 </div>
 
@@ -1027,7 +1017,6 @@ input[type=date],input[type=time]{color-scheme:dark}
       <img class="room-logo" src="/logo-sofa.png" alt="Cine Sofá">
       <i class="room-hash" data-ic="hash"></i>
       <div class="room-identity"><b id="roomName"></b><small id="roomDescription" class="hide"></small></div><span id="count" aria-live="polite"></span><span class="sp"></span>
-      <button id="bFav" class="sec ic" title="Favoritar sala" aria-label="Favoritar sala"></button>
       <button id="invite" class="sec" aria-label="Copiar convite"><i data-ic="link"></i><span class="lbl"> Copiar convite</span></button>
       <button type="button" id="guideRoom" class="sec guide-trigger" aria-label="Como usar a sala" title="Como usar a sala"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.7 9a2.4 2.4 0 0 1 4.7.5c0 1.6-2.4 1.9-2.4 3.5m0 3h.01"/></svg></button>
       <button id="bLeave" class="sec" aria-label="Sair da sala"><i data-ic="out"></i><span class="lbl"> Sair</span></button>
@@ -1322,7 +1311,7 @@ sock.on('joined', ({ id, state, users: list, host, mods, locked: lk, pw, public:
   $('sofaRadioAudio').pause(); // Rádio Sofá nunca toca dentro da sala.
   $('lobby').classList.add('hide'); $('room').classList.remove('hide'); document.body.classList.add('room-open'); requestAnimationFrame(inkTabs);
   { const toEnd = () => { const l = $('log'); l.scrollTop = l.scrollHeight; atBottom = true; }; toEnd(); requestAnimationFrame(toEnd); setTimeout(toEnd, 250); } // o historico foi montado com a sala escondida: vai para o fim agora que ela apareceu
-  renderRoomInfo(info); remember(room); syncFav();
+  renderRoomInfo(info);
   if(firstArrival)window.CineVisual?.viewArrival('room');
   renderUsers(); applyLock();
   if(subs)loadSubs(subs,'');else clearSubs();
@@ -1332,7 +1321,6 @@ sock.on('joined', ({ id, state, users: list, host, mods, locked: lk, pw, public:
     else if(!firstArrival){pendingCtl=null;resetMedia();curSrc=null;note('');}
   }
 
-  if (pendingResume) { const pr = pendingResume, e = RES[pr.key]; pendingResume = null; if (e && Date.now() - pr.at < 60000) { if (state && state.src) toast('Essa sala já está com um vídeo. Para trocar, use "Colar link".'); else startSaved(e); } }
   closeAllSharePeers();
   if (stream) announceShare(); else if (sharer && sharer !== sock.id) {if(!firstArrival&&currentSharer)clearShareView();shareActive(sharer,transport);} else if (currentSharer) clearShareView();
   if (mic) { vin.add(sock.id); sock.emit('voice-join'); if (cam) sock.emit('cam', true); }
@@ -1357,17 +1345,6 @@ $('bRoomInfo').onclick=()=>{
   const f=$('roomInfoForm');f.elements.theme.value=currentRoomInfo.theme;
   f.onsubmit=e=>{e.preventDefault();const submit=f.querySelector('button[type=submit]');submit.disabled=true;sock.timeout(6000).emit('room-info',Object.fromEntries(new FormData(f)),(err,r)=>{if(!f.isConnected)return;if(err||!r?.ok){$('roomInfoError').textContent=r?.error||'Não foi possível salvar.';submit.disabled=false;}else{closeModal();toast('Sala atualizada.');}});};
 };
-let pplT;
-function savePeople() {
-  clearTimeout(pplT);
-  pplT = setTimeout(() => {
-    if (!room) return;
-    const a = getRooms(), r = a.find(x => x.code === room); if (!r) return;
-    const ppl = Object.entries(users).filter(([id]) => id !== sock.id).slice(0, 6).map(([id, nm]) => { const m = meta[id] || {}; const o = { n: String(nm).slice(0, 24) }; if (m.ph) o.ph = m.ph; if (m.av) o.av = m.av; return o; });
-    if (JSON.stringify(ppl) === JSON.stringify(r.people || [])) return;
-    r.people = ppl; setRooms(a);
-  }, 1500);
-}
 const seenPP = new Set();
 let readyIds=new Set();
 function renderReady(){
@@ -1383,7 +1360,7 @@ $('sessionReady').onclick=()=>sock.emit('room-ready',!readyIds.has(sock.id));
 $('sessionStart').onclick=()=> $('bGo').click();
 $('sessionBreak').onclick=()=> $('bBreak').click();
 function renderUsers() {
-  renderReady(); savePeople(); try { camRender(); } catch (e) {}
+  renderReady(); try { camRender(); } catch (e) {}
   const me = isMod(sock.id), host = sock.id === hostId, n = Object.keys(users).length;
   { const c = $('count'), t = n + (n === 1 ? ' pessoa' : ' pessoas'); if (c.textContent !== t) { const first = !c.textContent; c.textContent = t; if (!first) { c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); } } }
   $('mtPeopleLabel').textContent = 'Pessoas (' + n + ')'; renderQueue(lastQ);
@@ -1938,7 +1915,7 @@ async function loadPlaylist(list, playNow) { // playNow: o 1o video toca agora e
   toast('Lendo a playlist…');
   let ids; try { ids = await fetchPlaylist(list); } catch (e) { return toast('Não consegui ler essa playlist. Ela precisa ser pública ou não listada (listas "Mix" e privadas não funcionam).'); }
   const total = ids.length; let first = null;
-  if (playNow) { first = ids.shift(); wantFile = false; note(''); curSrc = { kind: 'yt', id: first }; showYt(first); sock.emit('source', curSrc); offerResume(curSrc); }
+  if (playNow) { first = ids.shift(); wantFile = false; note(''); curSrc = { kind: 'yt', id: first }; showYt(first); sock.emit('source', curSrc); }
   const room = Math.max(0, QMAX - lastQ.length), rest = ids.slice(0, room);
   if (rest.length) sock.emit('queue-add-many', rest);
   const cut = ids.length - rest.length;
@@ -2054,8 +2031,8 @@ function showExt(src) { // Twitch (live/VOD/clipe) e Kick (live)
 }
 const noSync = () => mode === 'ext' || (mode === 'tw' && !(twVod && twReady));
 
-/* ---------- Lembrar onde o filme parou (fica so neste navegador) ---------- */
-let curSrc = null, pendingResume = null;
+/* ---------- Fonte atual e histórico de filmes ---------- */
+let curSrc = null;
 const srcKey = x => !x ? null : x.kind === 'yt' ? 'yt:' + x.id : x.kind === 'url' ? 'url:' + String(x.url).slice(0, 200) : x.kind === 'twitch' && x.type === 'video' ? 'tw:' + x.id : x.kind === 'file' ? 'file:' + x.name : null;
 const fmtT = t => { t = Math.max(0, Math.floor(t)); const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), z = n => String(n).padStart(2, '0'); return h ? h + ':' + z(m) + ':' + z(t % 60) : m + ':' + z(t % 60); };
 function defTitle(x) {
@@ -2144,18 +2121,7 @@ document.addEventListener('click', e => {
   else if (del) { HIST.splice(+del.dataset.hdel, 1); histSave(); openHist(); }
 });
 $('bHist').onclick = openHist; $('bHist2').onclick = openHist;
-let RES = {};
-(function () { // le o que ficou salvo (ignora qualquer coisa estranha)
-  try {
-    const o = JSON.parse(localStorage.getItem('cs-resume') || '{}');
-    Object.entries(o).forEach(([k, e]) => { if (e && e.src && srcKey(e.src) === k && Number.isFinite(e.t) && e.t >= 30 && Date.now() - e.at < 90 * 864e5) RES[k] = { src: e.src, t: e.t, d: +e.d || 0, title: String(e.title || '').slice(0, 100), room: String(e.room || '').slice(0, 30), at: +e.at || Date.now() }; });
-  } catch (e) {}
-})();
-function resStore() {
-  const keep = Object.entries(RES).sort((a, b) => b[1].at - a[1].at).slice(0, 30); RES = Object.fromEntries(keep);
-  try { localStorage.setItem('cs-resume', JSON.stringify(RES)); } catch (e) {}
-}
-function resTick(force) {
+function historyTick(force) {
   if (!curSrc || $('room').classList.contains('hide') || fileCast || !scr.classList.contains('hide')) return;
   if (curSrc.kind === 'file' && wantFile) return; // ainda nao escolheu o arquivo
   const key = srcKey(curSrc); if (!key) return;
@@ -2171,44 +2137,11 @@ function resTick(force) {
   t = Math.floor(t); if (!Number.isFinite(t) || t < 30) return;
   d = Number.isFinite(d) ? Math.floor(d) : 0;
   if (!force) { WATCH[key] = (WATCH[key] || 0) + 10; if (WATCH[key] >= 120) histAdd(key, curSrc, title); }
-  if (d && t > d - Math.max(45, d * .03)) { histDone(key); delete RES[key]; } // terminou: nao precisa lembrar
-  else RES[key] = { src: curSrc, t, d, title: title || (RES[key] && RES[key].title) || defTitle(curSrc), room, at: Date.now() };
-  resStore(); if (!$('lobby').classList.contains('hide')) renderResume();
+  if (d && t > d - Math.max(45, d * .03)) histDone(key);
 }
-setInterval(() => resTick(false), 10000);
-addEventListener('pagehide', () => resTick(true));
-document.addEventListener('visibilitychange', () => { if (document.hidden) resTick(true); });
-function resumeTo(t) {
-  const c = { playing: true, time: t }, ready = mode === 'tw' ? twReady : mode === 'yt' ? !!(ytp && ytp.seekTo) : v.readyState > 0;
-  if (ready) applyCtl(c); else pendingCtl = c;
-  sock.emit('ctl', { playing: true, time: t, type: 'seek' }); note('');
-}
-function offerResume(x) { // "Da ultima vez voce parou em ..." (so para quem pode controlar a sala)
-  const key = srcKey(x), e = key && RES[key];
-  if (!e || e.t < 30 || (locked && !isMod(sock.id))) return;
-  const tm = fmtT(e.t);
-  note('⏯ Da última vez você parou em <b>' + tm + '</b>.<div><button id="rsm">▶ Continuar de ' + tm + '</button><button id="rno" class="sec">Do início</button></div>');
-  $('rsm').onclick = () => resumeTo(e.t); $('rno').onclick = () => note('');
-}
-function startSaved(e) { // "Retomar" da pagina inicial: abre o video salvo e vai direto ao ponto em que parou
-  const x = e.src; wantFile = false; note(''); curSrc = x;
-  if (x.kind === 'yt') showYt(x.id); else if (x.kind === 'twitch') showExt(x); else { setVideoSource(x.url); showPlayer(); }
-  sock.emit('source', x); pendingCtl = { playing: true, time: e.t }; sock.emit('ctl', { playing: true, time: e.t, type: 'seek' });
-  toast('Retomando de ' + fmtT(e.t) + '.');
-}
-function renderResume() {
-  const el = $('resume'), list = Object.entries(RES).filter(([, e]) => e.src.kind !== 'file').sort((a, b) => b[1].at - a[1].at).slice(0, 6);
-  el.classList.toggle('hide', !list.length);
-  el.querySelector('.cards').innerHTML = list.map(([k, e]) => '<div class="rc"><div><b>' + esc(e.title) + '</b><small>parou em ' + fmtT(e.t) + (e.d ? ' de ' + fmtT(e.d) : '') + ' · ' + ago(e.at) + '</small></div>' +
-    (e.d ? '<div class="pbar"><i style="width:' + Math.min(100, Math.round(e.t / e.d * 100)) + '%"></i></div>' : '') +
-    '<div class="rb"><button class="ic" data-rx="' + esc(k) + '" title="Esquecer este vídeo" aria-label="Esquecer este vídeo">' + ic('x') + '</button><button class="go" data-rs="' + esc(k) + '">▶ Retomar</button></div></div>').join('');
-}
-function resumeFromHome(key) {
-  const e = RES[key]; if (!e) return;
-  if (!$('name').value.trim()) { $('name').focus(); return toast('Digite seu nome para retomar.'); }
-  if (!$('code').value.trim()) $('code').value = e.room || slug();
-  pendingResume = { key, at: Date.now() }; join();
-}
+setInterval(() => historyTick(false), 10000);
+addEventListener('pagehide', () => historyTick(true));
+document.addEventListener('visibilitychange', () => { if (document.hidden) historyTick(true); });
 
 function resetMedia(){
   mode='v';wantFile=false;clearHls();stopExt();
@@ -2223,11 +2156,11 @@ function applySource(src, noOffer) {
   wantFile=false;
   if(localFileURL){URL.revokeObjectURL(localFileURL);localFileURL=null;}
   if (src.kind === 'yt') {
-    curSrc = src; note(''); showYt(src.id); if (!noOffer) offerResume(src);
+    curSrc = src; note(''); showYt(src.id);
   } else if (src.kind === 'twitch' || src.kind === 'kick' || src.kind === 'vimeo' || src.kind === 'jellyfin') {
-    curSrc = src; wantFile = false; if(src.kind==='vimeo'||src.kind==='jellyfin')pendingCtl=null; note(''); showExt(src); if (!noOffer && src.type === 'video') offerResume(src);
+    curSrc = src; wantFile = false; if(src.kind==='vimeo'||src.kind==='jellyfin')pendingCtl=null; note(''); showExt(src);
   } else if (src.kind === 'url') {
-    curSrc = src; note(''); setVideoSource(src.url); showPlayer(); if (!noOffer) offerResume(src);
+    curSrc = src; note(''); setVideoSource(src.url); showPlayer();
   } else {
     resetMedia();curSrc = src; wantFile = true;
     note('Seu amigo escolheu o arquivo <b>' + esc(src.name) + '</b>. Escolha o mesmo arquivo no seu PC para assistirem juntos. <button id="pick">Escolher arquivo</button>');
@@ -2262,7 +2195,7 @@ function openSourcePicker(queue=false){
     submit.disabled=true;
     sock.timeout(6000).emit(queue?'queue-add':'source',src,(err,result)=>{
       if(err||!result?.ok){if(error.isConnected){error.textContent=result?.error||'Não foi possível confirmar a fonte. Tente novamente.';submit.disabled=false;}return;}
-      if(!queue){wantFile=false;pendingCtl=null;applySource(result.src);sesSrc(result.src);revealWatch();}
+      if(!queue){wantFile=false;pendingCtl=null;applySource(result.src);revealWatch();}
       if(error.isConnected)closeModal();
       if(queue)toast('Adicionado à fila.');
     });
@@ -2279,7 +2212,7 @@ $('file').onchange = e => {
   localFileURL=URL.createObjectURL(f);wantFile=false;
   setVideoSource(localFileURL);showPlayer();note('');
   if(!matching)sock.emit('source',{kind:'file',name:f.name});
-  e.target.value='';curSrc={kind:'file',name:f.name};offerResume(curSrc);revealWatch();
+  e.target.value='';curSrc={kind:'file',name:f.name};revealWatch();
 };
 
 function cur() {
@@ -3402,7 +3335,7 @@ function openSchedNew() {
   $('evt').focus();
 }
 document.addEventListener('click', e => {
-  if (e.target.closest('#bSched, #bSchedRoom, #bSched0')) return openSchedNew();
+  if (e.target.closest('#bSched, #bSchedRoom')) return openSchedNew();
   const c = e.target.closest('.evc'); if (c && EVC[c.dataset.ev]) openEvent(EVC[c.dataset.ev]);
 });
 document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('evc') && EVC[e.target.dataset.ev]) { e.preventDefault(); openEvent(EVC[e.target.dataset.ev]); } });
@@ -3543,7 +3476,7 @@ function checkAudio() {
 let chk = '';
 v.addEventListener('playing', () => { if (chk === v.src) return; chk = v.src; setTimeout(checkAudio, 5000); });
 
-/* ---------- Pagina inicial: icones, historico e favoritos (salvos so neste navegador) ---------- */
+/* ---------- Página inicial: ícones e salas públicas ---------- */
 /* Lucide Static 1.94.0 — ISC license, see /visual-licenses.txt. */
 const ICONS = {
   "home": '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
@@ -3583,40 +3516,6 @@ const ICONS = {
 const ic = (n, fill) => '<svg width="18" height="18" viewBox="0 0 24 24" fill="' + (fill ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[n] + '</svg>';
 document.querySelectorAll('[data-ic]').forEach(e => e.innerHTML = ic(e.dataset.ic));
 
-const getRooms = () => { try { return JSON.parse(localStorage.getItem('cs-rooms')) || []; } catch (e) { return []; } };
-const setRooms = a => { try { localStorage.setItem('cs-rooms', JSON.stringify(a.slice(0, 24))); } catch (e) {} };
-function remember(code) {
-  const old = getRooms().find(r => r.code === code);
-  setRooms([{ code, last: Date.now(), fav: old ? old.fav : false, people: old ? old.people : undefined }, ...getRooms().filter(r => r.code !== code)]);
-}
-function ago(t) {
-  const m = Math.round((Date.now() - t) / 60000);
-  return m < 1 ? 'agora há pouco' : m < 60 ? 'há ' + m + ' min' : m < 1440 ? 'há ' + Math.round(m / 60) + ' h' : 'há ' + Math.round(m / 1440) + ' d';
-}
-function peopleStack(list) {
-  if (!Array.isArray(list) || !list.length) return '<span class="stack" aria-hidden="true"></span>';
-  const ok = /^\/avatar\/[a-f0-9]{32}\.jpg$/, show = list.slice(0, 4);
-  const one = p => {
-    const n = String(p.n || '?'); let h = 0; for (const c of n) h = (h * 31 + c.charCodeAt(0)) % 360;
-    if (p.ph && ok.test(p.ph)) return '<img class="pa" alt="" title="' + esc(n) + '" src="' + p.ph + '">';
-    if (p.av) return '<span class="pa" title="' + esc(n) + '">' + esc(p.av) + '</span>';
-    return '<span class="pa" title="' + esc(n) + '" style="background:hsl(' + h + ' 52% 40%)">' + esc(n.trim().charAt(0).toUpperCase() || '?') + '</span>';
-  };
-  return '<span class="stack" title="Quem estava na última vez">' + show.map(one).join('') + (list.length > 4 ? '<span class="pa more">+' + (list.length - 4) + '</span>' : '') + '</span>';
-}
-function renderHome() {
-  const q = $('find').value.trim().toLowerCase(), all = getRooms(), list = all.filter(r => r.code.includes(q));
-  const card = r => '<div class="rc"><div class="rt"><div><b>' + esc(r.code) + '</b><small>' + (r.last ? 'Atividade ' + ago(r.last) : 'favorita da conta') + '</small></div><div class="rb">' +
-    '<button class="ic' + (r.fav ? ' on' : '') + '" data-fav="' + esc(r.code) + '" title="Favoritar" aria-label="Favoritar" aria-pressed="' + !!r.fav + '">' + ic('star', r.fav) + '</button>' +
-    '<button class="ic" data-del="' + esc(r.code) + '" title="Remover do histórico" aria-label="Remover do histórico">' + ic('x') + '</button></div></div>' +
-    '<div class="rf">' + peopleStack(r.people) + '<button class="go" data-go="' + esc(r.code) + '">Entrar ' + ic('arrow') + '</button></div></div>';
-  const fill = (id, arr) => { const el = $(id); el.classList.toggle('hide', !arr.length); el.querySelector('.cards').innerHTML = arr.map(card).join(''); };
-  fill('favs', list.filter(r => r.fav)); fill('recent', list.filter(r => !r.fav));
-  $('rdRooms').innerHTML = all.slice(0, 6).map(r => '<button type="button" class="rail-room" data-go="' + esc(r.code) + '" title="' + esc(r.code) + '" aria-label="Entrar na sala ' + esc(r.code) + '">' + esc(r.code.slice(0, 2).toUpperCase()) + (r.fav ? '<span aria-hidden="true">★</span>' : '') + '</button>').join('');
-  $('homeEmpty').classList.toggle('hide', !!list.length);
-  $('homeEmpty').textContent = all.length ? 'Nenhuma sala encontrada para essa busca.' : 'As salas que você entrar aparecem aqui, só neste navegador.';
-}
-$('find').oninput = renderHome;
 let liveBusy = false, liveSignature = '', liveRooms = [], liveLoaded = false;
 function renderPublicRooms() {
   const q = $('liveFilter').value.trim().toLocaleLowerCase('pt-BR');
@@ -3648,72 +3547,15 @@ async function loadLive(manual=false) {
 }
 loadLive(); setInterval(loadLive, 15000);
 $('lobby').addEventListener('click', e => {
-  const b = e.target.closest('[data-go],[data-fav],[data-del],[data-rs],[data-rx],#resClear'); if (!b) return;
-  if (b.dataset.rs) return resumeFromHome(b.dataset.rs);
-  if (b.dataset.rx) { delete RES[b.dataset.rx]; resStore(); return renderResume(); }
-  if (b.id === 'resClear') { if (confirm('Esquecer onde você parou em todos os vídeos?')) { RES = {}; resStore(); renderResume(); } return; }
-  const a = getRooms();
-  if (b.dataset.go) { $('code').value = b.dataset.go; if ($('name').value.trim()) join(); else { $('lobby').classList.add('entry-open'); $('name').focus(); toast('Digite seu nome para entrar.'); } return; }
-  if (b.dataset.fav) {
-    const r = a.find(x => x.code === b.dataset.fav);
-    if (r) { r.fav = !r.fav; if (AUTH.user) api(r.fav ? 'POST' : 'DELETE', '/api/me/favorites', { code: r.code }).catch(() => {}); }
-    setRooms(a);
-  }
-  if (b.dataset.del) { if (AUTH.user) api('DELETE', '/api/me/favorites', { code: b.dataset.del }).catch(() => {}); setRooms(a.filter(x => x.code !== b.dataset.del)); }
-  renderHome();
+  const b = e.target.closest('[data-go]'); if (!b) return;
+  $('code').value = b.dataset.go;
+  if ($('name').value.trim()) join();
+  else { $('lobby').classList.add('entry-open'); $('name').focus(); toast('Digite seu nome para entrar.'); }
 });
-renderHome(); renderResume();
-
-function syncFav() {
-  const r = getRooms().find(x => x.code === room), on = !!(r && r.fav);
-  $('bFav').innerHTML = ic('star', on); $('bFav').setAttribute('aria-pressed', String(on));
-}
-$('bFav').onclick = () => {
-  const a = getRooms(), r = a.find(x => x.code === room); if (!r) return;
-  r.fav = !r.fav; setRooms(a); syncFav();
-  if (AUTH.user) api(r.fav ? 'POST' : 'DELETE', '/api/me/favorites', { code: r.code }).catch(() => {});
-  toast(r.fav ? 'Sala adicionada aos favoritos.' : 'Sala removida dos favoritos.');
-};
-/* ---------- resumo ao sair da sala (so no aparelho de quem sai) ---------- */
-const SES = { at: 0, names: new Set(), src: [], react: {}, msgs: {} };
-function sesSrc(s) {
-  if (!s || typeof s !== 'object') return;
-  const k = s.kind === 'file' ? 'f:' + s.name : (s.kind === 'url'||s.kind==='jellyfin') ? 'u:' + s.url : (s.kind || '?') + ':' + s.id;
-  if (!SES.src.some(x => x.k === k)) SES.src.push({ k, s });
-}
-sock.on('joined', ({ users: list, state }) => { if (!SES.at) SES.at = Date.now(); (list || []).forEach(u => { if (u.id !== sock.id) SES.names.add(u.name); }); if (state && state.src) sesSrc(state.src); });
-sock.on('user-joined', u => SES.names.add(u.name));
-sock.on('source', sesSrc);
-sock.on('react', e => { SES.react[e] = (SES.react[e] || 0) + 1; });
-sock.on('chat', m => { if (m && m.name) SES.msgs[m.name] = (SES.msgs[m.name] || 0) + 1; });
-const sesTitle = x => {
-  const s = x.s;
-  if (s.kind === 'yt') { try { const e = (JSON.parse(localStorage.getItem('cs-resume') || '{}') || {})['yt:' + s.id]; if (e && e.title) return String(e.title).slice(0, 80); } catch (er) {} return ''; }
-  if (s.kind === 'file') return cleanTitle(s.name);
-  if(s.kind==='jellyfin')return 'Vídeo do Jellyfin';
-  if(s.kind==='vimeo')return 'Vimeo: '+s.id;
-  if (s.kind === 'url') return cleanTitle(decodeURIComponent((s.url || '').split('?')[0].split('/').pop() || '')).slice(0, 80);
-  return '';
-};
-const sesDur = ms => { const m = Math.max(1, Math.round(ms / 60000)); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + String(m % 60).padStart(2, '0') + ' min' : ''); };
-function sesHtml() {
-  const top = o => Object.entries(o).sort((a, b) => b[1] - a[1]);
-  const me = myName(), all = [me, ...[...SES.names].filter(n => n !== me)].filter(Boolean);
-  const items = SES.src.map(x => ({ x, t: sesTitle(x) }));
-  const rows = items.map(({ x, t }) => '<li><span>' + esc(t || srcName(x.s)) + '</span>' + (t && x.s.kind !== 'twitch' && x.s.kind !== 'kick' ? '<button type="button" class="x" data-grate="' + esc(t) + '">Dar nota</button>' : '') + '</li>').join('');
-  const rx = top(SES.react).map(([e, n]) => e + ' ' + n).join('  '), tk = top(SES.msgs).slice(0, 3).map(([n, c]) => esc(n) + ' (' + c + ')').join(', ');
-  return '<h3>Resumo da sessão</h3><p class="small">Sala <b>' + esc(room) + '</b> · ' + sesDur(Date.now() - SES.at) + ' · ' + all.length + (all.length === 1 ? ' pessoa' : ' pessoas') + '</p>'
-    + '<div class="sesb"><b>Quem esteve aqui</b><div class="evgo">' + all.map(n => '<span>' + esc(n) + '</span>').join('') + '</div></div>'
-    + '<div class="sesb"><b>O que vocês assistiram</b>' + (rows ? '<ul class="sesl">' + rows + '</ul>' : '<p class="small">Nada registrado.</p>') + '</div>'
-    + (rx || tk ? '<div class="sesb">' + (rx ? '<p class="small">Reações: ' + rx + '</p>' : '') + (tk ? '<p class="small">Quem mais falou: ' + tk + '</p>' : '') + '</div>' : '')
-    + '<div class="evbtns"><button type="button" id="sesOut">Sair da sala</button><button type="button" id="sesBack" class="sec">Voltar para a sala</button><button type="button" id="sesNext" class="sec">Marcar a próxima sessão</button></div>';
-}
-const leaveNow = () => { if(window.CineVisual)window.CineVisual.leave(()=>{location.href=location.pathname;});else location.href=location.pathname; };
+/* ---------- saída direta; o resumo coletivo permanece nos controles da sessão ---------- */
 $('bLeave').onclick = () => {
-  if (!SES.at || (Date.now() - SES.at < 120000 && !SES.src.length)) return leaveNow();
-  modal(sesHtml());
-  $('sesOut').onclick = leaveNow; $('sesBack').onclick = closeModal;
-  $('sesNext').onclick = () => { openSchedNew(); const r = $('evr'); if (r) r.value = String(room || '').slice(0, 30); };
+  if(window.CineVisual)window.CineVisual.leave(()=>{location.href=location.pathname;});
+  else location.href=location.pathname;
 };
 
 function setConn(st) {
@@ -3748,7 +3590,7 @@ async function fotoParaAvatar(file) { // corta um quadrado no centro e reduz par
   } finally { URL.revokeObjectURL(url); }
 }
 
-/* ---------- Contas: cadastro, login, perfil, historico e favoritas ---------- */
+/* ---------- Contas: cadastro, login e perfil ---------- */
 const AUTH = { on: false, user: null, avatars: [] };
 async function api(method, path, body) {
   const r = await fetch(path, { method, headers: { 'Content-Type': 'application/json', 'X-CS': '1' }, body: body ? JSON.stringify(body) : undefined });
@@ -4082,7 +3924,7 @@ function showAuth(mode) {
     e.preventDefault();
     try {
       const r = await api('POST', reg ? '/api/register' : '/api/login', Object.fromEntries(new FormData(e.target)));
-      AUTH.user = r.user; closeModal(); renderAcct(); reconnect(); await pullFavs(); toast('Olá, ' + r.user.username + '!');
+      AUTH.user = r.user; closeModal(); renderAcct(); reconnect(); toast('Olá, ' + r.user.username + '!');
     } catch (err) { $('merr').textContent = err.message; }
   };
   setTimeout(() => $('aform').querySelector('input').focus(), 0);
@@ -4120,15 +3962,14 @@ function openNoticeCenter() {
       else if (!joinedOnce) { $('code').value = n.rc; join(); }
     } else if (n.kind === 'friends') { if (joinedOnce) openFriends(); else showLobbyRail('friends'); }
     else if(n.kind==='club'&&AUTH.user)openClubs();
-    else if (n.kind === 'schedule') { if (joinedOnce) $('bSched0').click(); else if (clubSessions.length && AUTH.user) showLobbyRail('clubCalendar'); else if (!$('sched').classList.contains('hide')) showLobbyRail('sched'); else if(AUTH.user) showLobbyRail('clubCalendar'); else $('bSched0').click(); }
+    else if (n.kind === 'schedule') { if (joinedOnce) openSchedNew(); else if (clubSessions.length && AUTH.user) showLobbyRail('clubCalendar'); else if (!$('sched').classList.contains('hide')) showLobbyRail('sched'); else if(AUTH.user) showLobbyRail('clubCalendar'); else openSchedNew(); }
   });
   $('mclose').focus();
 }
 function showLobbyRail(id) { $('lobby').classList.remove('entry-open'); $(id).scrollIntoView({behavior:RM()?'auto':'smooth',block:'start'}); }
 $('pulseNotice').onclick = $('roomNotice').onclick = openNoticeCenter;
-$('pulseLive').onclick = () => { showLobbyRail('live'); };
 $('pulseFriends').onclick = () => { if (!AUTH.user) { if (AUTH.on) showAuth('login'); else toast('Contas indisponíveis no momento.'); } else if ($('friends').classList.contains('hide')) openFriends(); else showLobbyRail('friends'); };
-$('pulseSched').onclick = () => { if (clubSessions.length && AUTH.user) showLobbyRail('clubCalendar'); else if (!$('sched').classList.contains('hide')) showLobbyRail('sched'); else if(AUTH.user) showLobbyRail('clubCalendar'); else $('bSched0').click(); };
+$('pulseSched').onclick = () => { if (clubSessions.length && AUTH.user) showLobbyRail('clubCalendar'); else if (!$('sched').classList.contains('hide')) showLobbyRail('sched'); else if(AUTH.user) showLobbyRail('clubCalendar'); else openSchedNew(); };
 updateNoticeBadge();
 addEventListener('storage', e => { if (e.key === noticeKey()) updateNoticeBadge(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !joinedOnce) { loadLive(); if (AUTH.user) loadFriends(); } });
@@ -4225,14 +4066,6 @@ document.addEventListener('click', async e => {
     : '<p class="small">Nenhum amigo disponível para receber convites agora.' + (d.friends.length ? '' : ' Adicione amigos na página inicial.') + ' Você também pode copiar o link da sala e mandar por mensagem.</p>'));
   const box = $('minv'); if (box) box.onclick = ev => { const b = ev.target.closest('[data-iv]'); if (!b || b.disabled) return; sock.emit('invite', b.dataset.iv); b.textContent = 'Enviando…'; b.disabled = true; setTimeout(() => { if (b.textContent === 'Enviando…') { b.textContent = 'Convidar'; b.disabled = false; } }, 4000); };
 });
-async function pullFavs() {
-  try {
-    const srv = (await api('GET', '/api/me/favorites')).rooms, a = getRooms();
-    srv.forEach(c => { const r = a.find(x => x.code === c); if (r) r.fav = true; else a.push({ code: c, last: 0, fav: true }); });
-    for (const r of a) if (r.fav && !srv.includes(r.code)) await api('POST', '/api/me/favorites', { code: r.code }).catch(() => {});
-    setRooms(a); renderHome();
-  } catch (e) {}
-}
 function profileCoverKey(key){return CLUB_COVERS.some(c=>c[0]===key)?key:'cinema';}
 function ratingRows(movies) {
   return movies.length ? '<div class="personal-ratings">'+movies.map(m=>'<div class="personal-rating">'+poster(m,'personal-poster')+'<div><b>'+esc(m.title)+'</b><small>'+esc(m.year||'')+'</small></div><span class="personal-score" aria-label="Nota '+Number(m.stars)+' de 5">★ '+Number(m.stars)+'/5</span></div>').join('')+'</div>' : '<p class="small">Nenhuma avaliação ainda.</p>';
@@ -4290,25 +4123,16 @@ async function bindPushSettings(){
 }
 async function showProfile(tab) {
   let me; try { me = await api('GET', '/api/me'); } catch (e) { AUTH.user = null; renderAcct(); return showAuth('login'); }
-  const u = me.user, st = me.stats, T = { perfil: 'Perfil', historico: 'Histórico', favoritas: 'Favoritas', notas: 'Avaliações', diario:'Diário e estreias', retrospectiva:'Retrospectiva', recomendacoes:'Recomendações', conta: 'Conta' };
+  const u = me.user, st = me.stats, T = { perfil: 'Perfil', notas: 'Avaliações', diario:'Diário e estreias', retrospectiva:'Retrospectiva', recomendacoes:'Recomendações', conta: 'Conta' };
   const head = '<div class="profile-banner" data-cover="'+profileCoverKey(u.cover)+'"><div class="profile-identity">' + (u.photo && PH_OK.test(u.photo) ? '<img class="profile-avatar" src="' + u.photo + '" alt="">' : '<span class="profile-avatar">' + esc(u.avatar) + '</span>') + '<div><h3>' + esc(u.username) + '</h3><p>@' + esc(u.username) + (u.status ? ' · ' + esc(u.status) : '') + '</p></div></div>' + (u.bio ? '<p class="profile-bio">' + esc(u.bio) + '</p>' : '') + '<div class="profile-actions"><button type="button" class="sec" id="rdProfileFriends">Amigos</button><button type="button" class="sec" id="rdProfileLook">Aparência</button>' + (u.isAdmin ? '<button type="button" class="sec admin-link" id="rdAdmin"><i>⚙</i> Administração</button>' : '') + '</div></div><div class="mt">' + Object.keys(T).map(t => '<button class="sec' + (t === tab ? ' on' : '') + '" aria-pressed="'+(t===tab)+'" data-t="' + t + '">' + T[t] + '</button>').join('') + '</div>';
   let body = '', recommendations=[];
   if (tab === 'perfil') {
-    const sessions=Math.max(0,Number(st.sessions)||0),minutes=Math.max(0,Number(st.minutes)||0),rooms=Math.max(0,Number(st.rooms)||0);
-    const milestones=[['Primeira sessão',sessions,1],['Companhia de cinema',sessions,10],['Maratona',minutes,300],['Explorador de salas',rooms,5]];
-    body = '<div class="stats"><div><b>' + sessions + '</b>sessões</div><div><b>' + minutes + '</b>minutos em salas</div><div><b>' + rooms + '</b>salas</div><div><b>' + Math.max(0,Number(st.messages)||0) + '</b>mensagens</div></div><section class="profile-milestones"><h4>Conquistas</h4><div class="milestone-grid">'+milestones.map(([title,value,goal])=>'<div class="milestone '+(value>=goal?'unlocked':'')+'"><b>'+esc(title)+'</b><span>'+Math.min(value,goal)+' / '+goal+(title==='Maratona'?' min':'')+'</span><progress max="'+goal+'" value="'+Math.min(value,goal)+'" aria-label="'+esc(title)+'"></progress></div>').join('')+'</div></section>' +
+    const sessions=Math.max(0,Number(st.sessions)||0),minutes=Math.max(0,Number(st.minutes)||0);
+    const milestones=[['Primeira sessão',sessions,1],['Companhia de cinema',sessions,10],['Maratona',minutes,300]];
+    body = '<div class="stats"><div><b>' + sessions + '</b>sessões</div><div><b>' + minutes + '</b>minutos em salas</div><div><b>' + Math.max(0,Number(st.messages)||0) + '</b>mensagens</div></div><section class="profile-milestones"><h4>Conquistas</h4><div class="milestone-grid">'+milestones.map(([title,value,goal])=>'<div class="milestone '+(value>=goal?'unlocked':'')+'"><b>'+esc(title)+'</b><span>'+Math.min(value,goal)+' / '+goal+(title==='Maratona'?' min':'')+'</span><progress max="'+goal+'" value="'+Math.min(value,goal)+'" aria-label="'+esc(title)+'"></progress></div>').join('')+'</div></section>' +
       phBlock(u) + '<form id="pform"><div class="avs" role="radiogroup" aria-label="Avatar">' + AUTH.avatars.map((a, i) => '<button type="button" class="sec' + (i === u.avatarIdx ? ' on' : '') + '" data-av="' + i + '" role="radio" aria-checked="' + (i === u.avatarIdx) + '">' + esc(a) + '</button>').join('') + '</div>' +
       coverChoices(profileCoverKey(u.cover),'Capa do perfil') + '<label>Status<input name="status" maxlength="40" value="' + esc(u.status) + '" placeholder="ex.: maratonando séries"></label>' +
       '<label>Bio<textarea name="bio" rows="3" maxlength="160">' + esc(u.bio) + '</textarea></label><label class="chk social-share"><input type="checkbox" name="shareProfile"' + (u.shareProfile ? ' checked' : '') + '> Compartilhar perfil e avaliações com amigos</label><p class="small">Só amigos confirmados poderão ver suas informações e avaliações recentes.</p><p class="err" id="merr"></p><button>Salvar perfil</button></form>';
-  } else if (tab === 'historico') {
-    const h = (await api('GET', '/api/me/history')).items;
-    body = h.length ? h.map(x => { const m = x.left_at ? Math.max(1, Math.round((new Date(x.left_at) - new Date(x.joined_at)) / 60000)) : null;
-      return '<div class="hl"><b>' + esc(x.room) + '</b><small>' + esc(new Date(x.joined_at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })) + (m ? ' · ' + m + ' min' : '') + '</small></div>'; }).join('')
-      : '<p class="small">Seu histórico aparece aqui depois da primeira sessão com a conta logada.</p>';
-  } else if (tab === 'favoritas') {
-    const f = (await api('GET', '/api/me/favorites')).rooms;
-    body = f.length ? f.map(c => '<div class="hl"><b>' + esc(c) + '</b><span><button class="sec" data-go="' + esc(c) + '">Entrar</button> <button class="x" data-rm="' + esc(c) + '" aria-label="Remover">✕</button></span></div>').join('')
-      : '<p class="small">Nenhuma sala favorita ainda. Use a estrela dentro da sala ou na página inicial.</p>';
   } else if(tab==='diario'){
     try{const data=await api('GET','/api/me/diary');const today=new Date();today.setMinutes(today.getMinutes()-today.getTimezoneOffset());const day=today.toISOString().slice(0,10);
       const rows=(items)=>items.length?items.map(x=>'<article class="journal-row"><div><b>'+esc(x.title)+'</b><small>'+esc(x.day.split('-').reverse().join('/'))+'</small><p>'+esc(x.note||'')+'</p></div><button type="button" class="sec" data-diary-delete="'+esc(x.id)+'" aria-label="Excluir registro">Excluir</button></article>').join(''):'<p class="small">Nenhum registro.</p>';
@@ -4362,13 +4186,6 @@ async function showProfile(tab) {
   $('mbody').querySelectorAll('[data-diary-delete]').forEach(b=>b.onclick=async()=>{if(!confirm('Excluir este registro?'))return;try{await api('DELETE','/api/me/diary/'+b.dataset.diaryDelete,{});if(b.isConnected)showProfile('diario');}catch(e){toast(e.message);}});
   $('mbody').querySelectorAll('[data-rec]').forEach(b=>b.onclick=()=>{const m=recommendations.find(x=>+x.id===+b.dataset.rec);if(m)openCatalogMovie(m);});
   if($('profileRate'))$('profileRate').onclick=()=>openRate('');
-  if (tab === 'favoritas') {
-    $('mbody').querySelectorAll('[data-go]').forEach(b => b.onclick = () => { closeModal(); $('code').value = b.dataset.go; join(); });
-    $('mbody').querySelectorAll('[data-rm]').forEach(b => b.onclick = async () => {
-      await api('DELETE', '/api/me/favorites', { code: b.dataset.rm }).catch(() => {});
-      setRooms(getRooms().map(r => r.code === b.dataset.rm ? { ...r, fav: false } : r)); renderHome(); showProfile('favoritas');
-    });
-  }
   if (tab === 'conta') {
     bindPushSettings();
     $('bout').onclick = async () => {const b=$('bout');b.disabled=true;try{await api('POST','/api/logout',{});AUTH.user=null;$('name').value='';closeModal();renderAcct();reconnect();toast('Você saiu da conta.');}catch(e){if(b.isConnected)b.disabled=false;toast('Não consegui sair da conta. Tente novamente com internet.');}};
@@ -4384,7 +4201,7 @@ async function showProfile(tab) {
     const c = await api('GET', '/api/config'); AUTH.on = c.accounts; AUTH.avatars = c.avatars; jellyfinBase=CineSources.base(c.jellyfinBase||'');
     if (AUTH.on) { try { AUTH.user = (await api('GET', '/api/me')).user; } catch (e) {} }
   } catch (e) {}
-  renderAcct(); if (AUTH.user) pullFavs(); loadTop();
+  renderAcct(); loadTop();
 })();
 
 /* ---------- Celular: paineis Chat / Pessoas / Controles e altura com teclado ---------- */
@@ -5080,7 +4897,7 @@ function stopShare(){
   // Links de convite e atalhos preenchem o código; mantêm a opção de entrar acessível.
   $('code').addEventListener('focus', () => chooseEntry(false));
   const openEntry = () => $('lobby').classList.add('entry-open');
-  $('lobby').addEventListener('click', e => { if (e.target.closest('[data-go],[data-rs]')) { openEntry(); chooseEntry(false); } }, true);
+  $('lobby').addEventListener('click', e => { if (e.target.closest('[data-go]')) { openEntry(); chooseEntry(false); } }, true);
   // Links de convite precisam mostrar o formulário mesmo no celular.
   if (new URLSearchParams(location.search).has('sala')) openEntry();
   const updateLobbyNav = () => {
@@ -5090,13 +4907,11 @@ function stopShare(){
   const goHome=()=>{if(location.hash)history.replaceState(history.state,'',location.pathname+location.search);updateLobbyNav();$('lobby').classList.remove('entry-open');window.scrollTo({top:0,behavior:'auto'});};
   addEventListener('hashchange',updateLobbyNav);updateLobbyNav();
   $('rdEntryBack').onclick = () => { goHome(); $('rdMobileEntry').focus({preventScroll:true}); };
-  $('rdMobileSched').onclick = () => $('bSched0').click();
   const focusEntry = create => {
     openEntry(); chooseEntry(create);
     entry.scrollIntoView({block:'center', behavior:RM()?'auto':'smooth'});
     ($('name').value && !create ? $('code') : ($('name').readOnly && create ? $('create') : $('name'))).focus({preventScroll:true});
   };
-  $('rdNew').onclick = () => focusEntry(true);
   $('rdMobileEntry').onclick = () => focusEntry(false);
   $('rdHome').onclick = goHome;
   $('rdHistory').onclick = () => $('bHist').click();
