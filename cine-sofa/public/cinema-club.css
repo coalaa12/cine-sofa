@@ -686,3 +686,12 @@ html:is(:not([data-theme]),[data-theme=""]) :is(#room,.mbox:has(.profile-view,.c
 #voicePopupBody .voice-setting select{width:clamp(100px,36%,142px);min-width:112px;max-width:142px;padding:6px 8px;justify-self:end;font-size:.82rem}
 #voicePopupBody .voice-setting:has(select){grid-template-columns:minmax(0,1fr) minmax(112px,46%)}
 #voicePopupBody .voice-setting select{width:100%}
+
+/* Fish Audio experimental host-only playback. */
+.voice-fish-panel{display:grid;gap:6px;padding:10px 0;border-bottom:1px solid var(--line);min-width:0}
+.voice-fish-panel b{font-size:.84rem}
+.voice-fish-panel small{font-size:.74rem;line-height:1.4;color:var(--mute)}
+.voice-fish-panel button{min-height:40px}
+#room .voice-fish-msg{display:none}
+#room[data-fish-test=on] .voice-fish-msg{display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:4px 8px;margin-top:4px;font-size:.74rem}
+#room .voice-fish-audio{display:block;width:100%;max-width:100%;height:36px;margin:5px 0}

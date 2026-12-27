@@ -834,7 +834,7 @@ input[type=date],input[type=time]{color-scheme:dark}
 <link rel="stylesheet" href="/vendor/swiper-14.5.0.css">
 <link rel="stylesheet" href="/visual-effects.css?v=9">
 <link rel="stylesheet" href="/lobby.css?v=studio-6">
-<link rel="stylesheet" href="/cinema-club.css?v=17">
+<link rel="stylesheet" href="/cinema-club.css?v=18">
 </head>
 <body>
 <div id="bgphoto" aria-hidden="true"></div><div id="bgveil" aria-hidden="true"></div>
@@ -1302,7 +1302,7 @@ function join() {
   joinInfo = { room: code, name }; resumeBlocked=false; sock.emit('join', joinInfo);
 }
 
-let laVoiceState={enabled:true,spontaneous:false,voice:true,moderation:false,personality:'amigavel',ai:false,aiAvailable:false},laVoiceConsent=false,laVoiceSpeak=false;
+let laVoiceState={enabled:true,spontaneous:false,voice:true,moderation:false,personality:'amigavel',ai:false,aiAvailable:false,fishAvailable:false},laVoiceConsent=false,laVoiceSpeak=false;
 function setLaVoiceState(state){
   if(state&&typeof state==='object')laVoiceState={...laVoiceState,...state};
   if(!laVoiceState.enabled||!laVoiceState.ai)laVoiceConsent=false;
@@ -1311,6 +1311,33 @@ function setLaVoiceState(state){
   $('chatLaVoice').classList.toggle('voice-chat-disabled',!laVoiceState.enabled);
   if(!$('voiceChatPopup').classList.contains('hide'))closeVoicePopup(false);
   if(!laVoiceState.enabled)hideMentions();
+  refreshFishTest();
+}
+let fishPlaying=null,fishUrl='';
+function fishAllowed(){return laVoiceState.fishAvailable&&laVoiceState.enabled&&laVoiceState.voice&&sock.id===hostId&&!isPublic&&!isClub&&hasPw;}
+function refreshFishTest(){
+  $('room').dataset.fishTest=fishAllowed()?'on':'off';
+  if(!fishAllowed()&&fishPlaying){fishPlaying.pause();fishPlaying.remove();fishPlaying=null;if(fishUrl)URL.revokeObjectURL(fishUrl);fishUrl='';}
+}
+function playFishVoice(button,id,fallbackText=''){
+  if(!fishAllowed())return toast('O teste da voz Diogo exige uma sala privada com senha e o anfitrião.');
+  const preview=id==='preview';
+  if(!preview&&!confirm('Enviar apenas esta resposta da La Voice ao Fish Audio para gerar áudio? Não envie respostas que contenham dados pessoais.'))return;
+  if(preview&&!confirm('Enviar uma frase de demonstração ao Fish Audio para testar a voz?'))return;
+  if(button.disabled)return;
+  const label=button.textContent;button.disabled=true;button.textContent='Gerando áudio…';
+  sock.timeout(26000).emit('la-voice-fish-audio',id,(err,result)=>{
+    button.disabled=false;button.textContent=label;
+    if(err||!result?.ok||!result.audio||!fishAllowed()||!button.isConnected){
+      if(!preview&&fallbackText&&laVoiceSpeak&&fishAllowed())speakLaVoice({bot:true,text:fallbackText});
+      return toast('Voz Diogo indisponível ou limite de teste atingido. A voz local continua disponível.');
+    }
+    if('speechSynthesis' in window)speechSynthesis.cancel();
+    if(fishPlaying){fishPlaying.pause();fishPlaying.remove();}if(fishUrl)URL.revokeObjectURL(fishUrl);
+    const audio=document.createElement('audio');audio.controls=true;audio.className='voice-fish-audio';audio.setAttribute('aria-label','Áudio experimental da La Voice');
+    fishUrl=URL.createObjectURL(new Blob([result.audio],{type:'audio/mpeg'}));audio.src=fishUrl;fishPlaying=audio;
+    button.insertAdjacentElement('afterend',audio);audio.play().catch(()=>toast('Pressione play para ouvir o áudio.'));
+  });
 }
 function localVoiceForBot(){
   if(!('speechSynthesis' in window))return null;
@@ -1338,6 +1365,7 @@ const VOICE_COMMANDS=[
 ];
 const voiceCommands=()=>VOICE_COMMANDS.filter(c=>!c.mod||isMod(sock.id));
 function closeVoicePopup(focus=true){
+  if(fishPlaying&&$('voiceChatPopup').contains(fishPlaying)){fishPlaying.pause();fishPlaying.remove();fishPlaying=null;if(fishUrl)URL.revokeObjectURL(fishUrl);fishUrl='';}
   $('voiceChatPopup').classList.add('hide');$('chatLaVoice').setAttribute('aria-expanded','false');
   if(focus&&$('chatLaVoice').getClientRects().length)$('chatLaVoice').focus({preventScroll:true});
 }
@@ -1352,10 +1380,12 @@ function openLaVoiceChat(){
   $('voicePopupBody').innerHTML='<div class="voice-chat-dialog">'+
     (st.enabled?'<div class="voice-chat-commands" aria-label="Comandos da La Voice">'+commands.map(({label,cmd})=>'<button type="button" class="sec" data-voice-command="'+esc(cmd)+'">'+esc(label)+'</button>').join('')+'</div><p class="small">Ela responde a @LaVoice ou a uma resposta direta à mensagem dela. Os comandos de sessão reutilizam os controles do anfitrião.</p>':'')+
     (st.enabled&&st.voice?'<label class="voice-setting"><span><b>Ouvir a La Voice neste aparelho</b><small>Voz local do navegador, quando disponível.</small></span><input type="checkbox" id="voiceLocalSpeak"'+checked(laVoiceSpeak)+'></label>':'')+
+    (host?'<div class="voice-fish-panel"><b>Voz Diogo · teste privado</b><small>'+(!st.fishAvailable?'Aguardando a configuração da API Fish Audio.':!fishAllowed()?'Use uma sala privada protegida por senha, com a voz permitida.':'Português de Portugal. Modelo gratuito de teste, sem áudio automático.')+'</small>'+(fishAllowed()?'<button type="button" class="sec" id="voiceFishPreview">▶ Testar voz Diogo</button>':'')+'</div>':'')+
     (st.enabled&&st.ai?'<label class="voice-setting"><span><b>Autorizar conversa por IA</b><small>Tenho 18 anos ou mais e autorizo enviar meus pedidos dirigidos à La Voice e o contexto da minha conversa com ela nesta sessão à Groq. Não envie dados pessoais. Mensagens comuns não são enviadas.</small></span><input type="checkbox" id="voiceAiConsent"'+checked(laVoiceConsent)+'></label>':'')+
     (host?'<details class="voice-host-settings"><summary>Configurações da sala</summary><label class="voice-setting"><span>Assistente habilitada</span><input type="checkbox" id="voiceHostEnabled"'+checked(st.enabled)+'></label><label class="voice-setting"><span>Interações espontâneas ocasionais</span><input type="checkbox" id="voiceHostSpontaneous"'+checked(st.spontaneous)+'></label><label class="voice-setting"><span>Permitir voz local</span><input type="checkbox" id="voiceHostSpeech"'+checked(st.voice)+'></label><label class="voice-setting"><span>Alertar anfitrião sobre mensagens repetidas</span><input type="checkbox" id="voiceHostMod"'+checked(st.moderation)+'></label><label class="voice-setting"><span>IA conversacional'+(!st.aiAvailable?' (aguardando chave gratuita)':'')+'</span><input type="checkbox" id="voiceHostAI"'+checked(st.ai)+(st.aiAvailable?'':' disabled')+'></label><label class="voice-setting"><span>Personalidade</span><select id="voiceHostPersonality">'+personality.map(([v,label])=>'<option value="'+v+'"'+(st.personality===v?' selected':'')+'>'+label+'</option>').join('')+'</select></label><button type="button" id="voiceHostSave">Salvar configurações</button></details>':'')+'</div>';
   $('voiceChatPopup').classList.remove('hide');$('chatLaVoice').setAttribute('aria-expanded','true');$('voicePopupClose').focus({preventScroll:true});
   $('voicePopupBody').querySelectorAll('[data-voice-command]').forEach(b=>b.onclick=()=>{const field=$('msg');if(field.value.trim()&&!/^@la[ _-]?voice/i.test(field.value))return toast('Envie ou apague sua mensagem atual antes de inserir o comando.');field.value='@LaVoice'+(b.dataset.voiceCommand?' '+b.dataset.voiceCommand:'');closeVoicePopup(false);field.focus();field.setSelectionRange(field.value.length,field.value.length);hideMentions();});
+  if($('voiceFishPreview'))$('voiceFishPreview').onclick=e=>playFishVoice(e.currentTarget,'preview');
   if($('voiceLocalSpeak'))$('voiceLocalSpeak').onchange=e=>{if(e.target.checked&&!localVoiceForBot()){e.target.checked=false;laVoiceSpeak=false;return toast('Nenhuma voz em português disponível localmente neste navegador.');}laVoiceSpeak=e.target.checked;if(!laVoiceSpeak&&'speechSynthesis' in window)speechSynthesis.cancel();};
   if($('voiceAiConsent'))$('voiceAiConsent').onchange=e=>{const box=e.target;box.disabled=true;sock.timeout(6000).emit('la-voice-consent',box.checked,(err,r)=>{if(err||!r?.ok){box.checked=laVoiceConsent;toast('Não consegui atualizar sua autorização.');}else{laVoiceConsent=!!r.consent;box.checked=laVoiceConsent;}box.disabled=false;});};
   if($('voiceHostSave'))$('voiceHostSave').onclick=()=>{const b=$('voiceHostSave');b.disabled=true;sock.timeout(6000).emit('la-voice-config',{enabled:$('voiceHostEnabled').checked,spontaneous:$('voiceHostSpontaneous').checked,voice:$('voiceHostSpeech').checked,moderation:$('voiceHostMod').checked,ai:$('voiceHostAI').checked,personality:$('voiceHostPersonality').value},(err,r)=>{if(err||!r?.ok){b.disabled=false;return toast('Não consegui salvar as configurações.');}setLaVoiceState(r.state);if($('voiceHostSave')===b)closeVoicePopup();toast('Configurações da La Voice salvas.');});};
@@ -1431,7 +1461,7 @@ $('sessionReady').onclick=()=>sock.emit('room-ready',!readyIds.has(sock.id));
 $('sessionStart').onclick=()=> $('bGo').click();
 $('sessionBreak').onclick=()=> $('bBreak').click();
 function renderUsers() {
-  renderReady(); try { camRender(); } catch (e) {}
+  refreshFishTest();renderReady(); try { camRender(); } catch (e) {}
   const me = isMod(sock.id), host = sock.id === hostId, n = Object.keys(users).length;
   { const c = $('count'), t = n + (n === 1 ? ' pessoa' : ' pessoas'); if (c.textContent !== t) { const first = !c.textContent; c.textContent = t; if (!first) { c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); } } }
   $('mtPeopleLabel').textContent = 'Pessoas (' + n + ')'; renderQueue(lastQ);
@@ -1596,7 +1626,7 @@ function msgHtml(m, grp, hit) {
     '<div class="mav">' + (grp ? '' : avBig(m)) + '</div><div class="mbody">' +
     (grp ? '' : '<div class="mhead"><b style="' + nameCol(m.name) + '">' + esc(m.name) + '</b>'+(m.bot?'<span class="voice-bot-badge">'+(m.ai?'IA':'Assistente')+'</span>':'')+'<time>' + hhmm(m.t) + '</time></div>') +
     (m.reply ? '<div class="rq" data-go="' + esc(m.reply.id) + '"><span>↩</span> <b style="' + nameCol(m.reply.name) + '">' + esc(m.reply.name) + '</b> ' + esc(m.reply.text) + '</div>' : '') +
-    '<div class="mtext">' + (auOk(m.au) ? audHtml(m) : stOk(m.st) ? '<img class="stk" loading="lazy" alt="figurinha" src="' + m.st + '">' : imOk(m.im) ? '<img class="pic" loading="lazy" alt="foto" src="' + m.im + '">' + (m.text ? '<div class="cap">' + linkify(esc(m.text)) + '</div>' : '') : linkify(esc(m.text)) + (m.edited ? ' <small>(editado)</small>' : '')) + '</div>' + ltHtml(m) + '<div class="mrx">' + rxHtml(m.rx) + '</div></div>' +
+    '<div class="mtext">' + (auOk(m.au) ? audHtml(m) : stOk(m.st) ? '<img class="stk" loading="lazy" alt="figurinha" src="' + m.st + '">' : imOk(m.im) ? '<img class="pic" loading="lazy" alt="foto" src="' + m.im + '">' + (m.text ? '<div class="cap">' + linkify(esc(m.text)) + '</div>' : '') : linkify(esc(m.text)) + (m.edited ? ' <small>(editado)</small>' : '')) + '</div>' + (m.bot&&m.reply&&m.reply.name===myName()?'<button type="button" class="sec voice-fish-msg" data-fish-msg="'+esc(m.id)+'" title="Testar resposta com voz Diogo">▶ Ouvir com Diogo</button>':'') + ltHtml(m) + '<div class="mrx">' + rxHtml(m.rx) + '</div></div>' +
     '<div class="acts"><button type="button" data-a="rx" title="Reagir">😀</button><button type="button" data-a="re" title="Responder">↩</button>' +
     (mine && !m.st && !m.im && !m.au ? '<button type="button" data-a="ed" title="Editar">✏️</button>' : '') + (mod ? '<button type="button" data-a="del" title="Apagar">🗑️</button>' : '') + '</div></div>';
 }
@@ -1660,6 +1690,7 @@ addEventListener('pointerdown', e => { if (!e.target.closest('#rxpick') && !e.ta
 $('log').addEventListener('click', e => {
   const row = e.target.closest('.msg'); if (!row) return;
   const id = row.dataset.id, rq = e.target.closest('.rq'), b = e.target.closest('button');
+  if(b?.dataset.fishMsg)return playFishVoice(b,b.dataset.fishMsg,row.dataset.text);
   if (rq) return jump(rq.dataset.go);
   if (b && b.classList.contains('rx')) return sock.emit('msg-react', { id, e: b.dataset.e });
   if (b && b.dataset.a) {

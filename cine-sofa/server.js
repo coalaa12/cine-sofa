@@ -13,6 +13,7 @@ const playerSources=require('./public/player-sources');
 const laVoice=require('./la-voice');
 const voiceChat=require('./la-voice-chat');
 const voiceAI=require('./la-voice-ai');
+const voiceFish=require('./la-voice-fish');
 const {enrichMovieCovers}=require('./catalog-covers');
 const JELLYFIN_BASE=playerSources.base(process.env.JELLYFIN_BASE_URL||'');
 const { Server } = require('socket.io');
@@ -1229,7 +1230,7 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
 /* ---------- La Voice: explicit room assistant, never a real participant ---------- */
 function voiceState(r){
   const config=voiceChat.settings(r.laVoice,voiceAI.available());
-  return {...config,aiAvailable:voiceAI.available()};
+  return {...config,aiAvailable:voiceAI.available(),fishAvailable:voiceFish.available()};
 }
 function botSay(r,room,text,question=null,ai=false){
   if(rooms[room]!==r||!voiceState(r).enabled||!text)return;
@@ -1384,6 +1385,16 @@ io.on('connection', s => {
     r.laVoice=voiceChat.settings(value,voiceAI.available());
     if(!r.laVoice.ai||!r.laVoice.enabled)for(const id of io.sockets.adapter.rooms.get(s.room)||[]){const member=io.sockets.sockets.get(id);if(member){member.laVoiceConsent=false;member.laVoiceHistory=[];}}
     const state=voiceState(r);io.to(s.room).emit('la-voice-state',state);reply({ok:true,state});
+  });
+  s.on('la-voice-fish-audio',async (value,ack)=>{
+    if(typeof ack!=='function')return;
+    const room=s.room,r=rooms[room];
+    if(!voiceFish.available()||!voiceFish.allowed(r,s)||!limit(s,'voice-fish',4,60000)||!limitIp(ipOf(s),'voice-fish',6,60000))return ack({ok:false});
+    const text=voiceFish.sourceText(r,s,value);
+    if(!text)return ack({ok:false});
+    const audio=await voiceFish.synthesize(text,voiceState(r).personality);
+    if(!audio||!s.connected||s.room!==room||rooms[room]!==r||!voiceFish.allowed(r,s)||voiceFish.sourceText(r,s,value)!==text)return ack({ok:false});
+    ack({ok:true,audio});
   });
   s.on('la-voice-consent',(value,ack)=>{
     const r=rooms[s.room],reply=typeof ack==='function'?ack:()=>{};
