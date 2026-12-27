@@ -1,0 +1,20 @@
+const {test}=require('node:test'),assert=require('node:assert/strict'), {search,parse,titles}=require('../la-voice');
+test('Portuguese requests, constraints, aliases, types and random',()=>{
+ const m=search('Quero um filme de terror psicológico com menos de duas horas').movies;
+ assert(m.length>0);assert(m.every(x=>x.genre.includes('Horror')&&x.tags.includes('psicologico')&&x.minutes<120&&x.type==='movie'));
+ assert.equal(parse('até 1h30').minutes,90);
+ assert.equal(parse('até uma hora e meia').minutes,90);
+ assert.equal(search('Interestelar').movies[0].id,816692);
+ assert.equal(search('Interstellar').movies[0].id,816692);
+ assert(search('séries de mistério').movies.every(x=>x.type==='series'&&x.genre.includes('Mystery')));
+ assert(search('documentário').movies.every(x=>x.genre.includes('Documentary')));
+ assert(search('filmes com Keanu Reeves').movies.every(x=>x.actors.includes('Keanu Reeves')));
+ assert(search('comédia sem terror').movies.every(x=>!x.genre.includes('Horror')));
+ assert(search('filmes anos 90').movies.every(x=>+x.year>=1990&&+x.year<2000));
+ assert.equal(search('comédia','movie',true).movies.length,1);
+ assert.equal(search('filmes de terror até 10 minutos').movies.length,0);
+ assert.equal(search('filme com ator inexistente').movies.length,0);
+ assert.equal(search('nome inventado xyz').mode,'title');
+ assert.equal(search('nome inventado xyz').movies.length,0);
+ assert(titles.size>=75);
+});

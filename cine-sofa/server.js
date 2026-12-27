@@ -10,6 +10,7 @@ const { createBackup } = require('./backup');
 const { logger,report,quality }=require('./observability');
 const {createPush}=require('./push-service');
 const playerSources=require('./public/player-sources');
+const laVoice=require('./la-voice');
 const JELLYFIN_BASE=playerSources.base(process.env.JELLYFIN_BASE_URL||'');
 const { Server } = require('socket.io');
 const { createLiveKitShare } = require('./livekit-share');
@@ -557,6 +558,37 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
     if (!omdbOn()) return res.status(503).json({error:'Consulta de filmes indisponível.'});
     try { res.json({movie:await catalogDetails(id)}); }
     catch (_) { res.status(502).json({error:'Não foi possível consultar os detalhes agora.'}); }
+  }));
+  api.get('/movies/voice', wrap(async (req,res) => {
+    if(!limitIp(req.ip,'voice-search',18,60000)) return res.status(429).json({error:'Espere um pouco antes de pedir outra sugestão.'});
+    const query=txt(req.query.q,180), type=['all','movie','series'].includes(req.query.type)?req.query.type:'all', random=req.query.random==='1';
+    if(!query&&!random)return res.json({movies:[],message:'Digite um título ou descreva o que quer assistir.'});
+    const found=laVoice.search(query,type,random);
+    let movies=found.movies, message=found.message;
+    // Same cached title search as the catalogue. No new provider or credentials.
+    if(found.mode==='title'){
+      if(omdbOn()){
+        const term=txt(found.term||movies[0]?.original||query,80);
+        if(term.length<2)return res.json({movies:[],message:'Digite pelo menos dois caracteres.'});
+        try{
+          const r=await cachedOmdb({s:term.toLowerCase(),...(type==='all'?{}:{type})});
+          if(r.Response!=='True'&&!/not found|too many results/i.test(String(r.Error)))throw new Error('provider unavailable');
+          const online=r.Response==='True'?(r.Search||[]).filter(m=>['movie','series'].includes(m.Type)).map(m=>({...movieOut(m),type:m.Type})).filter(m=>m.id&&m.title):[];
+          const byId=new Map(movies.map(m=>[m.id,m]));
+          for(const m of online)byId.set(m.id,byId.has(m.id)?{...m,...byId.get(m.id),poster:m.poster}:m);
+          movies=[...byId.values()].slice(0,10);
+          message=movies.length?'Encontrei '+movies.length+' '+(movies.length===1?'título.':'títulos.'):'Não encontrei esse título. Tente o nome original ou outra busca.';
+        }catch(_){if(!movies.length)return res.status(502).json({error:'A busca online está indisponível. Tente outro pedido ou volte mais tarde.'});message='Encontrei na minha seleção. A busca online está indisponível.';}
+      }else if(!movies.length)message='A busca online está indisponível. Tente um gênero ou um título da seleção.';
+    }else if(movies.length&&omdbOn()){
+      // Enrich curated results without making one call per card beyond the first six.
+      // The global cache/quota and concurrency limit also protect the original catalogue.
+      movies=await Promise.all(movies.map(async(m,i)=>{
+        if(i>=6)return m;
+        try{const details=await catalogDetails(m.id);return {...m,...details,title:m.title,year:m.year,type:m.type};}catch(_){return m;}
+      }));
+    }
+    res.json({mode:found.mode,movies:movies.map(({tags,original,minutes,...m})=>m),message});
   }));
   api.get('/movies/search', wrap(async (req, res) => {
     if (!limitIp(req.ip, 'msearch', 30, 60000)) return res.status(429).json({ error: 'Muitas buscas. Espere um pouco.' });
@@ -1373,10 +1405,11 @@ io.on('connection', s => {
     const dup = r.poll.find(x => x.mid === id);
     if (dup) { if (!dup.voters.includes(s.id)) dup.voters.push(s.id); io.to(s.room).emit('poll', pl(r)); return cb({ ok: true, dup: true }); }
     if (r.poll.length >= 12) return cb({ error: 'A lista já tem 12 filmes. Peça ao anfitrião para limpar.' });
-    if (!omdbOn()) return cb({ error: 'A busca de filmes não foi configurada neste site.' });
-    let o; try { const j = await omdb({ i: 'tt' + String(id).padStart(7, '0') }); if (j.Response !== 'True') return cb({ error: 'Filme não encontrado.' }); o = movieOut(j); } catch (e) { return cb({ error: 'Não consegui consultar o filme agora. Tente de novo.' }); }
+    let o=laVoice.titles.get(id);
+    if(omdbOn())try{const details=await catalogDetails(id);o=o?{...details,title:o.title}:details;}catch(_){}
+    if(!o)return cb({error:'Não consegui consultar o título agora. Tente de novo ou adicione pelo nome.'});
     if (!o.title || o.id !== id) return cb({ error: 'Filme não encontrado.' });
-    const rr = rooms[s.room]; if (!rr || rr.poll.length >= 12 || rr.poll.find(x => x.mid === id)) return cb({ ok: true });
+    const rr = rooms[s.room]; if (rr !== r) return cb({error:'Você saiu da sala.'}); if(rr.poll.length >= 12)return cb({error:'A lista já tem 12 filmes.'}); const existing=rr.poll.find(x=>x.mid===id); if(existing){if(!existing.voters.includes(s.id))existing.voters.push(s.id);io.to(s.room).emit('poll',pl(rr));return cb({ok:true,dup:true});}
     rr.poll.push({ id: Date.now() + Math.random().toString(36).slice(2, 5), mid: id, title: o.title, year: o.year, poster: o.poster, by: s.name, voters: [s.id] });
     io.to(s.room).emit('poll', pl(rr)); cb({ ok: true });
   });

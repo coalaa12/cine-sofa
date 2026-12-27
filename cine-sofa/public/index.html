@@ -834,7 +834,7 @@ input[type=date],input[type=time]{color-scheme:dark}
 <link rel="stylesheet" href="/vendor/swiper-14.5.0.css">
 <link rel="stylesheet" href="/visual-effects.css?v=9">
 <link rel="stylesheet" href="/lobby.css?v=studio-6">
-<link rel="stylesheet" href="/cinema-club.css?v=9">
+<link rel="stylesheet" href="/cinema-club.css?v=10">
 </head>
 <body>
 <div id="bgphoto" aria-hidden="true"></div><div id="bgveil" aria-hidden="true"></div>
@@ -934,7 +934,7 @@ input[type=date],input[type=time]{color-scheme:dark}
 </svg></div><div id="dust" aria-hidden="true"></div>
   <nav class="side-rail" aria-label="Acesso rápido">
     <button type="button" class="rail-brand" id="rdHome" aria-label="Início"><i data-ic="home"></i><span>Início</span></button>
-    <a class="rail-link" href="#catalog" aria-label="Descubra filmes"><i data-ic="film"></i><span>Filmes</span></a>
+    <a class="rail-link" href="#catalog" aria-label="La Voice: filmes e séries"><i data-ic="film"></i><span>Filmes</span></a>
     <a class="rail-link" href="#clubs" aria-label="Clubes de cinema"><i data-ic="user"></i><span>Clubes</span></a>
     <div class="rail-bottom"><button type="button" class="rail-action" id="rdHistory" title="Histórico" aria-label="Histórico"><i data-ic="film"></i><span>Histórico</span></button><button type="button" class="rail-action" id="rdAppearance" title="Aparência" aria-label="Aparência"><i data-ic="palette"></i><span>Aparência</span></button></div>
   </nav>
@@ -1001,11 +1001,15 @@ input[type=date],input[type=time]{color-scheme:dark}
   <section id="friends" class="rail hide"><h2>Amigos <button type="button" id="bFrAdd" class="sec">Adicionar amigo</button></h2><div class="cards"></div></section>
   <section id="sched" class="rail hide"><h2>Sessões marcadas <button type="button" id="bSched" class="sec">Marcar sessão</button></h2><div class="cards"></div></section>
   <section id="catalog" class="rail" aria-label="Catálogo de filmes e séries">
-    <div class="catalog-head"><div><h2><i data-ic="film"></i> Descubra filmes</h2><p>Encontre filmes e séries para a próxima sessão.</p></div><button type="button" id="catSaved" class="sec" aria-pressed="false"><i data-ic="star"></i> Minha lista <span id="catSavedCount">0</span></button></div>
-    <form id="catForm" class="catalog-search"><label class="search"><i data-ic="search"></i><input id="catQuery" type="search" placeholder="Buscar filme ou série..." aria-label="Buscar filme ou série" maxlength="80" autocomplete="off"></label><select id="catType" aria-label="Tipo de título"><option value="all">Filmes e séries</option><option value="movie">Filmes</option><option value="series">Séries</option></select><button type="submit">Buscar</button></form>
+    <div class="catalog-head"><div><h2 class="voice-heading"><span class="voice-mark" aria-hidden="true"><i data-ic="film"></i></span> La Voice</h2><p>Seu assistente de filmes e séries.</p></div><button type="button" id="catSaved" class="sec" aria-pressed="false"><i data-ic="star"></i> Minha lista <span id="catSavedCount">0</span></button></div>
+    <div class="voice-panel">
+      <form id="catForm" class="catalog-search voice-form"><label class="search"><i data-ic="search"></i><input id="catQuery" type="search" placeholder="Ex.: terror psicológico, até 2 horas" aria-label="O que você quer assistir?" maxlength="180" autocomplete="off"></label><select id="catType" aria-label="Tipo de título"><option value="all">Filmes e séries</option><option value="movie">Filmes</option><option value="series">Séries</option></select><button type="submit">Buscar</button></form>
+      <div class="voice-prompts" aria-label="Sugestões de busca"><button type="button" class="sec" data-voice-prompt="Terror psicológico até 2 horas">Terror psicológico</button><button type="button" class="sec" data-voice-prompt="Comédia leve">Comédia leve</button><button type="button" class="sec" data-voice-prompt="Séries de mistério">Séries de mistério</button><button type="button" class="sec voice-random" id="catRandom">Surpreenda-me</button></div>
+      <div class="voice-response hide" id="voiceResponse"><p id="voiceReply" role="status" aria-live="polite"></p><button type="button" class="sec" id="catReset">Voltar à seleção</button></div>
+    </div>
     <div id="catGenres" class="catalog-genres hide" role="group" aria-label="Filtrar seleção por gênero"></div><div class="catalog-meta"><b id="catTitle">Seleção Cine Sofá</b><div class="cat-meta-right"><span id="catStatus" role="status">Buscando títulos…</span><div id="catNav" class="hide" role="group" aria-label="Navegar pelos filmes"><button type="button" class="sec" id="catPrev" aria-label="Filme anterior"><i data-ic="left"></i></button><button type="button" class="sec" id="catNext" aria-label="Próximo filme"><i data-ic="right"></i></button></div></div></div>
     <div id="catGrid" class="catalog-grid" aria-label="Títulos"></div>
-    <p class="small tmdbc">Dados e capas: <a href="https://www.omdbapi.com/" target="_blank" rel="noopener noreferrer">OMDb</a>. O catálogo não hospeda filmes.</p>
+    <p class="small tmdbc">Recomendações de uma seleção de títulos; busca por nome, dados e capas: <a href="https://www.omdbapi.com/" target="_blank" rel="noopener noreferrer">OMDb</a>. O catálogo não hospeda filmes.</p>
   </section>
   <section id="clubs" class="rail clubs-rail" aria-labelledby="clubsTitle"><div class="club-section-head"><div><h2 id="clubsTitle">Clubes de cinema</h2><p class="small">Grupos para compartilhar sessões, com uma sala fixa.</p></div><button type="button" id="clubOpen" class="sec">Meus clubes</button></div><div id="clubLobby" class="club-lobby-list" aria-live="polite"><p class="small">Entre na sua conta para criar ou participar de clubes.</p></div></section>
   <section id="topr" class="rail hide"><h2>Mais bem avaliados <button type="button" id="bRate" class="sec">Avaliar um filme</button></h2><div class="cards tops"></div><p class="small tmdbc">Notas dos usuários do Cine Sofá. Dados e capas: OMDb (omdbapi.com).</p></section>
@@ -1121,7 +1125,7 @@ input[type=date],input[type=time]{color-scheme:dark}
     <div class="tools hide" data-g="votos">
       <h4 class="tg">Escolham juntos</h4>
       <div class="tr">
-        <button id="bSug" class="sec">Quero assistir</button>
+        <button id="bSug" class="sec">La Voice</button>
         <button id="bRoul" class="sec" title="Sorteia entre os filmes sugeridos">🎰 Roleta: o que assistir</button>
         <button id="bQuick" class="sec">📊 Enquete rápida</button>
       </div>
@@ -2591,20 +2595,27 @@ sock.on('roulette', ({ items, idx, by }) => {
   })(t0);
 });
 $('bSug').onclick = () => {
-  modal('<h3>Quero assistir</h3><p class="small">Busque o filme e ele entra na lista da sala. Todo mundo vota, e vocês podem sortear entre os mais votados.</p><input id="wq" placeholder="Buscar filme (ex.: Matrix)" autocomplete="off" aria-label="Buscar filme"><div id="wres" class="mres" aria-live="polite"></div><div class="wsp"><button type="button" id="wname" class="sec">Adicionar só pelo nome</button><button type="button" id="wx" class="sec">Fechar</button></div>');
-  let tm = 0, seq = 0;
-  const go = async () => {
-    const t = $('wq').value.trim(), my = ++seq; if (t.length < 2) { $('wres').innerHTML = ''; return; }
-    $('wres').innerHTML = '<p class="small">Buscando…</p>';
+  modal('<div class="voice-room"><h3>La Voice</h3><p class="small">Encontre títulos para votar com a sala.</p><form id="voiceRoomForm" class="voice-room-form"><input id="wq" placeholder="Ex.: filme de comédia ou Matrix" maxlength="180" autocomplete="off" aria-label="O que vocês querem assistir?"><button type="submit">Buscar</button></form><div class="voice-prompts"><button class="sec" type="button" data-room-voice="Terror psicológico">Terror</button><button class="sec" type="button" data-room-voice="Comédia leve">Comédia</button><button class="sec" type="button" id="wRandom">Surpreenda-me</button></div><p id="wReply" class="voice-room-reply small" role="status" aria-live="polite">Digite um nome ou descreva o que quer assistir.</p><div id="wres" class="mres" aria-label="Resultados"></div><div class="wsp"><button type="button" id="wname" class="sec">Adicionar só pelo nome</button><button type="button" id="wx" class="sec">Fechar</button></div></div>');
+  const input=$('wq'), result=$('wres'), reply=$('wReply'); let seq=0;
+  const current=()=> $('wq')===input&&!$('modal').classList.contains('hide');
+  const go=async(random=false)=>{
+    const t=input.value.trim(), my=++seq;
+    if(!random&&t.length<2){reply.textContent='Digite pelo menos dois caracteres.';return;}
+    reply.textContent='Procurando títulos…';result.innerHTML='';result.setAttribute('aria-busy','true');
     try {
-      const r = (await api('GET', '/api/movies/search?q=' + encodeURIComponent(t))).results; if (my !== seq) return;
-      $('wres').innerHTML = r.length ? r.map(m => '<button type="button" class="wr" data-mid="' + m.id + '">' + poster(m, 'mth') + '<span><b>' + esc(m.title) + '</b><small>' + esc(m.year || '') + '</small></span></button>').join('') : '<p class="small">Nada encontrado. Os títulos são em inglês, tente o nome original, ou use "Adicionar só pelo nome".</p>';
-    } catch (e) { if (my === seq) $('wres').innerHTML = '<p class="small">' + esc(e.message) + ' Use "Adicionar só pelo nome".</p>'; }
+      const r=await api('GET','/api/movies/voice?q='+encodeURIComponent(t)+'&type=all'+(random?'&random=1':''));
+      if(my!==seq||!current())return;
+      reply.textContent=r.message||'Escolha um título.';
+      result.innerHTML=(r.movies||[]).map(m=>'<div class="wr voice-room-result">'+poster(m,'mth')+'<span><b>'+esc(m.title)+'</b><small>'+esc([m.year,m.type==='series'?'Série':'Filme',m.runtime].filter(Boolean).join(' · '))+'</small></span><button type="button" class="sec" data-mid="'+m.id+'" aria-label="Adicionar à votação: '+esc(m.title)+'">Votar</button></div>').join('');
+    }catch(e){if(my===seq&&current())reply.textContent=e.message;}
+    finally{if(my===seq&&current())result.setAttribute('aria-busy','false');}
   };
-  $('wq').oninput = () => { clearTimeout(tm); tm = setTimeout(go, 350); };
-  $('wres').onclick = e => { const b = e.target.closest('.wr'); if (!b) return; b.disabled = true; sock.emit('suggest-movie', +b.dataset.mid, r => { if (r && r.error) { b.disabled = false; return toast(r.error); } closeModal(); toast(r && r.dup ? 'Já estava na lista: seu voto foi contado.' : 'Filme adicionado à lista!'); }); };
-  $('wname').onclick = () => { const t = $('wq').value.trim(); if (t.length < 2) { toast('Escreva o nome do filme na caixa.'); return $('wq').focus(); } sock.emit('suggest', t); closeModal(); };
-  $('wx').onclick = closeModal; $('wq').focus();
+  $('voiceRoomForm').onsubmit=e=>{e.preventDefault();go();};
+  $('wRandom').onclick=()=>go(true);
+  input.closest('.voice-room').querySelectorAll('[data-room-voice]').forEach(b=>b.onclick=()=>{input.value=b.dataset.roomVoice;go();});
+  result.onclick=e=>{const b=e.target.closest('[data-mid]');if(!b||b.disabled)return;b.disabled=true; sock.timeout(12000).emit('suggest-movie',+b.dataset.mid,(err,r)=>{if(!current())return;if(err||r?.error){b.disabled=false;return toast(r?.error||'Não consegui adicionar. Tente novamente.');}b.textContent='✓ Votado';toast(r?.dup?'Já estava na lista: seu voto foi contado.':'Título adicionado à votação!');});};
+  $('wname').onclick=()=>{const t=input.value.trim();if(t.length<2){toast('Escreva o nome do título na caixa.');return input.focus();}if(lastPoll.length>=12)return toast('A lista já tem 12 títulos.');sock.emit('suggest',t);closeModal();};
+  $('wx').onclick=closeModal;input.focus();
 };
 $('bQAdd').onclick=()=>openSourcePicker(true);
 $('bQNext').onclick = () => sock.emit('queue-next');
@@ -3627,7 +3638,7 @@ addEventListener('keydown',e=>{
 });
 
 /* ---------- Catálogo público e lista pessoal neste navegador ---------- */
-const CAT = { featured:[], results:[], mode:'featured', genre:'', featuredState:'idle', featuredError:'', searchLoading:false, searchError:'', seq:0, savedFrom:'featured' };
+const CAT = { featured:[], results:[], mode:'featured', genre:'', featuredState:'idle', featuredError:'', searchLoading:false, searchError:'', voiceReply:'', voiceRandom:false, seq:0, savedFrom:'featured' };
 const catalogKey = () => 'cs-watchlist-v1:'+(AUTH.user?'account:'+AUTH.user.id:'guest');
 function catalogSaved() {
   try { const a=JSON.parse(localStorage.getItem(catalogKey()) || '[]'); return Array.isArray(a)?a.filter(m=>m && Number.isSafeInteger(m.id) && typeof m.title==='string').slice(0,100):[]; } catch(_) { return []; }
@@ -3653,7 +3664,9 @@ function renderCatalog() {
   const list=catalogSaved(), saved=new Set(list.map(m=>m.id));
   $('catSavedCount').textContent=list.length;
   $('catSaved').setAttribute('aria-pressed',String(CAT.mode==='saved'));
-  $('catTitle').textContent=CAT.mode==='saved'?'Minha lista':CAT.mode==='search'?'Resultados da busca': 'Seleção Cine Sofá';
+  $('catTitle').textContent=CAT.mode==='saved'?'Minha lista':CAT.mode==='search'?'Escolhas da La Voice': 'Seleção Cine Sofá';
+  $('voiceResponse').classList.toggle('hide',CAT.mode!=='search');
+  $('voiceReply').textContent=CAT.searchLoading?'Procurando títulos…':CAT.searchError||CAT.voiceReply;
   const filter=$('catGenres'), genres=[...new Set(CAT.featured.flatMap(genresOf))].sort((a,b)=>genreName(a).localeCompare(genreName(b),'pt-BR'));
   filter.classList.toggle('hide',CAT.mode!=='featured'||genres.length===0);
   if(!genres.includes(CAT.genre))CAT.genre='';
@@ -3669,13 +3682,13 @@ function renderCatalog() {
   const el=$('catGrid');el.setAttribute('aria-busy',String(loading));
   window.CineVisual?.stopCarousel(CAT.mode==='featured'&&!CAT.genre);
   if(!movies.length) {
-    el.innerHTML=loading?Array.from({length:4},()=>'<div class="cat-skeleton" aria-hidden="true"></div>').join(''):'<div class="catalog-empty"><p>'+ (CAT.mode==='saved'?'Adicione filmes e séries para assistir depois.':error?esc(error):CAT.mode==='search'?'Nenhum título encontrado. Tente outro nome ou tipo.':'Nenhum título disponível na seleção agora.')+'</p>'+(error||CAT.mode==='featured'?'<button type="button" class="sec" id="catRetry">Tentar novamente</button>':'')+'</div>';
-    if($('catRetry'))$('catRetry').onclick=()=>{if(CAT.mode==='search')searchCatalog();else loadFeatured(true);};
+    el.innerHTML=loading?Array.from({length:4},()=>'<div class="cat-skeleton" aria-hidden="true"></div>').join(''):'<div class="catalog-empty"><p>'+ (CAT.mode==='saved'?'Adicione filmes e séries para assistir depois.':error?esc(error):CAT.mode==='search'?'Experimente outro pedido.':'Nenhum título disponível na seleção agora.')+'</p>'+(error||CAT.mode==='featured'?'<button type="button" class="sec" id="catRetry">Tentar novamente</button>':'')+'</div>';
+    if($('catRetry'))$('catRetry').onclick=()=>{if(CAT.mode==='search')searchCatalog(CAT.voiceRandom);else loadFeatured(true);};
     return;
   }
   el.innerHTML=movies.map(m=>{
     const yes=saved.has(m.id), type=m.type==='series'?'Série':'Filme';
-    return '<article class="cat-card"><button type="button" class="cat-open" data-cat="'+m.id+'"><div class="cat-poster" aria-hidden="true">'+poster(m,'cat-image')+'</div><span class="cat-name">'+esc(m.title)+'</span><span class="cat-year">'+esc(m.year||type)+(m.year?' · '+type:'')+'</span></button><button class="cat-bookmark sec'+(yes?' saved':'')+'" type="button" data-save-cat="'+m.id+'" aria-label="'+(yes?'Remover da lista':'Adicionar à lista')+': '+esc(m.title)+'" aria-pressed="'+yes+'" title="'+(yes?'Remover da lista':'Salvar para depois')+'">'+(yes?'✓':'+')+'</button></article>';
+    return '<article class="cat-card"><button type="button" class="cat-open" data-cat="'+m.id+'"><div class="cat-poster" aria-hidden="true">'+poster(m,'cat-image')+'</div><span class="cat-name">'+esc(m.title)+'</span><span class="cat-year">'+esc([m.year,type,CAT.mode==='search'?m.runtime:''].filter(Boolean).join(' · '))+'</span></button><button class="cat-bookmark sec'+(yes?' saved':'')+'" type="button" data-save-cat="'+m.id+'" aria-label="'+(yes?'Remover da lista':'Adicionar à lista')+': '+esc(m.title)+'" aria-pressed="'+yes+'" title="'+(yes?'Remover da lista':'Salvar para depois')+'">'+(yes?'✓':'+')+'</button></article>';
   }).join('');
   if(CAT.mode==='featured'&&!CAT.genre) window.CineVisual?.startCarousel(el);
 }
@@ -3686,12 +3699,12 @@ async function loadFeatured(force=false) {
   catch(e){CAT.featuredError=e.message;CAT.featuredState='error';}
   finally { if(CAT.mode==='featured')renderCatalog(); }
 }
-async function searchCatalog() {
+async function searchCatalog(random=false) {
   const query=$('catQuery').value.trim(), type=$('catType').value;
   const seq=++CAT.seq;
-  if(query.length<2) { CAT.mode='featured';CAT.searchLoading=false;renderCatalog();if(CAT.featuredState==='idle')loadFeatured();return; }
-  CAT.mode='search';CAT.searchLoading=true; CAT.searchError='';CAT.results=[];renderCatalog();
-  try { const r=await api('GET','/api/movies/search?q='+encodeURIComponent(query)+'&type='+encodeURIComponent(type));if(seq!==CAT.seq)return;CAT.results=Array.isArray(r.results)?r.results:[]; }
+  if(query.length<2&&!random) { CAT.mode='featured';CAT.searchLoading=false; CAT.voiceReply='';CAT.voiceRandom=false;renderCatalog();if(CAT.featuredState==='idle')loadFeatured();return; }
+  CAT.mode='search';CAT.searchLoading=true;CAT.searchError='';CAT.voiceReply='';CAT.voiceRandom=random;CAT.results=[];renderCatalog();
+  try { const r=await api('GET','/api/movies/voice?q='+encodeURIComponent(query)+'&type='+encodeURIComponent(type)+(random?'&random=1':''));if(seq!==CAT.seq)return;CAT.results=Array.isArray(r.movies)?r.movies:[];CAT.voiceReply=r.message||''; }
   catch(e){if(seq===CAT.seq)CAT.searchError=e.message;}
   finally{if(seq===CAT.seq){CAT.searchLoading=false;renderCatalog();}}
 }
@@ -3701,12 +3714,13 @@ async function openCatalogMovie(m) {
     const saved=catalogSaved().some(x=>x.id===movie.id);
     const imdb='https://www.imdb.com/title/tt'+String(movie.id).padStart(7,'0')+'/';
     const trailer='https://www.youtube.com/results?search_query='+encodeURIComponent(movie.title+' '+(movie.year||'')+' trailer oficial');
-    modal('<div class="cat-detail"><div class="cat-detail-poster">'+poster(movie,'cat-image')+'</div><div class="cat-detail-copy"><span class="small">'+esc(movie.type==='series'?'Série':'Filme')+(movie.year?' · '+esc(movie.year):'')+'</span><h3>'+esc(movie.title)+'</h3><div class="cat-detail-tags">'+[movie.genre,movie.runtime,movie.imdb?'IMDb '+movie.imdb+'/10':''].filter(Boolean).map(t=>'<span>'+esc(t)+'</span>').join('')+'</div><p class="cat-plot">'+(loading?'Carregando sinopse…':error?esc(error):movie.plot?esc(movie.plot):'Sinopse indisponível.')+'</p>'+(movie.director?'<p class="small">Direção: '+esc(movie.director)+'</p>':'')+(movie.actors?'<p class="small">Elenco: '+esc(movie.actors)+'</p>':'')+'<div class="cat-detail-actions"><button type="button" id="catDetailSave" class="sec" aria-pressed="'+saved+'">'+(saved?'✓ Na minha lista':'+ Minha lista')+'</button><button type="button" id="catDetailRate" class="sec">Avaliar no Cine Sofá</button><a href="'+esc(trailer)+'" target="_blank" rel="noopener noreferrer" class="catalog-trailer">Buscar trailer no YouTube ↗</a><a href="'+imdb+'" target="_blank" rel="noopener noreferrer" class="catalog-trailer">Ficha IMDb ↗</a></div><p class="small">Sinopse e dados: OMDb (idioma original da base).</p></div></div>');
+    const where='https://www.justwatch.com/br/busca?q='+encodeURIComponent(movie.title);
+    modal('<div class="cat-detail"><div class="cat-detail-poster">'+poster(movie,'cat-image')+'</div><div class="cat-detail-copy"><span class="small">'+esc(movie.type==='series'?'Série':'Filme')+(movie.year?' · '+esc(movie.year):'')+'</span><h3>'+esc(movie.title)+'</h3><div class="cat-detail-tags">'+[movie.genre,movie.runtime,movie.imdb?'IMDb '+movie.imdb+'/10':''].filter(Boolean).map(t=>'<span>'+esc(t)+'</span>').join('')+'</div><p class="cat-plot">'+(loading?'Carregando sinopse…':error?esc(error):movie.plot?esc(movie.plot):'Sinopse indisponível.')+'</p>'+(movie.director?'<p class="small">Direção: '+esc(movie.director)+'</p>':'')+(movie.actors?'<p class="small">Elenco: '+esc(movie.actors)+'</p>':'')+'<div class="cat-detail-actions"><button type="button" id="catDetailSave" class="sec" aria-pressed="'+saved+'">'+(saved?'✓ Na minha lista':'+ Minha lista')+'</button><button type="button" id="catDetailRate" class="sec">Avaliar no Cine Sofá</button><a href="'+esc(trailer)+'" target="_blank" rel="noopener noreferrer" class="catalog-trailer">Buscar trailer no YouTube ↗</a><a href="'+esc(where)+'" target="_blank" rel="noopener noreferrer" class="catalog-trailer">Onde assistir · JustWatch ↗</a><a href="'+imdb+'" target="_blank" rel="noopener noreferrer" class="catalog-trailer">Ficha IMDb ↗</a></div><p class="small">Sinopse e dados: OMDb (idioma original da base).</p></div></div>');
     $('catDetailSave').onclick=()=>toggleCatalogSaved(movie);$('catDetailRate').onclick=()=>openRate('',movie);
   };
   draw(m,true);
   const marker=$('catDetailSave'), originalId=m.id;
-  try { const r=await api('GET','/api/movies/details/'+originalId); if($('catDetailSave')===marker && !$('modal').classList.contains('hide') && (AUTH.user?.id||0)===account) draw({...m,...r.movie}); }
+  try { const r=await api('GET','/api/movies/details/'+originalId); if($('catDetailSave')===marker && !$('modal').classList.contains('hide') && (AUTH.user?.id||0)===account) draw({...m,...r.movie,title:m.title}); }
   catch(e){ if($('catDetailSave')===marker && !$('modal').classList.contains('hide')) draw(m,false,e.message); }
 }
 $('catGrid').onclick=e=>{
@@ -3717,6 +3731,9 @@ $('catGrid').onclick=e=>{
 };
 $('catGenres').onclick=e=>{const b=e.target.closest('[data-genre]');if(b){CAT.genre=b.dataset.genre;renderCatalog();}};
 $('catForm').onsubmit=e=>{e.preventDefault();searchCatalog();};
+$('catRandom').onclick=()=>searchCatalog(true);
+$('catReset').onclick=()=>{$('catQuery').value='';CAT.genre='';searchCatalog();};
+document.querySelectorAll('[data-voice-prompt]').forEach(b=>b.onclick=()=>{$('catQuery').value=b.dataset.voicePrompt;$('catType').value='all';searchCatalog();});
 $('catType').onchange=()=>{if($('catQuery').value.trim().length>=2)searchCatalog();};
 $('catQuery').oninput=()=>{if(!$('catQuery').value.trim()&&CAT.mode==='search')searchCatalog();};
 $('catSaved').onclick=()=>{if(CAT.mode==='saved'){CAT.mode=CAT.savedFrom;}else{CAT.savedFrom=CAT.mode;CAT.mode='saved';}renderCatalog();if(CAT.mode==='featured'&&CAT.featuredState==='idle')loadFeatured();};

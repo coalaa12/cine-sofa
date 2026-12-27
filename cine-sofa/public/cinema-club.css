@@ -540,3 +540,30 @@ html:is(:not([data-theme]),[data-theme=""]) :is(#room,.mbox:has(.profile-view,.c
   #lobby #nav .navr{gap:3px}
   #lobby #nav .logo{font-size:1rem}
 }
+
+/* La Voice — one search and recommendation surface, also used by room voting. */
+#lobby .voice-heading{display:flex;align-items:center;gap:9px}
+.voice-mark{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:10px;color:var(--lamp);background:color-mix(in srgb,var(--lamp) 12%,var(--panel));border:1px solid color-mix(in srgb,var(--lamp) 36%,var(--line))}
+#lobby .voice-panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin:12px 0 16px;min-width:0}
+#lobby .voice-panel .catalog-search{margin:0 0 12px}
+.voice-prompts{display:flex;gap:7px;flex-wrap:wrap}
+.voice-prompts button{font-size:.82rem;min-height:36px;border-radius:7px;padding:7px 11px;text-align:left;white-space:normal}
+.voice-prompts .voice-random{color:var(--lamp);border-color:color-mix(in srgb,var(--lamp) 43%,var(--line))}
+.voice-response{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:12px;margin-top:12px;border-top:1px solid var(--line)}
+.voice-response p,.voice-room-reply{margin:0;color:var(--ink);font-size:.88rem;line-height:1.5;overflow-wrap:anywhere}
+.voice-response button{flex-shrink:0;font-size:.8rem}
+.voice-room-form{display:flex;gap:8px;margin:12px 0;align-items:stretch}
+.voice-room-form input{min-width:0;flex:1}
+.voice-room-form :is(input,button){min-height:44px}
+.voice-room-reply{margin:12px 0}
+.voice-room-result{display:flex;align-items:center;gap:10px;text-align:left}
+.voice-room-result span{flex:1;min-width:0;overflow-wrap:anywhere}
+.voice-room-result button{flex-shrink:0;min-height:40px}
+@media(max-width:600px){
+ #lobby .voice-panel{padding:12px}
+ .voice-response{align-items:flex-start;flex-direction:column;gap:8px}
+ .voice-prompts button{min-height:40px}
+ .voice-room-form{flex-wrap:wrap}
+ .voice-room-form input{flex:1 1 100%}
+ .voice-room-form button{width:100%}
+}
