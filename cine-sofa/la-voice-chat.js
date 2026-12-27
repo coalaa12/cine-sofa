@@ -39,6 +39,7 @@ function classify(prompt){
   if(/^enquete\b/.test(p)){const parts=raw.replace(/^enquete\s*:?\s*/i,'').split('|').map(x=>x.trim()).filter(Boolean);return {kind:'poll',question:parts[0]||'',options:parts.slice(1,7)};}
   if(/^(memoria|lembra|o que recomendamos|qual foi a sugestao)\b/.test(p))return {kind:'memory'};
   if(/\b(suporte|problema|compartilhamento|tela|sincronizar|microfone|som|como usar|como crio|como entro)\b/.test(p)&&! /\b(filme|serie|recomend|sinopse)\b/.test(p))return {kind:'support'};
+  if(/^(sinopse(?: de| do filme| da serie)?|onde (?:assistir|ver))[!?.,\s]*$/.test(p))return {kind:'missingTitle',command:p.startsWith('sinopse')?'sinopse de':'onde assistir'};
   const synopsis=raw.match(/^(?:(?:qual (?:é|e) a|quero a|me diga a)\s+)?(?:sinopse|premissa|sobre o que é)\s+(?:de\s+|do filme\s+|da série\s+)?(.+)/i);
   if(synopsis)return {kind:'synopsis',title:synopsis[1].trim().replace(/[?]+$/,'')};
   const where=raw.match(/^(?:onde (?:eu )?(?:posso )?assistir|onde ver)\s+(.+)/i);

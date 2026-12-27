@@ -1293,11 +1293,12 @@ async function handleVoiceChat(s,r,m,replyIsBot){
     else if(a.kind==='hello')answer=voiceChat.greeting(config.personality);
     else if(a.kind==='joke')answer=voiceChat.JOKES[Math.floor(Math.random()*voiceChat.JOKES.length)];
     else if(a.kind==='fact')answer=voiceChat.FACTS[Math.floor(Math.random()*voiceChat.FACTS.length)];
-    else if(a.kind==='recommend'){const picks=voiceChat.recommendation(a.query);if(picks.length){r.laVoiceMemory=picks.map(x=>x.title);answer='Minha seleção para a sessão: '+picks.map(x=>x.title+(x.year?' ('+x.year+')':'')).join(' • ')+'. Vocês podem votar pelo botão La Voice nas ferramentas da sala.';}else answer='Não encontrei algo na minha seleção. Tente me pedir um gênero, como terror, comédia ou ficção científica.';}
+    else if(a.kind==='recommend'){const picks=voiceChat.recommendation(a.query);if(picks.length){r.laVoiceMemory=picks.map(x=>x.title);answer='Minha seleção para a sessão: '+picks.map(x=>x.title+(x.year?' ('+x.year+')':'')).join(' • ')+'. Vocês podem votar em Diversão > Sugestões da La Voice.';}else answer='Não encontrei algo na minha seleção. Tente me pedir um gênero, como terror, comédia ou ficção científica.';}
     else if(a.kind==='memory')answer=r.laVoiceMemory?.length?'Nossa última seleção foi: '+r.laVoiceMemory.join(' • ')+'.':'Ainda não fiz uma seleção nesta sessão.';
+    else if(a.kind==='missingTitle')answer='Qual é o nome do filme ou da série? Digite @LaVoice '+a.command+' seguido do título.';
     else if(a.kind==='where')answer='Procure a disponibilidade legal de '+a.title+' na sua região: https://www.justwatch.com/br/busca?q='+encodeURIComponent(a.title);
     else if(a.kind==='synopsis')answer=await voiceSynopsis(a.title);
-    else if(a.kind==='support')answer='Para compartilhar a tela, use Tela > Compartilhar e escolha uma aba, janela ou tela. Se travar, pare e tente novamente; confira permissões de áudio/tela. Para assistir por link, use Assistir. Para votar, abra La Voice nas ferramentas.';
+    else if(a.kind==='support')answer='Para compartilhar a tela, use Assistir > Compartilhar tela e escolha uma aba, janela ou tela. Se travar, pare e tente novamente; confira permissões de áudio/tela. Para assistir por link, use Assistir. Para votar, use Diversão > Sugestões da La Voice.';
     else if(['quiz','reveal','count','break','poll'].includes(a.kind)){
       if(!isMod(r,s.id))answer='Para não interromper a sessão, essa ação precisa do anfitrião ou co-anfitrião.';
       else if(a.kind==='quiz'){
@@ -1395,6 +1396,17 @@ io.on('connection', s => {
     const audio=await voiceFish.synthesize(text,voiceState(r).personality);
     if(!audio||!s.connected||s.room!==room||rooms[room]!==r||!voiceFish.allowed(r,s)||voiceFish.sourceText(r,s,value)!==text)return ack({ok:false});
     ack({ok:true,audio});
+  });
+  // Explicit, per-participant authorization. Only the host can enable the room's AI.
+  s.on('la-voice-access',(value,ack)=>{
+    const r=rooms[s.room],reply=typeof ack==='function'?ack:()=>{};
+    if(!r||typeof value!=='boolean'||!limit(s,'voice-consent',8,60000))return reply({ok:false});
+    const state=voiceState(r);
+    if(value&&(!state.enabled||!state.aiAvailable||(!state.ai&&r.host!==s.id)))return reply({ok:false});
+    if(value&&!state.ai){r.laVoice=voiceChat.settings({...state,ai:true},true);io.to(s.room).emit('la-voice-state',voiceState(r));}
+    s.laVoiceConsent=value;
+    if(!value)s.laVoiceHistory=[];
+    reply({ok:true,consent:s.laVoiceConsent,state:voiceState(r)});
   });
   s.on('la-voice-consent',(value,ack)=>{
     const r=rooms[s.room],reply=typeof ack==='function'?ack:()=>{};

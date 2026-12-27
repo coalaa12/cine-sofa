@@ -834,7 +834,7 @@ input[type=date],input[type=time]{color-scheme:dark}
 <link rel="stylesheet" href="/vendor/swiper-14.5.0.css">
 <link rel="stylesheet" href="/visual-effects.css?v=9">
 <link rel="stylesheet" href="/lobby.css?v=studio-6">
-<link rel="stylesheet" href="/cinema-club.css?v=19">
+<link rel="stylesheet" href="/cinema-club.css?v=20">
 </head>
 <body>
 <div id="bgphoto" aria-hidden="true"></div><div id="bgveil" aria-hidden="true"></div>
@@ -977,7 +977,7 @@ input[type=date],input[type=time]{color-scheme:dark}
       <details id="roomPassOptions" class="room-pass-options"><summary>Senha da sala (opcional)</summary><label class="fld"><span class="inp"><input type="password" id="roomPass" maxlength="30" autocomplete="off" placeholder="Digite a senha da sala" aria-label="Senha opcional da sala"></span></label><small>Use uma senha exclusiva da sala. Não use a senha da sua conta.</small></details>
       <div class="row">
         <button id="enter"><i data-ic="arrow"></i> Entrar na sala</button>
-        <button id="create" class="sec"><i data-ic="plus"></i> Criar sala nova</button>
+        <button id="create" class="sec"><i data-ic="plus"></i> Criar sala</button>
       </div>
       <p id="rdEntryHint" class="entry-hint">Peça o código a quem criou a sala.</p>
       </div>
@@ -1078,16 +1078,16 @@ input[type=date],input[type=time]{color-scheme:dark}
       <h4 class="tg">Como vocês vão assistir?</h4>
       <div class="tr tiles">
         <button id="bLink" class="tile" data-hint="YouTube, Vimeo, Twitch, Kick, vídeo direto ou Jellyfin"><i data-ic="link"></i> Colar link</button>
-        <button id="bFile" class="sec tile" data-hint="Cada um escolhe o mesmo arquivo"><i data-ic="folder"></i> Arquivo do PC</button>
-        <button id="bCast" class="sec tile" data-hint="Só você precisa ter o filme"><i data-ic="cast"></i> Transmitir arquivo</button>
-        <button id="bShare" class="sec tile" data-hint="Mostra sua tela e o som"><i data-ic="screen"></i> Compartilhar tela</button>
+        <button id="bFile" class="sec tile" data-hint="Cada pessoa precisa ter o mesmo vídeo"><i data-ic="folder"></i> Arquivo compartilhado</button>
+        <button id="bCast" class="sec tile" data-hint="Só você precisa ter o vídeo"><i data-ic="cast"></i> Transmitir meu arquivo</button>
+        <button id="bShare" class="sec tile" data-hint="Mostre uma aba, janela ou tela"><i data-ic="screen"></i> Compartilhar tela</button>
       </div>
       <h4 class="tg">Fila de filmes</h4>
       <div class="tr">
         <button id="bQAdd" class="sec">➕ Adicionar à fila</button>
         <button id="bQNext" class="sec">⏭ Tocar o mais votado</button>
       </div>
-      <h4 class="tg">Ajustes do vídeo</h4>
+      <details class="room-advanced"><summary>Ajustes do vídeo</summary>
       <div class="tr">
         <button id="bSync" class="sec">🔄 Sincronizar todos comigo</button>
         <button id="bSrt" class="sec" title="A legenda vale para todos na sala">💬 Legenda para todos (.srt)</button>
@@ -1097,15 +1097,15 @@ input[type=date],input[type=time]{color-scheme:dark}
         <input type="range" id="playerVolume" min="0" max="100" value="100" aria-label="Volume do vídeo">
         <button type="button" id="playerMute" class="sec" aria-pressed="false"><i data-ic="volume"></i><span>Silenciar</span></button>
         <button type="button" class="sec" id="connectionDetails"><i data-ic="sync"></i> Diagnóstico</button>
-      </div>
+      </div></details>
     </div>
     <div class="tools hide" data-g="sala">
       <h4 class="tg">Começar juntos</h4>
       <div class="tr">
         <button id="bCount" class="sec tile" data-hint="Para Netflix, Prime… todos dão play juntos">⏱ Contagem manual (vídeo externo)</button>
         <button id="bSchedRoom" class="sec">📅 Agendar sessão</button>
-        <button id="bBreak" class="sec">☕ Intervalo</button>
-        <button id="bGo" class="sec" title="Todos pausam, aparece 3-2-1 e o play é dado junto">🎬 Contagem 3-2-1</button>
+        <button id="bBreak" class="sec consolidated-control">☕ Intervalo</button>
+        <button id="bGo" class="sec consolidated-control" title="Todos pausam, aparece 3-2-1 e o play é dado junto">🎬 Contagem 3-2-1</button>
         <button id="bNotif" class="sec" title="Avisa quando alguém entra ou escreve com a aba em segundo plano">🔔 Avisos: desligados</button>
       </div>
       <h4 class="tg">Conversa por voz</h4>
@@ -1115,19 +1115,19 @@ input[type=date],input[type=time]{color-scheme:dark}
         <button id="bCam" class="sec" title="Sua carinha aparece em uma bolinha sobre o vídeo para quem estiver no áudio">📷 Câmera: desligada</button>
       </div>
       <div class="player-preferences voice-preferences"><label for="voiceVolume">Volume da conversa <output id="voiceVolumeValue">100%</output></label><input type="range" id="voiceVolume" min="0" max="100" value="100" aria-label="Volume da conversa"><button type="button" id="voiceMute" class="sec" aria-pressed="false"><i data-ic="volume"></i><span>Silenciar conversa</span></button></div>
-      <h4 class="tg">Controle da sala</h4>
+      <details class="room-advanced"><summary>Configurações da sala</summary>
       <div class="tr"><button type="button" id="bRoomInfo" class="sec hide">Personalizar sala</button></div>
       <div class="tr">
         <button id="bLock" class="sec hide">Só eu controlo</button>
         <button id="bBans" class="sec hide">🚫 Banidos</button>
         <button id="bPublic" class="sec hide" title="Mostra o código da sala e o filme na página inicial, para qualquer pessoa entrar">🌐 Sala pública: desligada</button>
         <button id="bRecap" class="sec hide">📋 Resumo da noite</button>
-      </div>
+      </div></details>
     </div>
     <div class="tools hide" data-g="votos">
       <h4 class="tg">Escolham juntos</h4>
       <div class="tr">
-        <button id="bSug" class="sec">La Voice</button>
+        <button id="bSug" class="sec">Sugestões da La Voice</button>
         <button id="bRoul" class="sec" title="Sorteia entre os filmes sugeridos">🎰 Roleta: o que assistir</button>
         <button id="bQuick" class="sec">📊 Enquete rápida</button>
       </div>
@@ -1140,10 +1140,10 @@ input[type=date],input[type=time]{color-scheme:dark}
     <div class="tools hide" data-g="tela">
       <h4 class="tg">Modo de exibição</h4>
       <div class="tr">
-        <button id="bCine" class="sec">🍿 Modo cinema</button>
+        <button id="bCine" class="sec consolidated-control">🍿 Modo cinema</button>
         <button id="bPip" class="sec" title="Deixa o vídeo numa janelinha por cima de outros apps">🪟 Mini janela</button>
         <button id="bHist2" class="sec">Histórico de filmes</button>
-        <button id="bFull" class="sec">⛶ Tela cheia</button>
+        <button id="bFull" class="sec consolidated-control">⛶ Tela cheia</button>
         <button id="bOv" class="sec">💭 Chat no vídeo</button>
       </div>
       <h4 class="tg">Visual</h4>
@@ -1175,7 +1175,7 @@ input[type=date],input[type=time]{color-scheme:dark}
     <input id="srt" type="file" aria-hidden="true" tabindex="-1" accept=".srt,.vtt" class="hide">
   </section>
   <aside aria-label="Chat e pessoas">
-    <div class="chat-heading"><h2><i data-ic="chat"></i> Chat da sala</h2><button type="button" class="sec voice-chat-trigger" id="chatLaVoice" aria-label="Abrir assistente La Voice" aria-expanded="false" aria-controls="voiceChatPopup" title="La Voice"><span class="voice-chat-avatar"><img src="/la-voice-avatar.webp" alt="" width="32" height="32" decoding="async"></span></button><button type="button" id="rdPeopleToggle" class="sec" title="Recolher lista de pessoas" aria-label="Recolher lista de pessoas" aria-expanded="true" aria-controls="who"><i data-ic="user"></i></button><button type="button" id="expandChat" class="sec mobile-chat-only" aria-pressed="false" aria-label="Ampliar chat" title="Ampliar chat"><i data-ic="chat"></i><span>Ampliar</span></button><button type="button" id="rdVoice" class="sec" aria-label="Entrar no áudio"><i data-ic="headphones"></i><span>Entrar no áudio</span></button></div>
+    <div class="chat-heading"><h2><i data-ic="chat"></i> Chat</h2><button type="button" class="sec voice-chat-trigger" id="chatLaVoice" aria-label="Abrir assistente La Voice" aria-expanded="false" aria-controls="voiceChatPopup" title="La Voice"><span class="voice-chat-avatar"><img src="/la-voice-avatar.webp" alt="" width="32" height="32" decoding="async"></span><span class="voice-trigger-label">La Voice</span></button><button type="button" id="rdPeopleToggle" class="sec" title="Recolher lista de pessoas" aria-label="Recolher lista de pessoas" aria-expanded="true" aria-controls="who"><i data-ic="user"></i></button><button type="button" id="expandChat" class="sec mobile-chat-only" aria-pressed="false" aria-label="Ampliar chat" title="Ampliar chat"><i data-ic="chat"></i><span>Ampliar</span></button><button type="button" id="rdVoice" class="sec" aria-label="Entrar no áudio"><i data-ic="headphones"></i><span>Entrar no áudio</span></button></div>
     <section id="voiceChatPopup" class="hide voice-chat-popup" role="dialog" aria-label="La Voice" aria-modal="false"><div class="voice-popup-head"><span class="voice-chat-avatar"><img src="/la-voice-avatar.webp" alt="" width="32" height="32"></span><div><b>La Voice</b><small id="voiceBotStatus">Assistente do chat</small></div><button type="button" class="sec" id="voicePopupClose" aria-label="Fechar La Voice">✕</button></div><div id="voicePopupBody"></div></section>
     <div id="who"></div>
     <div id="log" aria-live="polite"></div><button id="jump" class="hide" type="button">↓ Novas mensagens</button>
@@ -1350,9 +1350,9 @@ function speakLaVoice(m){
   try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(m.text||'').replace(/https?:\/\/\S+/g,'').slice(0,500));u.voice=voice;u.lang=voice.lang;u.rate=laVoiceState.personality==='lesado'?.84:1;u.pitch=laVoiceState.personality==='lesado'?.88:1;speechSynthesis.speak(u);}catch(_){}
 }
 const VOICE_COMMANDS=[
-  {label:'Recomendar filme',cmd:'recomenda um filme de suspense',desc:'Encontre filmes ou séries por gênero'},
-  {label:'Sinopse',cmd:'sinopse de Matrix',desc:'Conheça a história de um título'},
-  {label:'Onde assistir',cmd:'onde assistir Matrix',desc:'Consulte a disponibilidade legal'},
+  {label:'Recomendar filme',cmd:'recomenda um filme',desc:'Encontre filmes ou séries por gênero'},
+  {label:'Sinopse',cmd:'sinopse de ',desc:'Conheça a história de um título'},
+  {label:'Onde assistir',cmd:'onde assistir ',desc:'Consulte a disponibilidade legal'},
   {label:'Piada',cmd:'piada',desc:'Uma piada para animar a sala'},
   {label:'Curiosidade',cmd:'curiosidade',desc:'Uma curiosidade sobre cinema'},
   {label:'Quiz',cmd:'quiz',desc:'Abra um quiz com pontuação',mod:true},
@@ -1377,18 +1377,25 @@ function toggleVoicePopup(){
 function openLaVoiceChat(){
   const host=sock.id===hostId,st=laVoiceState,checked=b=>b?' checked':'';
   const personality=[['amigavel','Amigável'],['engracada','Engraçada'],['sarcastica','Sarcástica leve'],['cinefila','Cinéfila'],['lesado','Modo Lesado']];
-  const commands=[{label:'Chamar no chat',cmd:''},...voiceCommands()];
+  const commands=voiceCommands(), primary=commands.filter(c=>['Recomendar filme','Piada'].includes(c.label)), extra=commands.filter(c=>!primary.includes(c));
+  const commandButtons=list=>list.map(({label,cmd})=>'<button type="button" class="sec" data-voice-command="'+esc(cmd)+'">'+esc(label)+'</button>').join('');
   $('voicePopupBody').innerHTML='<div class="voice-chat-dialog">'+
-    (st.enabled?'<div class="voice-chat-commands" aria-label="Comandos da La Voice">'+commands.map(({label,cmd})=>'<button type="button" class="sec" data-voice-command="'+esc(cmd)+'">'+esc(label)+'</button>').join('')+'</div><p class="small">Ela responde a @LaVoice ou a uma resposta direta à mensagem dela. Os comandos de sessão reutilizam os controles do anfitrião.</p>':'')+
-    (st.enabled&&st.voice?'<label class="voice-setting"><span><b>Ouvir a La Voice neste aparelho</b><small>Voz local do navegador, quando disponível.</small></span><input type="checkbox" id="voiceLocalSpeak"'+checked(laVoiceSpeak)+'></label>':'')+
-    (host?'<div class="voice-fish-panel"><b>Voz Diogo · teste privado</b><small>'+(!st.fishAvailable?'Aguardando a configuração da API Fish Audio.':!fishAllowed()?'Use uma sala privada protegida por senha, com a voz permitida.':'Português de Portugal. Modelo gratuito de teste, sem áudio automático.')+'</small>'+(fishAllowed()?'<button type="button" class="sec" id="voiceFishPreview">▶ Testar voz Diogo</button>':'')+'</div>':'')+
-    (st.enabled&&st.ai?'<label class="voice-setting"><span><b>Autorizar conversa por IA</b><small>Tenho 18 anos ou mais e autorizo enviar meus pedidos dirigidos à La Voice e o contexto da minha conversa com ela nesta sessão à Groq. Não envie dados pessoais. Mensagens comuns não são enviadas.</small></span><input type="checkbox" id="voiceAiConsent"'+checked(laVoiceConsent)+'></label>':'')+
+    (st.enabled?'<button type="button" class="voice-chat-primary" data-voice-command="">Conversar no chat</button><div class="voice-chat-commands" aria-label="Atalhos da La Voice">'+commandButtons(primary)+'</div><p class="small">Digite @LaVoice ou responda à mensagem dela.</p><details class="voice-extra"><summary>Mais comandos</summary><div class="voice-chat-commands">'+commandButtons(extra)+'</div></details>':'<p class="small">A assistente está desativada nesta sala.</p>')+
+    (st.enabled&&(st.ai||host&&st.aiAvailable)?'<section class="voice-ai-card"><b>'+ (laVoiceConsent?'Conversa por IA ativa':st.ai?'Conversar com IA':'Ativar conversa por IA')+'</b>'+ (laVoiceConsent?'<small>Seus pedidos à La Voice podem ser respondidos pela Groq.</small><button type="button" class="sec" id="voiceAiAction">Revogar minha autorização</button>':'<small>Tenho 18 anos ou mais e autorizo enviar meus pedidos à La Voice e o contexto da minha conversa com ela nesta sessão à Groq. Mensagens comuns não são enviadas. Não envie dados pessoais.</small><button type="button" id="voiceAiAction">'+(st.ai?'Autorizar IA nesta sessão':'Ativar e autorizar IA')+'</button>')+'</section>':st.enabled?'<p class="small">Comandos locais disponíveis'+(!host?' · IA pode ser ativada pelo anfitrião.':'.')+'</p>':'')+
+    (st.enabled&&st.voice||host?'<details class="voice-extra"><summary>Áudio e voz</summary>'+
+    (st.enabled&&st.voice?'<label class="voice-setting"><span><b>Ouvir respostas neste aparelho</b><small>Voz local do navegador, quando disponível.</small></span><input type="checkbox" id="voiceLocalSpeak"'+checked(laVoiceSpeak)+'></label>':'')+
+    (host?'<div class="voice-fish-panel"><b>Voz Diogo · teste privado</b><small>'+(!st.fishAvailable?'API Fish Audio não configurada.':!fishAllowed()?'Disponível em sala privada com senha e voz permitida.':'Português de Portugal. Modelo gratuito de teste, sem áudio automático.')+'</small>'+(fishAllowed()?'<button type="button" class="sec" id="voiceFishPreview">▶ Testar voz Diogo</button>':'')+'</div>':'')+'</details>':'')+
     (host?'<details class="voice-host-settings"><summary>Configurações da sala</summary><label class="voice-setting"><span>Assistente habilitada</span><input type="checkbox" id="voiceHostEnabled"'+checked(st.enabled)+'></label><label class="voice-setting"><span>Interações espontâneas ocasionais</span><input type="checkbox" id="voiceHostSpontaneous"'+checked(st.spontaneous)+'></label><label class="voice-setting"><span>Permitir voz local</span><input type="checkbox" id="voiceHostSpeech"'+checked(st.voice)+'></label><label class="voice-setting"><span>Alertar anfitrião sobre mensagens repetidas</span><input type="checkbox" id="voiceHostMod"'+checked(st.moderation)+'></label><label class="voice-setting"><span>IA conversacional'+(!st.aiAvailable?' (aguardando chave gratuita)':'')+'</span><input type="checkbox" id="voiceHostAI"'+checked(st.ai)+(st.aiAvailable?'':' disabled')+'></label><label class="voice-setting"><span>Personalidade</span><select id="voiceHostPersonality">'+personality.map(([v,label])=>'<option value="'+v+'"'+(st.personality===v?' selected':'')+'>'+label+'</option>').join('')+'</select></label><button type="button" id="voiceHostSave">Salvar configurações</button></details>':'')+'</div>';
   $('voiceChatPopup').classList.remove('hide');$('chatLaVoice').setAttribute('aria-expanded','true');$('voicePopupClose').focus({preventScroll:true});
-  $('voicePopupBody').querySelectorAll('[data-voice-command]').forEach(b=>b.onclick=()=>{const field=$('msg');if(field.value.trim()&&!/^@la[ _-]?voice/i.test(field.value))return toast('Envie ou apague sua mensagem atual antes de inserir o comando.');field.value='@LaVoice'+(b.dataset.voiceCommand?' '+b.dataset.voiceCommand:'');closeVoicePopup(false);field.focus();field.setSelectionRange(field.value.length,field.value.length);hideMentions();});
+  $('voicePopupBody').querySelectorAll('[data-voice-command]').forEach(b=>b.onclick=()=>{const field=$('msg');if(field.value.trim()&&!/^@la[ _-]?voice/i.test(field.value))return toast('Envie ou apague sua mensagem atual antes de inserir o comando.');field.value='@LaVoice '+b.dataset.voiceCommand;closeVoicePopup(false);field.focus();field.setSelectionRange(field.value.length,field.value.length);hideMentions();});
   if($('voiceFishPreview'))$('voiceFishPreview').onclick=e=>playFishVoice(e.currentTarget,'preview');
   if($('voiceLocalSpeak'))$('voiceLocalSpeak').onchange=e=>{if(e.target.checked&&!localVoiceForBot()){e.target.checked=false;laVoiceSpeak=false;return toast('Nenhuma voz em português disponível localmente neste navegador.');}laVoiceSpeak=e.target.checked;if(!laVoiceSpeak&&'speechSynthesis' in window)speechSynthesis.cancel();};
-  if($('voiceAiConsent'))$('voiceAiConsent').onchange=e=>{const box=e.target;box.disabled=true;sock.timeout(6000).emit('la-voice-consent',box.checked,(err,r)=>{if(err||!r?.ok){box.checked=laVoiceConsent;toast('Não consegui atualizar sua autorização.');}else{laVoiceConsent=!!r.consent;box.checked=laVoiceConsent;}box.disabled=false;});};
+  if($('voiceAiAction'))$('voiceAiAction').onclick=e=>{const b=e.currentTarget,authorize=!laVoiceConsent,roomAtClick=room,connectionAtClick=sock.id;b.disabled=true;
+    sock.timeout(6000).emit('la-voice-access',authorize,(err,r)=>{if(err||!r?.ok){b.disabled=false;return toast('Não consegui atualizar sua autorização.');}if(!roomAtClick||roomAtClick!==room||connectionAtClick!==sock.id||!roomReady)return;
+      setLaVoiceState(r.state);laVoiceConsent=!!r.consent&&laVoiceState.enabled&&laVoiceState.ai;
+      toast(laVoiceConsent?'IA autorizada. Envie @LaVoice e sua pergunta.':'Sua autorização de IA foi revogada.');
+      if(laVoiceConsent){const field=$('msg');if(!field.value.trim())field.value='@LaVoice ';field.focus();field.setSelectionRange(field.value.length,field.value.length);}
+    });};
   if($('voiceHostSave'))$('voiceHostSave').onclick=()=>{const b=$('voiceHostSave');b.disabled=true;sock.timeout(6000).emit('la-voice-config',{enabled:$('voiceHostEnabled').checked,spontaneous:$('voiceHostSpontaneous').checked,voice:$('voiceHostSpeech').checked,moderation:$('voiceHostMod').checked,ai:$('voiceHostAI').checked,personality:$('voiceHostPersonality').value},(err,r)=>{if(err||!r?.ok){b.disabled=false;return toast('Não consegui salvar as configurações.');}setLaVoiceState(r.state);if($('voiceHostSave')===b)closeVoicePopup();toast('Configurações da La Voice salvas.');});};
 }
 $('chatLaVoice').onclick=toggleVoicePopup;
@@ -1753,7 +1760,7 @@ function findMentions(){
   const botMatch=laVoiceState.enabled&&('lavoice'.startsWith(query.replace(/[\s_-]/g,''))||!!botQuery);
   const commandQuery=botQuery?botQuery[1]||'':'';
   const members=Object.values(users).filter(name=>name!==myName()&&mentionNorm(name).startsWith(query)).slice(0,6).map(name=>({label:'@'+name,insert:'@'+name+' ',group:'Membros',person:true}));
-  const bot=botMatch&&!commandQuery?[{label:'@LaVoice',insert:'@LaVoice',group:'Assistente',bot:true,desc:'Enviar uma apresentação no chat'}]:[];
+  const bot=botMatch&&!commandQuery?[{label:'@LaVoice',insert:'@LaVoice ',group:'Assistente',bot:true,desc:'Chame a assistente ou escreva sua pergunta'}]:[];
   const commands=botMatch?voiceCommands().filter(c=>!commandQuery||mentionNorm(c.cmd).startsWith(commandQuery)||mentionNorm(c.label).startsWith(commandQuery)).map(c=>({label:'@LaVoice '+c.label.toLocaleLowerCase('pt-BR'),desc:c.desc,insert:'@LaVoice '+c.cmd,group:'Comandos da La Voice',command:true})):[];
   mentionItems=[...bot,...members,...commands];
   if(!mentionItems.length)return hideMentions();
@@ -5101,7 +5108,7 @@ function stopShare(){
     $('rdCreateMode').classList.toggle('on', create);
     $('rdJoinMode').setAttribute('aria-pressed', String(!create));
     $('rdCreateMode').setAttribute('aria-pressed', String(create));
-    $('rdEntryHint').textContent = create ? 'O Cine Sofá gera um código e você pode compartilhar o convite.' : 'Use o código compartilhado por quem criou a sala.';
+    $('rdEntryHint').textContent = create ? 'Crie a sala e envie o convite aos amigos.' : 'Use o código compartilhado por quem criou a sala.';
   };
   $('rdJoinMode').onclick = () => { chooseEntry(false); $('code').focus(); };
   for (const id of ['name','code','roomPass']) $(id).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); (entry.classList.contains('create-mode') ? $('create') : $('enter')).click(); } });
@@ -5111,7 +5118,8 @@ function stopShare(){
   const openEntry = () => $('lobby').classList.add('entry-open');
   $('lobby').addEventListener('click', e => { if (e.target.closest('[data-go]')) { openEntry(); chooseEntry(false); } }, true);
   // Links de convite precisam mostrar o formulário mesmo no celular.
-  if (new URLSearchParams(location.search).has('sala')) openEntry();
+  if (new URLSearchParams(location.search).has('sala')) { openEntry(); chooseEntry(false); }
+  else chooseEntry(!$('code').value);
   const updateLobbyNav = () => {
     const hash=location.hash;
     for(const nav of document.querySelectorAll('.side-rail a.rail-link,#rdHome')){const active=nav.id==='rdHome'?!['#catalog','#clubs'].includes(hash):nav.getAttribute('href')===hash;if(active)nav.setAttribute('aria-current','location');else nav.removeAttribute('aria-current');}
@@ -5124,7 +5132,7 @@ function stopShare(){
     entry.scrollIntoView({block:'center', behavior:RM()?'auto':'smooth'});
     ($('name').value && !create ? $('code') : ($('name').readOnly && create ? $('create') : $('name'))).focus({preventScroll:true});
   };
-  $('rdMobileEntry').onclick = () => focusEntry(false);
+  $('rdMobileEntry').onclick = () => focusEntry(!$('code').value);
   $('rdHome').onclick = goHome;
   $('rdHistory').onclick = () => $('bHist').click();
   $('rdAppearance').onclick = () => $('bLook').click();

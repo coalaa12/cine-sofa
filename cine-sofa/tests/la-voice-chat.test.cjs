@@ -13,3 +13,5 @@ test('local repeated-message alert is bounded and does not alert for ordinary ch
 test('external AI is disabled by default and not contacted without explicit configuration',async()=>{
  const old=process.env.LA_VOICE_AI_ENABLED;delete process.env.LA_VOICE_AI_ENABLED;assert.equal(ai.available(),false);assert.equal(await ai.answer('oi',[],'amigavel'),null);if(old!==undefined)process.env.LA_VOICE_AI_ENABLED=old;
 });
+
+test('editable title commands ask for a title instead of making a bad search',()=>{assert.deepEqual(b.classify('sinopse de '),{kind:'missingTitle',command:'sinopse de'});assert.deepEqual(b.classify('onde assistir '),{kind:'missingTitle',command:'onde assistir'});assert.equal(b.classify('sinopse de Matrix').title,'Matrix');assert.equal(b.classify('onde assistir Matrix').title,'Matrix');});
