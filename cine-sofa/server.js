@@ -11,6 +11,8 @@ const { logger,report,quality }=require('./observability');
 const {createPush}=require('./push-service');
 const playerSources=require('./public/player-sources');
 const laVoice=require('./la-voice');
+const voiceChat=require('./la-voice-chat');
+const voiceAI=require('./la-voice-ai');
 const {enrichMovieCovers}=require('./catalog-covers');
 const JELLYFIN_BASE=playerSources.base(process.env.JELLYFIN_BASE_URL||'');
 const { Server } = require('socket.io');
@@ -372,6 +374,7 @@ app.get('/api/public-rooms', (req, res) => {
 /* ---------- validacao ---------- */
 const cleanName = n => String(n || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 24) || 'Visitante';
 function uniqueName(room, n) {
+  if(/^la[ _-]?voice$/i.test(n))n=n.slice(0,20)+' (user)';
   const taken = new Set(users(room).map(u => u.name.toLowerCase()));
   let c = n, i = 2; while (taken.has(c.toLowerCase())) c = n.slice(0, 20) + ' (' + i++ + ')';
   return c;
@@ -1223,6 +1226,107 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
     next();
   });
 
+/* ---------- La Voice: explicit room assistant, never a real participant ---------- */
+function voiceState(r){
+  const config=voiceChat.settings(r.laVoice,voiceAI.available());
+  return {...config,aiAvailable:voiceAI.available()};
+}
+function botSay(r,room,text,question=null,ai=false){
+  if(rooms[room]!==r||!voiceState(r).enabled||!text)return;
+  const m={id:crypto.randomBytes(9).toString('hex'),t:Date.now(),reply:question?{id:question.id,name:question.name,text:question.text.slice(0,80)}:null,rx:{},name:'La Voice',text:String(text).slice(0,500),bot:true,ai:!!ai};
+  r.chat.push(m);r.chat=r.chat.slice(-50);io.to(room).emit('chat',m);
+}
+function revealRoomQuick(r,room,i){
+  if(!r.quick||r.quick.answer!==null||r.quick.opts[i]===undefined)return false;
+  r.quick.answer=i;
+  if(r.quick.scored)Object.entries(r.quick.votes).forEach(([id,v])=>{const t=io.sockets.sockets.get(id);if(t&&v===i)r.score[t.name]=(r.score[t.name]||0)+1;});
+  io.to(room).emit('quick',qv(r));return true;
+}
+function startRoomBreak(r,room,duration,title){
+  const now=Date.now();r.breakState={secs:duration,label:title,endsAt:now+duration*1000};
+  if(title==='Intervalo'&&r.state?.playing)r.state={...r.state,time:r.state.time+(now-r.state.at)/1000,playing:false,at:now};
+  io.to(room).emit('break',{...r.breakState,serverNow:now});
+}
+function startRoomCount(r,room,id){
+  if(r.breakState){delete r.breakState;io.to(room).emit('break-cancel');}
+  if(r.readyUsers){r.readyUsers.clear();io.to(room).emit('room-ready',[]);}
+  io.to(room).emit('go321',{by:id});
+}
+async function voiceSynopsis(title){
+  if(!omdbOn())return 'A consulta de sinopses está indisponível agora. Tente a ficha do título na La Voice.';
+  const term=txt(title,80),found=laVoice.search(term,'all');
+  let m=found.mode==='title'&&found.movies.length===1?found.movies[0]:null;
+  if(found.mode==='title'&&found.movies.length>1)return 'Qual título? '+found.movies.slice(0,3).map(x=>x.title+' ('+x.year+')').join('; ') + '. Diga o nome completo.';
+  try{
+    if(!m){
+      const j=await cachedOmdb({s:term.toLowerCase()});
+      const hits=(j.Search||[]).filter(x=>['movie','series'].includes(x.Type)).map(movieOut).filter(x=>x.id&&x.title);
+      m=hits.find(x=>x.title.toLowerCase()===term.toLowerCase())||(hits.length===1?hits[0]:null);
+      if(!m)return hits.length?'Qual título? '+hits.slice(0,3).map(x=>x.title+(x.year?' ('+x.year+')':'')).join('; ')+'. Diga o nome completo.':'Não encontrei esse título. Tente o nome original.';
+    }
+    const d=await catalogDetails(m.id);
+    const premise=String(d.plot||'').split(/(?<=[.!?])\s/)[0].slice(0,270);
+    return (m.title||d.title)+(d.year?' ('+d.year+')':'')+': '+(premise||'sinopse não disponível.')+' (Premissa da base OMDb, idioma original.)';
+  }catch(_){return 'Não consegui consultar a sinopse agora. Tente novamente mais tarde.';}
+}
+async function handleVoiceChat(s,r,m,replyIsBot){
+  const room=s.room,config=voiceState(r),prompt=voiceChat.promptFrom(m.text,replyIsBot);
+  if(!config.enabled){if(prompt)s.emit('la-voice-info','A La Voice está desativada nesta sala.');return;}
+  // Local moderation checks only for repetitions, not content judgments or automatic punishments.
+  if(config.moderation){const result=voiceChat.spamCheck(s.laVoiceSpam,m.text);s.laVoiceSpam=result.state;if(result.alert){for(const id of [r.host,...(r.mods||[])])io.sockets.sockets.get(id)?.emit('la-voice-alert','Possível spam por '+s.name+': mensagens repetidas. Confira o chat antes de agir.');}}
+  if(!prompt){
+    if(config.spontaneous){
+      r.laVoiceChatCount=(r.laVoiceChatCount||0)+1;
+      if(r.laVoiceChatCount>=20&&Date.now()-(r.laVoiceLastNotice||0)>=300000){r.laVoiceChatCount=0;r.laVoiceLastNotice=Date.now();botSay(r,room,'Querem uma ideia para a próxima sessão? Digitem @LaVoice recomenda um filme.');}
+    }
+    return;
+  }
+  if(!limit(s,'voice-bot',4,60000)||!limitIp(ipOf(s),'voice-bot',12,60000)){s.emit('la-voice-info','Espere um pouco antes de chamar a La Voice novamente.');return;}
+  const now=Date.now();r.laVoiceRate=(r.laVoiceRate||[]).filter(t=>now-t<60000);
+  if(r.laVoiceRate.length>=12||r.laVoiceBusy){s.emit('la-voice-info','A La Voice está ocupada. Tente em instantes.');return;}
+  r.laVoiceRate.push(now);r.laVoiceBusy=true;r.laVoiceLastNotice=now;
+  try{
+    const a=voiceChat.classify(prompt);let answer='',external=false;
+    if(a.kind==='help')answer=voiceChat.GUIDE;
+    else if(a.kind==='hello')answer=voiceChat.greeting(config.personality);
+    else if(a.kind==='joke')answer=voiceChat.JOKES[Math.floor(Math.random()*voiceChat.JOKES.length)];
+    else if(a.kind==='fact')answer=voiceChat.FACTS[Math.floor(Math.random()*voiceChat.FACTS.length)];
+    else if(a.kind==='recommend'){const picks=voiceChat.recommendation(a.query);if(picks.length){r.laVoiceMemory=picks.map(x=>x.title);answer='Minha seleção para a sessão: '+picks.map(x=>x.title+(x.year?' ('+x.year+')':'')).join(' • ')+'. Vocês podem votar pelo botão La Voice nas ferramentas da sala.';}else answer='Não encontrei algo na minha seleção. Tente me pedir um gênero, como terror, comédia ou ficção científica.';}
+    else if(a.kind==='memory')answer=r.laVoiceMemory?.length?'Nossa última seleção foi: '+r.laVoiceMemory.join(' • ')+'.':'Ainda não fiz uma seleção nesta sessão.';
+    else if(a.kind==='where')answer='Procure a disponibilidade legal de '+a.title+' na sua região: https://www.justwatch.com/br/busca?q='+encodeURIComponent(a.title);
+    else if(a.kind==='synopsis')answer=await voiceSynopsis(a.title);
+    else if(a.kind==='support')answer='Para compartilhar a tela, use Tela > Compartilhar e escolha uma aba, janela ou tela. Se travar, pare e tente novamente; confira permissões de áudio/tela. Para assistir por link, use Assistir. Para votar, abra La Voice nas ferramentas.';
+    else if(['quiz','reveal','count','break','poll'].includes(a.kind)){
+      if(!isMod(r,s.id))answer='Para não interromper a sessão, essa ação precisa do anfitrião ou co-anfitrião.';
+      else if(a.kind==='quiz'){
+        if(r.quick&&r.quick.answer===null)answer='Já existe uma votação aberta. Finalize-a antes de iniciar outro quiz.';
+        else{const i=((r.laVoiceQuizIndex??-1)+1)%voiceChat.QUIZZES.length,quiz=voiceChat.QUIZZES[i];r.laVoiceQuizIndex=i;r.quick={q:quiz.q,opts:quiz.opts.slice(),votes:{},scored:true,answer:null};r.laVoiceQuiz={quick:r.quick,answer:quiz.answer};io.to(room).emit('quick',qv(r));answer='Quiz de cinema aberto! Votem nas opções da enquete. Quando todos estiverem prontos, o anfitrião pode pedir @LaVoice revelar.';}
+      }else if(a.kind==='reveal'){
+        if(r.laVoiceQuiz?.quick!==r.quick||!r.quick||r.quick.answer!==null)answer='Não existe um quiz da La Voice aberto.';
+        else{const i=r.laVoiceQuiz.answer;revealRoomQuick(r,room,i);answer='A resposta correta é: '+r.quick.opts[i]+'! Pontuação atualizada.';}
+      }else if(a.kind==='count'){
+        if(!limit(s,'go321',2,10000))answer='Aguarde um pouco antes de outra contagem.';
+        else{startRoomCount(r,room,s.id);answer='Preparados? Iniciando a contagem 3-2-1!';}
+      }else if(a.kind==='break'){
+        if(!limit(s,'break',3,60000))answer='Aguarde um pouco antes de outro intervalo.';
+        else{startRoomBreak(r,room,a.minutes*60,'Intervalo');answer='Intervalo de '+a.minutes+' min. Já voltamos!';}
+      }else{
+        if(r.quick&&r.quick.answer===null)answer='Já existe uma votação aberta. Finalize-a antes de criar outra.';
+        else if(!a.question||a.options.length<2)answer='Use: @LaVoice enquete Qual filme? | Matrix | Interestelar';
+        else{r.quick={q:a.question.slice(0,100),opts:a.options.map(x=>x.slice(0,40)),votes:{},scored:false,answer:null};r.laVoiceQuiz=null;io.to(room).emit('quick',qv(r));answer='Enquete aberta! Votem na sala.';}
+      }
+    }else{
+      if(config.ai&&s.laVoiceConsent===true&&voiceAI.available()){
+        const history=s.laVoiceHistory||[];const response=await voiceAI.answer(a.prompt,history,config.personality);
+        if(response&&s.laVoiceConsent===true&&voiceState(r).ai){answer=response;external=true;s.laVoiceHistory=[...history,{role:'user',content:a.prompt},{role:'assistant',content:response}].slice(-6);}
+        else answer='A conversa por IA está indisponível ou atingiu o limite gratuito. Posso recomendar filmes, fazer quizzes e ajudar com o site.';
+      }else answer=config.ai?'Para conversar com a IA externa, autorize no painel La Voice. Meus comandos locais continuam disponíveis.':'Estou no modo local: posso recomendar filmes, buscar sinopses, contar piadas e organizar a sessão. Digite @LaVoice ajuda.';
+    }
+    if(s.connected&&s.room===room&&rooms[room]===r&&voiceState(r).enabled)botSay(r,room,answer,m,external);
+  }catch(_){if(s.connected&&s.room===room&&rooms[room]===r)botSay(r,room,'Não consegui concluir esse pedido agora. Tente novamente.',m);}
+  finally{r.laVoiceBusy=false;}
+}
+
 io.on('connection', s => {
   if (s.user) { if (!presence.has(s.user.id)) presence.set(s.user.id, new Set()); presence.get(s.user.id).add(s); }
   s.use(([ev, payload], next) => {
@@ -1263,15 +1367,30 @@ io.on('connection', s => {
     if(club){r.club=true;r.public=false;if(!ex||r.restored)r.info=roomInfo(club.room_info||{title:club.name,description:club.description,theme:'classic'});r.pass=null;}
     if (r.reconnectTimer) { clearTimeout(r.reconnectTimer); delete r.reconnectTimer; r.host=s.id; }
     if (r.restored) { delete r.restored; r.host = s.id; }
+    if(!r.laVoice){r.laVoice=voiceChat.defaults();r.laVoiceLastNotice=Date.now();}
     let state = r.state;
     if (state && state.playing) state = { ...state, time: state.time + (Date.now() - state.at) / 1000 };
-    s.emit('joined', { id: s.id, state, users: users(room), host: r.host, mods: r.mods ? [...r.mods] : [], locked: r.locked, pw: !!r.pass, public: !!r.public, club:!!r.club, info:roomInfo(r.info), subs: r.subs ? { name: r.subs.name, key: r.subs.key } : null, jam: jamView(r, room), chat: r.chat, queue: ql(r), poll: r.poll, quick: r.quick ? qv(r) : null, voice: [...r.voice], sharer: r.sharer, shareTransport: r.livekitRoom ? 'livekit' : 'p2p' });
+    s.emit('joined', { id: s.id, state, users: users(room), host: r.host, mods: r.mods ? [...r.mods] : [], locked: r.locked, pw: !!r.pass, public: !!r.public, club:!!r.club, info:roomInfo(r.info), subs: r.subs ? { name: r.subs.name, key: r.subs.key } : null, jam: jamView(r, room), chat: r.chat, queue: ql(r), poll: r.poll, quick: r.quick ? qv(r) : null, voice: [...r.voice], sharer: r.sharer, shareTransport: r.livekitRoom ? 'livekit' : 'p2p', laVoice:voiceState(r) });
     io.to(room).emit('room-ready', readyView(r, room));
     if (r.breakState?.endsAt > Date.now()) s.emit('break', {...r.breakState, serverNow: Date.now()});
     s.to(room).emit('user-joined', { id: s.id, name: s.name, av: s.user ? AVATARS[+s.user.avatar] || AVATARS[0] : '', ph: photoUrl(s.user), acct: !!s.user });
     if (s.user && pool) pool.query('INSERT INTO history(user_id, room) VALUES($1, $2) RETURNING id', [s.user.id, room]).then(r => { s.hid = r.rows[0]?.id;if(s.hid&&!s.connected)return pool.query('UPDATE history SET left_at=now() WHERE id=$1',[s.hid]); }).catch(() => {});
   });
 
+  s.on('la-voice-config',(value,ack)=>{
+    const r=rooms[s.room],reply=typeof ack==='function'?ack:()=>{};
+    if(!r||r.host!==s.id||!limit(s,'voice-config',6,60000)||!value||typeof value!=='object'||Array.isArray(value))return reply({ok:false});
+    r.laVoice=voiceChat.settings(value,voiceAI.available());
+    if(!r.laVoice.ai||!r.laVoice.enabled)for(const id of io.sockets.adapter.rooms.get(s.room)||[]){const member=io.sockets.sockets.get(id);if(member){member.laVoiceConsent=false;member.laVoiceHistory=[];}}
+    const state=voiceState(r);io.to(s.room).emit('la-voice-state',state);reply({ok:true,state});
+  });
+  s.on('la-voice-consent',(value,ack)=>{
+    const r=rooms[s.room],reply=typeof ack==='function'?ack:()=>{};
+    if(!r||!limit(s,'voice-consent',8,60000))return reply({ok:false});
+    s.laVoiceConsent=value===true&&voiceState(r).enabled&&voiceState(r).ai;
+    if(!s.laVoiceConsent)s.laVoiceHistory=[];
+    reply({ok:true,consent:s.laVoiceConsent});
+  });
   s.on('chat', (p, ack) => {
     const r = rooms[s.room], o = (p && typeof p === 'object') ? p : { t: p }, t = String(o.t || '').trim().slice(0, 500);
     if (!r || !t) {if(typeof ack==='function')ack({ok:false});return;}
@@ -1281,6 +1400,7 @@ io.on('connection', s => {
     r.chat.push(m); r.stats.msgs[s.name] = (r.stats.msgs[s.name] || 0) + 1; r.chat = r.chat.slice(-50);
     io.to(s.room).emit('chat', m);
     if(typeof ack==='function')ack({ok:true,id:m.id});
+    void handleVoiceChat(s,r,m,q?.bot===true);
     const yid = (t.match(YT_RE) || [])[1], rm = s.room;
     if (yid) ytTitle(yid).then(title => { if (title && rooms[rm] === r && r.chat.includes(m)) { m.lt = title; io.to(rm).emit('msg-lt', { id: m.id, lt: title }); } });
   });
@@ -1307,12 +1427,12 @@ io.on('connection', s => {
   s.on('msg-edit', (p, ack) => { // so o autor edita
     const { id, t } = p || {}, r = rooms[s.room]; if (!r) {if(typeof ack==='function')ack({ok:false});return;}
     const m = r.chat.find(x => x.id === String(id)), txt = String(t || '').trim().slice(0, 500);
-    if (!m || m.st || m.im || m.au || !txt || m.name !== s.name) {if(typeof ack==='function')ack({ok:false});return;}
+    if (!m || m.bot || m.st || m.im || m.au || !txt || m.name !== s.name) {if(typeof ack==='function')ack({ok:false});return;}
     m.text = txt; m.edited = true; delete m.lt; io.to(s.room).emit('msg-edit', { id: m.id, text: txt }); if(typeof ack==='function')ack({ok:true,id:m.id});
   });
   s.on('msg-del', id => { // o autor ou o anfitriao apagam
     const r = rooms[s.room]; if (!r) return;
-    const m = r.chat.find(x => x.id === String(id)); if (!m || (m.name !== s.name && !isMod(r, s.id))) return;
+    const m = r.chat.find(x => x.id === String(id)); if (!m || ((m.bot||m.name !== s.name) && !isMod(r, s.id))) return;
     r.chat = r.chat.filter(x => x !== m); gcPhotos(r); io.to(s.room).emit('msg-del', m.id);
   });
   s.on('typing', () => { if (s.room && s.name) s.to(s.room).emit('typing', s.name); });
@@ -1529,12 +1649,7 @@ io.on('connection', s => {
   s.on('break', ({ secs, label } = {}) => {
     const r = rooms[s.room]; if (!r || !can(s)) return;
     const duration=Math.max(0,Math.min(Math.round(Number(secs)||0),7200)); if(!duration)return;
-    const now=Date.now(), title=label==='Intervalo'?'Intervalo':'Sessão começa em';
-    r.breakState={secs:duration,label:title,endsAt:now+duration*1000};
-    if(title==='Intervalo' && r.state?.playing){
-      r.state={...r.state,time:r.state.time+(now-r.state.at)/1000,playing:false,at:now};
-    }
-    io.to(s.room).emit('break',{...r.breakState,serverNow:now});
+    startRoomBreak(r,s.room,duration,label==='Intervalo'?'Intervalo':'Sessão começa em');
   });
   s.on('break-cancel', () => {
     const r=rooms[s.room]; if(!r||!can(s)||!r.breakState)return;
@@ -1542,9 +1657,7 @@ io.on('connection', s => {
   });
   s.on('go321', () => {
     const r=rooms[s.room]; if(!r||!can(s)||!limit(s,'go321',2,10000))return;
-    if(r.breakState){delete r.breakState;io.to(s.room).emit('break-cancel');}
-    if(r.readyUsers){r.readyUsers.clear();io.to(s.room).emit('room-ready',[]);}
-    io.to(s.room).emit('go321',{by:s.id});
+    startRoomCount(r,s.room,s.id);
   });
   s.on('quick-new', q => {
     const r = rooms[s.room]; if (!r || !q || !Array.isArray(q.opts)) return;
@@ -1560,11 +1673,7 @@ io.on('connection', s => {
   });
   s.on('quick-reveal', i => {
     const r = rooms[s.room]; if (!r || !r.quick || !isMod(r, s.id) || r.quick.answer !== null || r.quick.opts[i] === undefined) return;
-    r.quick.answer = i;
-    if (r.quick.scored) Object.entries(r.quick.votes).forEach(([id, v]) => {
-      const t = io.sockets.sockets.get(id); if (t && v === i) r.score[t.name] = (r.score[t.name] || 0) + 1;
-    });
-    io.to(s.room).emit('quick', qv(r));
+    revealRoomQuick(r,s.room,i);
   });
   s.on('recap', () => {
     const r = rooms[s.room]; if (r && isMod(r, s.id)) io.to(s.room).emit('recap', { stats: r.stats, score: r.score });

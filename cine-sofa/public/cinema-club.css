@@ -614,3 +614,30 @@ html:is(:not([data-theme]),[data-theme=""]) :is(#room,.mbox:has(.profile-view,.c
 [data-voice-state=thinking] .voice-mark{border-color:var(--lamp)}
 :is([data-voice-state=ready],[data-voice-state=voted]) .voice-mark{border-color:var(--lamp);box-shadow:0 0 0 2px color-mix(in srgb,var(--lamp) 22%,transparent)}
 @media(max-width:600px){.voice-followup{justify-content:flex-start}.voice-taste-choices button,.voice-taste-actions button,.voice-followup button{min-height:40px}.voice-response .voice-followup{width:100%}.voice-room-result>button{min-height:44px}}
+
+/* La Voice in the chat: a compact, labeled assistant, not an extra chat tab. */
+#room .voice-chat-bar{display:flex;align-items:center;gap:8px;align-self:stretch;flex-shrink:0;width:auto;min-height:44px;margin:3px 0;padding:5px 9px;border:1px solid var(--line);border-radius:9px;background:var(--panel);text-align:left}
+.voice-chat-avatar{display:block;flex:0 0 30px;width:30px;height:30px;overflow:hidden;border-radius:50%;border:1px solid var(--lamp)}
+.voice-chat-avatar img,.voice-bot-avatar{width:100%;height:100%;object-fit:cover;object-position:50% 27%}
+.voice-chat-avatar img{transform:scale(1.45);transform-origin:50% 28%}
+.voice-chat-label{display:flex;flex:1;min-width:0;flex-direction:column;gap:2px}
+.voice-chat-label b{color:var(--ink);font-size:.86rem}
+.voice-chat-label small{font-size:.72rem;color:var(--mute);line-height:1.2}
+.voice-chat-open{color:var(--lamp);font-weight:800;font-size:1.1rem}
+.voice-chat-disabled .voice-chat-avatar{filter:grayscale(1);opacity:.65}
+.voice-bot-msg .mbody{border-left:2px solid color-mix(in srgb,var(--lamp) 55%,var(--line));padding-left:7px;min-width:0}
+.voice-bot-badge{font-size:.63rem;font-weight:700;color:var(--lamp);padding:2px 4px;border:1px solid color-mix(in srgb,var(--lamp) 40%,var(--line));border-radius:4px;flex-shrink:0}
+.voice-bot-msg .mav img.voice-bot-avatar{object-position:50% 25%}
+.voice-bot-msg .mtext{overflow-wrap:anywhere}
+.voice-chat-dialog .voice-identity{margin-bottom:14px}
+.voice-chat-dialog .voice-identity h3{margin:0 0 4px}
+.voice-chat-commands{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.voice-chat-commands button{min-height:38px;font-size:.8rem}
+.voice-host-settings{margin-top:14px;padding-top:10px;border-top:1px solid var(--line);display:grid;gap:7px}
+.voice-host-settings h4{margin:0 0 4px}
+.voice-setting{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:.86rem;min-width:0}
+.voice-setting>span{display:flex;flex-direction:column;gap:4px;min-width:0;overflow-wrap:anywhere}
+.voice-setting small{font-size:.74rem;color:var(--mute);line-height:1.4}
+.voice-setting input{flex-shrink:0}
+.voice-setting select{max-width:48%;min-width:0}
+@media(max-width:600px){#room .voice-chat-bar{min-height:42px;margin:2px 0;padding:4px 8px}.voice-chat-avatar{width:28px;height:28px;flex-basis:28px}.voice-chat-commands button{min-height:40px}.voice-setting{padding:10px 0}}
