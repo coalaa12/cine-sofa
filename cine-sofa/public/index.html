@@ -834,7 +834,7 @@ input[type=date],input[type=time]{color-scheme:dark}
 <link rel="stylesheet" href="/vendor/swiper-14.5.0.css">
 <link rel="stylesheet" href="/visual-effects.css?v=9">
 <link rel="stylesheet" href="/lobby.css?v=studio-6">
-<link rel="stylesheet" href="/cinema-club.css?v=18">
+<link rel="stylesheet" href="/cinema-club.css?v=19">
 </head>
 <body>
 <div id="bgphoto" aria-hidden="true"></div><div id="bgveil" aria-hidden="true"></div>
@@ -974,6 +974,7 @@ input[type=date],input[type=time]{color-scheme:dark}
       <p id="inv" class="inv hide"></p>
       <label class="fld">Seu nome<span class="inp"><i data-ic="user"></i><input id="name" maxlength="24" autocomplete="nickname" placeholder="Seu apelido"></span></label>
       <label class="fld">Código da sala<span class="inp"><i data-ic="hash"></i><input id="code" maxlength="30" placeholder="ex.: filme-sexta"></span></label>
+      <details id="roomPassOptions" class="room-pass-options"><summary>Senha da sala (opcional)</summary><label class="fld"><span class="inp"><input type="password" id="roomPass" maxlength="30" autocomplete="off" placeholder="Digite a senha da sala" aria-label="Senha opcional da sala"></span></label><small>Use uma senha exclusiva da sala. Não use a senha da sua conta.</small></details>
       <div class="row">
         <button id="enter"><i data-ic="arrow"></i> Entrar na sala</button>
         <button id="create" class="sec"><i data-ic="plus"></i> Criar sala nova</button>
@@ -1299,7 +1300,7 @@ function join() {
   try { localStorage.setItem('cs-name', name); } catch (e) {}
   room = code;
   history.replaceState(null, '', '?sala=' + encodeURIComponent(code));
-  joinInfo = { room: code, name }; resumeBlocked=false; sock.emit('join', joinInfo);
+  joinInfo = { room: code, name, pass: $('roomPassOptions').open?$('roomPass').value.slice(0,30):'' }; resumeBlocked=false; sock.emit('join', joinInfo);
 }
 
 let laVoiceState={enabled:true,spontaneous:false,voice:true,moderation:false,personality:'amigavel',ai:false,aiAvailable:false,fishAvailable:false},laVoiceConsent=false,laVoiceSpeak=false;
@@ -1398,7 +1399,7 @@ sock.on('la-voice-state',setLaVoiceState);
 sock.on('la-voice-info',text=>toast(String(text||'').slice(0,200)));
 sock.on('la-voice-alert',text=>{if(isMod(sock.id))toast(String(text||'').slice(0,200));});
 sock.on('joined', ({ id, state, users: list, host, mods, locked: lk, pw, public: pub, club, info, subs, jam: jm, chat, queue, poll, quick: qk, voice, sharer, shareTransport: transport, laVoice }) => {
-  const firstArrival = !joinedOnce; joinedOnce = true; roomReady = true; resumeBlocked=false; clearTimeout(resumeTimer);laVoiceConsent=false;setLaVoiceState(laVoice);
+  const firstArrival = !joinedOnce; joinedOnce = true; roomReady = true;$('roomPass').value=''; resumeBlocked=false; clearTimeout(resumeTimer);laVoiceConsent=false;setLaVoiceState(laVoice);
   $('offline').classList.add('hide'); if(!firstArrival)toast('Reconectado à sala.');
   if(!firstArrival){
     Object.keys(vpeers).forEach(vdrop);camOn.clear();Object.keys(camStream).forEach(id=>delete camStream[id]);
@@ -1478,7 +1479,7 @@ $('who').onclick = e => {
   else if (b.dataset.sy) { sock.emit('sync-to', b.dataset.sy); toast('Sincronizando…'); }
   else if (b.dataset.id && confirm('Remover esta pessoa e impedir que volte a esta sala?')) sock.emit('kick', b.dataset.id);
 };
-sock.on('denied', why => { resumeBlocked=true;clearTimeout(resumeTimer);if(joinedOnce&&!roomReady) roomConnection('Não foi possível voltar à sala. Atualize a página para tentar novamente.'); toast(why === 'limit' ? 'Muitas tentativas. Espere um minuto.' : why === 'ban' ? 'O anfitrião removeu você desta sala.' : why==='club'?'Entre com uma conta que tenha acesso ao clube.': 'Esta sala é antiga e tem senha. Use outro código.'); if (why !== 'limit' && why !== 'ban' && why !== 'club') $('code').focus(); });
+sock.on('denied', why => { resumeBlocked=true;clearTimeout(resumeTimer);if(joinedOnce&&!roomReady) roomConnection('Não foi possível voltar à sala. Atualize a página para tentar novamente.'); toast(why === 'limit' ? 'Muitas tentativas. Espere um minuto.' : why === 'ban' ? 'O anfitrião removeu você desta sala.' : why==='club'?'Entre com uma conta que tenha acesso ao clube.': 'Esta sala tem senha. Confira a senha e tente novamente.'); if (why !== 'limit' && why !== 'ban' && why !== 'club'&&!joinedOnce){$('lobby').classList.add('entry-open');$('roomPassOptions').open=true;$('roomPass').focus();} });
 sock.on('busy', () => {resumeBlocked=true;clearTimeout(resumeTimer);if(joinedOnce&&!roomReady)roomConnection('Sala cheia. Atualize a página para tentar novamente.');toast('Esta sala (ou o servidor) está cheia no momento.');});
 sock.on('bad-room', () => toast('Use só letras, números, - e _ no código da sala.'));
 sock.on('error', () => toast('Calma! Muitas ações em pouco tempo.'));
@@ -5103,7 +5104,7 @@ function stopShare(){
     $('rdEntryHint').textContent = create ? 'O Cine Sofá gera um código e você pode compartilhar o convite.' : 'Use o código compartilhado por quem criou a sala.';
   };
   $('rdJoinMode').onclick = () => { chooseEntry(false); $('code').focus(); };
-  for (const id of ['name','code']) $(id).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); (entry.classList.contains('create-mode') ? $('create') : $('enter')).click(); } });
+  for (const id of ['name','code','roomPass']) $(id).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); (entry.classList.contains('create-mode') ? $('create') : $('enter')).click(); } });
   $('rdCreateMode').onclick = () => { chooseEntry(true); ($('name').readOnly ? $('create') : $('name')).focus(); };
   // Links de convite e atalhos preenchem o código; mantêm a opção de entrar acessível.
   $('code').addEventListener('focus', () => chooseEntry(false));
