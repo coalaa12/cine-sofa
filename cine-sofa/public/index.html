@@ -1319,7 +1319,7 @@ function localVoiceForBot(){
 function speakLaVoice(m){
   if(!m?.bot||!laVoiceSpeak||!laVoiceState.enabled||!laVoiceState.voice||document.hidden||!('speechSynthesis' in window))return;
   const voice=localVoiceForBot();if(!voice)return;
-  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(m.text||'').replace(/https?:\/\/\S+/g,'').slice(0,500));u.voice=voice;u.lang=voice.lang;u.rate=1;speechSynthesis.speak(u);}catch(_){}
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(m.text||'').replace(/https?:\/\/\S+/g,'').slice(0,500));u.voice=voice;u.lang=voice.lang;u.rate=laVoiceState.personality==='lesado'?.84:1;u.pitch=laVoiceState.personality==='lesado'?.88:1;speechSynthesis.speak(u);}catch(_){}
 }
 const VOICE_COMMANDS=[
   {label:'Recomendar filme',cmd:'recomenda um filme de suspense',desc:'Encontre filmes ou séries por gênero'},
@@ -1347,7 +1347,7 @@ function toggleVoicePopup(){
 }
 function openLaVoiceChat(){
   const host=sock.id===hostId,st=laVoiceState,checked=b=>b?' checked':'';
-  const personality=[['amigavel','Amigável'],['engracada','Engraçada'],['sarcastica','Sarcástica leve'],['cinefila','Cinéfila']];
+  const personality=[['amigavel','Amigável'],['engracada','Engraçada'],['sarcastica','Sarcástica leve'],['cinefila','Cinéfila'],['lesado','Modo Lesado']];
   const commands=[{label:'Chamar no chat',cmd:''},...voiceCommands()];
   $('voicePopupBody').innerHTML='<div class="voice-chat-dialog">'+
     (st.enabled?'<div class="voice-chat-commands" aria-label="Comandos da La Voice">'+commands.map(({label,cmd})=>'<button type="button" class="sec" data-voice-command="'+esc(cmd)+'">'+esc(label)+'</button>').join('')+'</div><p class="small">Ela responde a @LaVoice ou a uma resposta direta à mensagem dela. Os comandos de sessão reutilizam os controles do anfitrião.</p>':'')+

@@ -4,7 +4,7 @@ test('explicit mention or reply, local commands, and reserved room settings',()=
  assert.equal(b.classify('recomenda um filme de terror').kind,'recommend');assert(b.recommendation('recomenda um filme de terror').every(x=>x.genre.includes('Horror')));
  assert.equal(b.classify('sinopse de Matrix').title,'Matrix');assert.equal(b.classify('intervalo 5 min').minutes,5);assert.equal(b.classify('intervalo 99 min').minutes,30);
  assert.equal(b.classify('quiz').kind,'quiz');assert.equal(b.classify('curiosidade').kind,'fact');assert.equal(b.classify('enquete Qual? | A | B').options.length,2);
- assert.equal(b.settings({ai:true},false).ai,false);assert.equal(b.settings({personality:'x'}).personality,'amigavel');
+ assert.equal(b.settings({ai:true},false).ai,false);assert.equal(b.settings({personality:'x'}).personality,'amigavel');assert.equal(b.settings({personality:'lesado'}).personality,'lesado');assert.match(b.greeting('lesado'),/rapaziada/);assert.match(b.PERSONALITIES.lesado,/gamer brasileiro/);
 });
 test('local repeated-message alert is bounded and does not alert for ordinary chat',()=>{
  let state;for(let i=0;i<3;i++){const r=b.spamCheck(state,'a mesma mensagem',10000+i*1000);state=r.state;assert(!r.alert);}

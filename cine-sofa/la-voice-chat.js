@@ -2,7 +2,7 @@
 const laVoice=require('./la-voice');
 const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 const defaults=()=>({enabled:true,spontaneous:false,voice:true,personality:'amigavel',moderation:false,ai:false});
-const PERSONALITIES={amigavel:'amigável, acolhedora e breve',engracada:'divertida e brincalhona, sem ofensas',sarcastica:'irônica de forma leve, sem humilhar ninguém',cinefila:'cinéfila, entusiasmada e objetiva'};
+const PERSONALITIES={amigavel:'amigável, acolhedora e breve',engracada:'divertida e brincalhona, sem ofensas',sarcastica:'irônica de forma leve, sem humilhar ninguém',cinefila:'cinéfila, entusiasmada e objetiva',lesado:'gamer brasileiro adulto, relaxado, engraçado, meio distraído, com gírias naturais como mano, rapaziada e bora, pausas cômicas e sarcasmo leve; use humor original, sem imitar pessoas reais e sem incentivar drogas'};
 function settings(value,aiAvailable=false) {
   const v=value&&typeof value==='object'?value:{};
   return {enabled:v.enabled!==false,spontaneous:v.spontaneous===true,voice:v.voice!==false,personality:Object.hasOwn(PERSONALITIES,v.personality)?v.personality:'amigavel',moderation:v.moderation===true,ai:aiAvailable&&v.ai===true};
@@ -52,7 +52,7 @@ function recommendation(query){
   return found.movies.slice(0,3);
 }
 function greeting(style){
-  return {amigavel:'Oi! 🍿 Bora escolher algo legal para a sessão?',engracada:'Opa! Pipoca pronta e sofá reservado. Qual vai ser a missão?',sarcastica:'Cheguei. Até o sofá merece uma boa programação hoje. 😏',cinefila:'Saudações, cinéfilos! Vamos encontrar a próxima grande sessão?'}[style]||'Oi! Bora escolher algo para assistir?';
+  return {amigavel:'Oi! 🍿 Bora escolher algo legal para a sessão?',engracada:'Opa! Pipoca pronta e sofá reservado. Qual vai ser a missão?',sarcastica:'Cheguei. Até o sofá merece uma boa programação hoje. 😏',cinefila:'Saudações, cinéfilos! Vamos encontrar a próxima grande sessão?',lesado:'E aí, rapaziada... pera, cadê a pipoca? Bora escolher um filme antes que eu esqueça de novo! 🍿'}[style]||'Oi! Bora escolher algo para assistir?';
 }
 function spamCheck(state,text,now=Date.now()){
   const key=norm(text).replace(/\s+/g,' ').slice(0,250);
