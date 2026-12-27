@@ -332,3 +332,14 @@ body.cine #room{grid-template-columns:1fr}
   #lobby .hero-content {column-gap:8px}
   #lobby .entry-head h2 {font-size:1.28rem}
 }
+
+/* Solid room controls keep custom photos behind the interface. */
+html.has-bg #room :is(.watch-toolbar,.session-desk,#reacts){
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:8px;
+  padding-inline:10px;
+}
+@media(max-width:960px){
+  html.has-bg #room :is(.watch-toolbar,.session-desk,#reacts){padding-inline:6px}
+}
