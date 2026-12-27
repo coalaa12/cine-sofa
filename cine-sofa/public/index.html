@@ -834,7 +834,7 @@ input[type=date],input[type=time]{color-scheme:dark}
 <link rel="stylesheet" href="/vendor/swiper-14.5.0.css">
 <link rel="stylesheet" href="/visual-effects.css?v=9">
 <link rel="stylesheet" href="/lobby.css?v=studio-6">
-<link rel="stylesheet" href="/cinema-club.css?v=13">
+<link rel="stylesheet" href="/cinema-club.css?v=14">
 </head>
 <body>
 <div id="bgphoto" aria-hidden="true"></div><div id="bgveil" aria-hidden="true"></div>
@@ -1001,11 +1001,12 @@ input[type=date],input[type=time]{color-scheme:dark}
   <section id="friends" class="rail hide"><h2>Amigos <button type="button" id="bFrAdd" class="sec">Adicionar amigo</button></h2><div class="cards"></div></section>
   <section id="sched" class="rail hide"><h2>Sessões marcadas <button type="button" id="bSched" class="sec">Marcar sessão</button></h2><div class="cards"></div></section>
   <section id="catalog" class="rail" aria-label="Catálogo de filmes e séries">
-    <div class="catalog-head"><div class="voice-identity"><span class="voice-mark" aria-hidden="true"><img src="/la-voice-avatar.webp" alt="" width="736" height="981" decoding="async"></span><div><h2 class="voice-heading">La Voice</h2><p>Seu assistente de filmes e séries.</p></div></div><button type="button" id="catSaved" class="sec" aria-pressed="false"><i data-ic="star"></i> Minha lista <span id="catSavedCount">0</span></button></div>
+    <div class="catalog-head"><div class="voice-identity"><span class="voice-mark" aria-hidden="true"><img src="/la-voice-avatar.webp" alt="" width="736" height="981" decoding="async"></span><div><h2 class="voice-heading">La Voice</h2><p>Oi! O que a gente vai assistir hoje?</p></div></div><button type="button" id="catSaved" class="sec" aria-pressed="false"><i data-ic="star"></i> Minha lista <span id="catSavedCount">0</span></button></div>
     <div class="voice-panel">
       <form id="catForm" class="catalog-search voice-form"><label class="search"><i data-ic="search"></i><input id="catQuery" type="search" placeholder="Ex.: terror psicológico, até 2 horas" aria-label="O que você quer assistir?" maxlength="180" autocomplete="off"></label><select id="catType" aria-label="Tipo de título"><option value="all">Filmes e séries</option><option value="movie">Filmes</option><option value="series">Séries</option></select><button type="submit">Buscar</button></form>
-      <div class="voice-prompts" aria-label="Sugestões de busca"><button type="button" class="sec" data-voice-prompt="Terror psicológico até 2 horas">Terror psicológico</button><button type="button" class="sec" data-voice-prompt="Comédia leve">Comédia leve</button><button type="button" class="sec" data-voice-prompt="Séries de mistério">Séries de mistério</button><button type="button" class="sec voice-random" id="catRandom">Surpreenda-me</button></div>
-      <div class="voice-response hide" id="voiceResponse"><p id="voiceReply" role="status" aria-live="polite"></p><button type="button" class="sec" id="catReset">Voltar à seleção</button></div>
+      <div class="voice-prompts" aria-label="Sugestões de busca"><button type="button" class="sec" data-voice-prompt="Terror psicológico até 2 horas">Terror psicológico</button><button type="button" class="sec" data-voice-prompt="Comédia leve">Comédia leve</button><button type="button" class="sec" data-voice-prompt="Séries de mistério">Séries de mistério</button><button type="button" class="sec" data-voice-prompt="Filme emocionante">Para se emocionar</button><button type="button" class="sec voice-random" id="catRandom">Surpreenda-me</button></div>
+      <details id="voiceTaste" class="voice-taste"><summary>Meu gosto <span id="voiceTasteCount"></span></summary><p class="small">Escolha até três gêneros para eu sugerir algo do seu estilo. Fica salvo apenas neste navegador.</p><div class="voice-taste-choices" aria-label="Gêneros preferidos"><button type="button" class="sec" data-taste="Terror" aria-pressed="false">Terror</button><button type="button" class="sec" data-taste="Comédia" aria-pressed="false">Comédia</button><button type="button" class="sec" data-taste="Ficção científica" aria-pressed="false">Ficção científica</button><button type="button" class="sec" data-taste="Ação" aria-pressed="false">Ação</button><button type="button" class="sec" data-taste="Romance" aria-pressed="false">Romance</button><button type="button" class="sec" data-taste="Suspense" aria-pressed="false">Suspense</button><button type="button" class="sec" data-taste="Animação" aria-pressed="false">Animação</button></div><div class="voice-taste-actions"><button type="button" id="catPersonal" disabled>Recomende para mim</button><button type="button" id="catTasteClear" class="sec" disabled>Limpar</button></div></details>
+      <div class="voice-response hide" id="voiceResponse"><p id="voiceReply" role="status" aria-live="polite"></p><div class="voice-followup"><button type="button" class="sec hide" id="catMore">Mais opções</button><button type="button" class="sec" id="catReset">Voltar à seleção</button></div></div>
     </div>
     <div id="catGenres" class="catalog-genres hide" role="group" aria-label="Filtrar seleção por gênero"></div><div class="catalog-meta"><b id="catTitle">Seleção Cine Sofá</b><div class="cat-meta-right"><span id="catStatus" role="status">Buscando títulos…</span><div id="catNav" class="hide" role="group" aria-label="Navegar pelos filmes"><button type="button" class="sec" id="catPrev" aria-label="Filme anterior"><i data-ic="left"></i></button><button type="button" class="sec" id="catNext" aria-label="Próximo filme"><i data-ic="right"></i></button></div></div></div>
     <div id="catGrid" class="catalog-grid" aria-label="Títulos com capa"></div><details id="catNoCover" class="voice-no-cover hide"><summary>Outros títulos sem capa <span id="catNoCoverCount"></span></summary><div id="catNoCoverList" class="voice-no-cover-list" aria-label="Títulos sem capa"></div></details>
@@ -1192,7 +1193,7 @@ input[type=date],input[type=time]{color-scheme:dark}
 
 <script src="/socket.io/socket.io.js"></script>
 <script src="/vendor/purify-3.5.2.js"></script>
-<script src="/visual-effects.js?v=3"></script>
+<script src="/visual-effects.js?v=4"></script>
 <script src="/player-sources.js?v=1"></script>
 <script src="/rtc-health.js?v=1"></script>
 <script src="/livekit-share.js?v=1"></script>
@@ -2571,7 +2572,7 @@ $('queue').onclick = e => {
 sock.on('queue', q => { renderQueue(q); if (q.length) ping(); });
 let lastPoll = [];
 function renderPoll(p) {
-  lastPoll = p;
+  lastPoll = p;syncVoiceRoomVotes();
   const el = $('poll'); if (!p.length) return el.classList.add('hide');
   el.classList.remove('hide');
   const best = Math.max(...p.map(o => o.n)), sorted = p.slice().sort((a, b) => b.n - a.n);
@@ -2613,28 +2614,43 @@ sock.on('roulette', ({ items, idx, by }) => {
     draw(end * e); if (k < 1) requestAnimationFrame(f); else done();
   })(t0);
 });
+function syncVoiceRoomVotes(){
+  const count=$('voiceRoomVoteCount'),box=$('wres');if(!count||!box)return;
+  count.textContent=lastPoll.length?lastPoll.length+(lastPoll.length===1?' título na votação':' títulos na votação'):'Nenhum título na votação ainda.';
+  for(const b of box.querySelectorAll('[data-mid]')){
+    if(b.dataset.pending==='1')continue;
+    const item=lastPoll.find(x=>Number(x.mid)===Number(b.dataset.mid)),voted=!!item?.voters?.includes(sock.id);
+    b.textContent=voted?'✓ Votado':item?'Votar · '+item.n:'Votar';
+    b.disabled=voted;b.setAttribute('aria-pressed',String(voted));
+  }
+}
 $('bSug').onclick = () => {
-  modal('<div class="voice-room"><div class="voice-identity"><span class="voice-mark" aria-hidden="true"><img src="/la-voice-avatar.webp" alt="" width="736" height="981" decoding="async"></span><div><h3>La Voice</h3><p class="small">Encontre títulos para votar com a sala.</p></div></div><form id="voiceRoomForm" class="voice-room-form"><input id="wq" placeholder="Ex.: filme de comédia ou Matrix" maxlength="180" autocomplete="off" aria-label="O que vocês querem assistir?"><button type="submit">Buscar</button></form><div class="voice-prompts"><button class="sec" type="button" data-room-voice="Terror psicológico">Terror</button><button class="sec" type="button" data-room-voice="Comédia leve">Comédia</button><button class="sec" type="button" id="wRandom">Surpreenda-me</button></div><p id="wReply" class="voice-room-reply small" role="status" aria-live="polite">Digite um nome ou descreva o que quer assistir.</p><div id="wres" class="mres" aria-label="Resultados"></div><div class="wsp"><button type="button" id="wname" class="sec">Adicionar só pelo nome</button><button type="button" id="wx" class="sec">Fechar</button></div></div>');
-  const input=$('wq'), result=$('wres'), reply=$('wReply'); let seq=0;
+  modal('<div class="voice-room"><div class="voice-identity"><span class="voice-mark" aria-hidden="true"><img src="/la-voice-avatar.webp" alt="" width="736" height="981" decoding="async"></span><div><h3>La Voice</h3><p class="small">E aí, o que a turma vai assistir?</p></div></div><form id="voiceRoomForm" class="voice-room-form"><input id="wq" placeholder="Ex.: filme de comédia ou Matrix" maxlength="180" autocomplete="off" aria-label="O que vocês querem assistir?"><button type="submit">Buscar</button></form><div class="voice-prompts"><button class="sec" type="button" data-room-voice="Terror psicológico">Terror</button><button class="sec" type="button" data-room-voice="Comédia leve">Comédia</button><button class="sec" type="button" data-room-voice="Suspense">Suspense</button><button class="sec" type="button" id="wRandom">Surpreenda-me</button></div><p id="wReply" class="voice-room-reply small" role="status" aria-live="polite">Digite um título ou escolha o clima da sessão.</p><p id="voiceRoomVoteCount" class="voice-vote-count small" role="status"></p><div id="wres" class="mres" aria-label="Resultados"></div><div class="wsp voice-followup"><button type="button" id="wMore" class="sec hide">Mais opções</button><button type="button" id="wname" class="sec">Adicionar só pelo nome</button><button type="button" id="wx" class="sec">Fechar</button></div></div>');
+  const input=$('wq'), result=$('wres'), reply=$('wReply'), root=input.closest('.voice-room'); let seq=0,next=null,lastQuery='',lastPick=0;
   const current=()=> $('wq')===input&&!$('modal').classList.contains('hide');
-  const go=async(random=false)=>{
+  const go=async(random=false,offset=0)=>{
     const t=input.value.trim(), my=++seq;
     if(!random&&t.length<2){reply.textContent='Digite pelo menos dois caracteres.';return;}
-    reply.textContent='Procurando títulos…';result.innerHTML='';result.setAttribute('aria-busy','true');
+    lastQuery=t;next=null;$('wMore').classList.add('hide');voiceMood(root,'thinking');
+    reply.textContent='Já vou escolher algumas opções para a turma…';result.innerHTML='';result.setAttribute('aria-busy','true');
     try {
-      const r=await api('GET','/api/movies/voice?q='+encodeURIComponent(t)+'&type=all'+(random?'&random=1':''));
+      const r=await api('GET','/api/movies/voice?q='+encodeURIComponent(t)+'&type=all'+(random?'&random=1&exclude='+lastPick:'')+(offset?'&offset='+offset:''));
       if(my!==seq||!current())return;
-      reply.textContent=r.message||'Escolha um título.';
-      result.innerHTML=(r.movies||[]).map(m=>'<div class="wr voice-room-result">'+poster(m,'mth')+'<span><b>'+esc(m.title)+'</b><small>'+esc([m.year,m.type==='series'?'Série':'Filme',m.runtime].filter(Boolean).join(' · '))+'</small></span><button type="button" class="sec" data-mid="'+m.id+'" aria-label="Adicionar à votação: '+esc(m.title)+'">Votar</button></div>').join('');
-    }catch(e){if(my===seq&&current())reply.textContent=e.message;}
+      const movies=Array.isArray(r.movies)?r.movies:[];next=Number.isInteger(r.nextOffset)?r.nextOffset:null;$('wMore').classList.toggle('hide',next===null);
+      if(random&&movies.length)lastPick=movies[0].id;
+      reply.textContent=(offset?'Mais ideias para a sessão! ':'')+(r.message||'Escolha um título.');
+      result.innerHTML=movies.map(m=>'<div class="wr voice-room-result">'+poster(m,'mth')+'<span><b>'+esc(m.title)+'</b><small>'+esc([m.year,m.type==='series'?'Série':'Filme',m.runtime].filter(Boolean).join(' · '))+'</small></span><button type="button" class="sec" data-mid="'+m.id+'" aria-label="Adicionar à votação: '+esc(m.title)+'" aria-pressed="false">Votar</button></div>').join('');
+      syncVoiceRoomVotes();voiceMood(root,movies.length?'ready':'empty');
+    }catch(e){if(my===seq&&current()){reply.textContent=e.message;voiceMood(root,'empty');}}
     finally{if(my===seq&&current())result.setAttribute('aria-busy','false');}
   };
   $('voiceRoomForm').onsubmit=e=>{e.preventDefault();go();};
   $('wRandom').onclick=()=>go(true);
-  input.closest('.voice-room').querySelectorAll('[data-room-voice]').forEach(b=>b.onclick=()=>{input.value=b.dataset.roomVoice;go();});
-  result.onclick=e=>{const b=e.target.closest('[data-mid]');if(!b||b.disabled)return;b.disabled=true; sock.timeout(12000).emit('suggest-movie',+b.dataset.mid,(err,r)=>{if(!current())return;if(err||r?.error){b.disabled=false;return toast(r?.error||'Não consegui adicionar. Tente novamente.');}b.textContent='✓ Votado';toast(r?.dup?'Já estava na lista: seu voto foi contado.':'Título adicionado à votação!');});};
+  $('wMore').onclick=()=>{if(next===null)return;input.value=lastQuery;go(false,next);};
+  root.querySelectorAll('[data-room-voice]').forEach(b=>b.onclick=()=>{input.value=b.dataset.roomVoice;go();});
+  result.onclick=e=>{const b=e.target.closest('[data-mid]');if(!b||b.disabled)return;b.dataset.pending='1';b.disabled=true;b.textContent='Votando…'; sock.timeout(12000).emit('suggest-movie',+b.dataset.mid,(err,r)=>{if(!current())return;delete b.dataset.pending;if(err||r?.error){b.disabled=false;b.textContent='Votar';return toast(r?.error||'Não consegui adicionar. Tente novamente.');}syncVoiceRoomVotes();voiceMood(root,'voted');toast(r?.dup?'Já estava na lista: seu voto foi contado.':'Título adicionado à votação!');});};
   $('wname').onclick=()=>{const t=input.value.trim();if(t.length<2){toast('Escreva o nome do título na caixa.');return input.focus();}if(lastPoll.length>=12)return toast('A lista já tem 12 títulos.');sock.emit('suggest',t);closeModal();};
-  $('wx').onclick=closeModal;input.focus();
+  $('wx').onclick=closeModal;syncVoiceRoomVotes();input.focus();
 };
 $('bQAdd').onclick=()=>openSourcePicker(true);
 $('bQNext').onclick = () => sock.emit('queue-next');
@@ -3569,6 +3585,8 @@ async function loadLive(manual=false) {
     if(previous!==String(j.rooms.length)&&liveLoaded&&document.documentElement.dataset.motion!=='off'&&!matchMedia('(prefers-reduced-motion: reduce)').matches){count.animate?.([{transform:'scale(1)',opacity:.6},{transform:'scale(1.15)',opacity:1},{transform:'scale(1)'}],{duration:260});}
     const signature=JSON.stringify(j.rooms), changed=!liveLoaded||signature!==liveSignature;
     liveLoaded=true; liveSignature=signature; liveRooms=j.rooms;
+    const invited=qs.get('sala'), preview=invited&&liveRooms.find(r=>r.code===invited);
+    if(invited&&!$('inv').classList.contains('hide')){let el=$('invitePublicPreview');if(preview){if(!el){el=document.createElement('span');el.id='invitePublicPreview';el.className='invite-public-preview';$('inv').append(el);}el.textContent=(preview.info?.title||preview.code)+' · '+preview.n+(preview.n===1?' pessoa na sala':' pessoas na sala')+(preview.pw?' · Com senha':'');}else el?.remove();}
     if(changed||manual||$('liveStatus').textContent.startsWith('Não foi possível'))renderPublicRooms();
     if(manual)toast('Salas atualizadas.');
   } catch(e) {
@@ -3657,7 +3675,7 @@ addEventListener('keydown',e=>{
 });
 
 /* ---------- Catálogo público e lista pessoal neste navegador ---------- */
-const CAT = { featured:[], results:[], mode:'featured', genre:'', featuredState:'idle', featuredError:'', searchLoading:false, searchError:'', voiceReply:'', voiceRandom:false, seq:0, savedFrom:'featured' };
+const CAT = { featured:[], results:[], mode:'featured', genre:'', featuredState:'idle', featuredError:'', searchLoading:false, searchError:'', voiceReply:'', voiceRandom:false, voiceNext:null, voiceQuery:'', voiceType:'all', voiceLastPick:0, seq:0, savedFrom:'featured' };
 const catalogKey = () => 'cs-watchlist-v1:'+(AUTH.user?'account:'+AUTH.user.id:'guest');
 function catalogSaved() {
   try { const a=JSON.parse(localStorage.getItem(catalogKey()) || '[]'); return Array.isArray(a)?a.filter(m=>m && Number.isSafeInteger(m.id) && typeof m.title==='string').slice(0,100):[]; } catch(_) { return []; }
@@ -3689,13 +3707,29 @@ function renderUncoveredMovies(){
   list.innerHTML=missing.map(m=>'<div class="voice-no-cover-row"><button type="button" class="sec voice-no-cover-title" data-cat="'+m.id+'"><b>'+esc(m.title)+'</b><small>'+esc([m.year,m.type==='series'?'Série':'Filme'].filter(Boolean).join(' · '))+'</small></button><button type="button" class="sec" data-save-cat="'+m.id+'" aria-pressed="'+saved.has(m.id)+'" aria-label="'+(saved.has(m.id)?'Remover da lista: ':'Adicionar à lista: ')+esc(m.title)+'">'+(saved.has(m.id)?'✓':'+')+'</button></div>').join('');
   if(!CAT.results.some(hasCatalogCover))panel.open=true;
 }
+const TASTE_GENRES=['Terror','Comédia','Ficção científica','Ação','Romance','Suspense','Animação'];
+let voiceTaste=[],voiceTasteIndex=0;
+try{const saved=JSON.parse(localStorage.getItem('cs-voice-taste-v1')||'[]');if(Array.isArray(saved))voiceTaste=[...new Set(saved.filter(g=>TASTE_GENRES.includes(g)))].slice(0,3);}catch(_){}
+function voiceMood(root,state){if(root&&root.dataset.voiceState!==state)root.dataset.voiceState=state;}
+function renderVoiceTaste(){
+  $('voiceTasteCount').textContent=voiceTaste.length?'('+voiceTaste.length+')':'';
+  $('catPersonal').disabled=!voiceTaste.length;$('catTasteClear').disabled=!voiceTaste.length;
+  for(const b of $('voiceTaste').querySelectorAll('[data-taste]'))b.setAttribute('aria-pressed',String(voiceTaste.includes(b.dataset.taste)));
+}
+function saveVoiceTaste(){try{localStorage.setItem('cs-voice-taste-v1',JSON.stringify(voiceTaste));}catch(_){}renderVoiceTaste();}
+$('voiceTaste').addEventListener('click',e=>{const b=e.target.closest('[data-taste]');if(!b)return;const g=b.dataset.taste;if(voiceTaste.includes(g))voiceTaste=voiceTaste.filter(x=>x!==g);else{if(voiceTaste.length>=3)return toast('Escolha até três gêneros.');voiceTaste.push(g);}voiceTasteIndex=0;saveVoiceTaste();});
+$('catTasteClear').onclick=()=>{voiceTaste=[];voiceTasteIndex=0;saveVoiceTaste();};
+$('catPersonal').onclick=()=>{if(!voiceTaste.length)return;const g=voiceTaste[voiceTasteIndex++%voiceTaste.length];$('catQuery').value=g;searchCatalog(false,0,true);};
+renderVoiceTaste();
 function renderCatalog() {
   const list=catalogSaved(), saved=new Set(list.map(m=>m.id));
   $('catSavedCount').textContent=list.length;
   $('catSaved').setAttribute('aria-pressed',String(CAT.mode==='saved'));
   $('catTitle').textContent=CAT.mode==='saved'?'Minha lista':CAT.mode==='search'?'Escolhas da La Voice': 'Seleção Cine Sofá';
   $('voiceResponse').classList.toggle('hide',CAT.mode!=='search');
-  $('voiceReply').textContent=CAT.searchLoading?'Procurando títulos…':CAT.searchError||CAT.voiceReply;
+  $('voiceReply').textContent=CAT.searchLoading?'Já vou encontrar algo para vocês…':CAT.searchError||CAT.voiceReply;
+  $('catMore').classList.toggle('hide',CAT.mode!=='search'||CAT.searchLoading||!Number.isInteger(CAT.voiceNext));
+  voiceMood($('catalog'),CAT.mode!=='search'?'idle':CAT.searchLoading?'thinking':CAT.searchError||!CAT.results.length?'empty':'ready');
   const filter=$('catGenres'), genres=[...new Set(CAT.featured.flatMap(genresOf))].sort((a,b)=>genreName(a).localeCompare(genreName(b),'pt-BR'));
   filter.classList.toggle('hide',CAT.mode!=='featured'||genres.length===0);
   if(!genres.includes(CAT.genre))CAT.genre='';
@@ -3730,13 +3764,17 @@ async function loadFeatured(force=false) {
   catch(e){CAT.featuredError=e.message;CAT.featuredState='error';}
   finally { if(CAT.mode==='featured')renderCatalog(); }
 }
-async function searchCatalog(random=false) {
-  const query=$('catQuery').value.trim(), type=$('catType').value;
-  const seq=++CAT.seq;
-  if(query.length<2&&!random) { CAT.mode='featured';CAT.searchLoading=false; CAT.voiceReply='';CAT.voiceRandom=false;renderCatalog();if(CAT.featuredState==='idle')loadFeatured();return; }
-  CAT.mode='search';CAT.searchLoading=true;CAT.searchError='';CAT.voiceReply='';$('catNoCover').open=false;CAT.voiceRandom=random;CAT.results=[];renderCatalog();
-  try { const r=await api('GET','/api/movies/voice?q='+encodeURIComponent(query)+'&type='+encodeURIComponent(type)+(random?'&random=1':''));if(seq!==CAT.seq)return;CAT.results=Array.isArray(r.movies)?r.movies:[];CAT.voiceReply=r.message||''; }
-  catch(e){if(seq===CAT.seq)CAT.searchError=e.message;}
+async function searchCatalog(random=false,offset=0,personal=false) {
+  const query=$('catQuery').value.trim(), type=$('catType').value, seq=++CAT.seq;
+  if(query.length<2&&!random) { CAT.mode='featured';CAT.searchLoading=false;CAT.voiceReply='';CAT.voiceRandom=false;CAT.voiceNext=null;renderCatalog();if(CAT.featuredState==='idle')loadFeatured();return; }
+  CAT.mode='search';CAT.searchLoading=true;CAT.searchError='';CAT.voiceReply='';$('catNoCover').open=false;CAT.voiceRandom=random;CAT.voiceNext=null;CAT.voiceQuery=query;CAT.voiceType=type;CAT.results=[];renderCatalog();
+  try {
+    const r=await api('GET','/api/movies/voice?q='+encodeURIComponent(query)+'&type='+encodeURIComponent(type)+(random?'&random=1&exclude='+CAT.voiceLastPick:'')+(offset?'&offset='+offset:''));
+    if(seq!==CAT.seq)return;
+    CAT.results=Array.isArray(r.movies)?r.movies:[];CAT.voiceNext=Number.isInteger(r.nextOffset)?r.nextOffset:null;
+    if(random&&CAT.results.length)CAT.voiceLastPick=CAT.results[0].id;
+    CAT.voiceReply=(personal?'Pelo seu gosto por '+query+': ':offset?'Vamos de mais opções! ':'')+(r.message||'');
+  }catch(e){if(seq===CAT.seq){CAT.searchError=e.message;CAT.voiceNext=null;}}
   finally{if(seq===CAT.seq){CAT.searchLoading=false;renderCatalog();}}
 }
 async function openCatalogMovie(m) {
@@ -3763,6 +3801,7 @@ $('catGrid').onclick=$('catNoCoverList').onclick=e=>{
 $('catGenres').onclick=e=>{const b=e.target.closest('[data-genre]');if(b){CAT.genre=b.dataset.genre;renderCatalog();}};
 $('catForm').onsubmit=e=>{e.preventDefault();searchCatalog();};
 $('catRandom').onclick=()=>searchCatalog(true);
+$('catMore').onclick=()=>{if(!Number.isInteger(CAT.voiceNext))return;$('catQuery').value=CAT.voiceQuery;$('catType').value=CAT.voiceType;searchCatalog(false,CAT.voiceNext);};
 $('catReset').onclick=()=>{$('catQuery').value='';CAT.genre='';searchCatalog();};
 document.querySelectorAll('[data-voice-prompt]').forEach(b=>b.onclick=()=>{$('catQuery').value=b.dataset.voicePrompt;$('catType').value='all';searchCatalog();});
 $('catType').onchange=()=>{if($('catQuery').value.trim().length>=2)searchCatalog();};

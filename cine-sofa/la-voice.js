@@ -126,7 +126,7 @@ function parse(query,type='all'){
 }
 const kindOK=(m,k)=>k==='all'||m.type===k;
 const titleMatch=(q,m)=>[m.title,m.original].some(t=>norm(t)===q);
-function search(query,type='all',random=false){
+function search(query,type='all',random=false,options={}){
  const raw=String(query||'').trim(), p=parse(raw,type);
  // Exact titles take precedence over generic words (e.g. It, Dark, Matrix).
  const named=raw.replace(/^(?:busque|procure|buscar|encontre|quero assistir|quero ver|filme chamado|série chamada)\s+/i,'').replace(/[?!.]+$/,'').trim();
@@ -139,8 +139,11 @@ function search(query,type='all',random=false){
  if(!constraints&&!random&&/\b(?:com|sobre|estilo|parecido com|de)\s+/.test(p.q))return {mode:'recommend',movies:[],message:'Ainda não reconheço esse tema ou ator. Tente um gênero conhecido, uma duração ou o nome de um título.'};
  const scored=all.filter(m=>kindOK(m,p.kind)&&p.genres.every(g=>m.genre.split(',').includes(g))&&!p.exclude.some(g=>m.genre.split(',').includes(g))&&(p.minutes===null||m.minutes<=p.minutes)&&(p.decade===null||Math.floor(+m.year/10)*10===p.decade)&&(p.year===null||+m.year===p.year)&&(!p.actor||norm(m.actors).includes(p.actor))).map(m=>({m,score:p.tag.filter(t=>has(norm(m.tags),t==='super'?'super heroi':t)).length}));
  const picks=scored.filter(x=>x.score===p.tag.length).sort((a,b)=>b.score-a.score).map(x=>x.m);
- const movies=random&&picks.length?[picks[Math.floor(Math.random()*picks.length)]]:picks.slice(0,8);
+ const offset=Math.max(0,Math.min(100,Number.isInteger(options.offset)?options.offset:0));
+ const alternatives=picks.filter(m=>m.id!==options.exclude);const choices=alternatives.length?alternatives:picks;
+ const movies=random&&choices.length?[choices[Math.floor(Math.random()*choices.length)]]:picks.slice(offset,offset+8);
+ const nextOffset=!random&&offset+8<picks.length?offset+8:null;
  const message=movies.length?(random?'Minha escolha para hoje:': 'Separei '+movies.length+' '+(movies.length===1?'opção':'opções')+' que '+(movies.length===1?'combina':'combinam')+' com o pedido.')+(p.minutes!==null&&p.kind!=='movie'?' Duração de séries por episódio (aproximada).':''):'Não encontrei uma combinação na minha seleção. Tente outro gênero, duração ou nome de filme.';
- return {mode:random?'random':'recommend',movies,message};
+ return {mode:random?'random':'recommend',movies,message,nextOffset};
 }
 module.exports={search,parse,titles,all};

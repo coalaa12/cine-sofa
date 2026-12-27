@@ -590,3 +590,27 @@ html:is(:not([data-theme]),[data-theme=""]) :is(#room,.mbox:has(.profile-view,.c
 .voice-no-cover-title small{color:var(--mute)}
 .voice-no-cover-row>button:last-child{flex:0 0 42px;min-height:42px}
 @media(max-width:600px){.voice-no-cover-list{grid-template-columns:1fr}}
+
+/* La Voice: restrained, event-driven character feedback and local taste preferences. */
+.voice-taste{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.voice-taste summary{cursor:pointer;color:var(--ink);font-size:.86rem;font-weight:650;width:fit-content;max-width:100%;padding:4px 0}
+.voice-taste p{margin:8px 0;color:var(--mute)}
+.voice-taste-choices,.voice-taste-actions,.voice-followup{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.voice-taste-choices button{min-height:36px;font-size:.82rem}
+.voice-taste-choices button[aria-pressed=true]{color:var(--lamp);background:color-mix(in srgb,var(--lamp) 13%,var(--panel));border-color:var(--lamp)}
+.voice-taste-actions{margin-top:10px}
+.voice-taste-actions button{min-height:38px;font-size:.82rem}
+.voice-taste-actions button:disabled{opacity:.5;cursor:not-allowed}
+.voice-followup{flex-shrink:0;justify-content:flex-end}
+.voice-vote-count{color:var(--lamp);margin:6px 0 10px}
+.voice-room-result button[aria-pressed=true]{color:var(--lamp);opacity:.85}
+.invite-public-preview{display:block;margin-top:6px;color:var(--ink);font-weight:600}
+@keyframes voice-think{0%,100%{transform:scale(1);box-shadow:0 0 0 0 transparent}50%{transform:scale(1.07);box-shadow:0 0 0 5px color-mix(in srgb,var(--lamp) 22%,transparent)}}
+@keyframes voice-react{0%{transform:scale(.95)}48%{transform:scale(1.09) rotate(-3deg)}100%{transform:scale(1) rotate(0)}}
+@media(prefers-reduced-motion:no-preference){
+ html:not([data-motion=off]):not([data-economy=on]) [data-voice-state=thinking] .voice-mark{animation:voice-think .8s ease-in-out 2}
+ html:not([data-motion=off]):not([data-economy=on]) :is([data-voice-state=ready],[data-voice-state=voted]) .voice-mark{animation:voice-react .45s ease-out both}
+}
+[data-voice-state=thinking] .voice-mark{border-color:var(--lamp)}
+:is([data-voice-state=ready],[data-voice-state=voted]) .voice-mark{border-color:var(--lamp);box-shadow:0 0 0 2px color-mix(in srgb,var(--lamp) 22%,transparent)}
+@media(max-width:600px){.voice-followup{justify-content:flex-start}.voice-taste-choices button,.voice-taste-actions button,.voice-followup button{min-height:40px}.voice-response .voice-followup{width:100%}.voice-room-result>button{min-height:44px}}

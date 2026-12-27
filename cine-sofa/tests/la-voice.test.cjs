@@ -20,3 +20,15 @@ test('Portuguese requests, constraints, aliases, types and random',()=>{
 });
 
 test('Portuguese witch search includes well-known localized titles',()=>{const m=search('bruxa').movies;assert(m.some(x=>x.id===4263482));assert(m.some(x=>x.id===185937));assert(m.some(x=>x.id===100944));assert(m.some(x=>x.id===107120));assert(search('bruxas').movies.some(x=>x.id===100944));});
+
+test('more recommendations preserve filters and do not repeat previous page',()=>{
+ const first=search('comédia','all',false);
+ assert.equal(first.movies.length,8);assert.equal(first.nextOffset,8);
+ const more=search('comédia','all',false,{offset:first.nextOffset});
+ assert(more.movies.length>0);assert(more.movies.every(m=>m.genre.includes('Comedy')));
+ assert(!more.movies.some(m=>first.movies.some(x=>x.id===m.id)));
+});
+test('surprise excludes last result when other choices exist',()=>{
+ const first=search('comédia','all',true).movies[0];
+ for(let i=0;i<10;i++)assert.notEqual(search('comédia','all',true,{exclude:first.id}).movies[0].id,first.id);
+});

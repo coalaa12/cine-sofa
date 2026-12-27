@@ -94,14 +94,15 @@
       if(w<1){clearLight();return;}
       const next=[r/w,g/w,b/w];lastColor=lastColor?next.map((v,i)=>Math.round(lastColor[i]*.55+v*.45)):next.map(Math.round);
       stage.style.setProperty('--film-light','rgb('+lastColor.join(' ')+')');stage.dataset.lightSource='video';
-    }catch(_){blockedSource=source;clearLight();canvas=ctx=null;}
+    }catch(_){blockedSource=source;clearInterval(sampleTimer);sampleTimer=0;clearLight();canvas=ctx=null;}
   }
   function syncLight(){
     clearInterval(sampleTimer);sampleTimer=0;sampleLight();
-    if(media&&!media.paused&&!media.ended&&!document.hidden&&root.dataset.ambient==='on'&&!reduced.matches)sampleTimer=setInterval(sampleLight,850);
+    if(media&&!media.paused&&!media.ended&&!document.hidden&&root.dataset.ambient==='on'&&root.dataset.economy!=='on'&&!reduced.matches&&!$('room')?.classList.contains('hide')&&!media.classList.contains('hide')&&blockedSource!==sourceKey())sampleTimer=setInterval(sampleLight,850);
   }
   if(media){for(const e of ['play','pause','ended','loadeddata','emptied'])media.addEventListener(e,()=>{if(e==='emptied'||e==='loadeddata')resetLight();syncLight();});new MutationObserver(syncLight).observe(media,{attributes:true,attributeFilter:['class']});}
-  new MutationObserver(syncLight).observe(root,{attributes:true,attributeFilter:['data-ambient']});
+  new MutationObserver(syncLight).observe(root,{attributes:true,attributeFilter:['data-ambient','data-economy']});
+  if($('room'))new MutationObserver(syncLight).observe($('room'),{attributes:true,attributeFilter:['class']});
   document.addEventListener('visibilitychange',()=>{syncLight();if(!document.hidden&&seasonPref==='auto')setSeason('auto');});
   reduced.addEventListener('change',syncLight);
   function message(element) {

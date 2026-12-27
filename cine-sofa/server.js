@@ -406,7 +406,7 @@ function roomInfo(value) {
   return {title:clean(value?.title,48),description:clean(value?.description,180),theme:ROOM_THEMES.has(value?.theme)?value.theme:'classic'};
 }
 const pub = r => ({ host: r.host, mods: r.mods ? [...r.mods] : [], locked: r.locked, pw: !!r.pass, public: !!r.public, club:!!r.club, info:roomInfo(r.info) });
-const pl = r => r.poll.map(o => ({ id: o.id, title: o.title, by: o.by, n: o.voters.length, voters: o.voters, year: o.year || '', poster: o.poster || null }));
+const pl = r => r.poll.map(o => ({ id: o.id, mid:o.mid||null, title: o.title, by: o.by, n: o.voters.length, voters: o.voters, year: o.year || '', poster: o.poster || null }));
 const qv = r => ({ ...r.quick, counts: r.quick.opts.map((_, i) => Object.values(r.quick.votes).filter(v => v === i).length), score: r.score });
 const readyView = (r, room) => users(room).filter(u => r.readyUsers?.has(u.id)).map(u => u.id);
 const can = s => { const r = rooms[s.room]; return r && (!r.locked || isMod(r, s.id)); };
@@ -564,7 +564,8 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
     if(!limitIp(req.ip,'voice-search',18,60000)) return res.status(429).json({error:'Espere um pouco antes de pedir outra sugestão.'});
     const query=txt(req.query.q,180), type=['all','movie','series'].includes(req.query.type)?req.query.type:'all', random=req.query.random==='1';
     if(!query&&!random)return res.json({movies:[],message:'Digite um título ou descreva o que quer assistir.'});
-    const found=laVoice.search(query,type,random);
+    const offset=Math.max(0,Math.min(100,Number(req.query.offset)||0)), exclude=Number(req.query.exclude)||0;
+    const found=laVoice.search(query,type,random,{offset:Number.isInteger(offset)?offset:0,exclude});
     let movies=found.movies, message=found.message;
     // Same cached title search as the catalogue. No new provider or credentials.
     if(found.mode==='title'){
@@ -586,7 +587,7 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
     // Results are bounded (8 recommendations or up to 18 merged title matches);
     // cachedOmdb coalesces requests and preserves the daily free-provider budget.
     if(movies.length&&omdbOn())movies=await enrichMovieCovers(movies,catalogDetails,found.mode!=='title');
-    res.json({mode:found.mode,movies:movies.map(({tags,original,minutes,...m})=>m),message});
+    res.json({mode:found.mode,movies:movies.map(({tags,original,minutes,...m})=>m),message,nextOffset:found.nextOffset??null});
   }));
   api.get('/movies/search', wrap(async (req, res) => {
     if (!limitIp(req.ip, 'msearch', 30, 60000)) return res.status(429).json({ error: 'Muitas buscas. Espere um pouco.' });
