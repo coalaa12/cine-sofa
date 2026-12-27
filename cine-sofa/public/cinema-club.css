@@ -773,3 +773,7 @@ html:is(:not([data-theme]),[data-theme=""]) :is(#room,.mbox:has(.profile-view,.c
 @media(max-width:700px){#lobby #voiceFollowupChoices button{min-height:44px}#lobby .voice-followup button{min-height:40px}}
 @media(prefers-reduced-motion:no-preference){html:not([data-motion=off]):not([data-economy=on]) #lobby #voiceFollowupPrompt:not(.hide){animation:voice-refine-in .18s ease-out both}}
 @keyframes voice-refine-in{from{opacity:.3;transform:translateY(3px)}to{opacity:1;transform:none}}
+
+#lobby .cat-poster:has(img.cat-image:not([data-loaded])){position:relative}
+#lobby .cat-poster:has(img.cat-image:not([data-loaded]))::before{content:'Carregando capa';position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:.72rem;pointer-events:none;background:var(--card)}
+#lobby .cat-poster img.cat-image[data-loaded]{position:relative}

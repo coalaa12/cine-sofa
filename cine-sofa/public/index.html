@@ -834,7 +834,7 @@ input[type=date],input[type=time]{color-scheme:dark}
 <link rel="stylesheet" href="/vendor/swiper-14.5.0.css">
 <link rel="stylesheet" href="/visual-effects.css?v=9">
 <link rel="stylesheet" href="/lobby.css?v=studio-6">
-<link rel="stylesheet" href="/cinema-club.css?v=23">
+<link rel="stylesheet" href="/cinema-club.css?v=24">
 </head>
 <body>
 <div id="bgphoto" aria-hidden="true"></div><div id="bgveil" aria-hidden="true"></div>
@@ -2197,6 +2197,7 @@ const poster = (m,c) => {
   return c==='cat-image'?'<div class="'+c+' np poster-empty" aria-hidden="true"><span>'+(economy?'Modo economia':'Capa indisponível')+'</span></div>':'<div class="'+c+' np">🎬</div>';
 };
 const failedCatalogPosters=new Set();
+document.addEventListener('load',event=>{if(event.target instanceof HTMLImageElement&&event.target.classList.contains('cat-image'))event.target.dataset.loaded='true';},true);
 document.addEventListener('error',event=>{
   const it=event.target;
   if(!(it instanceof HTMLImageElement)||!it.src.startsWith(TMDB_IMG))return;
@@ -3820,7 +3821,7 @@ addEventListener('keydown',e=>{
 });
 
 /* ---------- Catálogo público e lista pessoal neste navegador ---------- */
-const CAT = { featured:[], results:[], mode:'featured', genre:'', featuredState:'idle', featuredError:'', searchLoading:false, searchError:'', voiceReply:'', voiceCriteria:[], voiceContext:[], voicePrior:[], voiceFollowup:null, refining:false, voiceRandom:false, voiceNext:null, voiceQuery:'', voiceType:'all', voiceLastPick:0, seq:0, savedFrom:'featured' };
+const CAT = { featured:[], results:[], mode:'featured', genre:'', featuredState:'idle', featuredError:'', searchLoading:false, searchError:'', voiceReply:'', voiceCriteria:[], voiceContext:[], voicePrior:[], voiceFollowup:null, refining:false, voiceRandom:false, voiceNext:null, voiceQuery:'', voiceType:'all', voiceLastPick:0, voiceLastPath:'', seq:0, savedFrom:'featured' };
 const catalogRequestCache=new Map(), catalogPending=new Map();
 async function cachedCatalogSearch(path,random){
   if(random)return api('GET',path);
@@ -3935,12 +3936,14 @@ async function searchCatalog(random=false,offset=0,personal=false,refine=false) 
   if(refine&&!query)return toast('Acrescente um detalhe para refinar.');
   setCatalogRefine(false);
   if(query.length<2&&!random) { CAT.mode='featured';CAT.searchLoading=false;CAT.voiceReply='';CAT.voiceCriteria=[];CAT.voiceContext=[];CAT.voicePrior=[];CAT.voiceFollowup=null;CAT.voiceRandom=false;CAT.voiceNext=null;renderCatalog();if(CAT.featuredState==='idle')loadFeatured();return; }
+  const path='/api/movies/voice?q='+encodeURIComponent(query)+'&type='+encodeURIComponent(type)+(random?'&random=1&exclude='+CAT.voiceLastPick:'')+(offset?'&offset='+offset:'')+(prior.length?'&context='+encodeURIComponent(JSON.stringify(prior)):'');
+  const cached=catalogRequestCache.get(path);
+  if(!random&&CAT.mode==='search'&&!CAT.searchLoading&&!CAT.searchError&&CAT.voiceLastPath===path&&cached&&Date.now()-cached.at<180000)return;
   CAT.mode='search';CAT.searchLoading=true;CAT.searchError='';CAT.voiceReply='';CAT.voiceCriteria=[];CAT.voiceFollowup=null;CAT.voicePrior=prior;CAT.voiceContext=[];$('catNoCover').open=false;CAT.voiceRandom=random;CAT.voiceNext=null;CAT.voiceQuery=query;CAT.voiceType=type;CAT.results=[];renderCatalog();
   try {
-    const path='/api/movies/voice?q='+encodeURIComponent(query)+'&type='+encodeURIComponent(type)+(random?'&random=1&exclude='+CAT.voiceLastPick:'')+(offset?'&offset='+offset:'')+(prior.length?'&context='+encodeURIComponent(JSON.stringify(prior)):'');
     const r=await cachedCatalogSearch(path,random);
     if(seq!==CAT.seq)return;
-    CAT.results=Array.isArray(r.movies)?r.movies:[];CAT.voiceCriteria=Array.isArray(r.criteria)?r.criteria:[];CAT.voiceContext=Array.isArray(r.context)?r.context:[];CAT.voiceFollowup=r.followup&&Array.isArray(r.followup.choices)?r.followup:null;CAT.voiceNext=Number.isInteger(r.nextOffset)?r.nextOffset:null;
+    CAT.voiceLastPath=path;CAT.results=Array.isArray(r.movies)?r.movies:[];CAT.voiceCriteria=Array.isArray(r.criteria)?r.criteria:[];CAT.voiceContext=Array.isArray(r.context)?r.context:[];CAT.voiceFollowup=r.followup&&Array.isArray(r.followup.choices)?r.followup:null;CAT.voiceNext=Number.isInteger(r.nextOffset)?r.nextOffset:null;
     if(random&&CAT.results.length)CAT.voiceLastPick=CAT.results[0].id;
     CAT.voiceReply=(personal?'Pelo seu gosto por '+query+': ':offset?'Vamos de mais opções! ':'')+(r.message||'');
   }catch(e){if(seq===CAT.seq){CAT.searchError=e.message;CAT.voiceNext=null;}}
@@ -4600,7 +4603,7 @@ function closeLiveKit(){
 }
 function cancelLiveKitRetry(m){clearTimeout(m.recoverTimer);m.recoverTimer=null;}
 function recoverLiveKit(m){
-  if(lkShare!==m||m.publisher||!m.stalled||m.recoverTimer||!sock.connected||currentSharer!==m.sharer||stream)return;
+  if(lkShare!==m||m.publisher||!m.stalled||m.recoverTimer||(!m.failed&&m.sdkReconnecting)||!sock.connected||currentSharer!==m.sharer||stream)return;
   const healthyFor=m.healthySince?Date.now()-m.healthySince:0, plan=window.CineShareRecovery.next(m.attempt,healthyFor,navigator.onLine,!document.hidden);
   m.attempt=plan.kind==='retry'?plan.attempt-1:plan.attempt;m.healthySince=0;
   if(plan.kind==='wait'){shareStatus('Aguardando conexão ou retorno à aba para reconectar.','Reconectar',()=>requestShareRetry(m.sharer));return;}
@@ -4672,12 +4675,12 @@ async function startLiveKit(sharer,capture=null,attempt=0){
     });
     lk.on(sdk.RoomEvent.Reconnecting,()=>{if(!active())return;
       if(m.publisher){shareStatus('Reconectando sua transmissão…','Parar',stopShare);return;}
-      m.stalled=true;cancelLiveKitRetry(m);clearTimeout(m.deadline);shareStatus('Reconectando pelo LiveKit…');
+      m.stalled=true;m.sdkReconnecting=true;cancelLiveKitRetry(m);clearTimeout(m.deadline);shareStatus('Reconectando pelo LiveKit…');
       m.deadline=setTimeout(()=>liveKitFailure(m),22000);
     });
     lk.on(sdk.RoomEvent.Reconnected,()=>{if(!active())return;
       if(m.publisher){shareStatus('Transmissão reconectada pelo LiveKit.','Parar',stopShare);return;}
-      m.hasFrame=false;m.stalled=true;clearTimeout(m.deadline);m.deadline=setTimeout(()=>liveKitFailure(m),18000);
+      m.sdkReconnecting=false;m.hasFrame=false;m.stalled=true;clearTimeout(m.deadline);m.deadline=setTimeout(()=>liveKitFailure(m),18000);
       if(!m.playing&&m.remoteStream.getVideoTracks().length)show();
     });
     lk.on(sdk.RoomEvent.Disconnected,()=>{if(active())liveKitFailure(m);});
@@ -4785,7 +4788,7 @@ function shareActive(id,transport='p2p'){
   clearTimeout(shareWait);shareWait=setTimeout(()=>{shareRetrying=false;shareFailure(id);},18000);
 }
 sock.on('share-active',({id,transport})=>shareActive(id,transport));
-addEventListener('online',()=>{const m=shareTransport==='livekit'?lkShare:shareMeta.get(currentSharer);if(currentSharer&&!stream&&(!m?.hasFrame||m.stalled||(m.pc&&m.pc.connectionState!=='connected'))){shareRetry=0;lastShareRetry=0;requestShareRetry(currentSharer,'auto');}});
+addEventListener('online',()=>{if(shareTransport==='livekit')return;const m=shareMeta.get(currentSharer);if(currentSharer&&!stream&&(!m?.hasFrame||m.stalled||(m.pc&&m.pc.connectionState!=='connected'))){shareRetry=0;lastShareRetry=0;requestShareRetry(currentSharer,'auto');}});
 function mk(id,session,sender,strategy='auto'){
   if(strategy===true)strategy='relay';if(strategy===false)strategy='auto';
   if(!HAS_RELAY)strategy='auto';
