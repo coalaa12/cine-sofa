@@ -737,3 +737,25 @@ html:is(:not([data-theme]),[data-theme=""]) :is(#room,.mbox:has(.profile-view,.c
 /* The empty player already has the same link action; don't show it twice on desktop.
    On mobile the video and controls are separate interaction contexts. */
 @media(min-width:961px){#room:has(#empty:not(.hide)) #bLink{display:none!important}}
+
+/* Reduce above-the-fold clutter: a compact empty player and horizontally scrollable examples. */
+@media(min-width:961px){
+ body:not(.cine):not(.tv-mode) #room .stage:has(#empty:not(.hide)){height:clamp(240px,36dvh,380px);min-height:240px;aspect-ratio:auto}
+ body:not(.cine):not(.tv-mode) #room .stage:has(#empty:not(.hide)) .empty{gap:8px}
+ body:not(.cine):not(.tv-mode) #room .stage:has(#empty:not(.hide)) .empty b{font-size:1.35rem}
+}
+@media(max-width:700px){
+ #lobby .catalog-head{position:relative;gap:7px;align-items:flex-start}
+ #lobby .catalog-head .voice-identity{flex:1;min-width:0;align-items:center;gap:8px}
+ #lobby .catalog-head .voice-mark{width:42px;height:42px;flex:0 0 42px}
+ #lobby .catalog-head .voice-identity p{font-size:.77rem;line-height:1.35}
+ #lobby .catalog-head #catSaved{font-size:.76rem;flex:none;padding:6px;min-height:36px}
+ #lobby .voice-prompts{flex-wrap:nowrap;overflow-x:auto;max-width:100%;padding-bottom:5px;scrollbar-width:thin;overscroll-behavior-inline:contain;scroll-snap-type:x proximity}
+ #lobby .voice-prompts button{white-space:nowrap;flex:0 0 auto;scroll-snap-align:start}
+ #lobby .voice-response{gap:6px}
+}
+@media(max-width:360px){
+ #lobby .catalog-head .voice-identity p{max-width:180px}
+ #lobby .catalog-head #catSaved{font-size:.68rem}
+ #lobby .catalog-head #catSaved i{display:none}
+}

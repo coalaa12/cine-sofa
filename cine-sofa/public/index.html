@@ -834,7 +834,7 @@ input[type=date],input[type=time]{color-scheme:dark}
 <link rel="stylesheet" href="/vendor/swiper-14.5.0.css">
 <link rel="stylesheet" href="/visual-effects.css?v=9">
 <link rel="stylesheet" href="/lobby.css?v=studio-6">
-<link rel="stylesheet" href="/cinema-club.css?v=21">
+<link rel="stylesheet" href="/cinema-club.css?v=22">
 </head>
 <body>
 <div id="bgphoto" aria-hidden="true"></div><div id="bgveil" aria-hidden="true"></div>
@@ -1002,7 +1002,7 @@ input[type=date],input[type=time]{color-scheme:dark}
   <section id="friends" class="rail hide"><h2>Amigos <button type="button" id="bFrAdd" class="sec">Adicionar amigo</button></h2><div class="cards"></div></section>
   <section id="sched" class="rail hide"><h2>Sessões marcadas <button type="button" id="bSched" class="sec">Marcar sessão</button></h2><div class="cards"></div></section>
   <section id="catalog" class="rail" aria-label="Catálogo de filmes e séries">
-    <div class="catalog-head"><div class="voice-identity"><span class="voice-mark" aria-hidden="true"><img src="/la-voice-avatar.webp" alt="" width="736" height="981" decoding="async"></span><div><h2 class="voice-heading">La Voice</h2><p>Encontre o que assistir pelo nome ou contando o tipo de história que você quer ver.</p></div></div><button type="button" id="catSaved" class="sec" aria-pressed="false"><i data-ic="star"></i> Minha lista <span id="catSavedCount">0</span></button></div>
+    <div class="catalog-head"><div class="voice-identity"><span class="voice-mark" aria-hidden="true"><img src="/la-voice-avatar.webp" alt="" width="736" height="981" decoding="async"></span><div><h2 class="voice-heading">La Voice</h2><p>Descreva a história ou digite o nome do título.</p></div></div><button type="button" id="catSaved" class="sec" aria-pressed="false"><i data-ic="star"></i> Minha lista <span id="catSavedCount">0</span></button></div>
     <div class="voice-panel">
       <form id="catForm" class="catalog-search voice-form"><label class="voice-query-field" for="catQuery"><span>O que você quer assistir?</span><textarea id="catQuery" rows="2" placeholder="Ex.: grupo de amigos preso numa floresta, com suspense e até 2 horas" maxlength="280" autocomplete="off"></textarea></label><select id="catType" aria-label="Tipo de título"><option value="all">Filmes e séries</option><option value="movie">Filmes</option><option value="series">Séries</option></select><button type="submit" id="catSubmit">Encontrar títulos</button></form>
       <div class="voice-prompts" aria-label="Sugestões de busca"><button type="button" class="sec" data-voice-prompt="Filme de suspense com final inesperado, até 2 horas">Final inesperado</button><button type="button" class="sec" data-voice-prompt="Comédia leve">Comédia leve</button><button type="button" class="sec" data-voice-prompt="Séries de mistério com investigação">Séries de mistério</button><button type="button" class="sec" data-voice-prompt="Filme parecido com Interestelar">Parecido com Interestelar</button><button type="button" class="sec voice-random" id="catRandom">Surpreenda-me</button></div>
