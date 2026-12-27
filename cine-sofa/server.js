@@ -577,13 +577,13 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
           const online=r.Response==='True'?(r.Search||[]).filter(m=>['movie','series'].includes(m.Type)).map(m=>({...movieOut(m),type:m.Type})).filter(m=>m.id&&m.title):[];
           const byId=new Map(movies.map(m=>[m.id,m]));
           for(const m of online)byId.set(m.id,byId.has(m.id)?{...m,...byId.get(m.id),poster:m.poster}:m);
-          movies=[...byId.values()].slice(0,10);
+          movies=[...byId.values()].slice(0,18);
           message=movies.length?'Encontrei '+movies.length+' '+(movies.length===1?'título.':'títulos.'):'Não encontrei esse título. Tente o nome original ou outra busca.';
         }catch(_){if(!movies.length)return res.status(502).json({error:'A busca online está indisponível. Tente outro pedido ou volte mais tarde.'});message='Encontrei na minha seleção. A busca online está indisponível.';}
       }else if(!movies.length)message='A busca online está indisponível. Tente um gênero ou um título da seleção.';
     }
     // Every visible recommendation gets details; title searches request only missing covers.
-    // Results are already bounded (8 recommendations or 10 exact-search matches);
+    // Results are bounded (8 recommendations or up to 18 merged title matches);
     // cachedOmdb coalesces requests and preserves the daily free-provider budget.
     if(movies.length&&omdbOn())movies=await enrichMovieCovers(movies,catalogDetails,found.mode!=='title');
     res.json({mode:found.mode,movies:movies.map(({tags,original,minutes,...m})=>m),message});

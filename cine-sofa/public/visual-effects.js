@@ -177,14 +177,6 @@
       buttonState();
     }).catch(()=>buttonState());
   }
-  // Failed remote posters use the existing catalog placeholder, not a broken-image glyph.
-  document.addEventListener('error',e=>{
-    const img=e.target;
-    if(!(img instanceof HTMLImageElement)||!img.classList.contains('cat-image'))return;
-    const placeholder=document.createElement('div');
-    placeholder.className='cat-image np';placeholder.textContent='🎬';
-    placeholder.setAttribute('aria-hidden','true');img.replaceWith(placeholder);
-  },true);
   // Tiny browser-only Motion build (13 KB uncompressed), no React runtime in the browser.
   if(!reduced.matches) loadScript('/vendor/motion-mini-15.0.3.js').catch(()=>{});
   window.CineVisual={entrance,prepareCurtain,viewArrival,leave,setSeason,seasonFor,message,acknowledge,stopCarousel,startCarousel,clearCurtain};

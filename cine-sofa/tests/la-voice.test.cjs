@@ -18,3 +18,5 @@ test('Portuguese requests, constraints, aliases, types and random',()=>{
  assert.equal(search('nome inventado xyz').movies.length,0);
  assert(titles.size>=75);
 });
+
+test('Portuguese witch search includes well-known localized titles',()=>{const m=search('bruxa').movies;assert(m.some(x=>x.id===4263482));assert(m.some(x=>x.id===185937));assert(m.some(x=>x.id===100944));assert(m.some(x=>x.id===107120));assert(search('bruxas').movies.some(x=>x.id===100944));});

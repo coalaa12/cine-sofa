@@ -834,7 +834,7 @@ input[type=date],input[type=time]{color-scheme:dark}
 <link rel="stylesheet" href="/vendor/swiper-14.5.0.css">
 <link rel="stylesheet" href="/visual-effects.css?v=9">
 <link rel="stylesheet" href="/lobby.css?v=studio-6">
-<link rel="stylesheet" href="/cinema-club.css?v=12">
+<link rel="stylesheet" href="/cinema-club.css?v=13">
 </head>
 <body>
 <div id="bgphoto" aria-hidden="true"></div><div id="bgveil" aria-hidden="true"></div>
@@ -1008,7 +1008,7 @@ input[type=date],input[type=time]{color-scheme:dark}
       <div class="voice-response hide" id="voiceResponse"><p id="voiceReply" role="status" aria-live="polite"></p><button type="button" class="sec" id="catReset">Voltar à seleção</button></div>
     </div>
     <div id="catGenres" class="catalog-genres hide" role="group" aria-label="Filtrar seleção por gênero"></div><div class="catalog-meta"><b id="catTitle">Seleção Cine Sofá</b><div class="cat-meta-right"><span id="catStatus" role="status">Buscando títulos…</span><div id="catNav" class="hide" role="group" aria-label="Navegar pelos filmes"><button type="button" class="sec" id="catPrev" aria-label="Filme anterior"><i data-ic="left"></i></button><button type="button" class="sec" id="catNext" aria-label="Próximo filme"><i data-ic="right"></i></button></div></div></div>
-    <div id="catGrid" class="catalog-grid" aria-label="Títulos"></div>
+    <div id="catGrid" class="catalog-grid" aria-label="Títulos com capa"></div><details id="catNoCover" class="voice-no-cover hide"><summary>Outros títulos sem capa <span id="catNoCoverCount"></span></summary><div id="catNoCoverList" class="voice-no-cover-list" aria-label="Títulos sem capa"></div></details>
     <p class="small tmdbc">Recomendações de uma seleção de títulos; busca por nome, dados e capas: <a href="https://www.omdbapi.com/" target="_blank" rel="noopener noreferrer">OMDb</a>. O catálogo não hospeda filmes.</p>
   </section>
   <section id="clubs" class="rail clubs-rail" aria-labelledby="clubsTitle"><div class="club-section-head"><div><h2 id="clubsTitle">Clubes de cinema</h2><p class="small">Grupos para compartilhar sessões, com uma sala fixa.</p></div><button type="button" id="clubOpen" class="sec">Meus clubes</button></div><div id="clubLobby" class="club-lobby-list" aria-live="polite"><p class="small">Entre na sua conta para criar ou participar de clubes.</p></div></section>
@@ -1192,7 +1192,7 @@ input[type=date],input[type=time]{color-scheme:dark}
 
 <script src="/socket.io/socket.io.js"></script>
 <script src="/vendor/purify-3.5.2.js"></script>
-<script src="/visual-effects.js?v=2"></script>
+<script src="/visual-effects.js?v=3"></script>
 <script src="/player-sources.js?v=1"></script>
 <script src="/rtc-health.js?v=1"></script>
 <script src="/livekit-share.js?v=1"></script>
@@ -2049,10 +2049,25 @@ const TMDB_IMG = 'https://m.media-amazon.com/images/M/', posterOk = x => typeof 
 const fmtAvg = a => String(a).replace('.', ',');
 const poster = (m,c) => {
   const economy=isEconomy();
-  if(posterOk(m.poster)&&!economy)return '<img class="'+c+'" loading="lazy" decoding="async" alt="" src="'+TMDB_IMG+m.poster+'">';
+  if(posterOk(m.poster)&&!economy&&!failedCatalogPosters.has(m.poster))return '<img class="'+c+'" loading="lazy" decoding="async" alt="" src="'+TMDB_IMG+m.poster+'">';
   return c==='cat-image'?'<div class="'+c+' np poster-empty" aria-hidden="true"><span>'+(economy?'Modo economia':'Capa indisponível')+'</span></div>':'<div class="'+c+' np">🎬</div>';
 };
-document.addEventListener('error',event=>{const it=event.target;if(it instanceof HTMLImageElement&&it.src.startsWith(TMDB_IMG)){const fallback=document.createElement('div');fallback.className=it.className+' np';if(it.classList.contains('cat-image')){fallback.classList.add('poster-empty');const label=document.createElement('span');label.textContent='Capa indisponível';fallback.append(label);}else fallback.textContent='🎬';fallback.setAttribute('aria-hidden','true');it.replaceWith(fallback);}},true);
+const failedCatalogPosters=new Set();
+document.addEventListener('error',event=>{
+  const it=event.target;
+  if(!(it instanceof HTMLImageElement)||!it.src.startsWith(TMDB_IMG))return;
+  if(it.classList.contains('cat-image')){
+    const key=it.getAttribute('src')?.slice(TMDB_IMG.length);
+    if(key){if(failedCatalogPosters.size>=250)failedCatalogPosters.delete(failedCatalogPosters.values().next().value);failedCatalogPosters.add(key);}
+    const card=it.closest('#catGrid .cat-card');
+    if(card&&CAT.mode==='search'&&!isEconomy()){
+      card.remove();renderUncoveredMovies();return;
+    }
+  }
+  const fallback=document.createElement('div');fallback.className=it.className+' np';
+  if(it.classList.contains('cat-image')){fallback.classList.add('poster-empty');const label=document.createElement('span');label.textContent='Capa indisponível';fallback.append(label);}else fallback.textContent='🎬';
+  fallback.setAttribute('aria-hidden','true');it.replaceWith(fallback);
+},true);
 
 const cleanTitle = t => String(t || '').replace(/\.[a-z0-9]{2,4}$/i, '').replace(/[._]+/g, ' ').replace(/\b(19|20)\d{2}\b.*$/, '').replace(/\b(1080p|720p|2160p|4k|bluray|brrip|webrip|web-dl|dublado|legendado|x264|x265|hdr).*$/i, '').replace(/[\[\(].*$/, '').trim();
 async function loadTop() {
@@ -3654,7 +3669,7 @@ function toggleCatalogSaved(m) {
   if(CAT.mode==='saved')renderCatalog();
   else {
     $('catSavedCount').textContent=catalogSaved().length;
-    for(const b of $('catGrid').querySelectorAll('[data-save-cat]'))if(+b.dataset.saveCat===m.id){
+    for(const b of document.querySelectorAll('#catGrid [data-save-cat],#catNoCoverList [data-save-cat]'))if(+b.dataset.saveCat===m.id){
       b.classList.toggle('saved',!exists);b.setAttribute('aria-pressed',String(!exists));b.setAttribute('aria-label',(exists?'Adicionar à lista':'Remover da lista')+': '+m.title);b.title=exists?'Salvar para depois':'Remover da lista';b.textContent=exists?'+':'✓';
     }
   }
@@ -3664,6 +3679,16 @@ function toggleCatalogSaved(m) {
 const GENRE_NAMES={Action:'Ação',Adventure:'Aventura',Animation:'Animação',Biography:'Biografia',Comedy:'Comédia',Crime:'Crime',Drama:'Drama',Fantasy:'Fantasia',History:'História',Horror:'Terror',Mystery:'Mistério',Romance:'Romance','Sci-Fi':'Ficção científica',Thriller:'Suspense',War:'Guerra',Music:'Música',Family:'Família'};
 const genreName=g=>Object.hasOwn(GENRE_NAMES,g)?GENRE_NAMES[g]:g;
 const genresOf=m=>typeof m.genre==='string'?m.genre.split(',').map(g=>g.trim()).filter(g=>g&&g!=='N/A'):[];
+const hasCatalogCover=m=>posterOk(m.poster)&&!failedCatalogPosters.has(m.poster);
+function renderUncoveredMovies(){
+  const panel=$('catNoCover'), list=$('catNoCoverList'), missing=CAT.mode==='search'&&!isEconomy()?CAT.results.filter(m=>!hasCatalogCover(m)):[];
+  panel.classList.toggle('hide',!missing.length);
+  $('catNoCoverCount').textContent=missing.length?'('+missing.length+')':'';
+  if(!missing.length){list.innerHTML='';return;}
+  const saved=new Set(catalogSaved().map(m=>m.id));
+  list.innerHTML=missing.map(m=>'<div class="voice-no-cover-row"><button type="button" class="sec voice-no-cover-title" data-cat="'+m.id+'"><b>'+esc(m.title)+'</b><small>'+esc([m.year,m.type==='series'?'Série':'Filme'].filter(Boolean).join(' · '))+'</small></button><button type="button" class="sec" data-save-cat="'+m.id+'" aria-pressed="'+saved.has(m.id)+'" aria-label="'+(saved.has(m.id)?'Remover da lista: ':'Adicionar à lista: ')+esc(m.title)+'">'+(saved.has(m.id)?'✓':'+')+'</button></div>').join('');
+  if(!CAT.results.some(hasCatalogCover))panel.open=true;
+}
 function renderCatalog() {
   const list=catalogSaved(), saved=new Set(list.map(m=>m.id));
   $('catSavedCount').textContent=list.length;
@@ -3684,13 +3709,15 @@ function renderCatalog() {
   const error=CAT.mode==='featured'?CAT.featuredError:CAT.mode==='search'?CAT.searchError:'';
   $('catStatus').textContent=loading?'Buscando títulos…':error?'Não foi possível carregar':CAT.mode==='saved'?'Salvos neste navegador':movies.length===1?'1 título':movies.length+' títulos';
   const el=$('catGrid');el.setAttribute('aria-busy',String(loading));
+  renderUncoveredMovies();
   window.CineVisual?.stopCarousel(CAT.mode==='featured'&&!CAT.genre);
   if(!movies.length) {
     el.innerHTML=loading?Array.from({length:4},()=>'<div class="cat-skeleton" aria-hidden="true"></div>').join(''):'<div class="catalog-empty"><p>'+ (CAT.mode==='saved'?'Adicione filmes e séries para assistir depois.':error?esc(error):CAT.mode==='search'?'Experimente outro pedido.':'Nenhum título disponível na seleção agora.')+'</p>'+(error||CAT.mode==='featured'?'<button type="button" class="sec" id="catRetry">Tentar novamente</button>':'')+'</div>';
     if($('catRetry'))$('catRetry').onclick=()=>{if(CAT.mode==='search')searchCatalog(CAT.voiceRandom);else loadFeatured(true);};
     return;
   }
-  el.innerHTML=movies.map(m=>{
+  const visible=CAT.mode==='search'&&!isEconomy()?movies.filter(hasCatalogCover):movies;
+  el.innerHTML=visible.map(m=>{
     const yes=saved.has(m.id), type=m.type==='series'?'Série':'Filme';
     return '<article class="cat-card"><button type="button" class="cat-open" data-cat="'+m.id+'"><div class="cat-poster" aria-hidden="true">'+poster(m,'cat-image')+'</div><span class="cat-name">'+esc(m.title)+'</span><span class="cat-year">'+esc([m.year,type,CAT.mode==='search'?m.runtime:''].filter(Boolean).join(' · '))+'</span></button><button class="cat-bookmark sec'+(yes?' saved':'')+'" type="button" data-save-cat="'+m.id+'" aria-label="'+(yes?'Remover da lista':'Adicionar à lista')+': '+esc(m.title)+'" aria-pressed="'+yes+'" title="'+(yes?'Remover da lista':'Salvar para depois')+'">'+(yes?'✓':'+')+'</button></article>';
   }).join('');
@@ -3707,7 +3734,7 @@ async function searchCatalog(random=false) {
   const query=$('catQuery').value.trim(), type=$('catType').value;
   const seq=++CAT.seq;
   if(query.length<2&&!random) { CAT.mode='featured';CAT.searchLoading=false; CAT.voiceReply='';CAT.voiceRandom=false;renderCatalog();if(CAT.featuredState==='idle')loadFeatured();return; }
-  CAT.mode='search';CAT.searchLoading=true;CAT.searchError='';CAT.voiceReply='';CAT.voiceRandom=random;CAT.results=[];renderCatalog();
+  CAT.mode='search';CAT.searchLoading=true;CAT.searchError='';CAT.voiceReply='';$('catNoCover').open=false;CAT.voiceRandom=random;CAT.results=[];renderCatalog();
   try { const r=await api('GET','/api/movies/voice?q='+encodeURIComponent(query)+'&type='+encodeURIComponent(type)+(random?'&random=1':''));if(seq!==CAT.seq)return;CAT.results=Array.isArray(r.movies)?r.movies:[];CAT.voiceReply=r.message||''; }
   catch(e){if(seq===CAT.seq)CAT.searchError=e.message;}
   finally{if(seq===CAT.seq){CAT.searchLoading=false;renderCatalog();}}
@@ -3727,7 +3754,7 @@ async function openCatalogMovie(m) {
   try { const r=await api('GET','/api/movies/details/'+originalId); if($('catDetailSave')===marker && !$('modal').classList.contains('hide') && (AUTH.user?.id||0)===account) draw({...m,...r.movie,title:m.title}); }
   catch(e){ if($('catDetailSave')===marker && !$('modal').classList.contains('hide')) draw(m,false,e.message); }
 }
-$('catGrid').onclick=e=>{
+$('catGrid').onclick=$('catNoCoverList').onclick=e=>{
   const b=e.target.closest('[data-cat],[data-save-cat]');if(!b)return;
   const movies=CAT.mode==='saved'?catalogSaved():CAT.mode==='search'?CAT.results:CAT.featured;
   const m=movies.find(x=>x.id===+(b.dataset.cat||b.dataset.saveCat));if(!m)return;

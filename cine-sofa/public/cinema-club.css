@@ -580,3 +580,13 @@ html:is(:not([data-theme]),[data-theme=""]) :is(#room,.mbox:has(.profile-view,.c
 /* Cover placeholder only when the source has no valid artwork or economy mode is active. */
 .cat-image.poster-empty{display:grid;place-items:center;background:linear-gradient(150deg,var(--panel),var(--rd-low,var(--panel)));color:var(--mute);font-size:.8rem;text-align:center;padding:10px;box-sizing:border-box}
 .cat-image.poster-empty span{max-width:100%;overflow-wrap:anywhere}
+
+/* Search results without a real cover remain accessible without empty poster tiles. */
+.voice-no-cover{margin:14px 0 8px;border-top:1px solid var(--line);padding:12px 0}
+.voice-no-cover summary{cursor:pointer;font-size:.9rem;color:var(--mute);width:fit-content;max-width:100%;padding:6px 0}
+.voice-no-cover-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.voice-no-cover-row{display:flex;gap:6px;align-items:stretch;min-width:0}
+.voice-no-cover-row .voice-no-cover-title{text-align:left;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:3px;min-width:0;flex:1;white-space:normal;overflow-wrap:anywhere}
+.voice-no-cover-title small{color:var(--mute)}
+.voice-no-cover-row>button:last-child{flex:0 0 42px;min-height:42px}
+@media(max-width:600px){.voice-no-cover-list{grid-template-columns:1fr}}

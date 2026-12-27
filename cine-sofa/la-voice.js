@@ -2,6 +2,15 @@
 // Curated recommendations: original titles/aliases, broad genres and approximate
 // runtimes (minutes; per episode for series). OMDb supplies current details and covers.
 const rows = [
+[4263482,'A Bruxa','The Witch',2015,92,'movie','Horror,Mystery,Drama','bruxa sobrenatural culto assustador','Anya Taylor-Joy'],
+[185937,'A Bruxa de Blair','The Blair Witch Project',1999,81,'movie','Horror,Mystery','bruxa sobrenatural susto floresta','Heather Donahue'],
+[1540011,'Bruxa de Blair','Blair Witch',2016,89,'movie','Horror,Mystery,Thriller','bruxa sobrenatural susto floresta','James Allen McCune'],
+[100944,'Convenção das Bruxas','The Witches',1990,91,'movie','Adventure,Comedy,Fantasy,Family','bruxa magia familia','Anjelica Huston'],
+[805647,'Convenção das Bruxas','The Witches',2020,106,'movie','Adventure,Comedy,Fantasy,Family','bruxa magia familia','Anne Hathaway'],
+[94332,'As Bruxas de Eastwick','The Witches of Eastwick',1987,118,'movie','Comedy,Fantasy,Horror','bruxa magia sobrenatural','Jack Nicholson, Cher'],
+[1618442,'O Último Caçador de Bruxas','The Last Witch Hunter',2015,106,'movie','Action,Adventure,Fantasy','bruxa magia sobrenatural','Vin Diesel'],
+[107120,'Abracadabra','Hocus Pocus',1993,96,'movie','Comedy,Fantasy,Family','bruxa magia divertido familia','Bette Midler'],
+
 [7775622,'Free Solo','Free Solo',2018,100,'movie','Documentary,Sport','escalada natureza emocionante','Alex Honnold'],
 [5895028,'A 13ª Emenda','13th',2016,100,'movie','Documentary,History','historia racismo',''],
 [9253866,'Nosso Planeta','Our Planet',2019,50,'series','Documentary','natureza animais','David Attenborough'],
@@ -126,7 +135,7 @@ function search(query,type='all',random=false){
  const constraints=p.genres.length||p.exclude.length||p.tag.length||p.actor||p.minutes!==null||p.decade!==null||p.year!==null;
  // Single plain words/title fragments are title searches, not guessed recommendations.
  const intent=random||constraints||/\b(recomende|recomenda|recomendacao|recomendacoes|indique|indica|sugira|sugere|sugestao|sugestoes|surpreenda me|sortear|quero um|quero uma|algo|o que assistir|filmes bons|series boas|filmes|series)\b/.test(p.q);
- if(!intent){const partial=all.filter(m=>kindOK(m,type)&&norm(named).length>=3&&[m.title,m.original].some(t=>has(norm(t),norm(named))));return {mode:'title',term:named,movies:partial.slice(0,8),message:''};}
+ if(!intent){const n=norm(named), witch=/^(?:a |as |uma )?bruxas?$/.test(n);const partial=all.filter(m=>kindOK(m,type)&&n.length>=3&&([m.title,m.original].some(t=>has(norm(t),n))||(witch&&has(norm(m.tags),'bruxa'))));return {mode:'title',term:named,movies:partial.slice(0,8),message:''};}
  if(!constraints&&!random&&/\b(?:com|sobre|estilo|parecido com|de)\s+/.test(p.q))return {mode:'recommend',movies:[],message:'Ainda não reconheço esse tema ou ator. Tente um gênero conhecido, uma duração ou o nome de um título.'};
  const scored=all.filter(m=>kindOK(m,p.kind)&&p.genres.every(g=>m.genre.split(',').includes(g))&&!p.exclude.some(g=>m.genre.split(',').includes(g))&&(p.minutes===null||m.minutes<=p.minutes)&&(p.decade===null||Math.floor(+m.year/10)*10===p.decade)&&(p.year===null||+m.year===p.year)&&(!p.actor||norm(m.actors).includes(p.actor))).map(m=>({m,score:p.tag.filter(t=>has(norm(m.tags),t==='super'?'super heroi':t)).length}));
  const picks=scored.filter(x=>x.score===p.tag.length).sort((a,b)=>b.score-a.score).map(x=>x.m);
