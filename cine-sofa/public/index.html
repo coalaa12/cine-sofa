@@ -834,7 +834,7 @@ input[type=date],input[type=time]{color-scheme:dark}
 <link rel="stylesheet" href="/vendor/swiper-14.5.0.css">
 <link rel="stylesheet" href="/visual-effects.css?v=9">
 <link rel="stylesheet" href="/lobby.css?v=studio-6">
-<link rel="stylesheet" href="/cinema-club.css?v=15">
+<link rel="stylesheet" href="/cinema-club.css?v=16">
 </head>
 <body>
 <div id="bgphoto" aria-hidden="true"></div><div id="bgveil" aria-hidden="true"></div>
@@ -1174,13 +1174,13 @@ input[type=date],input[type=time]{color-scheme:dark}
     <input id="srt" type="file" aria-hidden="true" tabindex="-1" accept=".srt,.vtt" class="hide">
   </section>
   <aside aria-label="Chat e pessoas">
-    <div class="chat-heading"><h2><i data-ic="chat"></i> Chat da sala</h2><button type="button" id="rdPeopleToggle" class="sec" title="Recolher lista de pessoas" aria-label="Recolher lista de pessoas" aria-expanded="true" aria-controls="who"><i data-ic="user"></i></button><button type="button" id="expandChat" class="sec mobile-chat-only" aria-pressed="false" aria-label="Ampliar chat" title="Ampliar chat"><i data-ic="chat"></i><span>Ampliar</span></button><button type="button" id="rdVoice" class="sec" aria-label="Entrar no áudio"><i data-ic="headphones"></i><span>Entrar no áudio</span></button></div>
+    <div class="chat-heading"><h2><i data-ic="chat"></i> Chat da sala</h2><button type="button" class="sec voice-chat-trigger" id="chatLaVoice" aria-label="Abrir assistente La Voice" aria-expanded="false" aria-controls="voiceChatPopup" title="La Voice"><span class="voice-chat-avatar"><img src="/la-voice-avatar.webp" alt="" width="32" height="32" decoding="async"></span></button><button type="button" id="rdPeopleToggle" class="sec" title="Recolher lista de pessoas" aria-label="Recolher lista de pessoas" aria-expanded="true" aria-controls="who"><i data-ic="user"></i></button><button type="button" id="expandChat" class="sec mobile-chat-only" aria-pressed="false" aria-label="Ampliar chat" title="Ampliar chat"><i data-ic="chat"></i><span>Ampliar</span></button><button type="button" id="rdVoice" class="sec" aria-label="Entrar no áudio"><i data-ic="headphones"></i><span>Entrar no áudio</span></button></div>
+    <section id="voiceChatPopup" class="hide voice-chat-popup" role="dialog" aria-label="La Voice" aria-modal="false"><div class="voice-popup-head"><span class="voice-chat-avatar"><img src="/la-voice-avatar.webp" alt="" width="32" height="32"></span><div><b>La Voice</b><small id="voiceBotStatus">Assistente do chat</small></div><button type="button" class="sec" id="voicePopupClose" aria-label="Fechar La Voice">✕</button></div><div id="voicePopupBody"></div></section>
     <div id="who"></div>
-    <button type="button" class="sec voice-chat-bar" id="chatLaVoice" aria-label="Abrir assistente La Voice"><span class="voice-chat-avatar"><img src="/la-voice-avatar.webp" alt="" width="32" height="32" decoding="async"></span><span class="voice-chat-label"><b>La Voice</b><small id="voiceBotStatus">Assistente do chat</small></span><span class="voice-chat-open" aria-hidden="true">···</span></button>
     <div id="log" aria-live="polite"></div><button id="jump" class="hide" type="button">↓ Novas mensagens</button>
     <div id="typing" class="small" aria-live="polite"></div>
     <div id="rbar" class="hide"><span id="rtxt"></span><button type="button" class="ic" id="rcancel" aria-label="Cancelar">✕</button></div>
-    <div id="mentionList" class="hide" role="listbox" aria-label="Pessoas para mencionar"></div><form id="chat"><input id="msg" aria-label="Mensagem" placeholder="Mensagem..." autocomplete="off" enterkeyhint="send" maxlength="500" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="mentionList"><button type="button" class="sec" id="bEmoji" title="Emojis" aria-label="Inserir emoji" aria-expanded="false"><i data-ic="smile"></i></button><button type="button" id="chatMore" class="sec mobile-chat-only" aria-controls="chatAttachments" aria-expanded="false" aria-label="Mais opções do chat" title="Mais opções"><i data-ic="plus"></i></button><div id="chatAttachments" role="group" aria-label="Anexos do chat"><button type="button" class="sec" id="bPhoto" title="Enviar foto" aria-label="Enviar foto"><i data-ic="image"></i><span class="attachment-label">Foto</span></button><input type="file" id="photoFile" accept="image/*" class="hide"><button type="button" class="sec" id="bRec" title="Gravar áudio" aria-label="Gravar áudio"><i data-ic="mic"></i><span class="attachment-label">Áudio</span></button><button type="button" class="sec" id="bSticker" title="Figurinhas e GIFs" aria-label="Figurinhas e GIFs"><i data-ic="image"></i><span class="attachment-label">GIFs</span></button></div><div id="recbar"><i class="rdot"></i><b id="rtime">0:00</b><span class="small">Gravando… (máx. 1 min)</span><button type="button" class="sec" id="rcan">Cancelar</button><button type="button" id="rsend">Enviar</button></div><button id="send" type="submit">Enviar</button></form>
+    <div id="mentionAnchor"><div id="mentionList" class="hide" role="listbox" aria-label="Membros e comandos da La Voice"></div></div><form id="chat"><input id="msg" aria-label="Mensagem" placeholder="Mensagem..." autocomplete="off" enterkeyhint="send" maxlength="500" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="mentionList"><button type="button" class="sec" id="bEmoji" title="Emojis" aria-label="Inserir emoji" aria-expanded="false"><i data-ic="smile"></i></button><button type="button" id="chatMore" class="sec mobile-chat-only" aria-controls="chatAttachments" aria-expanded="false" aria-label="Mais opções do chat" title="Mais opções"><i data-ic="plus"></i></button><div id="chatAttachments" role="group" aria-label="Anexos do chat"><button type="button" class="sec" id="bPhoto" title="Enviar foto" aria-label="Enviar foto"><i data-ic="image"></i><span class="attachment-label">Foto</span></button><input type="file" id="photoFile" accept="image/*" class="hide"><button type="button" class="sec" id="bRec" title="Gravar áudio" aria-label="Gravar áudio"><i data-ic="mic"></i><span class="attachment-label">Áudio</span></button><button type="button" class="sec" id="bSticker" title="Figurinhas e GIFs" aria-label="Figurinhas e GIFs"><i data-ic="image"></i><span class="attachment-label">GIFs</span></button></div><div id="recbar"><i class="rdot"></i><b id="rtime">0:00</b><span class="small">Gravando… (máx. 1 min)</span><button type="button" class="sec" id="rcan">Cancelar</button><button type="button" id="rsend">Enviar</button></div><button id="send" type="submit">Enviar</button></form>
   </aside>
 </div>
 
@@ -1309,6 +1309,8 @@ function setLaVoiceState(state){
   if(!laVoiceState.enabled||!laVoiceState.voice){laVoiceSpeak=false;if('speechSynthesis' in window)speechSynthesis.cancel();}
   $('voiceBotStatus').textContent=!laVoiceState.enabled?'Desativada pelo anfitrião':laVoiceState.ai?'IA opcional · @LaVoice':'Modo local · @LaVoice';
   $('chatLaVoice').classList.toggle('voice-chat-disabled',!laVoiceState.enabled);
+  if(!$('voiceChatPopup').classList.contains('hide'))closeVoicePopup(false);
+  if(!laVoiceState.enabled)hideMentions();
 }
 function localVoiceForBot(){
   if(!('speechSynthesis' in window))return null;
@@ -1319,21 +1321,49 @@ function speakLaVoice(m){
   const voice=localVoiceForBot();if(!voice)return;
   try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(m.text||'').replace(/https?:\/\/\S+/g,'').slice(0,500));u.voice=voice;u.lang=voice.lang;u.rate=1;speechSynthesis.speak(u);}catch(_){}
 }
+const VOICE_COMMANDS=[
+  {label:'Recomendar filme',cmd:'recomenda um filme de suspense',desc:'Encontre filmes ou séries por gênero'},
+  {label:'Sinopse',cmd:'sinopse de Matrix',desc:'Conheça a história de um título'},
+  {label:'Onde assistir',cmd:'onde assistir Matrix',desc:'Consulte a disponibilidade legal'},
+  {label:'Piada',cmd:'piada',desc:'Uma piada para animar a sala'},
+  {label:'Curiosidade',cmd:'curiosidade',desc:'Uma curiosidade sobre cinema'},
+  {label:'Quiz',cmd:'quiz',desc:'Abra um quiz com pontuação',mod:true},
+  {label:'Revelar',cmd:'revelar',desc:'Mostre a resposta do quiz',mod:true},
+  {label:'Enquete',cmd:'enquete Qual filme? | Matrix | Interestelar',desc:'Crie uma votação na sala',mod:true},
+  {label:'Contagem',cmd:'contagem',desc:'Inicie a contagem 3-2-1',mod:true},
+  {label:'Intervalo',cmd:'intervalo 5 min',desc:'Faça uma pausa na sessão',mod:true},
+  {label:'Memória',cmd:'memória',desc:'Relembre a última seleção'},
+  {label:'Suporte',cmd:'suporte',desc:'Ajuda com o CineSofá'},
+  {label:'Ajuda',cmd:'ajuda',desc:'Veja tudo o que posso fazer'}
+];
+const voiceCommands=()=>VOICE_COMMANDS.filter(c=>!c.mod||isMod(sock.id));
+function closeVoicePopup(focus=true){
+  $('voiceChatPopup').classList.add('hide');$('chatLaVoice').setAttribute('aria-expanded','false');
+  if(focus&&$('chatLaVoice').getClientRects().length)$('chatLaVoice').focus({preventScroll:true});
+}
+function toggleVoicePopup(){
+  if(!$('voiceChatPopup').classList.contains('hide'))return closeVoicePopup();
+  hideMentions();openLaVoiceChat();
+}
 function openLaVoiceChat(){
   const host=sock.id===hostId,st=laVoiceState,checked=b=>b?' checked':'';
   const personality=[['amigavel','Amigável'],['engracada','Engraçada'],['sarcastica','Sarcástica leve'],['cinefila','Cinéfila']];
-  const commands=[['Chamar no chat',''],['Recomendar filme','recomenda um filme de suspense'],['Sinopse','sinopse de Matrix'],['Contar piada','piada'],['Quiz de cinema','quiz'],['Votação','enquete Qual filme? | Matrix | Interestelar'],['Contagem 3-2-1','contagem'],['Intervalo','intervalo 5 min'],['Lembrar sugestões','memória'],['Ajuda','ajuda']];
-  modal('<div class="voice-chat-dialog"><div class="voice-identity"><span class="voice-mark" aria-hidden="true"><img src="/la-voice-avatar.webp" alt="" width="736" height="981"></span><div><h3>La Voice no chat</h3><p class="small">'+(!st.enabled?'Desativada pelo anfitrião.':st.ai?'Conversa por IA disponível com sua autorização.':'Assistente local do CineSofá. IA conversacional ainda não ativada.')+'</p></div></div>'+
-    (st.enabled?'<div class="voice-chat-commands" aria-label="Comandos da La Voice">'+commands.filter((_,i)=>isMod(sock.id)||![4,5,6,7].includes(i)).map(([label,cmd])=>'<button type="button" class="sec" data-voice-command="'+esc(cmd)+'">'+esc(label)+'</button>').join('')+'</div><p class="small">Ela responde a @LaVoice ou a uma resposta direta à mensagem dela. Os comandos de sessão reutilizam os controles do anfitrião.</p>':'')+
+  const commands=[{label:'Chamar no chat',cmd:''},...voiceCommands()];
+  $('voicePopupBody').innerHTML='<div class="voice-chat-dialog">'+
+    (st.enabled?'<div class="voice-chat-commands" aria-label="Comandos da La Voice">'+commands.map(({label,cmd})=>'<button type="button" class="sec" data-voice-command="'+esc(cmd)+'">'+esc(label)+'</button>').join('')+'</div><p class="small">Ela responde a @LaVoice ou a uma resposta direta à mensagem dela. Os comandos de sessão reutilizam os controles do anfitrião.</p>':'')+
     (st.enabled&&st.voice?'<label class="voice-setting"><span><b>Ouvir a La Voice neste aparelho</b><small>Voz local do navegador, quando disponível.</small></span><input type="checkbox" id="voiceLocalSpeak"'+checked(laVoiceSpeak)+'></label>':'')+
     (st.enabled&&st.ai?'<label class="voice-setting"><span><b>Autorizar conversa por IA</b><small>Tenho 18 anos ou mais e autorizo enviar meus pedidos dirigidos à La Voice e o contexto da minha conversa com ela nesta sessão à Groq. Não envie dados pessoais. Mensagens comuns não são enviadas.</small></span><input type="checkbox" id="voiceAiConsent"'+checked(laVoiceConsent)+'></label>':'')+
-    (host?'<div class="voice-host-settings"><h4>Configurações da sala</h4><label class="voice-setting"><span>Assistente habilitada</span><input type="checkbox" id="voiceHostEnabled"'+checked(st.enabled)+'></label><label class="voice-setting"><span>Interações espontâneas ocasionais</span><input type="checkbox" id="voiceHostSpontaneous"'+checked(st.spontaneous)+'></label><label class="voice-setting"><span>Permitir voz local</span><input type="checkbox" id="voiceHostSpeech"'+checked(st.voice)+'></label><label class="voice-setting"><span>Alertar anfitrião sobre mensagens repetidas</span><input type="checkbox" id="voiceHostMod"'+checked(st.moderation)+'></label><label class="voice-setting"><span>IA conversacional'+(!st.aiAvailable?' (aguardando chave gratuita)':'')+'</span><input type="checkbox" id="voiceHostAI"'+checked(st.ai)+(st.aiAvailable?'':' disabled')+'></label><label class="voice-setting"><span>Personalidade</span><select id="voiceHostPersonality">'+personality.map(([v,label])=>'<option value="'+v+'"'+(st.personality===v?' selected':'')+'>'+label+'</option>').join('')+'</select></label><button type="button" id="voiceHostSave">Salvar configurações</button></div>':'')+'</div>');
-  $('mbody').querySelectorAll('[data-voice-command]').forEach(b=>b.onclick=()=>{const field=$('msg');if(field.value.trim()&&!/^@la[ _-]?voice/i.test(field.value))return toast('Envie ou apague sua mensagem atual antes de inserir o comando.');field.value='@LaVoice '+b.dataset.voiceCommand;closeModal();setTimeout(()=>field.focus(),200);});
+    (host?'<details class="voice-host-settings"><summary>Configurações da sala</summary><label class="voice-setting"><span>Assistente habilitada</span><input type="checkbox" id="voiceHostEnabled"'+checked(st.enabled)+'></label><label class="voice-setting"><span>Interações espontâneas ocasionais</span><input type="checkbox" id="voiceHostSpontaneous"'+checked(st.spontaneous)+'></label><label class="voice-setting"><span>Permitir voz local</span><input type="checkbox" id="voiceHostSpeech"'+checked(st.voice)+'></label><label class="voice-setting"><span>Alertar anfitrião sobre mensagens repetidas</span><input type="checkbox" id="voiceHostMod"'+checked(st.moderation)+'></label><label class="voice-setting"><span>IA conversacional'+(!st.aiAvailable?' (aguardando chave gratuita)':'')+'</span><input type="checkbox" id="voiceHostAI"'+checked(st.ai)+(st.aiAvailable?'':' disabled')+'></label><label class="voice-setting"><span>Personalidade</span><select id="voiceHostPersonality">'+personality.map(([v,label])=>'<option value="'+v+'"'+(st.personality===v?' selected':'')+'>'+label+'</option>').join('')+'</select></label><button type="button" id="voiceHostSave">Salvar configurações</button></details>':'')+'</div>';
+  $('voiceChatPopup').classList.remove('hide');$('chatLaVoice').setAttribute('aria-expanded','true');$('voicePopupClose').focus({preventScroll:true});
+  $('voicePopupBody').querySelectorAll('[data-voice-command]').forEach(b=>b.onclick=()=>{const field=$('msg');if(field.value.trim()&&!/^@la[ _-]?voice/i.test(field.value))return toast('Envie ou apague sua mensagem atual antes de inserir o comando.');field.value='@LaVoice'+(b.dataset.voiceCommand?' '+b.dataset.voiceCommand:'');closeVoicePopup(false);field.focus();field.setSelectionRange(field.value.length,field.value.length);hideMentions();});
   if($('voiceLocalSpeak'))$('voiceLocalSpeak').onchange=e=>{if(e.target.checked&&!localVoiceForBot()){e.target.checked=false;laVoiceSpeak=false;return toast('Nenhuma voz em português disponível localmente neste navegador.');}laVoiceSpeak=e.target.checked;if(!laVoiceSpeak&&'speechSynthesis' in window)speechSynthesis.cancel();};
   if($('voiceAiConsent'))$('voiceAiConsent').onchange=e=>{const box=e.target;box.disabled=true;sock.timeout(6000).emit('la-voice-consent',box.checked,(err,r)=>{if(err||!r?.ok){box.checked=laVoiceConsent;toast('Não consegui atualizar sua autorização.');}else{laVoiceConsent=!!r.consent;box.checked=laVoiceConsent;}box.disabled=false;});};
-  if($('voiceHostSave'))$('voiceHostSave').onclick=()=>{const b=$('voiceHostSave');b.disabled=true;sock.timeout(6000).emit('la-voice-config',{enabled:$('voiceHostEnabled').checked,spontaneous:$('voiceHostSpontaneous').checked,voice:$('voiceHostSpeech').checked,moderation:$('voiceHostMod').checked,ai:$('voiceHostAI').checked,personality:$('voiceHostPersonality').value},(err,r)=>{if(err||!r?.ok){b.disabled=false;return toast('Não consegui salvar as configurações.');}setLaVoiceState(r.state);if($('voiceHostSave')===b)closeModal();toast('Configurações da La Voice salvas.');});};
+  if($('voiceHostSave'))$('voiceHostSave').onclick=()=>{const b=$('voiceHostSave');b.disabled=true;sock.timeout(6000).emit('la-voice-config',{enabled:$('voiceHostEnabled').checked,spontaneous:$('voiceHostSpontaneous').checked,voice:$('voiceHostSpeech').checked,moderation:$('voiceHostMod').checked,ai:$('voiceHostAI').checked,personality:$('voiceHostPersonality').value},(err,r)=>{if(err||!r?.ok){b.disabled=false;return toast('Não consegui salvar as configurações.');}setLaVoiceState(r.state);if($('voiceHostSave')===b)closeVoicePopup();toast('Configurações da La Voice salvas.');});};
 }
-$('chatLaVoice').onclick=openLaVoiceChat;
+$('chatLaVoice').onclick=toggleVoicePopup;
+$('voicePopupClose').onclick=()=>closeVoicePopup();
+document.addEventListener('pointerdown',e=>{if(!$('voiceChatPopup').classList.contains('hide')&&!e.target.closest('#voiceChatPopup,#chatLaVoice'))closeVoicePopup(false);});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('voiceChatPopup').classList.contains('hide')){e.preventDefault();closeVoicePopup();}});
 sock.on('la-voice-state',setLaVoiceState);
 sock.on('la-voice-info',text=>toast(String(text||'').slice(0,200)));
 sock.on('la-voice-alert',text=>{if(isMod(sock.id))toast(String(text||'').slice(0,200));});
@@ -1656,30 +1686,50 @@ function isMentioned(text,name){
   }
   return false;
 }
-let mentionItems=[],mentionIndex=0,mentionStart=-1;
+let mentionItems=[],mentionIndex=0,mentionStart=-1,mentionKeyboardChoice=false;
+const mentionNorm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR');
 function hideMentions(){
-  mentionItems=[];mentionIndex=0;mentionStart=-1;
+  mentionItems=[];mentionIndex=0;mentionStart=-1;mentionKeyboardChoice=false;
   $('mentionList').classList.add('hide');$('msg').setAttribute('aria-expanded','false');$('msg').removeAttribute('aria-activedescendant');
 }
-function drawMentions(){
-  const list=$('mentionList');list.replaceChildren();
-  mentionItems.forEach((name,i)=>{
-    const option=document.createElement('div');option.id='mentionOpt'+i;option.setAttribute('role','option');option.setAttribute('aria-selected',String(i===mentionIndex));option.dataset.index=String(i);option.textContent='@'+name;list.append(option);
+function fitMentions(){
+  const list=$('mentionList');if(list.classList.contains('hide'))return;
+  const a=$('mentionAnchor').getBoundingClientRect(),p=list.closest('aside').getBoundingClientRect();
+  list.style.maxHeight=Math.max(56,Math.min(350,a.top-p.top-8))+'px';
+}
+function drawMentions(scroll=false){
+  const list=$('mentionList'),pos=list.scrollTop;list.replaceChildren();let group='';
+  mentionItems.forEach((item,i)=>{
+    if(item.group!==group){group=item.group;const title=document.createElement('div');title.className='mention-group';title.setAttribute('role','presentation');title.textContent=group;list.append(title);}
+    const option=document.createElement('div');option.id='mentionOpt'+i;option.setAttribute('role','option');option.setAttribute('aria-selected',String(i===mentionIndex));option.dataset.index=String(i);option.className='mention-row';
+    if(item.bot){const img=document.createElement('img');img.src='/la-voice-avatar.webp';img.alt='';img.className='mention-avatar';option.append(img);}
+    else if(item.person){const a=document.createElement('span');a.className='mention-person-avatar';a.textContent=item.label.charAt(0).toUpperCase();option.append(a);}
+    else{const glyph=document.createElement('span');glyph.className='mention-cmd-icon';glyph.textContent='@';option.append(glyph);}
+    const main=document.createElement('span');main.className='mention-main';
+    const label=document.createElement('b');label.textContent=item.label;main.append(label);
+    if(item.desc){const desc=document.createElement('small');desc.textContent=item.desc;main.append(desc);}
+    option.append(main);list.append(option);
   });
-  list.classList.remove('hide');$('msg').setAttribute('aria-expanded','true');$('msg').setAttribute('aria-activedescendant','mentionOpt'+mentionIndex);
+  list.classList.remove('hide');$('msg').setAttribute('aria-expanded','true');$('msg').setAttribute('aria-activedescendant','mentionOpt'+mentionIndex);fitMentions();
+  if(scroll)$('mentionOpt'+mentionIndex)?.scrollIntoView({block:'nearest'});else list.scrollTop=pos;
 }
 function findMentions(){
   const field=$('msg'),end=field.selectionStart,part=field.value.slice(0,end),start=part.lastIndexOf('@');
   if(start<0||(start>0&&!/\s|[([{,;:]/u.test(part[start-1])))return hideMentions();
-  const query=part.slice(start+1).toLocaleLowerCase('pt-BR');
-  if(query.length>24||/[\r\n]/.test(query))return hideMentions();
-  mentionItems=[...new Set([...(laVoiceState.enabled?['LaVoice']:[]),...Object.values(users)])].filter(name=>name!==myName()&&name.toLocaleLowerCase('pt-BR').startsWith(query)).slice(0,6);
+  const query=mentionNorm(part.slice(start+1)),botQuery=query.match(/^la[ _-]?voice(?:\s+(.*))?$/);
+  if(query.length>100||/[\r\n]/.test(query))return hideMentions();
+  const botMatch=laVoiceState.enabled&&('lavoice'.startsWith(query.replace(/[\s_-]/g,''))||!!botQuery);
+  const commandQuery=botQuery?botQuery[1]||'':'';
+  const members=Object.values(users).filter(name=>name!==myName()&&mentionNorm(name).startsWith(query)).slice(0,6).map(name=>({label:'@'+name,insert:'@'+name+' ',group:'Membros',person:true}));
+  const bot=botMatch&&!commandQuery?[{label:'@LaVoice',insert:'@LaVoice',group:'Assistente',bot:true,desc:'Enviar uma apresentação no chat'}]:[];
+  const commands=botMatch?voiceCommands().filter(c=>!commandQuery||mentionNorm(c.cmd).startsWith(commandQuery)||mentionNorm(c.label).startsWith(commandQuery)).map(c=>({label:'@LaVoice '+c.label.toLocaleLowerCase('pt-BR'),desc:c.desc,insert:'@LaVoice '+c.cmd,group:'Comandos da La Voice',command:true})):[];
+  mentionItems=[...bot,...members,...commands];
   if(!mentionItems.length)return hideMentions();
-  mentionStart=start;mentionIndex=0;drawMentions();
+  closeVoicePopup(false);mentionStart=start;mentionIndex=0;mentionKeyboardChoice=false;$('mentionList').scrollTop=0;drawMentions();
 }
 function insertMention(index){
-  const field=$('msg'),name=mentionItems[index];if(!name||mentionStart<0)return;
-  field.setRangeText('@'+name+' ',mentionStart,field.selectionStart,'end');hideMentions();field.focus();
+  const field=$('msg'),item=mentionItems[index];if(!item||mentionStart<0)return;
+  field.setRangeText(item.insert,mentionStart,field.selectionStart,'end');hideMentions();field.focus();
   if(Date.now()-lastTy>2500){lastTy=Date.now();sock.emit('typing');}
 }
 $('msg').addEventListener('input',findMentions);
@@ -1687,12 +1737,18 @@ $('msg').addEventListener('click',findMentions);
 $('msg').addEventListener('keydown',e=>{
   if(!mentionItems.length)return;
   if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();hideMentions();}
-  else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();mentionIndex=(mentionIndex+(e.key==='ArrowDown'?1:-1)+mentionItems.length)%mentionItems.length;drawMentions();}
-  else if(e.key==='Enter'||e.key==='Tab'){e.preventDefault();e.stopImmediatePropagation();insertMention(mentionIndex);}
+  else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();mentionKeyboardChoice=true;mentionIndex=(mentionIndex+(e.key==='ArrowDown'?1:-1)+mentionItems.length)%mentionItems.length;drawMentions(true);}
+  else if(e.key==='Enter'||e.key==='Tab'){
+    // A complete La Voice mention/command can be sent normally, without a second Enter.
+    const typed=$('msg').value.trim();
+    if(e.key==='Enter'&&!mentionKeyboardChoice&&/^@la[ _-]?voice(?:$|\s)/i.test(typed)){hideMentions();return;}
+    e.preventDefault();e.stopImmediatePropagation();insertMention(mentionIndex);
+  }
 },true);
 $('msg').addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement!==$('msg'))hideMentions();},150));
 $('mentionList').addEventListener('pointerdown',e=>e.preventDefault());
 $('mentionList').addEventListener('click',e=>{const option=e.target.closest('[data-index]');if(option)insertMention(+option.dataset.index);});
+window.addEventListener('resize',fitMentions);window.visualViewport?.addEventListener('resize',fitMentions);
 const typers = new Map(); let lastTy = 0;
 function drawTyping() {
   const n = [...typers.keys()];
@@ -4336,7 +4392,7 @@ function setM(m) {
   $('room').dataset.m = m;
   document.querySelectorAll('#mtabs button').forEach(b => { const on = b.dataset.m === m; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
   if (m === 'chat') { unread = 0; $('unread').classList.add('hide'); $('log').scrollTop = $('log').scrollHeight; }
-  if (m !== 'chat') { if(document.activeElement===messageField)messageField.blur(); setChatExpanded(false); chatMore(false); }
+  if (m !== 'chat') { closeVoicePopup(false);hideMentions();if(document.activeElement===messageField)messageField.blur(); setChatExpanded(false); chatMore(false); }
   if (m === 'tools') $('mtTools').classList.remove('dot');
 }
 function revealWatch(){if(isMob()&&$('room').dataset.m==='tools'){setM('chat');setChatExpanded(false);}}

@@ -641,3 +641,38 @@ html:is(:not([data-theme]),[data-theme=""]) :is(#room,.mbox:has(.profile-view,.c
 .voice-setting input{flex-shrink:0}
 .voice-setting select{max-width:48%;min-width:0}
 @media(max-width:600px){#room .voice-chat-bar{min-height:42px;margin:2px 0;padding:4px 8px}.voice-chat-avatar{width:28px;height:28px;flex-basis:28px}.voice-chat-commands button{min-height:40px}.voice-setting{padding:10px 0}}
+
+/* Composer autocomplete and the floating La Voice panel. */
+#room .chat-heading .voice-chat-trigger{display:grid;place-items:center;width:38px;height:38px;min-height:38px;padding:3px;flex:0 0 38px;border-radius:50%;background:var(--card);border:1px solid var(--line)}
+#room .chat-heading .voice-chat-trigger[aria-expanded=true]{border-color:var(--lamp);box-shadow:0 0 0 2px color-mix(in srgb,var(--lamp) 15%,transparent)}
+#room .voice-chat-popup{position:absolute;z-index:12;top:52px;right:8px;left:8px;display:flex;flex-direction:column;max-height:calc(100% - 66px);min-height:0;overflow:hidden;background:var(--panel);border:1px solid var(--line);border-radius:13px;box-shadow:0 14px 34px #0006;text-align:left}
+#room .voice-chat-popup.hide{display:none}
+.voice-popup-head{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--card);border-bottom:1px solid var(--line);flex-shrink:0}
+.voice-popup-head>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.voice-popup-head small{font-size:.73rem;color:var(--mute);line-height:1.2}
+.voice-popup-head>button{width:36px;min-height:36px;padding:0;flex:none}
+#voicePopupBody{min-height:0;overflow:auto;overscroll-behavior:contain;padding:10px 12px}
+#voicePopupBody .voice-chat-commands{margin:0 0 8px}
+#voicePopupBody .voice-chat-dialog>p{margin:7px 0}
+#voicePopupBody .voice-host-settings{display:block}
+#voicePopupBody .voice-host-settings summary{cursor:pointer;font-weight:650;padding:5px 0;color:var(--ink)}
+#voicePopupBody #voiceHostSave{margin-top:10px;min-height:40px;width:100%}
+#room #mentionAnchor{position:relative;flex:0 0 0;height:0;min-height:0;z-index:11}
+#room #mentionList{position:absolute;bottom:5px;left:7px;right:7px;margin:0;max-height:min(350px,42dvh);background:var(--panel);border:1px solid var(--line);box-shadow:0 8px 30px #0007;padding:5px;gap:2px;border-radius:10px;overscroll-behavior:contain;touch-action:pan-y}
+#room #mentionList.hide{display:none}
+#room #mentionList .mention-group{font-size:.69rem;line-height:1.3;color:var(--mute);font-weight:650;padding:7px 9px 3px;flex:none}
+#room #mentionList .mention-group:not(:first-child){border-top:1px solid var(--line);margin-top:3px}
+#room #mentionList .mention-row{display:flex;align-items:center;gap:9px;min-height:42px;padding:6px 8px;flex:none}
+.mention-avatar,.mention-person-avatar,.mention-cmd-icon{width:28px;height:28px;flex:0 0 28px;border-radius:50%;object-fit:cover;object-position:50% 25%;background:var(--card)}
+.mention-person-avatar,.mention-cmd-icon{display:grid;place-items:center;color:var(--lamp);font-weight:700;font-size:.85rem}
+.mention-main{display:flex;flex-direction:column;gap:2px;min-width:0}
+.mention-main b{font-size:.82rem;font-weight:650;overflow-wrap:anywhere}
+.mention-main small{color:var(--mute);font-size:.71rem;line-height:1.25;overflow-wrap:anywhere}
+@media(max-width:960px){
+ #room .chat-heading .voice-chat-trigger{width:36px;height:36px;min-height:36px;flex-basis:36px}
+ #room .voice-chat-popup{top:49px;max-height:calc(100% - 61px)}
+ #room[data-m=people] #voiceChatPopup,#room[data-m=tools] #voiceChatPopup{display:none!important}
+ #room #mentionList .mention-row{min-height:43px}
+}
+@media(prefers-reduced-motion:no-preference){html:not([data-motion=off]):not([data-economy=on]) #voiceChatPopup:not(.hide){animation:voice-pop-in .16s ease-out both}}
+@keyframes voice-pop-in{from{opacity:0;transform:translateY(-4px) scale(.98)}to{opacity:1;transform:none}}

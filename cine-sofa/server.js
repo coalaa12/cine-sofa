@@ -1287,7 +1287,8 @@ async function handleVoiceChat(s,r,m,replyIsBot){
   r.laVoiceRate.push(now);r.laVoiceBusy=true;r.laVoiceLastNotice=now;
   try{
     const a=voiceChat.classify(prompt);let answer='',external=false;
-    if(a.kind==='help')answer=voiceChat.GUIDE;
+    if(a.kind==='intro')answer='Oi, '+s.name+'! 🍿 Eu sou a La Voice, sua assistente do CineSofá. Posso recomendar filmes e séries, buscar sinopses, contar piadas e curiosidades e ajudar a organizar quizzes e sessões. Digite @ no chat para descobrir meus comandos ou responda a esta mensagem. Vamos escolher o que assistir?';
+    else if(a.kind==='help')answer=voiceChat.GUIDE;
     else if(a.kind==='hello')answer=voiceChat.greeting(config.personality);
     else if(a.kind==='joke')answer=voiceChat.JOKES[Math.floor(Math.random()*voiceChat.JOKES.length)];
     else if(a.kind==='fact')answer=voiceChat.FACTS[Math.floor(Math.random()*voiceChat.FACTS.length)];

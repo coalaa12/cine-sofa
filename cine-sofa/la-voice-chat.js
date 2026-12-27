@@ -10,7 +10,7 @@ function settings(value,aiAvailable=false) {
 function promptFrom(text,replyIsBot=false){
   const t=String(text||'').trim();
   const m=t.match(/^@la[ _-]?voice(?=$|[\s,:.!?])\s*[:,]?\s*(.*)$/i);
-  if(m)return m[1].trim()||'ajuda';
+  if(m)return m[1].trim().replace(/^[!?.,:]+$/,'')||'apresentação';
   return replyIsBot&&t?t:null;
 }
 const GUIDE='Oi! Sou a La Voice. Tente: @LaVoice recomenda terror; sinopse de Matrix; onde assistir Matrix; piada; quiz; memória; suporte. O anfitrião pode pedir contagem, intervalo 5 min ou enquete Pergunta | opção 1 | opção 2.';
@@ -26,6 +26,7 @@ const FACTS=['Toy Story, de 1995, foi o primeiro longa-metragem totalmente anima
 const JOKES=['Por que o cinema pediu café? Porque o filme estava sem ação. ☕','O que o sofá falou para a pipoca? Fica à vontade, mas não me deixe cheio de farelo.','O suspense era tão bom que até o controle remoto perdeu o controle.'];
 function classify(prompt){
   const raw=String(prompt||'').trim().slice(0,500),p=norm(raw);
+  if(p==='apresentacao')return {kind:'intro'};
   if(!p||/^(ajuda|comandos|como funciona|o que voce faz)\b/.test(p))return {kind:'help'};
   if(/^(?:oi|ola|e ai|bom dia|boa tarde|boa noite|tudo bem|como voce esta|quem e voce)[!?.,\s]*$/.test(p))return {kind:'hello'};
   if(/\b(piada|piadas)\b/.test(p))return {kind:'joke'};
