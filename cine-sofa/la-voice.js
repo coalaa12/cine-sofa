@@ -184,19 +184,42 @@ function parse(query,type='all'){
 }
 const kindOK=(m,k)=>k==='all'||m.type===k;
 const titleMatch=(q,m)=>[m.title,m.original].some(t=>norm(t)===q);
+// The browser sends only the current, explicit search conversation (maximum four turns).
+function contextOf(value){return Array.isArray(value)?value.filter(x=>typeof x==='string'&&x.trim()).slice(0,3).map(x=>x.trim().slice(0,280)):[];}
+function resolvePrompt(raw){
+ const normalized=norm(raw),cue=normalized.match(/\b(?:parecid[oa]s? com|semelhante a|semelhantes a|no estilo d[eo]|tipo)\s+(.+)/);
+ let reference=null,alias='';
+ if(cue){for(const m of all){for(const name of [m.title,m.original]){const n=norm(name);if(n.length>=2&&(' '+cue[1]+' ').includes(' '+n+' ')&&n.length>alias.length){reference=m;alias=n;}}}}
+ return {reference,cue,parsed:parse(reference?normalized.replace(cue[0],cue[1].replace(alias,'')):raw)};
+}
+function mergePrompt(prior,next){
+ const set=(a,b,neg)=>[...new Set([...a,...b])].filter(x=>!neg.includes(x));
+ const newDate=next.year!==null||next.decade!==null||next.minYear!==null;
+ return {...prior,q:prior.q+' '+next.q,kind:next.kind==='all'?prior.kind:next.kind,
+  genres:set(prior.genres,next.genres,next.exclude),exclude:set(prior.exclude,next.exclude,next.genres),
+  tag:set(prior.tag,next.tag,next.excludeTag),excludeTag:set(prior.excludeTag,next.excludeTag,next.tag),
+  actor:next.actor||prior.actor,minutes:next.minutes??prior.minutes,
+  year:newDate?next.year:prior.year,decade:newDate?next.decade:prior.decade,minYear:newDate?next.minYear:prior.minYear};
+}
+const hasConstraints=p=>!!(p.genres.length||p.exclude.length||p.tag.length||p.excludeTag.length||p.actor||p.minutes!==null||p.decade!==null||p.year!==null||p.minYear!==null);
 function search(query,type='all',random=false,options={}){
- const raw=String(query||'').trim(), normalized=norm(raw);
- const cue=normalized.match(/\b(?:parecid[oa]s? com|semelhante a|semelhantes a|no estilo d[eo]|tipo)\s+(.+)/);
- let reference=null, referenceAlias='';
- if(cue){for(const m of all){for(const name of [m.title,m.original]){const alias=norm(name);if(alias.length>=2&&(' '+cue[1]+' ').includes(' '+alias+' ')&&alias.length>referenceAlias.length){reference=m;referenceAlias=alias;}}}}
- const p=parse(reference?normalized.replace(cue[0],cue[1].replace(referenceAlias,'')):raw,type);
+ const raw=String(query||'').trim(), history=random?[]:contextOf(options.context), current=resolvePrompt(raw);
+ let {reference,cue,parsed:p}=current;
+ if(history.length){
+  const resolved=history.map(resolvePrompt);
+  const prior=resolved.map(x=>x.parsed).reduce(mergePrompt);
+  if(!reference)reference=resolved.map(x=>x.reference).filter(Boolean).at(-1)||null;
+  if(!hasConstraints(p)&&p.kind==='all'&&!current.reference)return {mode:'recommend',movies:[],message:'Não entendi esse novo detalhe. Tente acrescentar um gênero, tema, duração ou ano.',context:history,criteria:[],followup:null};
+  p=mergePrompt(prior,p);
+ }
+ if(type==='movie'||type==='series')p.kind=type;
  // Exact titles take precedence over generic words (e.g. It, Dark, Matrix).
  const named=raw.replace(/^(?:busque|procure|buscar|encontre|quero assistir|quero ver|filme chamado|série chamada)\s+/i,'').replace(/[?!.]+$/,'').trim();
  const exact=all.filter(m=>kindOK(m,type)&&titleMatch(norm(named),m));
- if(exact.length)return {mode:'title',movies:exact,message:'Encontrei este título.'};
+ if(!history.length&&exact.length)return {mode:'title',movies:exact,message:'Encontrei este título.'};
  const constraints=p.genres.length||p.exclude.length||p.tag.length||p.excludeTag.length||p.actor||p.minutes!==null||p.decade!==null||p.year!==null||p.minYear!==null||!!reference;
  // Single plain words/title fragments are title searches, not guessed recommendations.
- const intent=random||constraints||!!cue||/\b(recomende|recomenda|recomendacao|recomendacoes|indique|indica|sugira|sugere|sugestao|sugestoes|surpreenda me|sortear|quero um|quero uma|algo|o que assistir|filmes bons|series boas|filmes|series)\b/.test(p.q);
+ const intent=random||history.length>0||constraints||!!cue||/\b(recomende|recomenda|recomendacao|recomendacoes|indique|indica|sugira|sugere|sugestao|sugestoes|surpreenda me|sortear|quero um|quero uma|algo|o que assistir|filmes bons|series boas|filmes|series)\b/.test(p.q);
  if(!intent){const n=norm(named), witch=/^(?:a |as |uma )?bruxas?$/.test(n);const partial=all.filter(m=>kindOK(m,type)&&n.length>=3&&([m.title,m.original].some(t=>has(norm(t),n))||(witch&&has(norm(m.tags),'bruxa'))));return {mode:'title',term:named,movies:partial.slice(0,8),message:''};}
  if(!constraints&&!random&&(cue||/\b(?:com|sobre|estilo|parecido com|de|que|tenha|envolva)\s+/.test(p.q)))return {mode:'recommend',movies:[],message:'Ainda não reconheço esse tema ou ator. Tente um gênero conhecido, uma duração ou o nome de um título.'};
  const tagHas=(m,t)=>has(norm(m.tags),t==='super'?'super heroi':t);
@@ -222,6 +245,13 @@ function search(query,type='all',random=false,options={}){
  const movies=random&&choices.length?[choices[Math.floor(Math.random()*choices.length)]]:picks.slice(offset,offset+8);
  const nextOffset=!random&&offset+8<picks.length?offset+8:null;
  const message=movies.length?(partial.length?'Não achei todos os detalhes juntos. Estas opções correspondem a parte dos temas. ': '')+(random?'Minha escolha para hoje:': 'Separei '+movies.length+' '+(movies.length===1?'opção':'opções')+' que '+(movies.length===1?'combina':'combinam')+' com o pedido.')+(p.minutes!==null&&p.kind!=='movie'?' Duração de séries por episódio (aproximada).':''):'Não encontrei uma combinação na minha seleção. Tente outro gênero, duração ou nome de filme.';
- return {mode:random?'random':'recommend',movies,message,nextOffset,criteria:[...new Set(criteria)],partial:!!partial.length};
+ const context=random?[]:[...history,raw].filter(Boolean);
+ let followup=null;
+ if(context.length<4&&context.length&&movies.length){
+   if(p.genres.includes('Horror')&&!p.tag.includes('psicologico')&&!p.tag.includes('sobrenatural')&&!p.excludeTag.includes('psicologico')&&!p.excludeTag.includes('sobrenatural'))followup={question:'Prefere terror psicológico ou sobrenatural?',choices:['Psicológico','Sobrenatural']};
+   else if(p.minutes===null)followup={question:'Quer limitar a duração?',choices:p.kind==='series'?['Até 30 min','Até 60 min']:['Até 90 min','Até 2 horas']};
+   else if(p.kind==='all')followup={question:'Prefere filmes ou séries?',choices:['Filmes','Séries']};
+ }
+ return {mode:random?'random':'recommend',movies,message,nextOffset,criteria:[...new Set(criteria)],partial:!!partial.length,context,followup};
 }
-module.exports={search,parse,titles,all};
+module.exports={search,parse,titles,all,mergePrompt,contextOf};

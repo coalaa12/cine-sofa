@@ -759,3 +759,17 @@ html:is(:not([data-theme]),[data-theme=""]) :is(#room,.mbox:has(.profile-view,.c
  #lobby .catalog-head #catSaved{font-size:.68rem}
  #lobby .catalog-head #catSaved i{display:none}
 }
+
+/* Conversational suggestions are part of the same search, not another search field. */
+#lobby .voice-next-question{margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
+#lobby #voiceFollowupQuestion{font-size:.81rem;font-weight:650;margin:0 0 6px}
+#lobby #voiceFollowupChoices{display:flex;flex-wrap:wrap;gap:6px}
+#lobby #voiceFollowupChoices button{font-size:.8rem;min-height:38px}
+#lobby .voice-response{align-items:flex-start}
+#room #log .rq{display:block;width:100%;text-align:left;white-space:normal;overflow-wrap:anywhere;color:var(--mute);font:inherit;font-size:.78rem;padding:4px 7px;min-height:28px;box-shadow:none;border:0;border-left:2px solid var(--lamp);border-radius:4px;background:var(--card);cursor:pointer}
+#room #log .rq:hover{color:var(--ink);transform:none}
+#room :is(button,a,input,textarea,select):focus-visible,#lobby :is(button,a,input,textarea,select):focus-visible{outline:2px solid var(--lamp);outline-offset:2px}
+@media(max-width:960px){#room #log .rq{min-height:40px}#room #log .acts button{min-width:36px;min-height:36px}#room #rbar #rcancel{min-width:40px;min-height:40px}}
+@media(max-width:700px){#lobby #voiceFollowupChoices button{min-height:44px}#lobby .voice-followup button{min-height:40px}}
+@media(prefers-reduced-motion:no-preference){html:not([data-motion=off]):not([data-economy=on]) #lobby #voiceFollowupPrompt:not(.hide){animation:voice-refine-in .18s ease-out both}}
+@keyframes voice-refine-in{from{opacity:.3;transform:translateY(3px)}to{opacity:1;transform:none}}

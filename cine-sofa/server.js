@@ -569,7 +569,8 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
     const query=txt(req.query.q,280), type=['all','movie','series'].includes(req.query.type)?req.query.type:'all', random=req.query.random==='1';
     if(!query&&!random)return res.json({movies:[],message:'Digite um título ou descreva o que quer assistir.'});
     const offset=Math.max(0,Math.min(100,Number(req.query.offset)||0)), exclude=Number(req.query.exclude)||0;
-    const found=laVoice.search(query,type,random,{offset:Number.isInteger(offset)?offset:0,exclude});
+    let context=[];if(typeof req.query.context==='string'&&req.query.context.length<=4000){try{context=laVoice.contextOf(JSON.parse(req.query.context));}catch(_){}}
+    const found=laVoice.search(query,type,random,{offset:Number.isInteger(offset)?offset:0,exclude,context});
     let movies=found.movies, message=found.message;
     // Same cached title search as the catalogue. No new provider or credentials.
     if(found.mode==='title'){
@@ -591,7 +592,7 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
     // Results are bounded (8 recommendations or up to 18 merged title matches);
     // cachedOmdb coalesces requests and preserves the daily free-provider budget.
     if(movies.length&&omdbOn())movies=await enrichMovieCovers(movies,catalogDetails,found.mode!=='title');
-    res.json({mode:found.mode,movies:movies.map(({tags,original,minutes,...m})=>m),message,criteria:found.criteria||[],nextOffset:found.nextOffset??null});
+    res.json({mode:found.mode,movies:movies.map(({tags,original,minutes,...m})=>m),message,criteria:found.criteria||[],context:found.context||[],followup:found.followup||null,nextOffset:found.nextOffset??null});
   }));
   api.get('/movies/search', wrap(async (req, res) => {
     if (!limitIp(req.ip, 'msearch', 30, 60000)) return res.status(429).json({ error: 'Muitas buscas. Espere um pouco.' });
