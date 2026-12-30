@@ -87,59 +87,7 @@ async function ytTitle(id) { // so consulta o endereco fixo do YouTube, com o co
   } catch (e) { return ''; }
 }
 
-
-// One-time administrative maintenance of the three accounts imported on
-// 2026-12-20. A strict count and backup-derived anchor abort on uncertainty.
-async function releaseLegacyAccounts(pool) {
-  const cutoff = '2026-12-20T17:55:22Z';
-  const anchorDate = '2026-11-29T04:25:07.393106+00:00';
-  if (process.env.CINESOFA_RELEASE_LEGACY !== '1' || process.env.ADMIN_USER_ID !== '1' ||
-      (process.env.ADMIN_USERNAME || '').toLowerCase() !== 'coala_antigo') {
-    console.log('[legacy-maintenance] skipped: configuration mismatch');
-    return;
-  }
-  let client;
-  try {
-    client = await pool.connect();
-    await client.query('BEGIN');
-    const {rows} = await client.query(
-      'SELECT id, username_lc, email, (id = 1 AND created_at = $2::timestamptz) AS anchor FROM users WHERE created_at < $1::timestamptz ORDER BY id LIMIT 4 FOR UPDATE',
-      [cutoff, anchorDate]);
-    const administrator = rows.find(r => r.anchor === true);
-    if (rows.length !== 3 || !administrator || administrator.username_lc !== 'coala_antigo' ||
-        !String(administrator.email).endsWith('@example.invalid')) {
-      await client.query('ROLLBACK');
-      console.log('[legacy-maintenance] skipped: historical cohort or administrator could not be verified');
-      return;
-    }
-    let renamed = 0, already = 0;
-    for (const row of rows) {
-      if (row.anchor || (String(row.email).endsWith('@example.invalid') &&
-          (row.username_lc.endsWith('_antigo') || /^old_\d+_[a-f0-9]{4}$/.test(row.username_lc)))) {
-        already++;
-        continue;
-      }
-      let name = row.username_lc.slice(0, 13) + '_antigo';
-      const collision = await client.query('SELECT 1 FROM users WHERE username_lc = $1', [name]);
-      if (collision.rowCount) name = 'old_' + row.id + '_' + crypto.randomBytes(2).toString('hex');
-      const email = 'retired-' + row.id + '-' + crypto.randomBytes(12).toString('hex') + '@example.invalid';
-      const updated = await client.query(
-        'UPDATE users SET username = $2, username_lc = $2, email = $3 WHERE id = $1 AND created_at < $4::timestamptz AND username_lc = $5 AND email = $6 RETURNING id',
-        [row.id, name, email, cutoff, row.username_lc, row.email]);
-      if (updated.rowCount !== 1) throw new Error('Legacy account changed unexpectedly');
-      renamed++;
-    }
-    await client.query('COMMIT');
-    console.log('[legacy-maintenance] completed: released=' + renamed + ' already-released=' + already + ' total=' + rows.length);
-  } catch (_) {
-    if (client) await client.query('ROLLBACK').catch(() => {});
-    console.log('[legacy-maintenance] failed; transaction rolled back');
-  } finally {
-    if (client) client.release();
-  }
-}
-
-function build(pool, { accountMaintenance = false } = {}) {
+function build(pool) {
   const livekit = createLiveKitShare();
 
 const app = express();
@@ -486,7 +434,7 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
 
   /* ---------- contas (PostgreSQL). Sem banco configurado, o site segue so com visitantes ---------- */
   let dbOk = false;
-  const ready = pool ? initDb(pool).then(async () => { if (accountMaintenance && process.env.CINESOFA_RELEASE_LEGACY === '1') await releaseLegacyAccounts(pool); dbOk = true; }).catch(()=>report('database_unavailable')) : Promise.resolve();
+  const ready = pool ? initDb(pool).then(() => { dbOk = true; }).catch(()=>report('database_unavailable')) : Promise.resolve();
   /* ---------- salas sobrevivem a reinicios: copia no banco a cada 10 s, restaurada ao ligar ---------- */
   const SNAP_TTL_H = 6, SNAP_EVERY = 10000, CLAIM_MS = 15 * 60 * 1000;
   const lastSnap = new Map(); let stopping = false;
@@ -1913,6 +1861,6 @@ if (require.main === module) {
     pool.on('error', e => console.error('pg:', e.message));
   } else console.log('Contas desativadas (sem DATABASE_URL ou sem o pacote pg).');
   const PORT = process.env.PORT || 3000;
-  build(pool, { accountMaintenance: true }).listen(PORT, () => console.log('Cine Sofá rodando em http://localhost:' + PORT));
+  build(pool).listen(PORT, () => console.log('Cine Sofá rodando em http://localhost:' + PORT));
 }
 module.exports = build;
