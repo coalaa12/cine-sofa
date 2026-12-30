@@ -87,7 +87,33 @@ async function ytTitle(id) { // so consulta o endereco fixo do YouTube, com o co
   } catch (e) { return ''; }
 }
 
-function build(pool) {
+
+// Temporary, explicitly configured maintenance of the already-renamed administrator.
+async function releaseOldAccountEmail(pool) {
+  const id = process.env.ADMIN_USER_ID || '';
+  const email = String(process.env.CINESOFA_RELEASE_EMAIL || '').trim().toLowerCase();
+  const name = 'coala_antigo';
+  if (!email || !/^[1-9]\d*$/.test(id) || (process.env.ADMIN_USERNAME || '').toLowerCase() !== name) {
+    console.log('[email-maintenance] skipped: configuration mismatch');
+    return;
+  }
+  try {
+    const placeholder = 'retired-' + id + '-' + crypto.randomBytes(12).toString('hex') + '@example.invalid';
+    const result = await pool.query(
+      'UPDATE users SET email = $2 WHERE id = $1 AND username_lc = $3 AND email = $4 RETURNING id',
+      [id, placeholder, name, email]);
+    if (result.rowCount === 1) {
+      console.log('[email-maintenance] released');
+    } else {
+      const taken = await pool.query('SELECT EXISTS (SELECT 1 FROM users WHERE email = $1) AS taken', [email]);
+      console.log('[email-maintenance] ' + (taken.rows[0]?.taken === false ? 'already-free' : 'skipped: email belongs to another account'));
+    }
+  } catch (_) {
+    console.log('[email-maintenance] failed; no destructive fallback');
+  }
+}
+
+function build(pool, { accountMaintenance = false } = {}) {
   const livekit = createLiveKitShare();
 
 const app = express();
@@ -434,7 +460,7 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
 
   /* ---------- contas (PostgreSQL). Sem banco configurado, o site segue so com visitantes ---------- */
   let dbOk = false;
-  const ready = pool ? initDb(pool).then(() => { dbOk = true; }).catch(()=>report('database_unavailable')) : Promise.resolve();
+  const ready = pool ? initDb(pool).then(async () => { if (accountMaintenance && process.env.CINESOFA_RELEASE_EMAIL) await releaseOldAccountEmail(pool); dbOk = true; }).catch(()=>report('database_unavailable')) : Promise.resolve();
   /* ---------- salas sobrevivem a reinicios: copia no banco a cada 10 s, restaurada ao ligar ---------- */
   const SNAP_TTL_H = 6, SNAP_EVERY = 10000, CLAIM_MS = 15 * 60 * 1000;
   const lastSnap = new Map(); let stopping = false;
@@ -1861,6 +1887,6 @@ if (require.main === module) {
     pool.on('error', e => console.error('pg:', e.message));
   } else console.log('Contas desativadas (sem DATABASE_URL ou sem o pacote pg).');
   const PORT = process.env.PORT || 3000;
-  build(pool).listen(PORT, () => console.log('Cine Sofá rodando em http://localhost:' + PORT));
+  build(pool, { accountMaintenance: true }).listen(PORT, () => console.log('Cine Sofá rodando em http://localhost:' + PORT));
 }
 module.exports = build;
