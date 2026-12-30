@@ -87,33 +87,7 @@ async function ytTitle(id) { // so consulta o endereco fixo do YouTube, com o co
   } catch (e) { return ''; }
 }
 
-
-// One-time account maintenance. Only the already configured administrator ID
-// is eligible; never move permissions to a newly registered "coala" account.
-async function releaseCoalaUsername(pool) {
-  const oldName = 'coala', newName = 'coala_antigo';
-  const id = process.env.ADMIN_USER_ID || '';
-  if (!/^[1-9]\d*$/.test(id) || (process.env.ADMIN_USERNAME || '').toLowerCase() !== oldName) {
-    console.log('[username-maintenance] skipped: admin configuration mismatch');
-    return;
-  }
-  try {
-    const updated = await pool.query(
-      'UPDATE users SET username = $2, username_lc = $2 WHERE id = $1 AND username_lc = $3 AND NOT EXISTS (SELECT 1 FROM users WHERE username_lc = $2) RETURNING id',
-      [id, newName, oldName]);
-    const check = updated.rowCount === 1 ? null : await pool.query('SELECT username_lc FROM users WHERE id = $1', [id]);
-    if (updated.rowCount === 1 || check?.rows[0]?.username_lc === newName) {
-      // Keep exactly the same admin ID authorized while the dashboard setting
-      // is updated. The name alone never grants administrator access.
-      process.env.ADMIN_USERNAME = newName;
-      console.log('[username-maintenance] ' + (updated.rowCount === 1 ? 'renamed' : 'already-renamed'));
-    } else console.log('[username-maintenance] skipped: account mismatch or destination occupied');
-  } catch (_) {
-    console.log('[username-maintenance] failed; no automatic destructive fallback');
-  }
-}
-
-function build(pool, { accountMaintenance = false } = {}) {
+function build(pool) {
   const livekit = createLiveKitShare();
 
 const app = express();
@@ -460,7 +434,7 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
 
   /* ---------- contas (PostgreSQL). Sem banco configurado, o site segue so com visitantes ---------- */
   let dbOk = false;
-  const ready = pool ? initDb(pool).then(async () => { if (accountMaintenance) await releaseCoalaUsername(pool); dbOk = true; }).catch(()=>report('database_unavailable')) : Promise.resolve();
+  const ready = pool ? initDb(pool).then(() => { dbOk = true; }).catch(()=>report('database_unavailable')) : Promise.resolve();
   /* ---------- salas sobrevivem a reinicios: copia no banco a cada 10 s, restaurada ao ligar ---------- */
   const SNAP_TTL_H = 6, SNAP_EVERY = 10000, CLAIM_MS = 15 * 60 * 1000;
   const lastSnap = new Map(); let stopping = false;
@@ -1887,6 +1861,6 @@ if (require.main === module) {
     pool.on('error', e => console.error('pg:', e.message));
   } else console.log('Contas desativadas (sem DATABASE_URL ou sem o pacote pg).');
   const PORT = process.env.PORT || 3000;
-  build(pool, { accountMaintenance: true }).listen(PORT, () => console.log('Cine Sofá rodando em http://localhost:' + PORT));
+  build(pool).listen(PORT, () => console.log('Cine Sofá rodando em http://localhost:' + PORT));
 }
 module.exports = build;
