@@ -11,6 +11,8 @@ const { logger,report,quality }=require('./observability');
 const {createPush}=require('./push-service');
 const playerSources=require('./public/player-sources');
 const puzzles = require('./public/puzzle-catalog');
+const integrations = require('./integrations');
+const integrationRoutes = require('./integration-routes');
 const fenixflix=require('./fenixflix');
 const laVoice=require('./la-voice');
 const voiceChat=require('./la-voice-chat');
@@ -54,6 +56,7 @@ const SCHEMA = [ // so cria o que nao existe; nunca apaga nada
   `CREATE TABLE IF NOT EXISTS club_sessions (id TEXT PRIMARY KEY, club_id TEXT NOT NULL REFERENCES clubs(id) ON DELETE CASCADE, title TEXT NOT NULL, description TEXT NOT NULL DEFAULT '', starts_at TIMESTAMPTZ NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now())`,
   `CREATE INDEX IF NOT EXISTS club_sessions_start ON club_sessions(club_id,starts_at)`,
   `CREATE TABLE IF NOT EXISTS club_session_rsvps (session_id TEXT NOT NULL REFERENCES club_sessions(id) ON DELETE CASCADE, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, PRIMARY KEY(session_id,user_id))`,
+  `CREATE TABLE IF NOT EXISTS user_integrations (user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, name TEXT NOT NULL, settings JSONB NOT NULL, PRIMARY KEY(user_id,name))`,
   `CREATE TABLE IF NOT EXISTS film_diary (id TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, title TEXT NOT NULL, day DATE NOT NULL, kind TEXT NOT NULL CHECK(kind IN ('watched','release')), note TEXT NOT NULL DEFAULT '', created_at TIMESTAMPTZ NOT NULL DEFAULT now())`,
   `CREATE INDEX IF NOT EXISTS film_diary_user ON film_diary(user_id,day DESC)`,
   `CREATE TABLE IF NOT EXISTS club_posts (id TEXT PRIMARY KEY, club_id TEXT NOT NULL REFERENCES clubs(id) ON DELETE CASCADE, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, body TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now())`,
@@ -345,6 +348,11 @@ app.get('/api/ice/status',async(req,res)=>{
 
 /* ---------- legendas para a sala toda (so em memoria) ---------- */
 const SUBS_MAX = 500 * 1024;
+function putSubtitle(socket, name, vtt) {
+  const r = rooms[socket.room];
+  r.subs = {name,key:crypto.randomBytes(16).toString('hex'),vtt};
+  io.to(socket.room).emit('subs',{name,key:r.subs.key,by:socket.name});
+}
 app.post('/subs', express.text({ type: 'text/plain', limit: SUBS_MAX }), (req, res) => {
   if (!limitIp(req.ip, 'subs', 8, 60000)) return res.status(429).json({ error: 'Muitas legendas de uma vez. Espere um pouco.' });
   const s = io.sockets.sockets.get(String(req.get('x-sid') || '')), r = s && rooms[s.room], b = req.body;
@@ -352,8 +360,7 @@ app.post('/subs', express.text({ type: 'text/plain', limit: SUBS_MAX }), (req, r
   if (!can(s)) return res.status(403).json({ error: 'Os controles estão bloqueados pelo anfitrião.' });
   if (typeof b !== 'string' || !b.startsWith('WEBVTT') || b.length < 20) return res.status(400).json({ error: 'Arquivo de legenda inválido.' });
   let name = 'Legenda'; try { name = decodeURIComponent(String(req.get('x-name') || '')).replace(/[\u0000-\u001f<>]/g, '').slice(0, 60) || name; } catch (e) {}
-  r.subs = { name, key: crypto.randomBytes(16).toString('hex'), vtt: b };
-  io.to(s.room).emit('subs', { name, key: r.subs.key, by: s.name });
+  putSubtitle(s,name,b);
   res.json({ ok: true });
 });
 app.get(/^\/subs\/([a-z0-9_-]{1,30})\/([a-f0-9]{32})$/, (req, res) => {
@@ -558,6 +565,10 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
     }
     next();
   });
+  const integrationRate = integrationRoutes.publicRoutes(api,{limitIp,putSubtitle,can,roomSocket(req) {
+    const s = io.sockets.sockets.get(String(req.get('x-sid')||''));
+    return s && s.room === req.get('x-room') && rooms[s.room] ? s : null;
+  }});
   api.get('/config', wrap(async (req, res) => { await ready; res.json({ accounts: dbOk, avatars: AVATARS, jellyfinBase: JELLYFIN_BASE, fenixflix: !!fenixManifest, contact: /^[^\s@<>"']{1,64}@[^\s@<>"']{1,200}$/.test(process.env.CONTACT_EMAIL || '') ? process.env.CONTACT_EMAIL : '' }); }));
   api.get('/fenixflix/streams/:type/:id', wrap(async (req,res) => {
     if (!fenixManifest) return res.status(404).json({error:'FenixFlix ainda não configurado.'});
@@ -636,6 +647,8 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
     req.user = await userFromCookie(req.headers.cookie); next();
   }));
   const need = (req, res, next) => req.user ? next() : res.status(401).json({ error: 'Faça login.' });
+
+  integrationRoutes.profileRoutes(api,{q,need,rate:integrationRate});
 
   const needAdmin = (req,res,next) => !req.user ? res.status(401).json({error:'Faça login.'}) :
     !isAdmin(req.user) ? res.status(403).json({error:'Acesso restrito.'}) : next();
@@ -876,7 +889,7 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
     return {id,title:txt(m.Title,150),year:/^\d{4}/.test(m.Year||'')?String(m.Year).slice(0,4):'',poster:p?p[1]:knownMoviePosters.get(id)||null};
   };
   /* ---------- sessoes marcadas: evento com link, contagem e confirmacao de presenca ---------- */
-  const evOut = (e, tok) => ({ id: e.id, title: e.title, room: e.room, at: e.at, by: e.by, going: Object.values(e.rsvp).filter(r => r.y).map(r => r.n), me: !!(tok && e.rsvp[tok] && e.rsvp[tok].y) });
+  const evOut = (e, tok) => ({ id: e.id, title: e.title, room: e.room, at: e.at, by: e.by, canDiscord:!!(tok && tok===e.creator && !e.discordSent), going: Object.values(e.rsvp).filter(r => r.y).map(r => r.n), me: !!(tok && e.rsvp[tok] && e.rsvp[tok].y) });
   const evSave = e => { if (pool && dbOk) pool.query('INSERT INTO events(id, data, start_at) VALUES($1, $2::jsonb, to_timestamp($3 / 1000.0)) ON CONFLICT (id) DO UPDATE SET data = $2::jsonb', [e.id, JSON.stringify(e), e.at]).catch(() => {}); };
   const TOK = /^[a-z0-9]{12,40}$/i, EVID = /^[a-z0-9]{6,12}$/;
   if (pool) ready.then(async () => { if (!dbOk) return; try { const r = await pool.query("SELECT data FROM events WHERE start_at > now() - interval '1 day'"); for (const row of (r && r.rows) || []) if (row.data && EVID.test(row.data.id || '')) events.set(row.data.id, row.data); } catch (e) {} });
@@ -892,7 +905,7 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
     if (!TOK.test(tok)) return res.status(400).json({ error: 'Pedido inválido.' });
     if (events.size >= 3000) return res.status(503).json({ error: 'Muitas sessões agora. Tente mais tarde.' });
     let id; do { id = crypto.randomBytes(5).toString('hex').slice(0, 8); } while (events.has(id));
-    const e = { id, title, room, at: Math.round(at), by, rsvp: { [tok]: { n: by, y: true } } };
+    const e = { id, title, room, at: Math.round(at), by, creator:tok, rsvp: { [tok]: { n: by, y: true } } };
     events.set(id, e); evSave(e); res.json({ event: evOut(e, tok) });
   });
   api.get('/events/:id', (req, res) => {
@@ -901,6 +914,23 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
     if (!e) return res.status(404).json({ error: 'Sessão não encontrada ou já passou.' });
     res.json({ event: evOut(e, String(req.query.tok || '')) });
   });
+  const discordSending = new Set();
+  api.post('/events/:id/discord', integrationRoutes.respond(async req=>{
+    integrationRate(req,'discord',6);
+    const e = EVID.test(req.params.id) && events.get(req.params.id);
+    if (!e?.creator || e.creator!==req.body?.tok) throw integrationRoutes.error(403,'Só quem criou a sessão pode enviar o convite.');
+    if (e.discordSent || discordSending.has(e.id)) throw integrationRoutes.error(409,'O convite já foi enviado ou está sendo enviado.');
+    const webhook = req.body?.webhook || (isAdmin(req.user) ? undefined : '');
+    const base = integrations.https(process.env.RENDER_EXTERNAL_URL) || new URL('https://cine-sofa.onrender.com');
+    const link = new URL('/?evento=' + e.id,base).href;
+    discordSending.add(e.id);
+    try {
+      await integrations.postInvite({title:e.title,at:e.at,link,webhook});
+      e.discordSent = true;
+      evSave(e);
+      return {ok:true};
+    } finally { discordSending.delete(e.id); }
+  }));
   api.put('/events/:id/rsvp', (req, res) => {
     if (!limitIp(req.ip, 'evrsvp', 60, 60000)) return res.status(429).json({ error: 'Calma, tente em instantes.' });
     const e = EVID.test(req.params.id) && events.get(req.params.id), b = req.body || {}, tok = String(b.tok || ''), n = txt(b.name, 24);
@@ -1714,16 +1744,17 @@ io.on('connection', s => {
   s.on('puzzle-start', choice => {
     const r = rooms[s.room];
     const {revision, cover, size = 3} = choice ?? {};
-    if (!r || (r.puzzle?.revision ?? 0) !== revision || (r.puzzle && !r.puzzle.solved) ||
-        !puzzles.images.has(cover) || !puzzles.sizes.includes(size) ||
-        !limit(s, 'puzzle-start', 4, 10000)) return;
+    if (!r || (r.puzzle?.revision ?? 0)!==revision || (r.puzzle && !r.puzzle.solved) ||
+        typeof cover!=='string' || !puzzles.sizes.includes(size) || !limit(s,'puzzle-start',4,10000)) return;
+    const artwork = puzzles.images.has(cover) ? null : integrations.museumItem(cover);
+    if (!artwork && !puzzles.images.has(cover)) return s.emit('puzzle-error','Não foi possível abrir esta obra. Escolha outra imagem.');
     const tiles = Array.from({length: size * size}, (_, index) => index);
     for (let index = tiles.length - 1; index > 0; index--) {
       const other = crypto.randomInt(index + 1);
       [tiles[index], tiles[other]] = [tiles[other], tiles[index]];
     }
     const round = revision + 1;
-    r.puzzle = {cover, size, tiles, round, revision: round, placed: Array(tiles.length).fill(false), count: 0, solved: false};
+    r.puzzle = {cover, ...(artwork ? {artwork} : {}), size, tiles, round, revision: round, placed: Array(tiles.length).fill(false), count: 0, solved: false};
     io.to(s.room).emit('puzzle', r.puzzle);
   });
   s.on('puzzle-place', move => {

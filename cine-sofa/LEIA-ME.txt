@@ -433,3 +433,14 @@ RESUMO AO SAIR DA SALA
 - Botões: "Sair da sala", "Voltar para a sala" e "Marcar a próxima sessão" (já com o código da sala).
 - O resumo é montado no aparelho de cada pessoa, só com o que ela viu enquanto estava na sala. Nada novo no servidor, então basta subir a pasta public (index.html).
 - O botão "Resumo da noite" do anfitrião continua igual.
+
+INTEGRAÇÕES DO CINESOFÁ
+
+- Onde assistir: configure TMDB_READ_TOKEN com o token de leitura da API do TMDB. A consulta mostra os provedores do Brasil com dados do JustWatch.
+- Legendas: configure OPENSUBTITLES_API_KEY. Se exigido pela conta, use também OPENSUBTITLES_TOKEN e o OPENSUBTITLES_USER_AGENT cadastrado no serviço.
+- Google Cast: no Chrome compatível, use Transmitir para a TV com um vídeo HTTPS acessível ao receptor em MP4, WebM ou HLS.
+- Discord: ao criar uma sessão, use Enviar ao Discord e informe o webhook do seu canal. DISCORD_WEBHOOK_URL é opcional e fornece um canal padrão para administradores.
+- Simkl: configure SIMKL_CLIENT_ID, SIMKL_CLIENT_SECRET e SIMKL_REDIRECT_URI. Cadastre https://cine-sofa.onrender.com/api/integrations/simkl/callback como callback para a produção.
+- Diversão: abra Quebra-cabeça e selecione Art Institute of Chicago para acessar 48 obras de domínio público. Os metadados vêm do acervo aberto oficial. As imagens são servidas pelo conjunto CC0 https://huggingface.co/datasets/bruel/aic-artworks.
+- Meus add-ons: use o manifesto de Veyra ou Cinemeta no perfil. STREMIO_ADDON_HOSTS aceita outros domínios de add-ons confiáveis, separados por vírgula.
+- Configure o servidor pelo ambiente do Render. Mantenha credenciais fora do repositório. Os vínculos do Simkl e manifestos particulares requerem o banco PostgreSQL.

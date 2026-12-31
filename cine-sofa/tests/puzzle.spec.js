@@ -8,11 +8,11 @@ test('players drag, place and share puzzle pieces with current and late particip
   try {
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     const base = 'http://127.0.0.1:' + server.address().port;
-    const join = async (name, hasTouch = false) => {
+    const join = async (name, hasTouch = false, room = 'puzzle-test') => {
       const page = await browser.newPage({hasTouch});
       pages.push(page);
       await page.route('**/*', route => route.request().url().startsWith(base + '/') ? route.continue() : route.abort());
-      await page.goto(base + '/?sala=puzzle-test');
+      await page.goto(base + '/?sala=' + room);
       await page.locator('#name').fill(name);
       await page.locator('#enter').click();
       await page.getByRole('button', {name: 'Diversão', exact: true}).click();
@@ -92,6 +92,25 @@ test('players drag, place and share puzzle pieces with current and late particip
     await piece(lateGuest, 63).click();
     await slot(lateGuest, 63).click();
     await expect(slot(host, 63)).toBeDisabled();
+
+    const artHost = await join('Alice', false, 'puzzle-museum');
+    const artGuest = await join('Bob', true, 'puzzle-museum');
+    const museum = await (await artGuest.request.get(base + '/api/integrations/museum?page=2')).json();
+    expect(museum.items).toHaveLength(24);
+    expect(museum.more).toBe(false);
+    await artGuest.getByLabel('Categoria').selectOption('museum');
+    await expect(artGuest.locator('#puzzleImages input')).toHaveCount(24);
+    await artGuest.getByRole('button', {name: 'Mais obras'}).click();
+    await expect(artGuest.locator('#puzzleMuseumStatus')).toContainText('página 2');
+    await artGuest.getByRole('radio', {name: museum.items[0].title, exact:true}).check();
+    await artGuest.getByRole('button', {name: 'Começar partida'}).click();
+    for (const page of [artHost, artGuest]) {
+      await expect(page.getByRole('group', {name:'Tabuleiro do quebra-cabeça: ' + museum.items[0].title})).toBeVisible();
+      await expect(piece(page, 0).locator('image')).toHaveAttribute('href',museum.items[0].url);
+    }
+    await piece(artGuest, 0).click();
+    await slot(artGuest, 0).click();
+    await expect(slot(artHost, 0)).toBeDisabled();
   } finally {
     await Promise.all(pages.map(page => page.close()));
     server.closeAllConnections();

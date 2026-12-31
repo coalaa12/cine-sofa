@@ -1022,7 +1022,7 @@ input[type=date],input[type=time]{color-scheme:dark}
   <section id="friends" class="rail hide"><h2>Amigos <button type="button" id="bFrAdd" class="sec">Adicionar amigo</button></h2><div class="cards"></div></section>
   <section id="sched" class="rail hide"><h2>Sessões marcadas <button type="button" id="bSched" class="sec">Marcar sessão</button></h2><div class="cards"></div></section>
   <section id="catalog" class="rail" aria-label="Catálogo de filmes e séries">
-    <div class="catalog-head"><div class="voice-identity"><span class="voice-mark" aria-hidden="true"><img src="/la-voice-avatar.webp" alt="" width="736" height="981" decoding="async"></span><div><h2 class="voice-heading">La Voice</h2><p>Descreva a história ou digite o nome do título.</p></div></div><button type="button" id="catSaved" class="sec" aria-pressed="false"><i data-ic="star"></i> Minha lista <span id="catSavedCount">0</span></button></div>
+    <div class="catalog-head"><div class="voice-identity"><span class="voice-mark" aria-hidden="true"><img src="/la-voice-avatar.webp" alt="" width="736" height="981" decoding="async"></span><div><h2 class="voice-heading">La Voice</h2><p>Descreva a história ou digite o nome do título.</p></div></div><button type="button" id="cineIntegrations" class="sec">Integrações</button><button type="button" id="catSaved" class="sec" aria-pressed="false"><i data-ic="star"></i> Minha lista <span id="catSavedCount">0</span></button></div>
     <div class="voice-panel">
       <form id="catForm" class="catalog-search voice-form"><label class="voice-query-field" for="catQuery"><span id="catQueryLabel">O que você quer assistir?</span><textarea id="catQuery" rows="2" placeholder="Ex.: grupo de amigos preso numa floresta, com suspense e até 2 horas" maxlength="280" autocomplete="off"></textarea></label><select id="catType" aria-label="Tipo de título"><option value="all">Filmes e séries</option><option value="movie">Filmes</option><option value="series">Séries</option></select><button type="submit" id="catSubmit">Encontrar títulos</button></form>
       <div class="voice-prompts" aria-label="Sugestões de busca"><button type="button" class="sec" data-voice-prompt="Filme de suspense com final inesperado, até 2 horas">Final inesperado</button><button type="button" class="sec" data-voice-prompt="Comédia leve">Comédia leve</button><button type="button" class="sec" data-voice-prompt="Séries de mistério com investigação">Séries de mistério</button><button type="button" class="sec" data-voice-prompt="Filme parecido com Interestelar">Parecido com Interestelar</button><button type="button" class="sec voice-random" id="catRandom">Surpreenda-me</button></div>
@@ -1098,6 +1098,7 @@ input[type=date],input[type=time]{color-scheme:dark}
       <h4 class="tg">Como vocês vão assistir?</h4>
       <div class="tr tiles">
         <button id="bLink" class="tile" data-hint="YouTube, Vimeo, Twitch, Kick, vídeo direto ou Jellyfin"><i data-ic="link"></i> Colar link</button>
+        <button type="button" id="roomAddons" class="sec tile">Meus add-ons</button>
         <button id="bFenix" type="button" class="sec tile hide"><i data-ic="film"></i> FenixFlix</button>
         <button id="bVeyra" type="button" class="sec tile"><i data-ic="film"></i> Veyra</button>
         <button id="bFile" class="sec tile" data-hint="Cada pessoa precisa ter o mesmo vídeo"><i data-ic="folder"></i> Arquivo compartilhado</button>
@@ -1112,7 +1113,8 @@ input[type=date],input[type=time]{color-scheme:dark}
       <details class="room-advanced"><summary>Ajustes do vídeo</summary>
       <div class="tr">
         <button id="bSync" class="sec">🔄 Sincronizar todos comigo</button>
-        <button id="bSrt" class="sec" title="A legenda vale para todos na sala">💬 Legenda para todos (.srt)</button>
+        <button id="bSrt" class="sec">Legendas da sala</button>
+        <button type="button" id="bGoogleCast" class="sec">Transmitir para a TV</button><span id="googleCastStatus" class="small" role="status"></span>
         <select id="qual" title="Qualidade da transmissão" aria-label="Qualidade da transmissão"><option value="auto">Qualidade: automática</option><option value="3000">Alta</option><option value="1500">Média</option><option value="800">Leve</option></select>
       </div><div class="player-preferences">
         <label for="playerVolume">Volume do vídeo <output id="playerVolumeValue">100%</output></label>
@@ -2848,7 +2850,7 @@ applyEffects(apGet('cs-ambient') !== 'off', apGet('cs-card-motion') !== 'off');a
 applyBg();
 $('bTheme').onclick = $('bLook').onclick = abrirAparencia;
 
-$('bSrt').onclick = () => $('srt').click();
+$('bSrt').onclick = () => openIntegrationSubtitles();
 let subsRequest=0;
 function clearSubs(){subsRequest++;v.querySelectorAll('track').forEach(x=>{if(x.src.startsWith('blob:'))URL.revokeObjectURL(x.src);x.remove();});}
 function applyVtt(vtt) {
@@ -3368,10 +3370,12 @@ $('bPuzzle').onclick = () => {
     <details id="puzzleReference" class="hide"><summary></summary><img class="puzzle-preview" width="640" height="360" alt=""><p class="small hide"><a target="_blank" rel="noopener noreferrer"></a></p></details>
     <div id="puzzleChoices">
       <div class="puzzle-settings">
-        <label>Categoria <select id="puzzleCategory">${groups.map((group, index) => `<option value="${index}">${group.name} (${group.images.length})</option>`).join('')}</select></label>
+        <label>Categoria <select id="puzzleCategory">${groups.map((group, index) => `<option value="${index}">${group.name} (${group.images.length})</option>`).join('')}<option value="museum">Art Institute of Chicago</option></select></label>
         <label>Dificuldade <select id="puzzleSize">${sizes.map(size => `<option value="${size}">${size * size} peças · ${size} × ${size}</option>`).join('')}</select></label>
       </div>
       <fieldset class="club-cover-picker"><legend>Imagem da próxima partida</legend><div id="puzzleImages" class="club-cover-options"></div></fieldset>
+      <div id="puzzleMuseumPages" class="evbtns hide"></div>
+      <p id="puzzleMuseumStatus" role="status" class="small"></p>
     </div>
     <button id="puzzleStart" type="button">Começar partida</button>`);
   const board = $('puzzleBoard'), status = $('puzzleStatus'), start = $('puzzleStart');
@@ -3382,13 +3386,38 @@ $('bPuzzle').onclick = () => {
   const initialCover = roomPuzzle?.cover ?? 'cosmos';
   category.value = String(Math.max(0, groups.findIndex(group => group.images.some(image => image.id === initialCover))));
   sizeSelect.value = String(roomPuzzle?.size ?? 3);
-  function showImages(selectedId) {
-    const {images: groupImages} = groups[Number(category.value)];
+  const museumPages = $('puzzleMuseumPages'), museumStatus = $('puzzleMuseumStatus');
+  let museumPage = 1, imageRequest = 0;
+  async function showImages(selectedId) {
+    const serial = ++imageRequest;
+    let groupImages;
+    museumStatus.textContent = '';
+    museumPages.replaceChildren();
+    museumPages.classList.toggle('hide',category.value !== 'museum');
+    if (category.value === 'museum') {
+      options.replaceChildren();
+      museumStatus.textContent = 'Carregando obras de domínio público…';
+      try {
+        const {items, more} = await getIntegration('/museum',{page:museumPage});
+        if (!options.isConnected || serial!==imageRequest) return;
+        groupImages = items;
+        museumStatus.textContent = items.length ? 'Art Institute of Chicago · página ' + museumPage : 'Nenhuma obra nesta página.';
+        if (museumPage>1) museumPages.append(integrationButton('Obras anteriores',()=>{museumPage--;showImages();}));
+        if (more && museumPage<100) museumPages.append(integrationButton('Mais obras',()=>{museumPage++;showImages();}));
+      } catch(e) {
+        if (serial===imageRequest) {
+          museumStatus.textContent=e.message;
+          museumPages.append(integrationButton('Tentar de novo',()=>showImages()));
+        }
+        return;
+      }
+    } else groupImages = groups[Number(category.value)].images;
     options.innerHTML = groupImages.map(({id, title, url}) => `<label>
       <input type="radio" name="puzzle-cover" value="${id}"${id === selectedId ? ' checked' : ''}>
-      <img src="${url}" width="640" height="360" alt="" loading="lazy"><span>${title}</span>
+      <img src="${esc(url)}" width="640" height="360" alt="" loading="lazy"><span>${esc(title)}</span>
     </label>`).join('');
-    if (!options.querySelector('input:checked')) options.querySelector('input').checked = true;
+    const first = options.querySelector('input');
+    if (first && !options.querySelector('input:checked')) first.checked = true;
   }
   category.onchange = () => showImages();
   showImages(initialCover);
@@ -3491,7 +3520,7 @@ $('bPuzzle').onclick = () => {
       return;
     }
     const {size, tiles, placed} = state;
-    const {title, url, artist, source, ratio = 16 / 9} = images.get(state.cover) ?? images.get('cosmos');
+    const {title, url, artist, source, ratio = 16 / 9} = state.artwork ?? images.get(state.cover) ?? images.get('cosmos');
     if (round !== state.round) {
       stopDrag();
       round = state.round;
@@ -3540,7 +3569,8 @@ $('bPuzzle').onclick = () => {
     if (focusInGame && state.solved) start.focus();
   };
   renderRoomPuzzle();
-};
+}
+sock.on('puzzle-error',message=>toast(message));;
 
 const CLICHES = ['"Fica calmo!"', 'Explosão', 'Perseguição de carro', 'O carro não pega', 'Alguém some sem explicação', 'Plot twist', 'Luz piscando', 'Tiro que erra tudo', 'Beijo no final', 'Morte boba', 'Música dramática', '"Não vá lá!"', 'Vai ter sequência', 'Cena de hacker', 'Cachorro aparece', 'Cena na chuva', '"Temos que nos separar"', 'Narração em off', 'Flashback', 'Vilão explica o plano', 'Câmera lenta', 'Celular sem sinal', 'Todos falam inglês perfeito', 'Cena pós-créditos'];
 const LINES = [[0,1,2,3],[4,5,6,7],[8,9,10,11],[12,13,14,15],[0,4,8,12],[1,5,9,13],[2,6,10,14],[3,7,11,15],[0,5,10,15],[3,6,9,12]];
@@ -3881,7 +3911,7 @@ function openEvent(e) {
     + '<div class="evgo" aria-label="Quem vai">' + (ev.going.length ? ev.going.map(n => '<span>' + esc(n) + '</span>').join('') : '<span>ninguém ainda</span>') + '</div>'
     + '<label class="fld">Seu nome<span class="inp"><input id="evn" maxlength="24" value="' + esc(nm) + '"' + (AUTH.user ? ' readonly' : '') + '></span></label>'
     + '<div class="evbtns"><button type="button" id="evYes">' + (ev.me ? 'Presença confirmada' : 'Eu vou!') + '</button>' + (ev.me ? '<button type="button" id="evNo" class="sec">Não vou mais</button>' : '') + '<button type="button" id="evEnter" class="sec">Entrar na sala</button></div>'
-    + '<div class="evbtns"><button type="button" id="evCopy" class="sec">Copiar convite</button><button type="button" id="evIcs" class="sec">Adicionar à agenda</button><button type="button" id="evRem" class="sec" aria-pressed="' + (remOn(ev.id) ? 'true' : 'false') + '">' + remLabel(ev.id) + '</button></div><p class="small" id="evRemNote">O lembrete avisa 15 minutos antes e na hora, com o site aberto (mesmo em outra aba).</p>';
+    + '<div class="evbtns"><button type="button" id="evCopy" class="sec">Copiar convite</button>' + (ev.canDiscord ? '<button type="button" id="evDiscord" class="sec">Enviar ao Discord</button>' : '') + '<button type="button" id="evIcs" class="sec">Adicionar à agenda</button><button type="button" id="evRem" class="sec" aria-pressed="' + (remOn(ev.id) ? 'true' : 'false') + '">' + remLabel(ev.id) + '</button></div><p class="small" id="evRemNote">O lembrete avisa 15 minutos antes e na hora, com o site aberto (mesmo em outra aba).</p>';
   const wire = ev => {
     EVC[ev.id] = ev; const ids = evIds(); if (!ids.includes(ev.id)) evSaveIds([ev.id, ...ids]); renderSched();
     $('evYes').onclick = async () => { const n = $('evn').value.trim(); if (!n) { toast('Diga seu nome para confirmar.'); return $('evn').focus(); } try { const r = await api('PUT', '/api/events/' + ev.id + '/rsvp', { tok: EVTOK, name: n, yes: true }); if (!AUTH.user && !$('name').value) $('name').value = n; modal(draw(r.event)); wire(r.event); toast('Presença confirmada!'); if (remPref(ev.id) === null) remSet(ev.id, true, true); } catch (x) { toast(x.message); } };
@@ -3889,6 +3919,7 @@ function openEvent(e) {
     $('evEnter').onclick = () => { const n = $('evn').value.trim(); if (!n) { toast('Diga seu nome para entrar.'); return $('evn').focus(); } closeModal(); if (!AUTH.user) $('name').value = n; $('code').value = ev.room; $('enter').click(); };
     $('evCopy').onclick = () => navigator.clipboard.writeText(evLink(ev.id)).then(() => toast('Convite copiado!'), () => toast(evLink(ev.id)));
     $('evIcs').onclick = () => icsFor(ev);
+    if ($('evDiscord')) $('evDiscord').onclick=()=>openDiscordInvite(ev);
     $('evRem').onclick = async () => { const on = !remOn(ev.id); await remSet(ev.id, on); $('evRem').textContent = remLabel(ev.id); $('evRem').setAttribute('aria-pressed', remOn(ev.id) ? 'true' : 'false'); };
     clearInterval(evTimer); evTimer = setInterval(() => { const c = $('evcd'); if (!c) return clearInterval(evTimer); c.textContent = cdText(+c.dataset.at); }, 20000);
   };
@@ -4354,8 +4385,10 @@ async function openCatalogMovie(m) {
     const imdb='https://www.imdb.com/title/tt'+String(movie.id).padStart(7,'0')+'/';
     const trailer='https://www.youtube.com/results?search_query='+encodeURIComponent(movie.title+' '+(movie.year||'')+' trailer oficial');
     const where='https://www.justwatch.com/br/busca?q='+encodeURIComponent(movie.title);
-    modal('<div class="cat-detail"><div class="cat-detail-poster">'+poster(movie,'cat-image')+'</div><div class="cat-detail-copy"><span class="small">'+esc(movie.type==='series'?'Série':'Filme')+(movie.year?' · '+esc(movie.year):'')+'</span><h3>'+esc(movie.title)+'</h3><div class="cat-detail-tags">'+[movie.genre,movie.runtime,movie.imdb?'IMDb '+movie.imdb+'/10':''].filter(Boolean).map(t=>'<span>'+esc(t)+'</span>').join('')+'</div><p class="cat-plot">'+(loading?'Carregando sinopse…':error?esc(error):movie.plot?esc(movie.plot):'Sinopse indisponível.')+'</p>'+(movie.director?'<p class="small">Direção: '+esc(movie.director)+'</p>':'')+(movie.actors?'<p class="small">Elenco: '+esc(movie.actors)+'</p>':'')+'<div class="cat-detail-actions"><button type="button" id="catDetailSave" class="sec" aria-pressed="'+saved+'">'+(saved?'✓ Na minha lista':'+ Minha lista')+'</button><button type="button" id="catDetailRate" class="sec">Avaliar no Cine Sofá</button><a href="'+esc(trailer)+'" target="_blank" rel="noopener noreferrer" class="catalog-trailer">Buscar trailer no YouTube ↗</a><a href="'+esc(where)+'" target="_blank" rel="noopener noreferrer" class="catalog-trailer">Onde assistir · JustWatch ↗</a><a href="'+imdb+'" target="_blank" rel="noopener noreferrer" class="catalog-trailer">Ficha IMDb ↗</a></div><p class="small">Sinopse e dados: OMDb (idioma original da base).</p></div></div>');
+    modal('<div class="cat-detail"><div class="cat-detail-poster">'+poster(movie,'cat-image')+'</div><div class="cat-detail-copy"><span class="small">'+esc(movie.type==='series'?'Série':'Filme')+(movie.year?' · '+esc(movie.year):'')+'</span><h3>'+esc(movie.title)+'</h3><div class="cat-detail-tags">'+[movie.genre,movie.runtime,movie.imdb?'IMDb '+movie.imdb+'/10':''].filter(Boolean).map(t=>'<span>'+esc(t)+'</span>').join('')+'</div><p class="cat-plot">'+(loading?'Carregando sinopse…':error?esc(error):movie.plot?esc(movie.plot):'Sinopse indisponível.')+'</p>'+(movie.director?'<p class="small">Direção: '+esc(movie.director)+'</p>':'')+(movie.actors?'<p class="small">Elenco: '+esc(movie.actors)+'</p>':'')+'<div class="cat-detail-actions"><button type="button" id="catDetailSave" class="sec" aria-pressed="'+saved+'">'+(saved?'✓ Na minha lista':'+ Minha lista')+'</button><button type="button" id="catDetailRate" class="sec">Avaliar no Cine Sofá</button><a href="'+esc(trailer)+'" target="_blank" rel="noopener noreferrer" class="catalog-trailer">Buscar trailer no YouTube ↗</a><a href="'+esc(where)+'" target="_blank" rel="noopener noreferrer" class="catalog-trailer">Onde assistir · JustWatch ↗</a><a href="'+imdb+'" target="_blank" rel="noopener noreferrer" class="catalog-trailer">Ficha IMDb ↗</a></div><div class="evbtns"><button class="sec" type="button" id="catWhere">Onde assistir no Brasil</button>'+(movie.type==='series'?'':'<button class="sec" type="button" id="catSimkl">Registrar no Simkl</button>')+'</div><div id="catProviderResults" class="small" role="status"></div><p class="small">Sinopse e dados: OMDb (idioma original da base).</p></div></div>');
     $('catDetailSave').onclick=()=>toggleCatalogSaved(movie);$('catDetailRate').onclick=()=>openRate('',movie);
+    $('catWhere').onclick=()=>showWhere(movie,$('catProviderResults'));
+    if ($('catSimkl')) $('catSimkl').onclick=()=>markSimkl('tt'+String(movie.id).padStart(7,'0'));
   };
   draw(m,true);
   const marker=$('catDetailSave'), originalId=m.id;
@@ -5624,5 +5657,7 @@ function stopShare(){
 <script defer src="/vendor/web-vitals-6.2.3.js"></script>
 <script defer src="/quality.js?v=1"></script>
 <script defer src="/mobile-media.js?v=1"></script>
+<script src="/integrations.js?v=1"></script>
+<script src="/google-cast.js?v=1"></script>
 </body>
 </html>

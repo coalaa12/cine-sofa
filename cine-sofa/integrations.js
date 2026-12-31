@@ -1,0 +1,208 @@
+const crypto = require('node:crypto');
+const imdb = /^tt\d{7,10}$/;
+const catalogCache = new Map();
+const museumWorks = require('./museum-open-access.json').map(([id,title,artist]) => ({
+  id:'aic-' + id,title,artist,source:'https://www.artic.edu/artworks/' + id,
+  url:'https://huggingface.co/datasets/bruel/aic-artworks/resolve/main/images/' + (id % 10) + '/' + id + '.jpg',
+  ratio:1
+}));
+const subLimit = 500 * 1024;
+
+class ServiceError extends Error {
+  constructor(status, message) { super(message); this.status = status; }
+}
+const clean = (s,n) => typeof s === 'string' ? s.replace(/[\u0000-\u001f]/g,' ').trim().slice(0,n) : '';
+const list = value => Array.isArray(value) ? value : [];
+function https(value) {
+  try {
+    const u = new URL(value);
+    return u.protocol === 'https:' && !u.username && !u.password && !u.port && !u.hash ? u : null;
+  } catch { return null; }
+}
+async function request(url, options, size = 1024 * 1024) {
+  let r;
+  try { r = await fetch(url,{...options,redirect:'error',signal:AbortSignal.timeout(8000)}); }
+  catch { throw new ServiceError(502,'Não foi possível consultar o serviço externo.'); }
+  if (!r.ok) {
+    await r.body?.cancel();
+    throw new ServiceError(r.status === 429 ? 429 : r.status === 401 ? 401 : 502,
+      r.status === 429 ? 'O serviço atingiu o limite de consultas.' : r.status === 401 ? 'O serviço recusou a credencial.' : 'O serviço externo não concluiu a consulta.');
+  }
+  if (!r.body) return Buffer.alloc(0);
+  const reader = r.body.getReader();
+  const chunks = [];
+  let length = 0;
+  try {
+    while (true) {
+      const {value, done} = await reader.read();
+      if (done) break;
+      length += value.byteLength;
+      if (length > size) throw new ServiceError(502,'A resposta do serviço excedeu o limite.');
+      chunks.push(value);
+    }
+  } finally { await reader.cancel().catch(() => {}); }
+  return Buffer.concat(chunks);
+}
+async function json(url, options, size) {
+  const body = await request(url,options,size);
+  try { return JSON.parse(body); }
+  catch { throw new ServiceError(502,'O serviço respondeu com um formato inesperado.'); }
+}
+const post = (body,headers={}) => ({method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify(body)});
+function cache(map,key,value,ms) {
+  if (map.size >= 250) map.delete(map.keys().next().value);
+  map.set(key,{value,expires:Date.now()+ms});
+  return value;
+}
+function cached(map,key) {
+  const entry = map.get(key);
+  return entry?.expires > Date.now() ? entry.value : undefined;
+}
+function configuration() {
+  return {
+    tmdb:!!process.env.TMDB_READ_TOKEN, subtitles:!!process.env.OPENSUBTITLES_API_KEY,
+    discord:!!discordWebhook(), simkl:!!(process.env.SIMKL_CLIENT_ID && process.env.SIMKL_CLIENT_SECRET && https(process.env.SIMKL_REDIRECT_URI)),
+    addonHosts:[...addonHosts()]
+  };
+}
+async function providers(type,id) {
+  if (!['movie','series'].includes(type) || !imdb.test(id)) throw new ServiceError(400,'Informe um código IMDb válido.');
+  const existing = cached(catalogCache,type+id);
+  if (existing) return existing;
+  const headers = {Authorization:'Bearer ' + process.env.TMDB_READ_TOKEN};
+  const match = await json('https://api.themoviedb.org/3/find/' + id + '?external_source=imdb_id',{headers});
+  const item = (type === 'movie' ? match?.movie_results : match?.tv_results)?.[0];
+  const result = Number.isSafeInteger(item?.id)
+    ? (await json('https://api.themoviedb.org/3/' + (type === 'movie' ? 'movie' : 'tv') + '/' + item.id + '/watch/providers',{headers}))?.results?.BR : null;
+  const link = https(result?.link);
+  const groups = {flatrate:'Assinatura',free:'Grátis',ads:'Com anúncios',rent:'Aluguel',buy:'Compra'};
+  return cache(catalogCache,type+id,{
+    link:link?.hostname === 'www.themoviedb.org' ? link.href : null,
+    groups:Object.entries(groups).map(([key,label])=>({label,names:list(result?.[key]).map(x=>clean(x?.provider_name,60)).filter(Boolean).slice(0,20)})).filter(x=>x.names.length)
+  },21600000);
+}
+function museum(page) {
+  const end = page * 24;
+  return {items:museumWorks.slice(end-24,end),more:end<museumWorks.length};
+}
+function museumItem(id) {
+  return museumWorks.find(item=>item.id===id) || null;
+}
+function subtitleApi(endpoint, body) {
+  const headers = {'Api-Key':process.env.OPENSUBTITLES_API_KEY,'User-Agent':process.env.OPENSUBTITLES_USER_AGENT || 'CineSofa v1.0',Accept:'application/json'};
+  if (process.env.OPENSUBTITLES_TOKEN) headers.Authorization = 'Bearer ' + process.env.OPENSUBTITLES_TOKEN;
+  return json('https://api.opensubtitles.com/api/v1/' + endpoint,body ? post(body,headers) : {headers});
+}
+async function findSubtitles(id,season,episode) {
+  if (!imdb.test(id)) throw new ServiceError(400,'Informe um código IMDb válido.');
+  const params = new URLSearchParams({imdb_id:String(Number(id.slice(2))),languages:'pt-br,pt',order_by:'download_count',order_direction:'desc'});
+  if (season !== undefined || episode !== undefined) {
+    if (!/^\d{1,3}$/.test(season || '') || !/^[1-9]\d{0,3}$/.test(episode || '')) throw new ServiceError(400,'Informe a temporada e o episódio.');
+    params.set('season_number',season);
+    params.set('episode_number',episode);
+  }
+  const {data} = await subtitleApi('subtitles?' + params);
+  return list(data).flatMap(x=>list(x?.attributes?.files).map(f=>({
+    id:f?.file_id,name:clean(f?.file_name || x?.attributes?.release,100),
+    language:x?.attributes?.language === 'pt-br' ? 'PT-BR' : 'PT'
+  }))).filter(x=>Number.isSafeInteger(x.id) && x.id>0 && x.name).slice(0,20);
+}
+function toVtt(buffer) {
+  if (!buffer?.length || buffer.length>subLimit) throw new ServiceError(400,'Arquivo de legenda inválido.');
+  let text;
+  try { text = new TextDecoder('utf-8',{fatal:true}).decode(buffer); }
+  catch { text = new TextDecoder('windows-1252').decode(buffer); }
+  text = text.replace(/^\uFEFF/,'').replace(/\r/g,'');
+  if (!/\d\d:\d\d[.,]\d{3}\s+-->/.test(text)) throw new ServiceError(400,'Use uma legenda em SRT ou WebVTT.');
+  return text.startsWith('WEBVTT') ? text : 'WEBVTT\n\n' + text.replace(/(\d+:\d\d:\d\d),(\d{3})/g,'$1.$2');
+}
+async function downloadSubtitle(id) {
+  if (!Number.isSafeInteger(id) || id < 1) throw new ServiceError(400,'Selecione uma legenda.');
+  const {link} = await subtitleApi('download',{file_id:id,sub_format:'srt'});
+  const u = https(link);
+  if (!u || !['opensubtitles.com','opensubtitles.org'].some(domain=>u.hostname === domain || u.hostname.endsWith('.' + domain))) {
+    throw new ServiceError(502,'O endereço da legenda não foi reconhecido.');
+  }
+  return toVtt(await request(u,{},subLimit));
+}
+function discordWebhook(value = process.env.DISCORD_WEBHOOK_URL) {
+  const u = https(value);
+  return u?.hostname === 'discord.com' && !u.search && /^\/api\/(?:v10\/)?webhooks\/\d+\/[\w-]+$/.test(u.pathname) ? u : null;
+}
+async function postInvite({title,at,link,webhook}) {
+  const target = discordWebhook(webhook);
+  if (!target) throw new ServiceError(400,'Informe um webhook válido do Discord.');
+  const content = '🎬 **' + title.replace(/[\\*_~\x60|<>[\]]/g,'') + '**\n<t:' + Math.floor(at/1000) + ':F>\n' + link;
+  await request(target,post({content,allowed_mentions:{parse:[]}}),4096);
+}
+const simklAgent = {'User-Agent':'cine-sofa/1.0'};
+const simklParams = () => new URLSearchParams({client_id:process.env.SIMKL_CLIENT_ID,'app-name':'cine-sofa','app-version':'1.0'});
+function simklAuth(state,verifier) {
+  const params = simklParams();
+  for (const [key,value] of Object.entries({
+    redirect_uri:process.env.SIMKL_REDIRECT_URI,response_type:'code',scope:'media:read media:write',state,
+    code_challenge:crypto.createHash('sha256').update(verifier).digest('base64url'),code_challenge_method:'S256'
+  })) params.set(key,value);
+  return 'https://simkl.com/oauth2/authorize?' + params;
+}
+async function simklToken(grant) {
+  const fields = new URLSearchParams({client_id:process.env.SIMKL_CLIENT_ID,client_secret:process.env.SIMKL_CLIENT_SECRET,...grant});
+  const result = await json('https://api.simkl.com/oauth2/token',{
+    method:'POST',headers:{...simklAgent,'Content-Type':'application/x-www-form-urlencoded'},body:fields
+  });
+  if (typeof result?.access_token !== 'string' || !result.access_token) throw new ServiceError(502,'O Simkl não autorizou a conta.');
+  return {access:result.access_token,refresh:result.refresh_token || grant.refresh_token,
+    expires:Date.now()+(Number(result.expires_in)||3600)*1000};
+}
+function simklList(token) {
+  return json('https://api.simkl.com/sync/all-items/movies/plantowatch?' + simklParams(),{
+    headers:{...simklAgent,Authorization:'Bearer ' + token}
+  },6 * 1024 * 1024);
+}
+async function simklWatched(token,id) {
+  if (!imdb.test(id)) throw new ServiceError(400,'Informe um código IMDb válido.');
+  const result = await json('https://api.simkl.com/sync/history?' + simklParams(),
+    post({movies:[{ids:{imdb:id}}]},{...simklAgent,Authorization:'Bearer ' + token}));
+  if (list(result?.not_found?.movies).length || list(result?.errors).length) throw new ServiceError(404,'Filme não encontrado no Simkl.');
+}
+async function revokeSimkl(token) {
+  const body = new URLSearchParams({token,client_id:process.env.SIMKL_CLIENT_ID,client_secret:process.env.SIMKL_CLIENT_SECRET});
+  return request('https://api.simkl.com/oauth2/revoke',{method:'POST',headers:{...simklAgent,'Content-Type':'application/x-www-form-urlencoded'},body});
+}
+function addonHosts() {
+  return new Set(['veyra.shardweb.app','v3-cinemeta.strem.io',...String(process.env.STREMIO_ADDON_HOSTS || '').split(',').map(x=>x.trim().toLowerCase()).filter(x=>/^(?:[a-z0-9-]+\.)+[a-z][a-z0-9-]+$/.test(x))]);
+}
+function addonUrl(value) {
+  if (typeof value !== 'string' || value.length>2048) return null;
+  const u = https(value.replace(/^stremio:\/\//i,'https://'));
+  return u && addonHosts().has(u.hostname) && u.pathname.endsWith('/manifest.json') ? u : null;
+}
+const addonPart = /^[\w.:-]{1,150}$/;
+async function addonManifest(url) {
+  const data = await json(url);
+  const name = clean(data?.name,80);
+  if (!name || !Array.isArray(data?.resources)) throw new ServiceError(400,'Manifesto inválido.');
+  const supports = (name,type,id) => data.resources.some(r=>r === name || (r?.name === name &&
+    (!list(r.types).length || r.types.includes(type)) &&
+    (!list(r.idPrefixes).length || r.idPrefixes.some(prefix=>typeof prefix === 'string' && id.startsWith(prefix)))));
+  const catalogs = list(data.catalogs).filter(x=>['movie','series','anime','tv','other'].includes(x?.type) &&
+    addonPart.test(x?.id || '') && !list(x.extra).some(e=>e?.isRequired)).slice(0,40)
+    .map(x=>({type:x.type,id:x.id,name:clean(x.name,80)||x.id}));
+  return {name,catalogs,supports,subtitles:data.resources.some(r=>r==='subtitles'||r?.name==='subtitles')};
+}
+function addonResource(base,resource,type,id) {
+  const u = new URL(base);
+  // Cinemeta serves these public catalogs from a separate official host.
+  if (u.href==='https://v3-cinemeta.strem.io/manifest.json' && resource==='catalog' &&
+      ['movie','series'].includes(type) && ['top','year','imdbRating'].includes(id)) {
+    return json('https://cinemeta-catalogs.strem.io/' + id + '/catalog/' + type + '/' + id + '.json');
+  }
+  u.pathname = u.pathname.replace(/manifest\.json$/,resource + '/' + encodeURIComponent(type) + '/' + encodeURIComponent(id) + '.json');
+  return json(u);
+}
+function addonMeta(x) {
+  return {id:clean(x?.id,150),type:clean(x?.type,20),name:clean(x?.name || x?.title,120),
+    description:clean(x?.description,600),year:clean(String(x?.releaseInfo || x?.year || ''),35)};
+}
+module.exports = {ServiceError,clean,configuration,imdb,providers,museum,museumItem,findSubtitles,downloadSubtitle,toVtt,
+  postInvite,simklAuth,simklToken,simklList,simklWatched,revokeSimkl,addonUrl,addonPart,addonManifest,addonResource,addonMeta,request,https};
