@@ -172,6 +172,90 @@ async function markSimkl(id,status) {
   }
 }
 
+let resumeMovie=null;
+let resumeSaving=false;
+function resumeVideo() {
+  return roomReady && !noSync() && !wantFile && !fileCast && !currentSharer && !stream &&
+    mode==='v' && Number.isFinite(v.duration) && v.duration>=60 && curSrc;
+}
+async function bindResumeMovie(item) {
+  if (!accountForIntegration('Continuar assistindo')) return;
+  if (!resumeVideo()) return toast('Abra primeiro um vídeo da sala com duração conhecida.');
+  const source=curSrc, uid=AUTH.user.id;
+  modal('<h3>Associar o vídeo da sala</h3><p id="resumeTitle"></p><label><input type="checkbox" id="resumeSync"> Também enviar meu progresso ao Simkl quando eu pausar ou terminar</label><div class="evbtns"><button id="resumeBind" type="button">Associar o título</button></div><p id="resumeMessage" role="status"></p>');
+  $('resumeTitle').textContent='Você abriu '+item.title+'? Confira antes de associar.';
+  const status=$('resumeMessage');
+  $('resumeBind').onclick=async ()=>{
+    if (source!==resumeVideo() || uid!==AUTH.user?.id) return toast('A fonte do vídeo mudou.');
+    const sync=$('resumeSync').checked;
+    if (sync) {
+      try {
+        if (!(await getIntegration('/simkl/status')).connected) return setIntegrationMessage(status,'Vincule sua conta Simkl em Integrações.');
+      } catch(e) {return setIntegrationMessage(status,e.message);}
+    }
+    if (!status.isConnected || source!==resumeVideo() || uid!==AUTH.user?.id) return;
+    resumeMovie={item,source,uid,sync,last:-1};
+    if (item.seconds>0 && confirm('Retomar a partir de '+Math.floor(item.seconds/60)+' min? Isso pode mudar o tempo da sala.')) {
+      if (locked && !isMod(sock.id)) toast('O anfitrião bloqueou os controles da sala.');
+      else v.currentTime=Math.min(item.seconds,v.duration);
+    }
+    closeModal();
+    toast('Vídeo associado a '+item.title+'.');
+  };
+}
+async function saveResume(sync=false,finished=false) {
+  const link=resumeMovie;
+  if (!link || link.uid!==AUTH.user?.id || link.source!==resumeVideo()) return;
+  if (resumeSaving) {
+    if (sync) resumeQueued={link,finished};
+    return;
+  }
+  const duration=Math.floor(v.duration),seconds=Math.min(duration,Math.floor(v.currentTime));
+  if (!finished && (seconds<15 || !sync && Math.abs(seconds-link.last)<10 || sync && seconds===link.syncedAt)) return;
+  resumeSaving=true;
+  try {
+    const send=sync && link.sync;
+    const result=await api('PUT',integrationsUrl+'/resume',{id:link.item.imdb,title:link.item.title,seconds,duration,sync:send,finished});
+    link.last=seconds;
+    if (send && result.synced) link.syncedAt=seconds;
+    if (send && !result.synced) toast('O Simkl não confirmou o progresso. O CineSofá guardou sua posição.');
+    if (finished && resumeMovie===link) resumeMovie=null;
+  } catch(e) {if (sync && resumeMovie===link) toast(e.message);}
+  finally {
+    resumeSaving=false;
+    const next=resumeQueued;
+    resumeQueued=null;
+    if (next && next.link===resumeMovie) saveResume(true,next.finished);
+  }
+}
+let resumeQueued=null;
+v.addEventListener('pause',()=>{if (!v.ended && !applying) saveResume(true);});
+v.addEventListener('ended',()=>saveResume(true,true));
+setInterval(()=>{if (!v.paused) saveResume();},45000);
+sock.on('disconnect',()=>{resumeMovie=null;});
+
+async function openResume() {
+  if (!accountForIntegration('Continuar assistindo')) return;
+  modal('<h3>Continuar assistindo</h3><p class="small">Abra o mesmo filme no player da sala antes de retomar.</p><div id="resumeList" role="status">Consultando progresso…</div>');
+  const list=$('resumeList');
+  try {
+    const {items}=await getIntegration('/resume');
+    if (!list.isConnected) return;
+    list.textContent=items.length?'':'Associe um filme ao vídeo da sala pela ficha do catálogo para guardar sua posição.';
+    for (const item of items) {
+      const row=document.createElement('div');
+      row.className='evbtns';
+      row.append(integrationButton(item.title+' · '+Math.floor(item.seconds/60)+' min',()=>bindResumeMovie(item)),
+        integrationButton('Remover posição',async ()=>{
+          try {await api('DELETE',integrationsUrl+'/resume/'+item.imdb);if(list.isConnected) openResume();}
+          catch(e) {toast(e.message);}
+        }));
+      list.append(row);
+    }
+  } catch(e) {list.textContent=e.message;}
+}
+$('bResume').onclick=openResume;
+
 async function openPrivateAddons() {
   if (!accountForIntegration('Meus add-ons')) return;
   modal('<h3>Meus add-ons</h3><form id="privateAddonForm" class="source-form"><label>Endereço de instalação<input name="manifest" type="password" maxlength="2048" placeholder="https://v3-cinemeta.strem.io/manifest.json" required autocomplete="off" spellcheck="false"></label>' +

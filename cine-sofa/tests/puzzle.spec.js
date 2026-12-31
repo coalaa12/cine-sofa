@@ -47,7 +47,9 @@ test('players drag, place and share puzzle pieces with current and late particip
 
     await expect(host.locator('#puzzleChoices input[type="radio"]')).toHaveCount(4);
     expect(catalog.images.size).toBeGreaterThan(60);
-    await host.getByRole('radio', {name: 'Drive-in retrô'}).check();
+    await guest.getByRole('radio', {name: 'Drive-in retrô'}).check();
+    await guest.getByRole('button', {name: 'Votar nesta imagem'}).click();
+    await expect(host.locator('#puzzleVotes')).toContainText('Drive-in retrô');
     await host.getByRole('button', {name: 'Começar partida'}).click();
     await expect(guest.locator('#puzzleBoard')).toBeVisible();
     await expect(guest.locator('#puzzleTray button')).toHaveCount(9);
@@ -55,7 +57,13 @@ test('players drag, place and share puzzle pieces with current and late particip
     await drag(host, 0, 1);
     await expect(host.locator('#puzzleFeedback')).toContainText('não encaixa');
     await expect(guest.locator('#puzzleStatus')).toContainText('0 de 9');
-    await drag(host, 0, 0);
+    const from = await center(piece(host, 0));
+    const to = await center(slot(host, 0));
+    await host.mouse.move(from.x, from.y);
+    await host.mouse.down();
+    await host.mouse.move(to.x, to.y);
+    await expect(slot(guest, 0).locator('.puzzle-remote-move')).toContainText('Alice');
+    await host.mouse.up();
     await expect(guest.locator('#puzzleStatus')).toContainText('1 de 9');
     await drag(guest, 1, 1, true);
     await expect(host.locator('#puzzleStatus')).toContainText('2 de 9');

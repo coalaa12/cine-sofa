@@ -56,6 +56,7 @@ const SCHEMA = [ // so cria o que nao existe; nunca apaga nada
   `CREATE TABLE IF NOT EXISTS club_sessions (id TEXT PRIMARY KEY, club_id TEXT NOT NULL REFERENCES clubs(id) ON DELETE CASCADE, title TEXT NOT NULL, description TEXT NOT NULL DEFAULT '', starts_at TIMESTAMPTZ NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now())`,
   `CREATE INDEX IF NOT EXISTS club_sessions_start ON club_sessions(club_id,starts_at)`,
   `CREATE TABLE IF NOT EXISTS club_session_rsvps (session_id TEXT NOT NULL REFERENCES club_sessions(id) ON DELETE CASCADE, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, PRIMARY KEY(session_id,user_id))`,
+  `CREATE TABLE IF NOT EXISTS user_resume (user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, imdb TEXT NOT NULL, title TEXT NOT NULL, seconds INTEGER NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY(user_id,imdb))`,
   `CREATE TABLE IF NOT EXISTS user_integrations (user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, name TEXT NOT NULL, settings JSONB NOT NULL, PRIMARY KEY(user_id,name))`,
   `CREATE TABLE IF NOT EXISTS film_diary (id TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, title TEXT NOT NULL, day DATE NOT NULL, kind TEXT NOT NULL CHECK(kind IN ('watched','release')), note TEXT NOT NULL DEFAULT '', created_at TIMESTAMPTZ NOT NULL DEFAULT now())`,
   `CREATE INDEX IF NOT EXISTS film_diary_user ON film_diary(user_id,day DESC)`,
@@ -367,7 +368,7 @@ app.get(/^\/subs\/([a-z0-9_-]{1,30})\/([a-f0-9]{32})$/, (req, res) => {
   if (!limitIp(req.ip, 'subsget', 120, 60000)) return res.sendStatus(429);
   const r = rooms[req.params[0]];
   if (!r || !r.subs || r.subs.key !== req.params[1]) return res.sendStatus(404);
-  res.set({ 'Content-Type': 'text/vtt; charset=utf-8', 'Cache-Control': 'private, max-age=3600, immutable' }).send(r.subs.vtt);
+  res.set({ 'Content-Type': 'text/vtt; charset=utf-8', 'Cache-Control': 'private, no-store', 'Access-Control-Allow-Origin': '*', 'Cross-Origin-Resource-Policy': 'cross-origin' }).send(r.subs.vtt);
 });
 
 /* ---------- salas publicas (o anfitriao liga) ---------- */
@@ -429,7 +430,7 @@ function roomInfo(value) {
 }
 const pub = r => ({ host: r.host, mods: r.mods ? [...r.mods] : [], locked: r.locked, pw: !!r.pass, public: !!r.public, club:!!r.club, info:roomInfo(r.info) });
 const pl = r => r.poll.map(o => ({ id: o.id, mid:o.mid||null, title: o.title, by: o.by, n: o.voters.length, voters: o.voters, year: o.year || '', poster: o.poster || null }));
-const qv = r => ({ ...r.quick, counts: r.quick.opts.map((_, i) => Object.values(r.quick.votes).filter(v => v === i).length), score: r.score });
+const qv = r => ({ ...r.quick, cinema:r.cinema?.quick===r.quick, teams:r.teamScore, counts: r.quick.opts.map((_, i) => Object.values(r.quick.votes).filter(v => v === i).length), score: r.score });
 const readyView = (r, room) => users(room).filter(u => r.readyUsers?.has(u.id)).map(u => u.id);
 const can = s => { const r = rooms[s.room]; return r && (!r.locked || isMod(r, s.id)); };
 
@@ -461,7 +462,7 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
     return {
       state: st && st.src?.kind !== 'veyra' ? { ...st, time: st.playing ? st.time + (now - st.at) / 1000 : st.time, playing: false, at: now } : null,
       locked: !!r.locked, public: !!r.public, info:roomInfo(r.info), pass: r.pass ? r.pass.toString('hex') : null,
-      chat: r.chat.filter(m => !m.im && !m.au).slice(-50), queue: r.queue, poll: r.poll, score: r.score, stats: r.stats,
+      chat: r.chat.filter(m => !m.im && !m.au).slice(-50), queue: r.queue, poll: r.poll, score: r.score, stats: r.stats, puzzle:r.puzzle ?? null,
       jam: j ? { q: j.q, cur: c ? { ...c, playing: false, pos: c.playing ? c.pos + (now - c.at) / 1000 : c.pos, at: now } : null } : null,
     };
   }
@@ -491,7 +492,7 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
           state: d.state?.src && cleanSrc(d.state.src,true) ? {...d.state,src:cleanSrc(d.state.src,true)} : null, host: null, restored: Date.now(), locked: !!d.locked, public: !!d.public&&!/^clb-[0-9a-f]{16}$/.test(code), club:/^clb-[0-9a-f]{16}$/.test(code), info:roomInfo(d.info),
           chat: Array.isArray(d.chat) ? d.chat : [], queue: Array.isArray(d.queue) ? d.queue.filter(x=>x&&cleanSrc(x.src,false)).map(x=>({...x,src:cleanSrc(x.src,false)})) : [], poll: Array.isArray(d.poll) ? d.poll : [],
           pass: /^[0-9a-f]{64}$/.test(d.pass || '') ? Buffer.from(d.pass, 'hex') : null,
-          quick: null, score: Object.assign(Object.create(null), d.score || {}), stats: {
+          quick: null, puzzle:d.puzzle ?? null, score: Object.assign(Object.create(null), d.score || {}), stats: {
             react: d.stats?.react || {}, msgs: Object.assign(Object.create(null), d.stats?.msgs || {}),
             watched: Array.isArray(d.stats?.watched) ? d.stats.watched : []
           },
@@ -597,7 +598,7 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
     const id=Number(req.params.id);
     if (!Number.isSafeInteger(id) || id<1 || id>=1e9) return res.status(400).json({error:'Filme inválido.'});
     if (!omdbOn()) return res.status(503).json({error:'Consulta de filmes indisponível.'});
-    try { res.json({movie:await catalogDetails(id)}); }
+    try { res.json({movie:await catalogDetails(id,true)}); }
     catch (_) { res.status(502).json({error:'Não foi possível consultar os detalhes agora.'}); }
   }));
   api.get('/movies/voice', wrap(async (req,res) => {
@@ -876,11 +877,14 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
     moviePending.set(key,promise); return promise;
   }
   const CATALOG = [[133093,'Matrix'],[1375666,'A Origem'],[816692,'Interestelar'],[468569,'Batman: O Cavaleiro das Trevas'],[6751668,'Parasita'],[15398776,'Oppenheimer'],[4633694,'Homem-Aranha no Aranhaverso'],[245429,'A Viagem de Chihiro']];
-  async function catalogDetails(id) {
-    const j=await cachedOmdb({i:'tt'+String(id).padStart(7,'0'),plot:'short'});
+  async function catalogDetails(id,localized=false) {
+    const imdbId='tt'+String(id).padStart(7,'0');
+    const j=await cachedOmdb({i:imdbId,plot:'short'});
     if(j.Response!=='True' || imdbNum(j.imdbID)!==id || !j.Title) throw new Error('Filme não encontrado.');
     const field=(v,n)=>v && v!=='N/A'?txt(v,n):'';
-    return {...movieOut(j),type:j.Type==='series'?'series':'movie',plot:field(j.Plot,650),genre:field(j.Genre,100),runtime:field(j.Runtime,30),director:field(j.Director,120),actors:field(j.Actors,140),imdb:field(j.imdbRating,10)};
+    const type=j.Type==='series'?'series':'movie';
+    const translated=localized ? await integrations.localizedDetails(imdbId,type).catch(()=>null) : null;
+    return {...movieOut(j),type,plot:field(j.Plot,650),genre:field(j.Genre,100),runtime:field(j.Runtime,30),director:field(j.Director,120),actors:field(j.Actors,140),imdb:field(j.imdbRating,10),...translated};
   }
   const movieOut = m => {
     const id=imdbNum(m.imdbID), p=POSTER_RE.exec(String(m.Poster || ''));
@@ -1297,6 +1301,10 @@ function revealRoomQuick(r,room,i){
   if(!r.quick||r.quick.answer!==null||r.quick.opts[i]===undefined)return false;
   r.quick.answer=i;
   if(r.quick.scored)Object.entries(r.quick.votes).forEach(([id,v])=>{const t=io.sockets.sockets.get(id);if(t&&v===i)r.score[t.name]=(r.score[t.name]||0)+1;});
+  if (r.cinema?.quick===r.quick) for (const team of ['Pipoca','Claquete']) {
+    const votes=Object.entries(r.quick.votes).filter(([id])=>r.cinema.teams.get(id)===team);
+    if (votes.filter(([,v])=>v===i).length>votes.length/2) r.teamScore[team]++;
+  }
   io.to(room).emit('quick',qv(r));return true;
 }
 function startRoomBreak(r,room,duration,title){
@@ -1386,6 +1394,19 @@ async function handleVoiceChat(s,r,m,replyIsBot){
   finally{r.laVoiceBusy=false;}
 }
 
+function puzzleVoteView(r,room) {
+  const live=io.sockets.adapter.rooms.get(room);
+  const options=new Map();
+  for (const [id,choice] of r.puzzleVotes ?? []) {
+    if (!live?.has(id)) continue;
+    const key=choice.cover+':'+choice.size;
+    const option=options.get(key) ?? {...choice,count:0};
+    option.count++;
+    options.set(key,option);
+  }
+  return [...options.values()].sort((a,b)=>b.count-a.count);
+}
+
 io.on('connection', s => {
   if (s.user) { if (!presence.has(s.user.id)) presence.set(s.user.id, new Set()); presence.get(s.user.id).add(s); }
   s.use(([ev, payload], next) => {
@@ -1433,6 +1454,8 @@ io.on('connection', s => {
     io.to(room).emit('room-ready', readyView(r, room));
     if (r.breakState?.endsAt > Date.now()) s.emit('break', {...r.breakState, serverNow: Date.now()});
     s.emit('puzzle', r.puzzle ?? null);
+    s.emit('puzzle-votes',puzzleVoteView(r,room));
+    s.to(room).emit('poll-streaming-changed');
     s.to(room).emit('user-joined', { id: s.id, name: s.name, av: s.user ? AVATARS[+s.user.avatar] || AVATARS[0] : '', ph: photoUrl(s.user), acct: !!s.user });
     if (s.user && pool) pool.query('INSERT INTO history(user_id, room) VALUES($1, $2) RETURNING id', [s.user.id, room]).then(r => { s.hid = r.rows[0]?.id;if(s.hid&&!s.connected)return pool.query('UPDATE history SET left_at=now() WHERE id=$1',[s.hid]); }).catch(() => {});
   });
@@ -1773,7 +1796,7 @@ io.on('connection', s => {
   s.on('puzzle-start', choice => {
     const r = rooms[s.room];
     const {revision, cover, size = 3} = choice ?? {};
-    if (!r || (r.puzzle?.revision ?? 0)!==revision || (r.puzzle && !r.puzzle.solved) ||
+    if (!r || (r.puzzle?.revision ?? 0)!==revision || (r.puzzle && !r.puzzle.solved && !isMod(r,s.id)) ||
         typeof cover!=='string' || !puzzles.sizes.includes(size) || !limit(s,'puzzle-start',4,10000)) return;
     const artwork = puzzles.images.has(cover) ? null : integrations.museumItem(cover);
     if (!artwork && !puzzles.images.has(cover)) return s.emit('puzzle-error','Não foi possível abrir esta obra. Escolha outra imagem.');
@@ -1784,7 +1807,28 @@ io.on('connection', s => {
     }
     const round = revision + 1;
     r.puzzle = {cover, ...(artwork ? {artwork} : {}), size, tiles, round, revision: round, placed: Array(tiles.length).fill(false), count: 0, solved: false};
+    r.puzzleVotes?.clear();
+    io.to(s.room).emit('puzzle-votes',[]);
     io.to(s.room).emit('puzzle', r.puzzle);
+  });
+  s.on('puzzle-vote',choice=>{
+    const r=rooms[s.room];
+    const {cover,size,round}=choice ?? {};
+    if (!r || round!==(r.puzzle?.round ?? 0) || typeof cover!=='string' ||
+        !puzzles.sizes.includes(size) || !limit(s,'puzzle-vote',10,10000)) return;
+    const title=(puzzles.images.get(cover) ?? integrations.museumItem(cover))?.title;
+    if (!title) return;
+    r.puzzleVotes ??= new Map();
+    r.puzzleVotes.set(s.id,{cover,size,title});
+    io.to(s.room).emit('puzzle-votes',puzzleVoteView(r,s.room));
+  });
+  s.on('puzzle-preview',move=>{
+    const puzzle=rooms[s.room]?.puzzle;
+    if (!puzzle || puzzle.solved || move?.round!==puzzle.round || !limit(s,'puzzle-preview',14,2000)) return;
+    const {piece,slot}=move;
+    if (!Number.isInteger(piece) || puzzle.placed[piece]!==false ||
+        (slot!==null && (!Number.isInteger(slot) || puzzle.placed[slot]===undefined))) return;
+    s.to(s.room).volatile.emit('puzzle-preview',{id:s.id,name:s.name,round:puzzle.round,piece,slot});
   });
   s.on('puzzle-place', move => {
     const puzzle = rooms[s.room]?.puzzle;
@@ -1798,21 +1842,46 @@ io.on('connection', s => {
     puzzle.solved = puzzle.count === puzzle.tiles.length;
     io.to(s.room).emit('puzzle', puzzle);
   });
+  s.on('cinema-team',(team,ack)=>{
+    const r=rooms[s.room];
+    if (typeof ack!=='function' || !r || !['Pipoca','Claquete'].includes(team)) return;
+    if (r.cinema?.quick===r.quick && r.quick?.answer===null) return ack({ok:false});
+    r.cinemaTeams ??= new Map();
+    r.cinemaTeams.set(s.id,team);
+    ack({ok:true});
+  });
+  s.on('cinema-quiz', ack=>{
+    if (typeof ack!=='function') return;
+    const r=rooms[s.room];
+    if (!r || !isMod(r,s.id) || !limit(s,'cinema-quiz',8,60000)) return ack({error:'Só o anfitrião ou coanfitrião pode abrir a próxima rodada.'});
+    if (r.quick?.answer===null && r.quick.scored) return ack({error:'Revele a resposta do palpite atual antes de continuar.'});
+    const i=((r.cinemaIndex ?? -1)+1)%voiceChat.QUIZZES.length;
+    const quiz=voiceChat.QUIZZES[i];
+    r.cinemaIndex=i;
+    r.quick={q:quiz.q,opts:quiz.opts.slice(),votes:{},scored:true,answer:null};
+    const live=io.sockets.adapter.rooms.get(s.room);
+    const teams=new Map([...(r.cinemaTeams ?? [])].filter(([id])=>live?.has(id)));
+    r.cinema={quick:r.quick,answer:quiz.answer,teams};
+    r.teamScore ??= {Pipoca:0,Claquete:0};
+    io.to(s.room).emit('quick',qv(r));
+    ack({ok:true});
+  });
   s.on('quick-new', q => {
     const r = rooms[s.room]; if (!r || !q || !Array.isArray(q.opts)) return;
-    if (q.scored && !isMod(r, s.id)) return;
+    if ((q.scored && !isMod(r,s.id)) || (r.cinema?.quick===r.quick && r.quick?.answer===null)) return;
     const opts = q.opts.slice(0, 6).map(x => String(x).slice(0, 40)).filter(Boolean);
     if (opts.length < 2) return;
     r.quick = { q: String(q.q).slice(0, 100), opts, votes: {}, scored: !!q.scored, answer: null };
     io.to(s.room).emit('quick', qv(r));
   });
   s.on('quick-vote', i => {
-    const r = rooms[s.room]; if (!r || !r.quick || r.quick.answer !== null || r.quick.opts[i] === undefined) return;
+    const r = rooms[s.room]; if (!r || !r.quick || r.quick.answer !== null || !Number.isInteger(i) || r.quick.opts[i] === undefined) return;
     r.quick.votes[s.id] = i; io.to(s.room).emit('quick', qv(r));
   });
   s.on('quick-reveal', i => {
-    const r = rooms[s.room]; if (!r || !r.quick || !isMod(r, s.id) || r.quick.answer !== null || r.quick.opts[i] === undefined) return;
-    revealRoomQuick(r,s.room,i);
+    const r = rooms[s.room]; if (!r || !r.quick || !isMod(r, s.id) || r.quick.answer !== null) return;
+    const answer=r.cinema?.quick===r.quick ? r.cinema.answer : i;
+    if (Number.isInteger(answer)) revealRoomQuick(r,s.room,answer);
   });
   s.on('recap', () => {
     const r = rooms[s.room]; if (r && isMod(r, s.id)) io.to(s.room).emit('recap', { stats: r.stats, score: r.score });
@@ -1866,6 +1935,9 @@ io.on('connection', s => {
   });
   s.on('voice-leave', () => {
     const r = rooms[s.room]; if (!r) return;
+    if (r.puzzleVotes?.delete(s.id)) io.to(s.room).emit('puzzle-votes',puzzleVoteView(r,s.room));
+    r.cinemaTeams?.delete(s.id);
+    s.to(s.room).emit('poll-streaming-changed');
     r.voice.delete(s.id); if (r.cams) r.cams.delete(s.id); s.to(s.room).emit('voice-state', { id: s.id, on: false });
   });
   s.on('vsignal', ({ to, data } = {}) => {

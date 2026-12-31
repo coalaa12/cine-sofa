@@ -1,5 +1,6 @@
 const castButton = $('bGoogleCast');
 const castStatus = $('googleCastStatus');
+const castCaptions = $('googleCastCaptions');
 let castSetup, castMedia, castSource, castMute, castReady = false;
 let castGeneration = 0;
 const castTypes = {mp4:'video/mp4',webm:'video/webm',m3u8:'application/x-mpegURL',m4v:'video/mp4'};
@@ -21,6 +22,9 @@ function clearCastMedia(stop) {
     castMute=undefined;
   }
   if (stop && media) media.stop(null,()=>{},()=>{});
+  castCaptions.classList.add('hide');
+  castCaptions.disabled=false;
+  castCaptions.setAttribute('aria-pressed','false');
   castButton.textContent='Transmitir para a TV';
   castStatus.textContent='';
 }
@@ -69,7 +73,17 @@ castButton.onclick=async ()=>{
     const session=context.getCurrentSession();
     if (!session || generation!==castGeneration || castVideo()?.url!==source.url) return;
     const media=new chrome.cast.media.MediaInfo(source.url,source.type);
+    const caption=roomCaption;
+    if (caption) {
+      const track=new chrome.cast.media.Track(1,chrome.cast.media.TrackType.TEXT);
+      track.trackContentId=caption.url;
+      track.trackContentType='text/vtt';
+      track.subtype=chrome.cast.media.TextTrackType.SUBTITLES;
+      track.name=caption.name || 'Legenda da sala';
+      media.tracks=[track];
+    }
     const request=new chrome.cast.media.LoadRequest(media);
+    if (caption) request.activeTrackIds=[1];
     request.currentTime=v.currentTime || 0;
     request.autoplay=!v.paused;
     await session.loadMedia(request);
@@ -85,6 +99,8 @@ castButton.onclick=async ()=>{
     v.muted=true;
     castButton.textContent='Parar transmissão para a TV';
     castStatus.textContent='Na TV. Use os controles do CineSofá para pausar ou avançar.';
+    castCaptions.classList.toggle('hide',!caption);
+    castCaptions.setAttribute('aria-pressed',String(!!caption));
     castMedia.addUpdateListener(alive=>{
       if (!alive && generation===castGeneration) clearCastMedia(false);
     });
@@ -94,6 +110,21 @@ castButton.onclick=async ()=>{
       castStatus.textContent=e instanceof Error ? e.message : 'Seleção cancelada ou TV indisponível.';
     }
   } finally { castButton.disabled=false; }
+};
+castCaptions.onclick=()=>{
+  const media=castMedia;
+  if (!media || castCaptions.disabled) return;
+  const enabled=castCaptions.getAttribute('aria-pressed')!=='true';
+  castCaptions.disabled=true;
+  media.editTracksInfo(new chrome.cast.media.EditTracksInfoRequest(enabled?[1]:[]),()=>{
+    if (castMedia!==media) return;
+    castCaptions.disabled=false;
+    castCaptions.setAttribute('aria-pressed',String(enabled));
+  },()=>{
+    if (castMedia!==media) return;
+    castCaptions.disabled=false;
+    castStatus.textContent='A TV não conseguiu alterar a legenda.';
+  });
 };
 function castCommand(action,request) {
   stopCastIfChanged();

@@ -1,6 +1,9 @@
 const crypto = require('node:crypto');
 const imdb = /^tt\d{7,10}$/;
 const catalogCache = new Map();
+const tmdbMatches = new Map();
+const clevelandWorks = require('./museum-cleveland.json');
+const worksById = new Map(clevelandWorks.map(work=>[work.id,work]));
 const museumWorks = require('./museum-open-access.json').map(([id,title,artist]) => ({
   id:'aic-' + id,title,artist,source:'https://www.artic.edu/artworks/' + id,
   url:'https://huggingface.co/datasets/bruel/aic-artworks/resolve/main/images/' + (id % 10) + '/' + id + '.jpg',
@@ -65,12 +68,27 @@ function configuration() {
     addonHosts:[...addonHosts()]
   };
 }
+async function tmdbMatch(id) {
+  const existing=cached(tmdbMatches,id);
+  if (existing) return existing;
+  const headers={Authorization:'Bearer '+process.env.TMDB_READ_TOKEN};
+  const result=await json('https://api.themoviedb.org/3/find/'+id+'?external_source=imdb_id&language=pt-BR',{headers});
+  return cache(tmdbMatches,id,result,21600000);
+}
+async function localizedDetails(id,type) {
+  if (!configuration().tmdb || !imdb.test(id)) return null;
+  const match=await tmdbMatch(id);
+  const item=(type === 'series' ? match?.tv_results : match?.movie_results ?? [])?.[0];
+  const title=clean(item?.title || item?.name,150);
+  const plot=clean(item?.overview,650);
+  return title && plot ? {title,plot,plotSource:'TMDB · português do Brasil'} : null;
+}
 async function providers(type,id) {
   if (!['movie','series'].includes(type) || !imdb.test(id)) throw new ServiceError(400,'Informe um código IMDb válido.');
   const existing = cached(catalogCache,type+id);
   if (existing) return existing;
   const headers = {Authorization:'Bearer ' + process.env.TMDB_READ_TOKEN};
-  const match = await json('https://api.themoviedb.org/3/find/' + id + '?external_source=imdb_id',{headers});
+  const match = await tmdbMatch(id);
   const item = (type === 'movie' ? match?.movie_results : match?.tv_results)?.[0];
   const result = Number.isSafeInteger(item?.id)
     ? (await json('https://api.themoviedb.org/3/' + (type === 'movie' ? 'movie' : 'tv') + '/' + item.id + '/watch/providers',{headers}))?.results?.BR : null;
@@ -81,12 +99,13 @@ async function providers(type,id) {
     groups:Object.entries(groups).map(([key,label])=>({label,names:list(result?.[key]).map(x=>clean(x?.provider_name,60)).filter(Boolean).slice(0,20)})).filter(x=>x.names.length)
   },21600000);
 }
-function museum(page) {
+function museum(page,collection) {
+  const works=collection==='cleveland' ? clevelandWorks : museumWorks;
   const end = page * 24;
-  return {items:museumWorks.slice(end-24,end),more:end<museumWorks.length};
+  return {items:works.slice(end-24,end),more:end<works.length};
 }
 function museumItem(id) {
-  return museumWorks.find(item=>item.id===id) || null;
+  return worksById.get(id) ?? museumWorks.find(item=>item.id===id) ?? null;
 }
 function subtitleApi(endpoint, body) {
   const headers = {'Api-Key':process.env.OPENSUBTITLES_API_KEY,'User-Agent':process.env.OPENSUBTITLES_USER_AGENT || 'CineSofa v1.0',Accept:'application/json'};
@@ -154,6 +173,11 @@ async function simklToken(grant) {
   return {access:result.access_token,refresh:result.refresh_token || grant.refresh_token,
     expires:Date.now()+(Number(result.expires_in)||3600)*1000};
 }
+function simklProgress(token,id,progress,finished) {
+  const endpoint=finished ? 'stop' : 'pause';
+  return json('https://api.simkl.com/scrobble/' + endpoint + '?' + simklParams(),
+    post({movie:{ids:{imdb:id}},progress},{...simklAgent,Authorization:'Bearer ' + token}));
+}
 function simklList(token) {
   return json('https://api.simkl.com/sync/all-items/movies/plantowatch?' + simklParams(),{
     headers:{...simklAgent,Authorization:'Bearer ' + token}
@@ -204,5 +228,5 @@ function addonMeta(x) {
   return {id:clean(x?.id,150),type:clean(x?.type,20),name:clean(x?.name || x?.title,120),
     description:clean(x?.description,600),year:clean(String(x?.releaseInfo || x?.year || ''),35)};
 }
-module.exports = {ServiceError,clean,configuration,imdb,providers,museum,museumItem,findSubtitles,downloadSubtitle,toVtt,
-  postInvite,simklAuth,simklToken,simklList,simklWatched,revokeSimkl,addonUrl,addonPart,addonManifest,addonResource,addonMeta,request,https};
+module.exports = {ServiceError,clean,configuration,imdb,providers,localizedDetails,museum,museumItem,findSubtitles,downloadSubtitle,toVtt,
+  postInvite,simklAuth,simklToken,simklList,simklProgress,simklWatched,revokeSimkl,addonUrl,addonPart,addonManifest,addonResource,addonMeta,request,https};

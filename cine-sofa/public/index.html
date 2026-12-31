@@ -849,6 +849,7 @@ input[type=date],input[type=time]{color-scheme:dark}
 .pw.top .pt b::before{content:'';display:inline-block;width:.5em;height:.5em;border-radius:50%;background:var(--lamp);margin-right:.45em;vertical-align:.08em}
 .pw button.x{flex:none}
 .wsp{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.puzzle-remote-move { position:absolute; inset:auto 2px 2px; z-index:2; border-radius:4px; padding:2px; background:#132c29; color:#b6f5e6; font-size:clamp(8px,1.5vw,12px); overflow:hidden; text-overflow:ellipsis; pointer-events:none; }
 </style>
 <link rel="stylesheet" href="/redesign.css?v=mobile-4">
 <link rel="stylesheet" href="/vendor/swiper-14.5.0.css">
@@ -1113,9 +1114,9 @@ input[type=date],input[type=time]{color-scheme:dark}
       <details class="room-advanced"><summary>Ajustes do vídeo</summary>
       <div class="tr">
         <button id="bSync" class="sec">🔄 Sincronizar todos comigo</button>
-        <button id="bRoomPlayer" class="sec" type="button">Estado do player da sala</button>
+        <button id="bResume" class="sec" type="button">Continuar assistindo</button><button id="bRoomPlayer" class="sec" type="button">Estado do player da sala</button>
         <button id="bSrt" class="sec">Legendas da sala</button>
-        <button type="button" id="bGoogleCast" class="sec">Transmitir para a TV</button><span id="googleCastStatus" class="small" role="status"></span>
+        <button type="button" id="bGoogleCast" class="sec">Transmitir para a TV</button><button type="button" id="googleCastCaptions" class="sec hide" aria-pressed="false">Legenda na TV</button><span id="googleCastStatus" class="small" role="status"></span>
         <select id="qual" title="Qualidade da transmissão" aria-label="Qualidade da transmissão"><option value="auto">Qualidade: automática</option><option value="3000">Alta</option><option value="1500">Média</option><option value="800">Leve</option></select>
       </div><div class="player-preferences">
         <label for="playerVolume">Volume do vídeo <output id="playerVolumeValue">100%</output></label>
@@ -1154,7 +1155,7 @@ input[type=date],input[type=time]{color-scheme:dark}
       <div class="tr">
         <button id="bSug" class="sec">Sugestões da La Voice</button>
         <button id="bRoul" class="sec" title="Sorteia entre os filmes sugeridos">🎰 Roleta: o que assistir</button>
-        <button id="bQuick" class="sec">📊 Enquete rápida</button>
+        <button id="bCinemaQuiz" class="sec">Quiz de cinema</button><button id="bQuick" class="sec">📊 Enquete rápida</button>
       </div>
       <h4 class="tg">Brincadeiras</h4>
       <div class="tr">
@@ -2855,17 +2856,21 @@ $('bTheme').onclick = $('bLook').onclick = abrirAparencia;
 
 $('bSrt').onclick = () => openIntegrationSubtitles();
 let subsRequest=0;
-function clearSubs(){subsRequest++;v.querySelectorAll('track').forEach(x=>{if(x.src.startsWith('blob:'))URL.revokeObjectURL(x.src);x.remove();});}
-function applyVtt(vtt) {
+let roomCaption=null;
+function clearSubs(){subsRequest++;roomCaption=null;v.querySelectorAll('track').forEach(x=>{if(x.src.startsWith('blob:'))URL.revokeObjectURL(x.src);x.remove();});}
+function applyVtt(vtt, caption) {
   clearSubs();
+  roomCaption=caption;
   const tr = document.createElement('track'); tr.kind = 'subtitles'; tr.label = 'Legenda'; tr.default = true;
   tr.src = URL.createObjectURL(new Blob([vtt], { type: 'text/vtt' })); v.appendChild(tr);
   setTimeout(() => { if (v.textTracks[0]) v.textTracks[0].mode = 'showing'; }, 200);
 }
 async function loadSubs(sb, by) { // baixa a legenda que a sala esta usando
   try {
-    const seq=++subsRequest;const r = await fetch('/subs/' + encodeURIComponent(room) + '/' + sb.key); if (!r.ok) return;
-    const text=await r.text();if(seq!==subsRequest)return;applyVtt(text);
+    const seq=++subsRequest;
+    const url=new URL('/subs/' + encodeURIComponent(room) + '/' + sb.key,location.href).href;
+    const r=await fetch(url); if (!r.ok) return;
+    const text=await r.text();if(seq!==subsRequest)return;applyVtt(text,{url,name:sb.name});
     if (by) toast('Legenda "' + sb.name + '" enviada por ' + by + '.');
   } catch (e) {}
 }
@@ -3332,8 +3337,9 @@ function acceptPlayerReport(report) {
 function reportPlayer() {
   if (!roomReady || !sock.connected || !curSrc || noSync() || fileCast || currentSharer || stream || wantFile) return renderRoomPlayerReports();
   if (mode === 'yt' && !ytp?.getCurrentTime) return;
-  const status = mode === 'v' && v.error ? 'error' : mode === 'v' && v.readyState < 3 && (!v.paused || pendingCtl?.playing) || mode === 'yt' && ytp.getPlayerState() === 3 ? 'loading' : 'ready';
-  sock.volatile.emit('player-sample',{time:cur().t,status},acceptPlayerReport);
+  const loading = mode === 'v' && v.readyState < 3 && (!v.paused || pendingCtl?.playing) || mode === 'yt' && ytp.getPlayerState() === 3;
+  const status = mode === 'v' && v.error ? 'error' : loading ? 'loading' : 'ready';
+  sock.timeout(3500).volatile.emit('player-sample',{time:cur().t,status},(err,report)=>{if(!err)acceptPlayerReport(report);});
 }
 sock.on('player-report',acceptPlayerReport);
 sock.on('source',() => roomPlayerReports.clear());
@@ -3429,7 +3435,11 @@ function renderQuick(q) {
   const mine = q.votes[sock.id], me = isMod(sock.id), done = q.answer !== null && q.answer !== undefined;
   let h = '<b>' + (q.scored ? 'Palpite: ' : 'Enquete: ') + esc(q.q) + '</b>';
   q.opts.forEach((o, i) => h += '<div>' + esc(o) + ' <button class="x" data-q="' + i + '">' + (mine === i ? '✓ ' : '') + q.counts[i] + '</button>' +
-    (me && q.scored && !done ? ' <button class="x" data-r="' + i + '">É esta!</button>' : '') + (done && q.answer === i ? ' ✅' : '') + '</div>');
+    (me && q.scored && !q.cinema && !done ? ' <button class="x" data-r="' + i + '">É esta!</button>' : '') + (done && q.answer === i ? ' ✅' : '') + '</div>');
+  if (q.cinema) {
+    if (me && !done) h+='<button class="x" data-r="0">Revelar resposta</button>';
+    h+='<p class="small">Pipoca '+q.teams.Pipoca+' · Claquete '+q.teams.Claquete+'</p>';
+  }
   const sc = Object.entries(q.score || {}).sort((a, b) => b[1] - a[1]);
   if (sc.length) h += '<div><small>Placar: ' + sc.map(([n, p]) => esc(n) + ' ' + p).join(' · ') + '</small></div>';
   el.innerHTML = h;
@@ -3449,7 +3459,24 @@ function newQuick(scored) {
 $('bQuick').onclick = () => newQuick(false);
 $('bBet').onclick = () => newQuick(true);
 
-let roomPuzzle = null;
+$('bCinemaQuiz').onclick=()=>{
+  modal('<h3>Quiz de cinema</h3><p class="small">O time ganha um ponto quando a maioria dos seus votos acerta.</p><div class="evbtns"><button type="button" id="teamPipoca">Time Pipoca</button><button type="button" id="teamClaquete">Time Claquete</button></div><p id="cinemaQuizStatus" role="status"></p>'+(isMod(sock.id)?'<button type="button" id="cinemaQuizStart">Abrir próxima pergunta</button>':''));
+  const status=$('cinemaQuizStatus');
+  for (const name of ['Pipoca','Claquete']) $('team'+name).onclick=()=>{
+    sock.timeout(4000).emit('cinema-team',name,(err,data)=>{
+      status.textContent=err?'A sala não respondeu.':data.ok?'Você entrou no time '+name+'.':'Escolha o time antes da próxima pergunta.';
+    });
+  };
+  if ($('cinemaQuizStart')) $('cinemaQuizStart').onclick=()=>sock.timeout(4000).emit('cinema-quiz',(err,data)=>{
+    if (err || data?.error) status.textContent=data?.error || 'A sala não respondeu.';
+    else if (status.isConnected) {closeModal();$('quick').scrollIntoView({block:'nearest'});}
+  });
+};
+
+let roomPuzzle = null, roomPuzzleVotes=[];
+let renderRoomPuzzleVotes, showPuzzlePreview;
+sock.on('puzzle-votes',votes=>{roomPuzzleVotes=votes;renderRoomPuzzleVotes?.();});
+sock.on('puzzle-preview',move=>showPuzzlePreview?.(move));
 let renderRoomPuzzle, cancelRoomPuzzleDrag;
 sock.on('puzzle', state => {
   roomPuzzle = state;
@@ -3457,6 +3484,7 @@ sock.on('puzzle', state => {
 });
 sock.on('disconnect', () => {
   roomPuzzle = null;
+  roomPuzzleVotes=[];
   renderRoomPuzzle?.();
 });
 $('bPuzzle').onclick = () => {
@@ -3478,16 +3506,18 @@ $('bPuzzle').onclick = () => {
       </div>
     </div>
     <details id="puzzleReference" class="hide"><summary></summary><img class="puzzle-preview" width="640" height="360" alt=""><p class="small hide"><a target="_blank" rel="noopener noreferrer"></a></p></details>
+    <button type="button" class="sec hide" id="puzzleToggleChoices" aria-expanded="false">Escolher próxima imagem</button>
     <div id="puzzleChoices">
       <div class="puzzle-settings">
-        <label>Categoria <select id="puzzleCategory">${groups.map((group, index) => `<option value="${index}">${group.name} (${group.images.length})</option>`).join('')}<option value="museum">Art Institute of Chicago</option></select></label>
+        <label>Categoria <select id="puzzleCategory">${groups.map((group, index) => `<option value="${index}">${group.name} (${group.images.length})</option>`).join('')}<option value="museum">Art Institute of Chicago</option><option value="cleveland">Cleveland Museum of Art</option></select></label>
         <label>Dificuldade <select id="puzzleSize">${sizes.map(size => `<option value="${size}">${size * size} peças · ${size} × ${size}</option>`).join('')}</select></label>
       </div>
       <fieldset class="club-cover-picker"><legend>Imagem da próxima partida</legend><div id="puzzleImages" class="club-cover-options"></div></fieldset>
       <div id="puzzleMuseumPages" class="evbtns hide"></div>
       <p id="puzzleMuseumStatus" role="status" class="small"></p>
     </div>
-    <button id="puzzleStart" type="button">Começar partida</button>`);
+    <div class="evbtns"><button id="puzzleVote" class="sec" type="button">Votar nesta imagem</button><button id="puzzleStart" type="button">Começar partida</button></div>
+    <p id="puzzleVotes" class="small" role="status"></p>`);
   const board = $('puzzleBoard'), status = $('puzzleStatus'), start = $('puzzleStart');
   const choices = $('puzzleChoices'), reference = $('puzzleReference');
   const category = $('puzzleCategory'), sizeSelect = $('puzzleSize'), options = $('puzzleImages');
@@ -3503,15 +3533,17 @@ $('bPuzzle').onclick = () => {
     let groupImages;
     museumStatus.textContent = '';
     museumPages.replaceChildren();
-    museumPages.classList.toggle('hide',category.value !== 'museum');
-    if (category.value === 'museum') {
+    const cleveland=category.value==='cleveland';
+    const museum=cleveland || category.value==='museum';
+    museumPages.classList.toggle('hide',!museum);
+    if (museum) {
       options.replaceChildren();
       museumStatus.textContent = 'Carregando obras de domínio público…';
       try {
-        const {items, more} = await getIntegration('/museum',{page:museumPage});
+        const {items, more} = await getIntegration('/museum',{page:museumPage,collection:cleveland?'cleveland':'chicago'});
         if (!options.isConnected || serial!==imageRequest) return;
         groupImages = items;
-        museumStatus.textContent = items.length ? 'Art Institute of Chicago · página ' + museumPage : 'Nenhuma obra nesta página.';
+        museumStatus.textContent = items.length ? (cleveland?'Cleveland Museum of Art':'Art Institute of Chicago')+' · página '+museumPage : 'Nenhuma obra nesta página.';
         if (museumPage>1) museumPages.append(integrationButton('Obras anteriores',()=>{museumPage--;showImages();}));
         if (more && museumPage<100) museumPages.append(integrationButton('Mais obras',()=>{museumPage++;showImages();}));
       } catch(e) {
@@ -3529,7 +3561,7 @@ $('bPuzzle').onclick = () => {
     const first = options.querySelector('input');
     if (first && !options.querySelector('input:checked')) first.checked = true;
   }
-  category.onchange = () => showImages();
+  category.onchange = () => {museumPage=1;showImages();};
   showImages(initialCover);
   const play = $('puzzlePlay'), tray = $('puzzleTray'), trayArea = $('puzzleTrayArea');
   const feedback = $('puzzleFeedback');
@@ -3552,6 +3584,7 @@ $('bPuzzle').onclick = () => {
   }
   function stopDrag() {
     if (!drag) return;
+    if (drag.ghost && roomReady) sock.emit('puzzle-preview',{round,piece:Number(drag.button.dataset.puzzlePiece),slot:null});
     drag.button.classList.remove('is-dragging');
     drag.ghost?.remove();
     drag = null;
@@ -3593,6 +3626,12 @@ $('bPuzzle').onclick = () => {
       }
       drag.ghost.style.left = event.clientX - board.clientWidth / size / 2 + 'px';
       drag.ghost.style.top = event.clientY - board.clientHeight / size / 2 + 'px';
+      const target=document.elementFromPoint(event.clientX,event.clientY)?.closest('[data-puzzle-slot]');
+      const now=Date.now();
+      if (now-(drag.sent ?? 0)>220) {
+        drag.sent=now;
+        sock.volatile.emit('puzzle-preview',{round,piece,slot:target && board.contains(target)?Number(target.dataset.puzzleSlot):null});
+      }
     };
     button.onpointerup = event => {
       if (drag?.id !== event.pointerId || drag.button !== button) return;
@@ -3606,10 +3645,42 @@ $('bPuzzle').onclick = () => {
     button.onlostpointercapture = () => { if (drag?.button === button) stopDrag(); };
     return button;
   }
-  start.onclick = () => {
-    const cover = options.querySelector('input:checked')?.value;
-    const size = Number(sizeSelect.value);
-    if (roomReady && cover) sock.emit('puzzle-start', {revision: roomPuzzle?.revision ?? 0, cover, size});
+  const votes=$('puzzleVotes');
+  const toggleChoices=$('puzzleToggleChoices');
+  let choosing=false;
+  toggleChoices.onclick=()=>{
+    choosing=!choosing;
+    renderRoomPuzzle();
+    if (choosing) category.focus();
+  };
+  $('puzzleVote').onclick=()=>{
+    const cover=options.querySelector('input:checked')?.value;
+    if (roomReady && cover) sock.emit('puzzle-vote',{cover,size:Number(sizeSelect.value),round:roomPuzzle?.round ?? 0});
+  };
+  renderRoomPuzzleVotes=()=>{
+    votes.textContent=roomPuzzleVotes.map(o=>o.title+' ('+o.size*o.size+' peças) · '+o.count+' voto(s)').join(' / ');
+  };
+  const remoteMoves=new Map();
+  showPuzzlePreview=move=>{
+    if (!board.isConnected || move.round!==round) return;
+    const old=remoteMoves.get(move.id);
+    if (old) {clearTimeout(old.timer);old.label.remove();remoteMoves.delete(move.id);}
+    if (move.slot===null || roomPuzzle?.placed[move.piece] || roomPuzzle?.placed[move.slot]) return;
+    const target=slots[move.slot];
+    if (!target) return;
+    const label=document.createElement('span');
+    label.className='puzzle-remote-move';
+    label.textContent=move.name+' · peça '+(move.piece+1);
+    target.append(label);
+    remoteMoves.set(move.id,{label,timer:setTimeout(()=>{label.remove();remoteMoves.delete(move.id);},950)});
+  };
+  renderRoomPuzzleVotes();
+  start.onclick=()=>{
+    const winner=roomPuzzleVotes[0];
+    const cover=winner?.cover ?? options.querySelector('input:checked')?.value;
+    const size=winner?.size ?? Number(sizeSelect.value);
+    if (!roomReady || !cover || roomPuzzle && !roomPuzzle.solved && !confirm('Trocar a imagem e começar outra partida?')) return;
+    sock.emit('puzzle-start',{revision:roomPuzzle?.revision ?? 0,cover,size});
   };
   renderRoomPuzzle = () => {
     if (!board.isConnected) return;
@@ -3619,10 +3690,14 @@ $('bPuzzle').onclick = () => {
     play.classList.toggle('hide', !state);
     trayArea.classList.toggle('hide', !playing);
     reference.classList.toggle('hide', !state);
-    choices.classList.toggle('hide', playing);
-    start.classList.toggle('hide', playing);
+    if (round!==state?.round) choosing=false;
+    choices.classList.toggle('hide',playing && !choosing);
+    toggleChoices.classList.toggle('hide',!playing);
+    toggleChoices.setAttribute('aria-expanded',String(playing && choosing));
+    $('puzzleVote').classList.toggle('hide',playing && !choosing);
+    start.classList.toggle('hide',playing && (!choosing || !isMod(sock.id)));
     start.disabled = !roomReady;
-    start.textContent = state?.solved ? 'Nova partida' : 'Começar partida';
+    start.textContent = playing ? 'Trocar imagem e reiniciar' : state?.solved ? 'Nova partida' : 'Começar partida';
     status.textContent = !roomReady ? 'Aguardando conexão com a sala.' : '';
     if (!state) {
       round = null;
@@ -3653,7 +3728,7 @@ $('bPuzzle').onclick = () => {
       credit.parentElement.classList.toggle('hide', !source);
       if (source) {
         credit.href = source;
-        credit.textContent = artist + ' · The Met';
+        credit.textContent = artist + ' · ' + (state.artwork?.museum || 'Art Institute of Chicago');
       }
     }
     board.setAttribute('aria-label', 'Tabuleiro do quebra-cabeça: ' + title);
@@ -3673,7 +3748,7 @@ $('bPuzzle').onclick = () => {
       button?.remove();
     });
     if (selected !== null && placed[selected]) selectPiece(null);
-    if (playing && (focus === start || choices.contains(focus) || (focusInGame && (!focus.isConnected || focus.disabled)))) {
+    if (playing && (focus === start || (!choosing && choices.contains(focus)) || (focusInGame && (!focus.isConnected || focus.disabled)))) {
       tray.firstElementChild?.focus({preventScroll: true});
     }
     if (focusInGame && state.solved) start.focus();
@@ -4495,10 +4570,11 @@ async function openCatalogMovie(m) {
     const imdb='https://www.imdb.com/title/tt'+String(movie.id).padStart(7,'0')+'/';
     const trailer='https://www.youtube.com/results?search_query='+encodeURIComponent(movie.title+' '+(movie.year||'')+' trailer oficial');
     const where='https://www.justwatch.com/br/busca?q='+encodeURIComponent(movie.title);
-    modal('<div class="cat-detail"><div class="cat-detail-poster">'+poster(movie,'cat-image')+'</div><div class="cat-detail-copy"><span class="small">'+esc(movie.type==='series'?'Série':'Filme')+(movie.year?' · '+esc(movie.year):'')+'</span><h3>'+esc(movie.title)+'</h3><div class="cat-detail-tags">'+[movie.genre,movie.runtime,movie.imdb?'IMDb '+movie.imdb+'/10':''].filter(Boolean).map(t=>'<span>'+esc(t)+'</span>').join('')+'</div><p class="cat-plot">'+(loading?'Carregando sinopse…':error?esc(error):movie.plot?esc(movie.plot):'Sinopse indisponível.')+'</p>'+(movie.director?'<p class="small">Direção: '+esc(movie.director)+'</p>':'')+(movie.actors?'<p class="small">Elenco: '+esc(movie.actors)+'</p>':'')+'<div class="cat-detail-actions"><button type="button" id="catDetailSave" class="sec" aria-pressed="'+saved+'">'+(saved?'✓ Na minha lista':'+ Minha lista')+'</button><button type="button" id="catDetailRate" class="sec">Avaliar no Cine Sofá</button><a href="'+esc(trailer)+'" target="_blank" rel="noopener noreferrer" class="catalog-trailer">Buscar trailer no YouTube ↗</a><a href="'+esc(where)+'" target="_blank" rel="noopener noreferrer" class="catalog-trailer">Onde assistir · JustWatch ↗</a><a href="'+imdb+'" target="_blank" rel="noopener noreferrer" class="catalog-trailer">Ficha IMDb ↗</a></div><div class="evbtns"><button class="sec" type="button" id="catWhere">Onde assistir no Brasil</button>'+(movie.type==='series'?'':'<button class="sec" type="button" id="catSimkl">Registrar no Simkl</button>')+'</div><div id="catProviderResults" class="small" role="status"></div><p class="small">Sinopse e dados: OMDb (idioma original da base).</p></div></div>');
+    modal('<div class="cat-detail"><div class="cat-detail-poster">'+poster(movie,'cat-image')+'</div><div class="cat-detail-copy"><span class="small">'+esc(movie.type==='series'?'Série':'Filme')+(movie.year?' · '+esc(movie.year):'')+'</span><h3>'+esc(movie.title)+'</h3><div class="cat-detail-tags">'+[movie.genre,movie.runtime,movie.imdb?'IMDb '+movie.imdb+'/10':''].filter(Boolean).map(t=>'<span>'+esc(t)+'</span>').join('')+'</div><p class="cat-plot">'+(loading?'Carregando sinopse…':error?esc(error):movie.plot?esc(movie.plot):'Sinopse indisponível.')+'</p>'+(movie.director?'<p class="small">Direção: '+esc(movie.director)+'</p>':'')+(movie.actors?'<p class="small">Elenco: '+esc(movie.actors)+'</p>':'')+'<div class="cat-detail-actions"><button type="button" id="catDetailSave" class="sec" aria-pressed="'+saved+'">'+(saved?'✓ Na minha lista':'+ Minha lista')+'</button><button type="button" id="catDetailRate" class="sec">Avaliar no Cine Sofá</button><a href="'+esc(trailer)+'" target="_blank" rel="noopener noreferrer" class="catalog-trailer">Buscar trailer no YouTube ↗</a><a href="'+esc(where)+'" target="_blank" rel="noopener noreferrer" class="catalog-trailer">Onde assistir · JustWatch ↗</a><a href="'+imdb+'" target="_blank" rel="noopener noreferrer" class="catalog-trailer">Ficha IMDb ↗</a></div><div class="evbtns"><button class="sec" type="button" id="catWhere">Onde assistir no Brasil</button>'+(movie.type==='series'?'':'<button class="sec" type="button" id="catSimkl">Registrar no Simkl</button><button class="sec" type="button" id="catResume">Associar ao vídeo da sala</button>')+'</div><div id="catProviderResults" class="small" role="status"></div><p class="small">Sinopse · '+esc(movie.plotSource || 'OMDb')+' · Dados adicionais · OMDb</p></div></div>');
     $('catDetailSave').onclick=()=>toggleCatalogSaved(movie);$('catDetailRate').onclick=()=>openRate('',movie);
     $('catWhere').onclick=()=>showWhere(movie,$('catProviderResults'));
     if ($('catSimkl')) $('catSimkl').onclick=()=>markSimkl('tt'+String(movie.id).padStart(7,'0'));
+    if ($('catResume')) $('catResume').onclick=()=>bindResumeMovie({imdb:'tt'+String(movie.id).padStart(7,'0'),title:movie.title});
   };
   draw(m,true);
   const marker=$('catDetailSave'), originalId=m.id;
@@ -5767,7 +5843,7 @@ function stopShare(){
 <script defer src="/vendor/web-vitals-6.2.3.js"></script>
 <script defer src="/quality.js?v=1"></script>
 <script defer src="/mobile-media.js?v=1"></script>
-<script src="/integrations.js?v=1"></script>
-<script src="/google-cast.js?v=1"></script>
+<script src="/integrations.js?v=2"></script>
+<script src="/google-cast.js?v=2"></script>
 </body>
 </html>

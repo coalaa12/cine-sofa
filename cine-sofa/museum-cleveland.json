@@ -1,0 +1,578 @@
+[
+  {
+    "id": "cma-101854",
+    "title": "Courtesan Dreaming of her Childhood",
+    "artist": "Suzuki Harunobu (Japanese, 1724–1770)",
+    "source": "https://www.clevelandart.org/art/1920.516",
+    "url": "https://openaccess-cdn.clevelandart.org/1920.516/1920.516_web.jpg",
+    "ratio": 0.193,
+    "museum": "Cleveland Museum of Art"
+  },
+  {
+    "id": "cma-101861",
+    "title": "Women Beside a Stream Chasing Fireflies",
+    "artist": "Chōbunsai Eishi (Japanese, 1756–1829)",
+    "source": "https://www.clevelandart.org/art/1920.523",
+    "url": "https://openaccess-cdn.clevelandart.org/1920.523/1920.523_web.jpg",
+    "ratio": 0.652,
+    "museum": "Cleveland Museum of Art"
+  },
+  {
+    "id": "cma-103244",
+    "title": "Sudden Shower over Shin-Ōhashi Bridge and Atake, from One Hundred Famous Views of Edo",
+    "artist": "Utagawa Hiroshige (Japanese, 1797–1858)",
+    "source": "https://www.clevelandart.org/art/1921.318",
+    "url": "https://openaccess-cdn.clevelandart.org/1921.318/1921.318_web.jpg",
+    "ratio": 0.672,
+    "museum": "Cleveland Museum of Art"
+  },
+  {
+    "id": "cma-107008",
+    "title": "The Presentation in the Temple",
+    "artist": "François Boucher (French, 1703–1770)",
+    "source": "https://www.clevelandart.org/art/1925.1005",
+    "url": "https://openaccess-cdn.clevelandart.org/1925.1005/1925.1005_web.jpg",
+    "ratio": 0.638,
+    "museum": "Cleveland Museum of Art"
+  },
+  {
+    "id": "cma-111066",
+    "title": "Saint Jerome in a Landscape",
+    "artist": "Domenico Campagnola (Italian, 1500–1564)",
+    "source": "https://www.clevelandart.org/art/1929.557",
+    "url": "https://openaccess-cdn.clevelandart.org/1929.557/1929.557_web.jpg",
+    "ratio": 1.454,
+    "museum": "Cleveland Museum of Art"
+  },
+  {
+    "id": "cma-111654",
+    "title": "South Wind, Clear Sky, from Thirty-Six Views of Mount Fuji",
+    "artist": "Katsushika Hokusai (Japanese, 1760–1849)",
+    "source": "https://www.clevelandart.org/art/1930.189",
+    "url": "https://openaccess-cdn.clevelandart.org/1930.189/1930.189_web.jpg",
+    "ratio": 1.459,
+    "museum": "Cleveland Museum of Art"
+  },
+  {
+    "id": "cma-111675",
+    "title": "Ichikawa Ebizō IV (Danjurō) as Takemura Sadanoshin in The Loving Wife's Parti-Colored Reins",
+    "artist": "Tōshūsai Sharaku (Japanese, active 1794–95)",
+    "source": "https://www.clevelandart.org/art/1930.205",
+    "url": "https://openaccess-cdn.clevelandart.org/1930.205/1930.205_web.jpg",
+    "ratio": 0.669,
+    "museum": "Cleveland Museum of Art"
+  },
+  {
+    "id": "cma-111676",
+    "title": "Otani Tokuji I as the Retainer Sodesuke in \"Flowering Irises: A Soga Vendetta of the Bunroku Era\"",
+    "artist": "Tōshūsai Sharaku (Japanese, active 1794–95)",
+    "source": "https://www.clevelandart.org/art/1930.206",
+    "url": "https://openaccess-cdn.clevelandart.org/1930.206/1930.206_web.jpg",
+    "ratio": 0.707,
+    "museum": "Cleveland Museum of Art"
+  },
+  {
+    "id": "cma-111689",
+    "title": "The Flirtatious Type, from Ten Types in the Physiognomy of Women",
+    "artist": "Kitagawa Utamaro (Japanese, c. 1754–1806)",
+    "source": "https://www.clevelandart.org/art/1930.218",
+    "url": "https://openaccess-cdn.clevelandart.org/1930.218/1930.218_web.jpg",
+    "ratio": 0.669,
+    "museum": "Cleveland Museum of Art"
+  },
+  {
+    "id": "cma-112586",
+    "title": "Venus Reclining in a Landscape",
+    "artist": "Giulio Campagnola (Italian, 1482–1515)",
+    "source": "https://www.clevelandart.org/art/1931.205",
+    "url": "https://openaccess-cdn.clevelandart.org/1931.205/1931.205_web.jpg",
+    "ratio": 1.488,
+    "museum": "Cleveland Museum of Art"
+  },
+  {
+    "id": "cma-114751",
+    "title": "Self-Portrait Drawing at a Window",
+    "artist": "Rembrandt van Rijn (Dutch, 1606–1669)",
+    "source": "https://www.clevelandart.org/art/1934.350",
+    "url": "https://openaccess-cdn.clevelandart.org/1934.350/1934.350_web.jpg",
+    "ratio": 0.851,
+    "museum": "Cleveland Museum of Art"
+  },
+  {
+    "id": "cma-115067",
+    "title": "Vase of Flowers",
+    "artist": "Odilon Redon (French, 1840–1916)",
+    "source": "https://www.clevelandart.org/art/1935.233",
+    "url": "https://openaccess-cdn.clevelandart.org/1935.233/1935.233_web.jpg",
+    "ratio": 0.736,
+    "museum": "Cleveland Museum of Art"
+  },
+  {
+    "id": "cma-118823",
+    "title": "Seven Wise Women of the Pleasure Quarters",
+    "artist": "Katsukawa Shunshō (Japanese, 1726–1792)",
+    "source": "https://www.clevelandart.org/art/1940.1022",
+    "url": "https://openaccess-cdn.clevelandart.org/1940.1022/1940.1022_web.jpg",
+    "ratio": 0.692,
+    "museum": "Cleveland Museum of Art"
+  },
+  {
+    "id": "cma-123431",
+    "title": "Invocation to Love",
+    "artist": "Jean-Honoré Fragonard (French, 1732–1806)",
+    "source": "https://www.clevelandart.org/art/1943.657",
+    "url": "https://openaccess-cdn.clevelandart.org/1943.657/1943.657_web.jpg",
+    "ratio": 1.234,
+    "museum": "Cleveland Museum of Art"
+  },
+  {
+    "id": "cma-124115",
+    "title": "Two Bohemian Peasants in Half-Length",
+    "artist": "Roelant Savery (Flemish, 1576–1639)",
+    "source": "https://www.clevelandart.org/art/1945.114",
+    "url": "https://openaccess-cdn.clevelandart.org/1945.114/1945.114_web.jpg",
+    "ratio": 1.227,
+    "museum": "Cleveland Museum of Art"
+  },
+  {
+    "id": "cma-125873",
+    "title": "Shepherds in a Landscape",
+    "artist": "Giulio Campagnola (Italian, 1482–1515)",
+    "source": "https://www.clevelandart.org/art/1948.12",
+    "url": "https://openaccess-cdn.clevelandart.org/1948.12/1948.12_web.jpg",
+    "ratio": 1.702,
+    "museum": "Cleveland Museum of Art"
+  },
+  {
+    "id": "cma-125884",
+    "title": "Birds and Flowers",
+    "artist": "Kano Mitsunobu (Japanese, 1565–1608)",
+    "source": "https://www.clevelandart.org/art/1948.128",
+    "url": "https://openaccess-cdn.clevelandart.org/1948.128/1948.128_web.jpg",
+    "ratio": 1.027,
+    "museum": "Cleveland Museum of Art"
+  },
+  {
+    "id": "cma-125885",
+    "title": "Birds and Flowers",
+    "artist": "Kano Shōei (Japanese, 1519–1592)",
+    "source": "https://www.clevelandart.org/art/1948.128.1",
+    "url": "https://openaccess-cdn.clevelandart.org/1948.128.1/1948.128.1_web.jpg",
+    "ratio": 2.088,
+    "museum": "Cleveland Museum of Art"
+  },
+  {
+    "id": "cma-125886",
+    "title": "Birds and Flowers",
+    "artist": "Kano Mitsunobu (Japanese, 1565–1608)",
+    "source": "https://www.clevelandart.org/art/1948.128.2",
+    "url": "https://openaccess-cdn.clevelandart.org/1948.128.2/1948.128.2_web.jpg",
+    "ratio": 2.093,
+    "museum": "Cleveland Museum of Art"
+  },
+  {
+    "id": "cma-126086",
+    "title": "Driving Rain at Shōno, from Fifty-Three Stations of the Tokaidō",
+    "artist": "Utagawa Hiroshige (Japanese, 1797–1858)",
+    "source": "https://www.clevelandart.org/art/1948.306",
+    "url": "https://openaccess-cdn.clevelandart.org/1948.306/1948.306_web.jpg",
+    "ratio": 1.498,
+    "museum": "Cleveland Museum of Art"
+  },
+  {
+    "id": "cma-126219",
+    "title": "Salome with the Head of St. John the Baptist",
+    "artist": "Albrecht Altdorfer (German, c. 1480–1538)",
+    "source": "https://www.clevelandart.org/art/1948.440",
+    "url": "https://openaccess-cdn.clevelandart.org/1948.440/1948.440_web.jpg",
+    "ratio": 0.634,
+    "museum": "Cleveland Museum of Art"
+  },
+  {
+    "id": "cma-127115",
+    "title": "Head of a Tahitian Woman",
+    "artist": "Paul Gauguin (French, 1848–1903)",
+    "source": "https://www.clevelandart.org/art/1949.439",
+    "url": "https://openaccess-cdn.clevelandart.org/1949.439/1949.439_web.jpg",
+    "ratio": 0.798,
+    "museum": "Cleveland Museum of Art"
+  },
+  {
+    "id": "cma-129221",
+    "title": "The Laundress",
+    "artist": "Henri de Toulouse-Lautrec (French, 1864–1901)",
+    "source": "https://www.clevelandart.org/art/1952.113",
+    "url": "https://openaccess-cdn.clevelandart.org/1952.113/1952.113_web.jpg",
+    "ratio": 0.832,
+    "museum": "Cleveland Museum of Art"
+  },
+  {
+    "id": "cma-130150",
+    "title": "Fountain with Two Tritons Blowing Conch Shells",
+    "artist": "François Boucher (French, 1703–1770)",
+    "source": "https://www.clevelandart.org/art/1952.529",
+    "url": "https://openaccess-cdn.clevelandart.org/1952.529/1952.529_web.jpg",
+    "ratio": 0.614,
+    "museum": "Cleveland Museum of Art"
+  },
+  {
+    "id": "cma-130391",
+    "title": "Spring Flowers",
+    "artist": "Claude Monet (French, 1840–1926)",
+    "source": "https://www.clevelandart.org/art/1953.155",
+    "url": "https://openaccess-cdn.clevelandart.org/1953.155/1953.155_web.jpg",
+    "ratio": 0.761,
+    "museum": "Cleveland Museum of Art"
+  },
+  {
+    "id": "cma-133799",
+    "title": "A Lady with Three Suitors",
+    "artist": null,
+    "source": "https://www.clevelandart.org/art/1956.40",
+    "url": "https://openaccess-cdn.clevelandart.org/1956.40/1956.40_web.jpg",
+    "ratio": 0.84,
+    "museum": "Cleveland Museum of Art"
+  },
+  {
+    "id": "cma-134951",
+    "title": "Farmhouse on the Slope of a Hill",
+    "artist": "Fra Bartolommeo (Italian, 1472–1517)",
+    "source": "https://www.clevelandart.org/art/1957.498",
+    "url": "https://openaccess-cdn.clevelandart.org/1957.498/1957.498_web.jpg",
+    "ratio": 1.279,
+    "museum": "Cleveland Museum of Art"
+  },
+  {
+    "id": "cma-135469",
+    "title": "Vase of Flowers",
+    "artist": "Odilon Redon (French, 1840–1916)",
+    "source": "https://www.clevelandart.org/art/1958.46",
+    "url": "https://openaccess-cdn.clevelandart.org/1958.46/1958.46_web.jpg",
+    "ratio": 0.629,
+    "museum": "Cleveland Museum of Art"
+  },
+  {
+    "id": "cma-136207",
+    "title": "Flowers in a Glass",
+    "artist": "Ambrosius Bosschaert (Dutch, 1573–1621)",
+    "source": "https://www.clevelandart.org/art/1960.108",
+    "url": "https://openaccess-cdn.clevelandart.org/1960.108/1960.108_web.jpg",
+    "ratio": 0.837,
+    "museum": "Cleveland Museum of Art"
+  },
+  {
+    "id": "cma-136899",
+    "title": "Navicella (recto)",
+    "artist": "Parri Spinelli (Italian, 1387–c. 1453)",
+    "source": "https://www.clevelandart.org/art/1961.38.a",
+    "url": "https://openaccess-cdn.clevelandart.org/1961.38.a/1961.38.a_web.jpg",
+    "ratio": 1.351,
+    "museum": "Cleveland Museum of Art"
+  },
+  {
+    "id": "cma-139454",
+    "title": "Landscape",
+    "artist": "Sōami (Japanese, d. 1525)",
+    "source": "https://www.clevelandart.org/art/1963.262",
+    "url": "https://openaccess-cdn.clevelandart.org/1963.262/1963.262_web.jpg",
+    "ratio": 0.856,
+    "museum": "Cleveland Museum of Art"
+  },
+  {
+    "id": "cma-142283",
+    "title": "Selections from the New Collection of Japanese Poems from Ancient and Modern Times (Shinkokin wakashū) with Printed Designs of Chinese Lions and Crab Finger Grass",
+    "artist": "Hon'ami Kōetsu (Japanese, 1558–1637)",
+    "source": "https://www.clevelandart.org/art/1966.118",
+    "url": "https://openaccess-cdn.clevelandart.org/1966.118/1966.118_web.jpg",
+    "ratio": 14.686,
+    "museum": "Cleveland Museum of Art"
+  },
+  {
+    "id": "cma-143234",
+    "title": "Landscape with a Windmill\r\n",
+    "artist": "Jacob van Ruisdael (Dutch, 1628/29–1682)",
+    "source": "https://www.clevelandart.org/art/1967.19",
+    "url": "https://openaccess-cdn.clevelandart.org/1967.19/1967.19_web.jpg",
+    "ratio": 1.387,
+    "museum": "Cleveland Museum of Art"
+  },
+  {
+    "id": "cma-143462",
+    "title": "Ink Flowers",
+    "artist": "Zhao Zhong (Chinese, second half of the 1300s)",
+    "source": "https://www.clevelandart.org/art/1967.36",
+    "url": "https://openaccess-cdn.clevelandart.org/1967.36/1967.36_web.jpg",
+    "ratio": 4.713,
+    "museum": "Cleveland Museum of Art"
+  },
+  {
+    "id": "cma-143602",
+    "title": "Low Waterfall in a Wooded Landscape with a Dead Beech Tree",
+    "artist": "Jacob van Ruisdael (Dutch, 1628/29–1682)",
+    "source": "https://www.clevelandart.org/art/1967.63",
+    "url": "https://openaccess-cdn.clevelandart.org/1967.63/1967.63_web.jpg",
+    "ratio": 1.326,
+    "museum": "Cleveland Museum of Art"
+  },
+  {
+    "id": "cma-144840",
+    "title": "Drawing of an Elephant",
+    "artist": null,
+    "source": "https://www.clevelandart.org/art/1969.65",
+    "url": "https://openaccess-cdn.clevelandart.org/1969.65/1969.65_web.jpg",
+    "ratio": 1.438,
+    "museum": "Cleveland Museum of Art"
+  },
+  {
+    "id": "cma-144846",
+    "title": "Cupid Drawing His Bow",
+    "artist": "Federico Barocci (Italian, 1528–1612)",
+    "source": "https://www.clevelandart.org/art/1969.70",
+    "url": "https://openaccess-cdn.clevelandart.org/1969.70/1969.70_web.jpg",
+    "ratio": 0.645,
+    "museum": "Cleveland Museum of Art"
+  },
+  {
+    "id": "cma-147016",
+    "title": "Virgin and Child in a Landscape",
+    "artist": "Jan Gossaert (Flemish, c. 1475/78–1532)",
+    "source": "https://www.clevelandart.org/art/1972.47",
+    "url": "https://openaccess-cdn.clevelandart.org/1972.47/1972.47_web.jpg",
+    "ratio": 0.871,
+    "museum": "Cleveland Museum of Art"
+  },
+  {
+    "id": "cma-148739",
+    "title": "Landscape with Large Trees",
+    "artist": "Gustave Courbet (French, 1819–1877)",
+    "source": "https://www.clevelandart.org/art/1976.18",
+    "url": "https://openaccess-cdn.clevelandart.org/1976.18/1976.18_web.jpg",
+    "ratio": 1.383,
+    "museum": "Cleveland Museum of Art"
+  },
+  {
+    "id": "cma-149149",
+    "title": "Cupid Secretly Drawing an Arrow",
+    "artist": "Gilles-Lambert Godecharle (Belgian, 1750–1835)",
+    "source": "https://www.clevelandart.org/art/1977.72",
+    "url": "https://openaccess-cdn.clevelandart.org/1977.72/1977.72_web.jpg",
+    "ratio": 0.67,
+    "museum": "Cleveland Museum of Art"
+  },
+  {
+    "id": "cma-149378",
+    "title": "Shah Jahan",
+    "artist": "Rembrandt van Rijn (Dutch, 1606–1669)",
+    "source": "https://www.clevelandart.org/art/1978.38",
+    "url": "https://openaccess-cdn.clevelandart.org/1978.38/1978.38_web.jpg",
+    "ratio": 0.776,
+    "museum": "Cleveland Museum of Art"
+  },
+  {
+    "id": "cma-149768",
+    "title": "Saint John the Baptist in a Landscape",
+    "artist": "Petrus Christus (Netherlandish, c. 1410–1475/76)",
+    "source": "https://www.clevelandart.org/art/1979.80",
+    "url": "https://openaccess-cdn.clevelandart.org/1979.80/1979.80_web.jpg",
+    "ratio": 0.321,
+    "museum": "Cleveland Museum of Art"
+  },
+  {
+    "id": "cma-150168",
+    "title": "Arashi Rikan II as Danshichi Kurōbei in \"Mirror of Naniwa: The Summer Festival\"",
+    "artist": "Shunbaisai Hokuei (Japanese, d. 1837)",
+    "source": "https://www.clevelandart.org/art/1980.84",
+    "url": "https://openaccess-cdn.clevelandart.org/1980.84/1980.84_web.jpg",
+    "ratio": 0.693,
+    "museum": "Cleveland Museum of Art"
+  },
+  {
+    "id": "cma-150176",
+    "title": "Classical Landscape",
+    "artist": "Pierre Henri de Valenciennes (French, 1750–1819)",
+    "source": "https://www.clevelandart.org/art/1980.91",
+    "url": "https://openaccess-cdn.clevelandart.org/1980.91/1980.91_web.jpg",
+    "ratio": 1.184,
+    "museum": "Cleveland Museum of Art"
+  },
+  {
+    "id": "cma-151298",
+    "title": "Prater Landscape",
+    "artist": "Ferdinand Georg Waldmüller (Austrian, 1793–1865)",
+    "source": "https://www.clevelandart.org/art/1983.155",
+    "url": "https://openaccess-cdn.clevelandart.org/1983.155/1983.155_web.jpg",
+    "ratio": 1.239,
+    "museum": "Cleveland Museum of Art"
+  },
+  {
+    "id": "cma-152006",
+    "title": "Rocky, Wooded Landscape with a Dell and Weir",
+    "artist": "Thomas Gainsborough (British, 1727–1788)",
+    "source": "https://www.clevelandart.org/art/1984.59",
+    "url": "https://openaccess-cdn.clevelandart.org/1984.59/1984.59_web.jpg",
+    "ratio": 1.306,
+    "museum": "Cleveland Museum of Art"
+  },
+  {
+    "id": "cma-152490",
+    "title": "Night Rain at Karasaki, from Eight Views of Ōmi",
+    "artist": "Utagawa Hiroshige (Japanese, 1797–1858)",
+    "source": "https://www.clevelandart.org/art/1985.312",
+    "url": "https://openaccess-cdn.clevelandart.org/1985.312/1985.312_web.jpg",
+    "ratio": 1.485,
+    "museum": "Cleveland Museum of Art"
+  },
+  {
+    "id": "cma-152499",
+    "title": "The Moon-Viewing Promontory, from One Hundred Views of Famous Places in Edo",
+    "artist": "Utagawa Hiroshige (Japanese, 1797–1858)",
+    "source": "https://www.clevelandart.org/art/1985.320",
+    "url": "https://openaccess-cdn.clevelandart.org/1985.320/1985.320_web.jpg",
+    "ratio": 0.681,
+    "museum": "Cleveland Museum of Art"
+  },
+  {
+    "id": "cma-152502",
+    "title": "Nissaka: The Night-Weeping Stone at Sayo no Nakayama, from the series The Fifty-Three Stations of the Tōkaidō",
+    "artist": "Utagawa Hiroshige (Japanese, 1797–1858)",
+    "source": "https://www.clevelandart.org/art/1985.323",
+    "url": "https://openaccess-cdn.clevelandart.org/1985.323/1985.323_web.jpg",
+    "ratio": 1.544,
+    "museum": "Cleveland Museum of Art"
+  },
+  {
+    "id": "cma-152506",
+    "title": "Poem by Minamoto no Muneyuki from the series One Hundred Poems by One Hundred Poets Explained by the Nurse",
+    "artist": "Katsushika Hokusai (Japanese, 1760–1849)",
+    "source": "https://www.clevelandart.org/art/1985.327",
+    "url": "https://openaccess-cdn.clevelandart.org/1985.327/1985.327_web.jpg",
+    "ratio": 1.438,
+    "museum": "Cleveland Museum of Art"
+  },
+  {
+    "id": "cma-153735",
+    "title": "Winter and Summer Flowers",
+    "artist": "Kaihō Yūshō (Japanese, 1533–1615)",
+    "source": "https://www.clevelandart.org/art/1987.40",
+    "url": "https://openaccess-cdn.clevelandart.org/1987.40/1987.40_web.jpg",
+    "ratio": 1.066,
+    "museum": "Cleveland Museum of Art"
+  },
+  {
+    "id": "cma-153736",
+    "title": "Winter and Summer Flowers",
+    "artist": "Kaihō Yūshō (Japanese, 1533–1615)",
+    "source": "https://www.clevelandart.org/art/1987.40.1",
+    "url": "https://openaccess-cdn.clevelandart.org/1987.40.1/1987.40.1_web.jpg",
+    "ratio": 2.163,
+    "museum": "Cleveland Museum of Art"
+  },
+  {
+    "id": "cma-153737",
+    "title": "Winter and Summer Flowers",
+    "artist": "Kaihō Yūshō (Japanese, 1533–1615)",
+    "source": "https://www.clevelandart.org/art/1987.40.2",
+    "url": "https://openaccess-cdn.clevelandart.org/1987.40.2/1987.40.2_web.jpg",
+    "ratio": 2.158,
+    "museum": "Cleveland Museum of Art"
+  },
+  {
+    "id": "cma-159152",
+    "title": "Mirror with Six Circular Flowers",
+    "artist": null,
+    "source": "https://www.clevelandart.org/art/1995.341",
+    "url": "https://openaccess-cdn.clevelandart.org/1995.341/1995.341_web.jpg",
+    "ratio": 1.118,
+    "museum": "Cleveland Museum of Art"
+  },
+  {
+    "id": "cma-159501",
+    "title": "Landscape with Peasants Dancing",
+    "artist": "David Teniers (Flemish, 1610–1690)",
+    "source": "https://www.clevelandart.org/art/1996.271",
+    "url": "https://openaccess-cdn.clevelandart.org/1996.271/1996.271_web.jpg",
+    "ratio": 1.595,
+    "museum": "Cleveland Museum of Art"
+  },
+  {
+    "id": "cma-171296",
+    "title": "Vale of Kashmir",
+    "artist": "Robert S. Duncanson (American, 1821–1872)",
+    "source": "https://www.clevelandart.org/art/2014.12",
+    "url": "https://openaccess-cdn.clevelandart.org/2014.12/2014.12_web.jpg",
+    "ratio": 1.829,
+    "museum": "Cleveland Museum of Art"
+  },
+  {
+    "id": "cma-447758",
+    "title": "Dishes with Flowers",
+    "artist": "Seifū Yohei IV (Japanese, 1872–1951)",
+    "source": "https://www.clevelandart.org/art/2022.214",
+    "url": "https://openaccess-cdn.clevelandart.org/2022.214/2022.214_web.jpg",
+    "ratio": 2.362,
+    "museum": "Cleveland Museum of Art"
+  },
+  {
+    "id": "cma-519489",
+    "title": "Dish from Dishes with Flowers",
+    "artist": "Seifū Yohei IV (Japanese, 1872–1951)",
+    "source": "https://www.clevelandart.org/art/2022.214.2",
+    "url": "https://openaccess-cdn.clevelandart.org/2022.214.2/2022.214.2_web.jpg",
+    "ratio": 1.523,
+    "museum": "Cleveland Museum of Art"
+  },
+  {
+    "id": "cma-519491",
+    "title": "Dish from Dishes with Flowers",
+    "artist": "Seifū Yohei IV (Japanese, 1872–1951)",
+    "source": "https://www.clevelandart.org/art/2022.214.1",
+    "url": "https://openaccess-cdn.clevelandart.org/2022.214.1/2022.214.1_web.jpg",
+    "ratio": 1.525,
+    "museum": "Cleveland Museum of Art"
+  },
+  {
+    "id": "cma-519495",
+    "title": "Dish from Dishes with Flowers",
+    "artist": "Seifū Yohei IV (Japanese, 1872–1951)",
+    "source": "https://www.clevelandart.org/art/2022.214.4",
+    "url": "https://openaccess-cdn.clevelandart.org/2022.214.4/2022.214.4_web.jpg",
+    "ratio": 1.52,
+    "museum": "Cleveland Museum of Art"
+  },
+  {
+    "id": "cma-543981",
+    "title": "The Dutton Family in the Drawing Room of Sherborne Park, Gloucestershire",
+    "artist": "Johann Zoffany (German, 1733–1810)",
+    "source": "https://www.clevelandart.org/art/2023.122",
+    "url": "https://openaccess-cdn.clevelandart.org/2023.122/2023.122_web.jpg",
+    "ratio": 1.255,
+    "museum": "Cleveland Museum of Art"
+  },
+  {
+    "id": "cma-79932",
+    "title": "Landscape with Fishermen",
+    "artist": "Yi Bul-hae (Korean, active 1500s)",
+    "source": "https://www.clevelandart.org/art/2015.516",
+    "url": "https://openaccess-cdn.clevelandart.org/2015.516/2015.516_web.jpg",
+    "ratio": 0.674,
+    "museum": "Cleveland Museum of Art"
+  },
+  {
+    "id": "cma-83635",
+    "title": "Breton Landscape",
+    "artist": "Jan Verkade (Dutch, 1868–1946)",
+    "source": "https://www.clevelandart.org/art/2020.117",
+    "url": "https://openaccess-cdn.clevelandart.org/2020.117/2020.117_web.jpg",
+    "ratio": 0.826,
+    "museum": "Cleveland Museum of Art"
+  },
+  {
+    "id": "cma-95400",
+    "title": "Leftmost Print from Pleasure Boats on the Sumida River beneath Shin-Ōhashi Bridge",
+    "artist": "Chōbunsai Eishi (Japanese, 1756–1829)",
+    "source": "https://www.clevelandart.org/art/1916.1153",
+    "url": "https://openaccess-cdn.clevelandart.org/1916.1153/1916.1153_web.jpg",
+    "ratio": 0.668,
+    "museum": "Cleveland Museum of Art"
+  }
+]

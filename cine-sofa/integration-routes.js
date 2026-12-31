@@ -38,7 +38,7 @@ function publicRoutes(api,{limitIp,roomSocket,can,putSubtitle}) {
     rate(req,'museum',20);
     const page = Number(req.query.page ?? 1);
     if (!Number.isInteger(page) || page<1 || page>100) throw error(400,'Página inválida.');
-    return svc.museum(page);
+    return svc.museum(page,req.query.collection);
   }));
   api.get('/integrations/subtitles/:id',respond(async req => {
     rate(req,'subtitle-search',15);
@@ -111,6 +111,35 @@ function profileRoutes(api,{q,need,rate}) {
     }
     return pending;
   }
+  api.get('/integrations/resume',need,respond(async req=>{
+    const {rows}=await q('SELECT imdb,title,seconds FROM user_resume WHERE user_id=$1 ORDER BY updated_at DESC LIMIT 50',[req.user.id]);
+    return {items:rows};
+  }));
+  api.put('/integrations/resume',need,respond(async req=>{
+    rate(req,'resume-write',40);
+    const {id,title,seconds,duration,sync,finished}=req.body ?? {};
+    const name=svc.clean(title,150);
+    if (!svc.imdb.test(id || '') || !name || !Number.isInteger(seconds) || !Number.isInteger(duration) ||
+      seconds<0 || seconds>duration || duration<60 || duration>18*3600 || (finished===true && seconds/duration<0.95))
+      throw error(400,'Posição de reprodução inválida.');
+    const uid=req.user.id;
+    if (finished===true) await q('DELETE FROM user_resume WHERE user_id=$1 AND imdb=$2',[uid,id]);
+    else await q('INSERT INTO user_resume(user_id,imdb,title,seconds) VALUES($1,$2,$3,$4) ON CONFLICT(user_id,imdb) DO UPDATE SET title=excluded.title,seconds=excluded.seconds,updated_at=now()',[uid,id,name,seconds]);
+    let synced=false;
+    if (sync===true && (seconds>=30 || finished===true)) {
+      try {
+        await svc.simklProgress(await token(uid),id,finished===true ? 100 : Math.min(79,seconds/duration*100),finished===true);
+        synced=true;
+      } catch {}
+    }
+    return {ok:true,synced};
+  }));
+  api.delete('/integrations/resume/:id',need,respond(async req=>{
+    if (!svc.imdb.test(req.params.id)) throw error(400,'Informe um código IMDb válido.');
+    rate(req,'resume-delete',20);
+    await q('DELETE FROM user_resume WHERE user_id=$1 AND imdb=$2',[req.user.id,req.params.id]);
+    return {ok:true};
+  }));
   api.get('/integrations/simkl/list',need,respond(async req=>{
     rate(req,'simkl-list',15);
     const page = Number(req.query.page ?? 1);
