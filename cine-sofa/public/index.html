@@ -193,10 +193,14 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;padding:.6em
 #bingo .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
 #bingo .c{background:var(--bg);border:1px solid var(--line);color:var(--ink);font-size:.8rem;padding:.5em;min-height:3.4em;font-weight:400}
 #bingo .c.on{background:var(--lamp);color:#fff}
-.puzzle-board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-block:12px}
-.puzzle-board .puzzle-tile{aspect-ratio:16/9;min-height:0;padding:0;border:2px solid transparent;border-radius:5px;background-image:var(--puzzle-image);background-size:300% 300%;background-color:#242239;box-shadow:none}
-.puzzle-board .puzzle-tile[aria-pressed="true"]{border-color:var(--lamp);outline:1px solid var(--lamp)}
-.puzzle-board .puzzle-tile:focus-visible{outline-offset:2px}
+#modal .mbox:has(.puzzle-board){width:min(740px,100%)}
+.puzzle-settings{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr));gap:8px 12px;margin-block:12px}
+.puzzle-settings select{display:block;width:100%;margin-top:4px}
+#puzzleChoices .club-cover-options{grid-template-columns:repeat(auto-fill,minmax(min(105px,100%),1fr))}
+.puzzle-board{display:grid;grid-template-columns:repeat(var(--puzzle-size,3),minmax(0,1fr));gap:3px;margin-block:12px}
+.puzzle-board .puzzle-tile{aspect-ratio:16/9;min-height:0;padding:0;border:0;border-radius:4px;background-image:var(--puzzle-image);background-size:var(--puzzle-scale) var(--puzzle-scale);background-color:#242239;box-shadow:none}
+.puzzle-board .puzzle-tile[aria-pressed="true"]{outline:3px solid var(--lamp);outline-offset:-3px}
+.puzzle-board .puzzle-tile:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
 .puzzle-board .puzzle-tile:disabled{opacity:1;cursor:default}
 .puzzle-preview{width:100%;height:auto;max-width:240px;border-radius:6px;margin-block:8px}
 .cine aside,.cine .top{display:none}.cine #room{grid-template-columns:1fr}.cine .stage{max-height:82vh;margin:auto}
@@ -1211,6 +1215,7 @@ input[type=date],input[type=time]{color-scheme:dark}
 <script src="/livekit-share.js?v=1"></script>
 <script src="/share-recovery.js?v=1"></script>
 <script src="/voice-speech.js?v=1"></script>
+<script src="/puzzle-catalog.js?v=1"></script>
 <script>
 const $ = id => document.getElementById(id);
 const sock = io();
@@ -3333,12 +3338,39 @@ sock.on('disconnect', () => {
   renderRoomPuzzle?.();
 });
 $('bPuzzle').onclick = () => {
-  modal('<h3>Quebra-cabeça</h3><p class="small">Escolha duas peças para trocar de lugar. Todos na sala podem jogar.</p><p id="puzzleStatus" role="status"></p><div id="puzzleBoard" class="puzzle-board hide" role="group" aria-label="Tabuleiro do quebra-cabeça"></div><details id="puzzleReference" class="hide"><summary>Ver imagem de referência</summary><img class="puzzle-preview" width="640" height="360" alt=""></details><div id="puzzleChoices">' + coverChoices(roomPuzzle?.cover ?? 'cosmos', 'Imagem da próxima partida') + '</div><button id="puzzleStart" type="button">Começar partida</button>');
+  const {groups, sizes, images} = CinePuzzles;
+  modal(`<h3>Quebra-cabeça</h3><p class="small">Escolha duas peças para trocar de lugar. Todos na sala podem jogar.</p>
+    <p id="puzzleStatus" role="status"></p>
+    <div id="puzzleBoard" class="puzzle-board hide" role="group"></div>
+    <details id="puzzleReference" class="hide"><summary></summary><img class="puzzle-preview" width="640" height="360" alt=""></details>
+    <div id="puzzleChoices">
+      <div class="puzzle-settings">
+        <label>Categoria <select id="puzzleCategory">${groups.map((group, index) => `<option value="${index}">${group.name} (${group.images.length})</option>`).join('')}</select></label>
+        <label>Dificuldade <select id="puzzleSize">${sizes.map(size => `<option value="${size}">${size * size} peças · ${size} × ${size}</option>`).join('')}</select></label>
+      </div>
+      <fieldset class="club-cover-picker"><legend>Imagem da próxima partida</legend><div id="puzzleImages" class="club-cover-options"></div></fieldset>
+    </div>
+    <button id="puzzleStart" type="button">Começar partida</button>`);
   const board = $('puzzleBoard'), status = $('puzzleStatus'), start = $('puzzleStart');
   const choices = $('puzzleChoices'), reference = $('puzzleReference');
+  const category = $('puzzleCategory'), sizeSelect = $('puzzleSize'), options = $('puzzleImages');
   const preview = reference.querySelector('img');
+  const initialCover = roomPuzzle?.cover ?? 'cosmos';
+  category.value = String(Math.max(0, groups.findIndex(group => group.images.some(image => image.id === initialCover))));
+  sizeSelect.value = String(roomPuzzle?.size ?? 3);
+  function showImages(selectedId) {
+    const {images: groupImages} = groups[Number(category.value)];
+    options.innerHTML = groupImages.map(({id, title, url}) => `<label>
+      <input type="radio" name="puzzle-cover" value="${id}"${id === selectedId ? ' checked' : ''}>
+      <img src="${url}" width="640" height="360" alt="" loading="lazy"><span>${title}</span>
+    </label>`).join('');
+    if (!options.querySelector('input:checked')) options.querySelector('input').checked = true;
+  }
+  category.onchange = () => showImages();
+  showImages(initialCover);
   let selected = null;
-  const tiles = Array.from({length: 9}, (_, position) => {
+  let tiles = [];
+  const createTile = (_, position) => {
     const tile = document.createElement('button');
     tile.type = 'button';
     tile.className = 'puzzle-tile';
@@ -3352,12 +3384,12 @@ $('bPuzzle').onclick = () => {
       }
       tiles.forEach((button, index) => button.setAttribute('aria-pressed', String(index === selected)));
     };
-    board.append(tile);
     return tile;
-  });
+  };
   start.onclick = () => {
-    const cover = choices.querySelector('input:checked')?.value;
-    if (roomReady && cover) sock.emit('puzzle-start', {revision: roomPuzzle?.revision ?? 0, cover});
+    const cover = options.querySelector('input:checked')?.value;
+    const size = Number(sizeSelect.value);
+    if (roomReady && cover) sock.emit('puzzle-start', {revision: roomPuzzle?.revision ?? 0, cover, size});
   };
   renderRoomPuzzle = () => {
     if (!board.isConnected) return;
@@ -3373,18 +3405,25 @@ $('bPuzzle').onclick = () => {
     start.textContent = state?.solved ? 'Nova partida' : 'Começar partida';
     status.textContent = !roomReady ? 'Aguardando conexão com a sala.' : '';
     if (!state) return;
-    const [cover, title] = CLUB_COVERS.find(([key]) => key === state.cover) ?? CLUB_COVERS[3];
-    const image = '/club-covers/' + cover + '.webp';
-    board.style.setProperty('--puzzle-image', 'url("' + image + '")');
+    const size = state.size ?? 3;
+    const {title, url} = images.get(state.cover) ?? images.get('cosmos');
+    if (tiles.length !== state.tiles.length) {
+      tiles = Array.from({length: state.tiles.length}, createTile);
+      board.replaceChildren(...tiles);
+    }
+    board.style.setProperty('--puzzle-size', size);
+    board.style.setProperty('--puzzle-scale', size * 100 + '%');
+    board.style.setProperty('--puzzle-image', 'url("' + url + '")');
     board.setAttribute('aria-label', 'Tabuleiro do quebra-cabeça: ' + title);
     reference.querySelector('summary').textContent = 'Ver imagem de referência: ' + title;
-    preview.src = image;
+    if (preview.getAttribute('src') !== url) preview.src = url;
     preview.alt = title;
     const correct = state.tiles.filter((piece, index) => piece === index).length;
-    status.textContent = state.solved ? 'Vocês montaram o quebra-cabeça! Trocas feitas: ' + state.moves + '.' : correct + ' de 9 peças no lugar.';
+    status.textContent = state.solved ? 'Vocês montaram o quebra-cabeça! Trocas feitas: ' + state.moves + '.' : correct + ' de ' + state.tiles.length + ' peças no lugar.';
     tiles.forEach((tile, position) => {
       const piece = state.tiles[position];
-      tile.style.backgroundPosition = (piece % 3) * 50 + '% ' + Math.floor(piece / 3) * 50 + '%';
+      const step = 100 / (size - 1);
+      tile.style.backgroundPosition = (piece % size) * step + '% ' + Math.floor(piece / size) * step + '%';
       tile.setAttribute('aria-label', 'Peça ' + (piece + 1) + ' na posição ' + (position + 1));
       tile.setAttribute('aria-pressed', 'false');
       tile.disabled = state.solved;

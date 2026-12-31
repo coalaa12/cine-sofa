@@ -10,6 +10,7 @@ const { createBackup } = require('./backup');
 const { logger,report,quality }=require('./observability');
 const {createPush}=require('./push-service');
 const playerSources=require('./public/player-sources');
+const puzzles = require('./public/puzzle-catalog');
 const fenixflix=require('./fenixflix');
 const laVoice=require('./la-voice');
 const voiceChat=require('./la-voice-chat');
@@ -1712,16 +1713,17 @@ io.on('connection', s => {
   });
   s.on('puzzle-start', choice => {
     const r = rooms[s.room];
-    const {revision, cover} = choice ?? {};
+    const {revision, cover, size = 3} = choice ?? {};
     if (!r || (r.puzzle?.revision ?? 0) !== revision || (r.puzzle && !r.puzzle.solved) ||
-        !clubCovers.has(cover) || !limit(s, 'puzzle-start', 4, 10000)) return;
-    const tiles = Array.from({length: 9}, (_, index) => index);
+        !puzzles.images.has(cover) || !puzzles.sizes.includes(size) ||
+        !limit(s, 'puzzle-start', 4, 10000)) return;
+    const tiles = Array.from({length: size * size}, (_, index) => index);
     for (let index = tiles.length - 1; index > 0; index--) {
       const other = crypto.randomInt(index + 1);
       [tiles[index], tiles[other]] = [tiles[other], tiles[index]];
     }
     if (tiles.every((tile, index) => tile === index)) [tiles[0], tiles[1]] = [tiles[1], tiles[0]];
-    r.puzzle = {cover, tiles, revision: revision + 1, moves: 0, solved: false};
+    r.puzzle = {cover, size, tiles, revision: revision + 1, moves: 0, solved: false};
     io.to(s.room).emit('puzzle', r.puzzle);
   });
   s.on('puzzle-swap', move => {

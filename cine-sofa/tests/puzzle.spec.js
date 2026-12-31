@@ -1,5 +1,6 @@
 const {test, expect} = require('@playwright/test');
 const build = require('../server');
+const catalog = require('../public/puzzle-catalog');
 
 test('the room shares a puzzle with current and late participants', async ({browser}) => {
   const server = build(null);
@@ -25,6 +26,7 @@ test('the room shares a puzzle with current and late participants', async ({brow
     );
 
     await expect(host.locator('#puzzleChoices input[type="radio"]')).toHaveCount(4);
+    expect(catalog.images.size).toBeGreaterThan(40);
     await host.getByRole('radio', {name: 'Drive-in retrô'}).check();
     await host.getByRole('button', {name: 'Começar partida'}).click();
     await expect(guest.locator('#puzzleBoard')).toBeVisible();
@@ -50,12 +52,25 @@ test('the room shares a puzzle with current and late participants', async ({brow
     for (const page of [host, guest, lateGuest]) {
       await expect(page.getByRole('status').filter({hasText: 'Vocês montaram o quebra-cabeça'})).toBeVisible();
     }
-    await guest.getByRole('radio', {name: 'Noir'}).check();
+    await guest.getByLabel('Categoria').selectOption({label: 'Paisagens (16)'});
+    await expect(guest.locator('#puzzleImages input')).toHaveCount(16);
+    await guest.getByRole('radio', {name: 'Lago alpino'}).check();
+    await expect.poll(() => guest.locator('#puzzleImages img[src="/puzzles/paisagens-1.jpg"]').evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
+    await guest.getByLabel('Dificuldade').selectOption('8');
     await guest.getByRole('button', {name: 'Nova partida'}).click();
+    const challenge = await tileOrder(guest);
+    expect(new Set(challenge).size).toBe(64);
     for (const page of [host, guest, lateGuest]) {
-      await expect(page.getByRole('group', {name: 'Tabuleiro do quebra-cabeça: Noir'})).toBeVisible();
-      await expect(page.locator('#puzzleStatus')).toContainText('de 9 peças no lugar');
+      await expect(page.getByRole('group', {name: 'Tabuleiro do quebra-cabeça: Lago alpino'})).toBeVisible();
+      await expect(page.locator('#puzzleStatus')).toContainText('de 64 peças no lugar');
+      await expect(page.locator('#puzzleBoard button').first()).toHaveCSS('background-size', '800% 800%');
+      await expect.poll(() => tileOrder(page)).toEqual(challenge);
     }
+    const challengeTiles = lateGuest.locator('#puzzleBoard button');
+    await challengeTiles.nth(0).click();
+    await challengeTiles.nth(63).click();
+    [challenge[0], challenge[63]] = [challenge[63], challenge[0]];
+    await expect.poll(() => tileOrder(host)).toEqual(challenge);
   } finally {
     await Promise.all(pages.map(page => page.close()));
     server.closeAllConnections();
