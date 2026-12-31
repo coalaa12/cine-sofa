@@ -82,3 +82,59 @@ test('FenixFlix finds movies, shares direct sources and looks up episodes', asyn
     else process.env.FENIXFLIX_MANIFEST_URL = previousManifest;
   }
 });
+
+test('Veyra keeps personal settings in the browser and shares a compatible source', async ({ browser }) => {
+  const server = build(null);
+  let host, guest;
+  try {
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    const base = 'http://127.0.0.1:' + server.address().port;
+    const token = 'temporary-test-credential';
+    const video = 'https://media.example.test/public-video.mp4';
+    const address = 'https://veyra.shardweb.app/' + token + '/manifest.json';
+    host = await browser.newPage();
+    guest = await browser.newPage();
+    const roomRequests = [];
+    for (const [page, name] of [[host, 'Alice'], [guest, 'Bob']]) {
+      await page.route('**/*', route => {
+        const req = route.request();
+        if (!req.url().startsWith(base + '/')) return route.abort();
+        roomRequests.push(req.url() + (req.postData() || ''));
+        return route.continue();
+      });
+      await page.goto(base + '/?sala=veyra-test');
+      await page.locator('#name').fill(name);
+      await page.locator('#enter').click();
+      await expect(page.locator('#room')).toBeVisible();
+    }
+    await host.route('https://veyra.shardweb.app/**', route => {
+      expect(new URL(route.request().url()).pathname).toBe('/' + token + '/stream/movie/tt0816692.json');
+      return route.fulfill({ headers:{'Access-Control-Allow-Origin':'*'}, json:{streams:[
+        { url:video, name:'Vídeo de teste' },
+        { url:'https://veyra.shardweb.app/bytes', name:'Proxy privado' },
+        { url:'https://media.example.test/' + token + '/film.mp4', name:'Caminho privado' },
+        { url:video + '?opaque=signed-value', name:'Endereço assinado' }
+      ]} });
+    });
+    await host.getByRole('button', { name:'Veyra', exact:true }).click();
+    const input = host.getByLabel('Endereço pessoal do Veyra');
+    await input.fill('https://veyra.shardweb.app/manifest.json');
+    await host.getByLabel('Título ou código IMDb').fill('tt0816692');
+    await host.getByRole('button', { name:'Buscar no Veyra' }).click();
+    await expect(host.locator('#fenixError')).toContainText('Use o endereço pessoal');
+    await input.fill(address.replace('https://', 'stremio://'));
+    await host.getByRole('button', { name:'Buscar no Veyra' }).click();
+    await expect(host.locator('#fenixResults button')).toHaveCount(1);
+    await host.getByRole('button', { name:'Vídeo de teste' }).click();
+    for (const page of [host, guest]) await expect(page.locator('#v')).toHaveAttribute('src', video);
+    expect(roomRequests.join(' ')).not.toContain(token);
+    await host.getByRole('button', { name:'Veyra', exact:true }).click();
+    await expect(input).toHaveValue(address);
+    await guest.getByRole('button', { name:'Veyra', exact:true }).click();
+    await expect(guest.getByLabel('Endereço pessoal do Veyra')).toHaveValue('');
+  } finally {
+    await Promise.all([host?.close(), guest?.close()]);
+    server.closeAllConnections();
+    server.close();
+  }
+});
