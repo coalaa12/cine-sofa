@@ -1113,6 +1113,7 @@ input[type=date],input[type=time]{color-scheme:dark}
       <details class="room-advanced"><summary>Ajustes do vídeo</summary>
       <div class="tr">
         <button id="bSync" class="sec">🔄 Sincronizar todos comigo</button>
+        <button id="bRoomPlayer" class="sec" type="button">Estado do player da sala</button>
         <button id="bSrt" class="sec">Legendas da sala</button>
         <button type="button" id="bGoogleCast" class="sec">Transmitir para a TV</button><span id="googleCastStatus" class="small" role="status"></span>
         <select id="qual" title="Qualidade da transmissão" aria-label="Qualidade da transmissão"><option value="auto">Qualidade: automática</option><option value="3000">Alta</option><option value="1500">Média</option><option value="800">Leve</option></select>
@@ -2365,10 +2366,11 @@ function applySource(src, noOffer) {
 sock.on('source', src => applySource(src));
 
 $('eLink').onclick = () => $('bLink').click();
-function submitRoomSource(src, queue, error, submit) {
+function submitRoomSource(src, queue, error, submit, resume = false) {
   const sourceRoom = room;
   submit.disabled = true;
-  sock.timeout(6000).emit(queue ? 'queue-add' : 'source', src, (err, result) => {
+  const args = resume ? [src, {resume:true}] : [src];
+  sock.timeout(6000).emit(queue ? 'queue-add' : 'source', ...args, (err, result) => {
     if (!roomReady || room !== sourceRoom) return;
     if (err || !result?.ok) {
       if (error.isConnected) {
@@ -2377,19 +2379,20 @@ function submitRoomSource(src, queue, error, submit) {
       }
       return;
     }
-    if (!queue) { wantFile = false; pendingCtl = null; applySource(result.src); revealWatch(); }
+    if (!queue) { wantFile = false; pendingCtl = null; applySource(result.src); if(result.ctl) pendingCtl=result.ctl; revealWatch(); }
     if (error.isConnected) closeModal();
     if (queue) toast('Adicionado à fila.');
   });
 }
-function openSourcePicker(queue=false){
-  modal('<h3>'+(queue?'Adicionar à fila':'Adicionar vídeo')+'</h3><form id="videoSourceForm" class="source-form"><label>Fonte<select id="videoSourceKind"><option value="auto">Detectar automaticamente</option><option value="video">Link direto MP4, WebM ou HLS</option><option value="vimeo">Vimeo</option>'+(jellyfinBase?'<option value="jellyfin">Jellyfin (servidor próprio)</option>':'')+'</select></label><label>Link do vídeo<input id="videoSourceUrl" type="url" placeholder="https://…" maxlength="500" required autocomplete="off"></label><p id="videoSourceHint" class="small"></p><p class="small">O link será compartilhado com a sala. Use conteúdo autorizado; não cole senhas, chaves de API ou links privados com token.</p><p id="videoSourceError" class="err" role="alert"></p><button id="videoSourceSubmit" type="submit">'+(queue?'Adicionar à fila':'Abrir vídeo')+'</button></form>');
+function openSourcePicker(queue=false,resume=false){
+  modal('<h3>'+(queue?'Adicionar à fila':resume?'Trocar fonte e retomar':'Adicionar vídeo')+'</h3><form id="videoSourceForm" class="source-form"><label>Fonte<select id="videoSourceKind"><option value="auto">Detectar automaticamente</option><option value="video">Link direto MP4, WebM ou HLS</option><option value="vimeo">Vimeo</option>'+(jellyfinBase?'<option value="jellyfin">Jellyfin (servidor próprio)</option>':'')+'</select></label><label>Link do vídeo<input id="videoSourceUrl" type="url" placeholder="https://…" maxlength="500" required autocomplete="off"></label><p id="videoSourceHint" class="small"></p><p class="small">O link será compartilhado com a sala. Use conteúdo autorizado; não cole senhas, chaves de API ou links privados com token.</p><p id="videoSourceError" class="err" role="alert"></p><button id="videoSourceSubmit" type="submit">'+(queue?'Adicionar à fila':'Abrir vídeo')+'</button></form>');
   const select=$('videoSourceKind'),input=$('videoSourceUrl'),hint=$('videoSourceHint'),error=$('videoSourceError'),submit=$('videoSourceSubmit');
   function describe(){
     error.textContent='';
     hint.textContent=select.value==='jellyfin'?(jellyfinBase?'Cole o link de detalhes do seu filme. Cada pessoa usa a própria conta no servidor.':'Jellyfin ainda não configurado. O administrador deve informar o endereço HTTPS do servidor próprio (JELLYFIN_BASE_URL).'):select.value==='vimeo'?'O vídeo deve permitir incorporação. Reprodução manual em cada aparelho.':select.value==='video'?'Use uma URL direta para um arquivo ou transmissão HLS com acesso permitido.':'YouTube, Twitch, Kick, Vimeo ou mídia direta. A sincronização depende da fonte.';
     submit.disabled=select.value==='jellyfin'&&!jellyfinBase;
   }
+  if(resume){select.value='video';select.disabled=true;}
   select.onchange=describe;describe();
   $('videoSourceForm').onsubmit=e=>{
     e.preventDefault();error.textContent='';const value=input.value.trim(),u=CineSources.url(value);
@@ -2404,7 +2407,7 @@ function openSourcePicker(queue=false){
     }
     if(!src){const direct=CineSources.direct(value);if(!direct||/\.torrent$/i.test(u.pathname)){error.textContent='Use um link de vídeo direto, sem credenciais ou tokens.';return;}src={kind:'url',url:direct};}
     if(src.error){error.textContent=src.error;return;}
-    submitRoomSource(src,queue,error,submit);
+    submitRoomSource(src,queue,error,submit,resume);
   };
   input.focus();
 }
@@ -2962,11 +2965,64 @@ function syncVoiceRoomVotes(){
 $('bSug').onclick = () => {
   modal('<div class="voice-room"><div class="voice-identity"><span class="voice-mark" aria-hidden="true"><img src="/la-voice-avatar.webp" alt="" width="736" height="981" decoding="async"></span><div><h3>La Voice</h3><p class="small">E aí, o que a turma vai assistir?</p></div></div><form id="voiceRoomForm" class="voice-room-form"><input id="wq" placeholder="Ex.: filme de comédia ou Matrix" maxlength="180" autocomplete="off" aria-label="O que vocês querem assistir?"><button type="submit">Buscar</button></form><div class="voice-prompts"><button class="sec" type="button" data-room-voice="Terror psicológico">Terror</button><button class="sec" type="button" data-room-voice="Comédia leve">Comédia</button><button class="sec" type="button" data-room-voice="Suspense">Suspense</button><button class="sec" type="button" id="wRandom">Surpreenda-me</button></div><p id="wReply" class="voice-room-reply small" role="status" aria-live="polite">Digite um título ou escolha o clima da sessão.</p><p id="voiceRoomVoteCount" class="voice-vote-count small" role="status"></p><div id="wres" class="mres" aria-label="Resultados"></div><div class="wsp voice-followup"><button type="button" id="wMore" class="sec hide">Mais opções</button><button type="button" id="wname" class="sec">Adicionar só pelo nome</button><button type="button" id="wx" class="sec">Fechar</button></div></div>');
   const input=$('wq'), result=$('wres'), reply=$('wReply'), root=input.closest('.voice-room'); let seq=0,next=null,lastQuery='',lastPick=0;
+  const preferredServices = ['Amazon Prime Video','Apple TV','Claro tv+','Disney Plus','Globoplay','HBO Max','Netflix','Paramount Plus','MUBI','Crunchyroll','Looke','Telecine','Pluto TV'];
+  const serviceName = name => ({
+    'Amazon Prime Video with Ads':'Amazon Prime Video',
+    'Netflix Standard with Ads':'Netflix',
+    'Apple TV Plus':'Apple TV'
+  })[name] || name;
+  const filterUI = document.createElement('section');
+  filterUI.className='source-form';
+  filterUI.innerHTML='<details><summary>Meus serviços de streaming</summary><p class="small">A sala recebe os serviços em comum entre quem respondeu.</p><div id="voteServices" class="voice-prompts"></div><button type="button" class="sec" id="voteSaveServices">Confirmar meus serviços</button></details>' +
+    '<label>Onde assistir<select id="voteProviderFilter"><option value="all">Qualquer opção</option><option value="common">Assinatura em comum</option><option value="free">Grátis ou com anúncios</option><option value="rent">Aluguel</option><option value="buy">Compra</option></select></label><p id="voteCoverage" class="small" role="status"></p>';
+  result.before(filterUI);
+  let selections;
+  try { selections = JSON.parse(localStorage.getItem('cs-streaming-services')); } catch (_) {}
+  let availability = {}, visibleMovies = [], coverage = null, loadingAvailability = false;
+  const filter = $('voteProviderFilter'), coverageText = $('voteCoverage');
+  $('voteServices').innerHTML=preferredServices.map(name=>'<label><input type="checkbox" value="'+esc(name)+'"'+(Array.isArray(selections)&&selections.includes(name)?' checked':'')+'> '+esc(name)+'</label>').join('');
+  function movieKey(movie) {return (movie.type==='series'?'series':'movie')+':tt'+String(movie.id).padStart(7,'0');}
+  function matches(movie) {
+    if (filter.value==='all') return true;
+    const groups=availability[movieKey(movie)]?.groups || [];
+    if(filter.value==='common') return coverage && coverage.count===coverage.total && groups.some(group=>group.label==='Assinatura' && group.names.some(name=>coverage.common.includes(serviceName(name))));
+    const labels={free:['Grátis','Com anúncios'],rent:['Aluguel'],buy:['Compra']};
+    return groups.some(group=>labels[filter.value].includes(group.label));
+  }
+  function drawResults() {
+    if (!filterUI.isConnected) return;
+    const common=coverage?.common || [];
+    coverageText.textContent = loadingAvailability ? 'Consultando disponibilidade no Brasil…' : coverage
+      ? coverage.count+' de '+coverage.total+' pessoas responderam.' + (common.length ? ' Em comum: '+common.join(', ')+'.' : '')
+      : 'Confirme os seus serviços para comparar com a sala.';
+    const shown=visibleMovies.filter(matches);
+    result.innerHTML=shown.map(m=>{
+      const groups=availability[movieKey(m)]?.groups || [];
+      const commonMatch=coverage && coverage.count===coverage.total && groups.some(g=>g.label==='Assinatura'&&g.names.some(name=>common.includes(serviceName(name))));
+      return '<div class="wr voice-room-result">'+poster(m,'mth')+'<span><b>'+esc(m.title)+'</b><small>'+esc([m.year,m.type==='series'?'Série':'Filme',m.runtime].filter(Boolean).join(' · '))+'</small>'+
+        (commonMatch?'<small>Disponível para toda a sala</small>':'')+
+        (groups.length?'<small>'+esc(groups.map(g=>g.label+': '+g.names.join(', ')).join(' · '))+'</small>':'')+
+        '</span><button type="button" class="sec" data-mid="'+m.id+'" aria-label="Adicionar à votação: '+esc(m.title)+'" aria-pressed="false">Votar</button></div>';
+    }).join('') || (visibleMovies.length&&!loadingAvailability?'<p class="small">Nenhum dos títulos listados corresponde a esse filtro.</p>':'');
+    syncVoiceRoomVotes();
+  }
+  function refreshCoverage(preferences) {
+    sock.timeout(4000).emit('poll-streaming',preferences ?? null,(err,value)=>{if(!err){coverage=value;drawResults();}});
+  }
+  $('voteSaveServices').onclick=()=>{
+    selections=[...$('voteServices').querySelectorAll(':checked')].map(input=>input.value);
+    try {localStorage.setItem('cs-streaming-services',JSON.stringify(selections));} catch (_) {}
+    refreshCoverage(selections);
+  };
+  filter.onchange=()=>{refreshCoverage();drawResults();};
+  const updateCoverage=()=>{if(filterUI.isConnected)refreshCoverage();else sock.off('poll-streaming-changed',updateCoverage);};
+  sock.on('poll-streaming-changed',updateCoverage);
+  refreshCoverage(Array.isArray(selections)?selections:null);
   const current=()=> $('wq')===input&&!$('modal').classList.contains('hide');
   const go=async(random=false,offset=0)=>{
     const t=input.value.trim(), my=++seq;
     if(!random&&t.length<2){reply.textContent='Digite pelo menos dois caracteres.';return;}
-    lastQuery=t;next=null;$('wMore').classList.add('hide');voiceMood(root,'thinking');
+    lastQuery=t;visibleMovies=[];availability={};loadingAvailability=false;next=null;$('wMore').classList.add('hide');voiceMood(root,'thinking');
     reply.textContent='Já vou escolher algumas opções para a turma…';result.innerHTML='';result.setAttribute('aria-busy','true');
     try {
       const r=await api('GET','/api/movies/voice?q='+encodeURIComponent(t)+'&type=all'+(random?'&random=1&exclude='+lastPick:'')+(offset?'&offset='+offset:''));
@@ -2974,7 +3030,19 @@ $('bSug').onclick = () => {
       const movies=Array.isArray(r.movies)?r.movies:[];next=Number.isInteger(r.nextOffset)?r.nextOffset:null;$('wMore').classList.toggle('hide',next===null);
       if(random&&movies.length)lastPick=movies[0].id;
       reply.textContent=(offset?'Mais ideias para a sessão! ':'')+(r.message||'Escolha um título.');
-      result.innerHTML=movies.map(m=>'<div class="wr voice-room-result">'+poster(m,'mth')+'<span><b>'+esc(m.title)+'</b><small>'+esc([m.year,m.type==='series'?'Série':'Filme',m.runtime].filter(Boolean).join(' · '))+'</small></span><button type="button" class="sec" data-mid="'+m.id+'" aria-label="Adicionar à votação: '+esc(m.title)+'" aria-pressed="false">Votar</button></div>').join('');
+      visibleMovies=movies;
+      const keys=movies.map(movieKey).slice(0,12);
+      loadingAvailability=keys.length>0;
+      drawResults();
+      if (keys.length) {
+        try {
+          const checked=await api('GET','/api/integrations/vote-availability?titles='+encodeURIComponent(keys.join(',')));
+          if(my===seq&&current())availability=checked.titles||{};
+        } catch (_) {}
+        if(my!==seq||!current())return;
+        loadingAvailability=false;
+        drawResults();
+      }
       syncVoiceRoomVotes();voiceMood(root,movies.length?'ready':'empty');
     }catch(e){if(my===seq&&current()){reply.textContent=e.message;voiceMood(root,'empty');}}
     finally{if(my===seq&&current())result.setAttribute('aria-busy','false');}
@@ -3242,6 +3310,48 @@ $('bSync').onclick = () => {
   if (mode === 'v' && !v.src) return;
   if (noSync()) return toast('Este tipo de vídeo (live ou clipe) não tem tempo para sincronizar.');
   const c = cur(); sock.emit('ctl', { playing: c.p, time: c.t, type: 'sync' }); toast('Sala sincronizada com você.');
+};
+const roomPlayerReports = new Map();
+function renderRoomPlayerReports() {
+  const list = $('roomPlayerReports');
+  if (!list) return;
+  const labels = {ready:'Em sincronia',loading:'Carregando',error:'Falha no vídeo',drift:'Fora de sincronia'};
+  const entries = Object.entries(users).map(([id,name]) => {
+    const report = roomPlayerReports.get(id);
+    const label = !report || Date.now() - report.at > 12000 ? 'Sem leitura do player' :
+      labels[report.status] + (report.status === 'drift' ? ' (' + Math.abs(report.drift) + ' s ' + (report.drift > 0 ? 'adiantado' : 'atrasado') + ')' : '');
+    return '<li>' + esc(name) + ' · ' + label + '</li>';
+  });
+  const html = entries.join('');
+  if(list.innerHTML !== html) list.innerHTML = html;
+}
+function acceptPlayerReport(report) {
+  if (report) roomPlayerReports.set(report.id,{...report,at:Date.now()});
+  renderRoomPlayerReports();
+}
+function reportPlayer() {
+  if (!roomReady || !sock.connected || !curSrc || noSync() || fileCast || currentSharer || stream || wantFile) return renderRoomPlayerReports();
+  if (mode === 'yt' && !ytp?.getCurrentTime) return;
+  const status = mode === 'v' && v.error ? 'error' : mode === 'v' && v.readyState < 3 && (!v.paused || pendingCtl?.playing) || mode === 'yt' && ytp.getPlayerState() === 3 ? 'loading' : 'ready';
+  sock.volatile.emit('player-sample',{time:cur().t,status},acceptPlayerReport);
+}
+sock.on('player-report',acceptPlayerReport);
+sock.on('source',() => roomPlayerReports.clear());
+sock.on('disconnect',() => {roomPlayerReports.clear();renderRoomPlayerReports();});
+setInterval(reportPlayer,4000);
+$('bRoomPlayer').onclick = () => {
+  modal('<h3>Estado do player da sala</h3><ul id="roomPlayerReports"></ul><div class="row"><button type="button" id="roomPlayerSync">Voltar ao tempo da sala</button>' +
+    (isMod(sock.id) ? '<button type="button" class="sec" id="roomPlayerReplace">Trocar fonte e retomar</button>' : '') + '</div><p id="roomPlayerAction" role="status"></p>');
+  $('roomPlayerSync').onclick = () => {
+    if (!curSrc || noSync() || fileCast || currentSharer || stream || wantFile) {
+      $('roomPlayerAction').textContent='Abra um vídeo sincronizável para usar este controle.';return;
+    }
+    sock.emit('sync-to',sock.id);
+    $('roomPlayerAction').textContent='Solicitei o tempo atual da sala.';
+  };
+  if ($('roomPlayerReplace')) $('roomPlayerReplace').onclick = () => openSourcePicker(false,true);
+  renderRoomPlayerReports();
+  reportPlayer();
 };
 v.addEventListener('waiting', () => sock.emit('lag', true));
 v.addEventListener('playing', () => sock.emit('lag', false));

@@ -1524,6 +1524,28 @@ io.on('connection', s => {
   s.on('sfx', k => { if (s.room && typeof k === 'string' && SFX_RE.test(k)) io.to(s.room).emit('sfx', k); });
   s.on('count', () => { if (can(s)) io.to(s.room).emit('count'); });
   s.on('lag', on => s.room && s.to(s.room).emit('lag', { id: s.id, on: !!on }));
+  s.on('player-sample', (sample, ack) => {
+    if (typeof ack !== 'function' || !limit(s,'player-sample',12,10000)) return;
+    const r = rooms[s.room], state = r?.state;
+    if (!state?.src || r.sharer || !Number.isFinite(sample?.time)) return ack(null);
+    const time = state.time + (state.playing ? (Date.now() - state.at) / 1000 : 0);
+    const drift = Math.round(sample.time - time);
+    const status = ['loading','error'].includes(sample.status) ? sample.status : Math.abs(drift) >= 4 ? 'drift' : 'ready';
+    const report = {id:s.id,status,drift};
+    ack(report);
+    s.to(s.room).emit('player-report',report);
+  });
+  s.on('poll-streaming', (providers, ack) => {
+    if (!rooms[s.room] || !limit(s,'poll-streaming',12,10000)) return;
+    if (Array.isArray(providers)) {
+      s.pollProviders = [...new Set(providers.slice(0,30).filter(name => typeof name === 'string' && name.length <= 60))];
+      s.to(s.room).emit('poll-streaming-changed');
+    }
+    const members = users(s.room);
+    const preferences = members.map(({id}) => io.sockets.sockets.get(id)?.pollProviders).filter(Array.isArray);
+    const common = preferences[0]?.filter(name => preferences.every(list => list.includes(name))) || [];
+    if (typeof ack === 'function') ack({common,count:preferences.length,total:members.length});
+  });
 
   s.on('lock', v => {
     const r = rooms[s.room]; if (!r || r.host !== s.id) return;
@@ -1579,14 +1601,21 @@ io.on('connection', s => {
     io.to(s.room).emit('host', pub(r));
   });
 
-  s.on('source', (src,ack) => {
+  s.on('source', (src,options,ack) => {
+    if (typeof options === 'function') ack = options;
     ack=typeof ack==='function'?ack:()=>{};
     if (!can(s)) return ack({error:'Controles reservados ao anfitrião.'});
     src = cleanSrc(src, true); if (!src) return ack({error:'Fonte inválida ou não autorizada.'});
     const r = rooms[s.room];
-    r.state = { src, playing: false, time: 0, at: Date.now() };
+    const now = Date.now(), prev = r.state;
+    const resume = options?.resume === true && prev?.src && !r.sharer && src.kind === 'url';
+    const time = resume ? prev.time + (prev.playing ? (now - prev.at) / 1000 : 0) : 0;
+    r.state = { src, playing: !!(resume && prev.playing), time, at: now };
     r.stats.watched.push(src.kind === 'veyra' ? {kind:'veyra'} : src);
-    s.to(s.room).emit('source', src);ack({ok:true,src});
+    s.to(s.room).emit('source', src);
+    const ctl = resume ? {playing:r.state.playing,time,type:'sync'} : null;
+    if (ctl) s.to(s.room).emit('ctl',ctl);
+    ack({ok:true,src,ctl});
   });
   s.on('ctl', c => {
     if (!can(s) || !c || typeof c !== 'object' || !rooms[s.room]?.state?.src || rooms[s.room].sharer) return;

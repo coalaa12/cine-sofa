@@ -23,6 +23,17 @@ function publicRoutes(api,{limitIp,roomSocket,can,putSubtitle}) {
     if (!svc.configuration().tmdb) throw error(503,'Consulta automática do TMDB aguardando configuração.');
     return svc.providers(req.params.type,req.params.id);
   }));
+  api.get('/integrations/vote-availability',respond(async req => {
+    rate(req,'vote-availability',12);
+    if (!svc.configuration().tmdb) throw error(503,'TMDB indisponível.');
+    const keys = [...new Set(String(req.query.titles || '').split(','))];
+    if (keys.length > 12 || !keys.every(key => /^(movie|series):tt\d{7,10}$/.test(key))) throw error(400,'Lista de títulos inválida.');
+    const results = await Promise.all(keys.map(async key => {
+      try { return [key,await svc.providers(...key.split(':'))]; }
+      catch (_) { return [key,null]; }
+    }));
+    return {titles:Object.fromEntries(results)};
+  }));
   api.get('/integrations/museum',respond(async req => {
     rate(req,'museum',20);
     const page = Number(req.query.page ?? 1);
