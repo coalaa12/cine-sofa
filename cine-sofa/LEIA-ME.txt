@@ -44,6 +44,16 @@ YOUTUBE E OUTRAS PLATAFORMAS
   Cada pessoa abre na propria conta e usa o botao "Contagem para dar play":
   todos veem 5, 4, 3... e apertam play juntos. O chat continua funcionando.
 
+FENIXFLIX (opcional)
+-------------------
+Defina FENIXFLIX_MANIFEST_URL no ambiente do servidor com o link do addon
+gerado em https://fenixflix.fenixhub.online/configure e reinicie o Cine Sofa.
+No PowerShell, defina $env:FENIXFLIX_MANIFEST_URL antes de rodar npm start.
+Na sala, abra Assistir > FenixFlix, procure pelo titulo ou pelo codigo IMDb
+e escolha uma fonte. Para series, informe tambem a temporada e o episodio.
+Cada participante carrega o video da fonte HTTPS no player da sala. Use
+fontes com permissao para compartilhar.
+
 TRANSMITIR ARQUIVO (so voce tem o filme)
 ----------------------------------------
 Clique em "Transmitir arquivo para todos", escolha o filme e de play.

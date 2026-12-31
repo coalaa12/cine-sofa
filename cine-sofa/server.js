@@ -10,6 +10,7 @@ const { createBackup } = require('./backup');
 const { logger,report,quality }=require('./observability');
 const {createPush}=require('./push-service');
 const playerSources=require('./public/player-sources');
+const fenixflix=require('./fenixflix');
 const laVoice=require('./la-voice');
 const voiceChat=require('./la-voice-chat');
 const voiceAI=require('./la-voice-ai');
@@ -89,6 +90,7 @@ async function ytTitle(id) { // so consulta o endereco fixo do YouTube, com o co
 
 function build(pool) {
   const livekit = createLiveKitShare();
+  const fenixManifest = fenixflix.manifestUrl(process.env.FENIXFLIX_MANIFEST_URL);
 
 const app = express();
 const measurements=quality();
@@ -547,7 +549,15 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
     }
     next();
   });
-  api.get('/config', wrap(async (req, res) => { await ready; res.json({ accounts: dbOk, avatars: AVATARS, jellyfinBase: JELLYFIN_BASE, contact: /^[^\s@<>"']{1,64}@[^\s@<>"']{1,200}$/.test(process.env.CONTACT_EMAIL || '') ? process.env.CONTACT_EMAIL : '' }); }));
+  api.get('/config', wrap(async (req, res) => { await ready; res.json({ accounts: dbOk, avatars: AVATARS, jellyfinBase: JELLYFIN_BASE, fenixflix: !!fenixManifest, contact: /^[^\s@<>"']{1,64}@[^\s@<>"']{1,200}$/.test(process.env.CONTACT_EMAIL || '') ? process.env.CONTACT_EMAIL : '' }); }));
+  api.get('/fenixflix/streams/:type/:id', wrap(async (req,res) => {
+    if (!fenixManifest) return res.status(404).json({error:'FenixFlix ainda não configurado.'});
+    if (!limitIp(req.ip,'fenixflix-streams',20,60000)) return res.status(429).json({error:'Muitas consultas. Tente novamente em instantes.'});
+    const {type,id} = req.params;
+    if (!fenixflix.streamId(type,id)) return res.status(400).json({error:'Informe um código IMDb e, para séries, a temporada e o episódio.'});
+    try { res.json({streams:await fenixflix.streams(fenixManifest,type,id)}); }
+    catch (_) { res.status(502).json({error:'FenixFlix indisponível. Tente novamente em instantes.'}); }
+  }));
   api.get('/movies/discover', wrap(async (req,res) => {
     if (!limitIp(req.ip,'discover',20,60000)) return res.status(429).json({error:'Espere um pouco para atualizar.'});
     if (!omdbOn()) return res.json({movies:CATALOG.map(([id,title])=>({id,title,year:'',poster:null})),provider:false});

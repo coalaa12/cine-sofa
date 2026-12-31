@@ -1,0 +1,68 @@
+const { test, expect } = require('@playwright/test');
+const build = require('../server');
+
+test('FenixFlix finds movies, shares direct sources and looks up episodes', async ({ browser, request }) => {
+  const originalFetch = global.fetch;
+  const previousManifest = process.env.FENIXFLIX_MANIFEST_URL;
+  const origin = 'https://fenixflix.fenixhub.online';
+  const video = 'https://media.example.test/film.mp4';
+  const manifest = origin + '/test-config/manifest.json';
+  const upstream = [];
+  global.fetch = (url, options) => {
+    if (!String(url).startsWith(origin + '/')) return originalFetch(url, options);
+    upstream.push(new URL(url).pathname);
+    return Promise.resolve(Response.json({ streams: [
+      { url: video, name: 'Fonte de teste', description: '720p', behaviorHints: { notWebReady: true } },
+      { url: video, name: 'Duplicada' },
+      { infoHash: 'sample', name: 'Torrent' },
+      { url: video + '?token=secret', name: 'Privada' },
+      { url: 'https://media.example.test/headers.mp4', name: 'Exige cabeçalhos', behaviorHints: { proxyHeaders: { request: { Referer: origin } } } }
+    ] }));
+  };
+  let server, host, guest;
+  try {
+    process.env.FENIXFLIX_MANIFEST_URL = manifest;
+    server = build(null);
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    const base = 'http://127.0.0.1:' + server.address().port;
+    const config = await request.get(base + '/api/config');
+    expect(await config.json()).toMatchObject({ fenixflix: true });
+    expect(await config.text()).not.toContain('test-config');
+    expect((await request.get(base + '/api/fenixflix/streams/series/tt0903747')).status()).toBe(400);
+    expect(upstream).toEqual([]);
+
+    host = await browser.newPage();
+    guest = await browser.newPage();
+    for (const [page, name] of [[host, 'Alice'], [guest, 'Bob']]) {
+      await page.route('**/*', route => route.request().url().startsWith(base + '/') ? route.continue() : route.abort());
+      await page.goto(base + '/?sala=fenix-test');
+      await page.locator('#name').fill(name);
+      await page.locator('#enter').click();
+      await expect(page.locator('#room')).toBeVisible();
+    }
+    await host.route('**/api/movies/voice?*', route => route.fulfill({ json: { movies: [{ id: 1160419, title: 'Duna', year: '2021' }] } }));
+    await host.getByRole('button', { name: 'FenixFlix', exact: true }).click();
+    await host.getByLabel('Título ou código IMDb').fill('Duna');
+    await host.getByRole('button', { name: 'Buscar no FenixFlix' }).click();
+    await host.getByRole('button', { name: 'Duna · 2021' }).click();
+    await expect(host.locator('#fenixResults button')).toHaveCount(1);
+    await host.getByRole('button', { name: 'Fonte de teste 720p' }).click();
+    for (const page of [host, guest]) await expect(page.locator('#v')).toHaveAttribute('src', video);
+
+    await host.getByRole('button', { name: 'FenixFlix', exact: true }).click();
+    await host.getByLabel('Título ou código IMDb').fill('tt0903747');
+    await host.locator('#fenixForm select[name="type"]').selectOption('series');
+    await host.getByLabel('Temporada').fill('2');
+    await host.getByLabel('Episódio').fill('3');
+    await host.getByRole('button', { name: 'Buscar no FenixFlix' }).click();
+    await expect(host.getByRole('button', { name: 'Fonte de teste 720p' })).toBeVisible();
+    expect(upstream).toEqual(['/test-config/stream/movie/tt1160419.json', '/test-config/stream/series/tt0903747%3A2%3A3.json']);
+  } finally {
+    await Promise.all([host?.close(), guest?.close()]);
+    server?.closeAllConnections();
+    server?.close();
+    global.fetch = originalFetch;
+    if (previousManifest === undefined) delete process.env.FENIXFLIX_MANIFEST_URL;
+    else process.env.FENIXFLIX_MANIFEST_URL = previousManifest;
+  }
+});

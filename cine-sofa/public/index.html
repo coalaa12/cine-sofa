@@ -1078,6 +1078,7 @@ input[type=date],input[type=time]{color-scheme:dark}
       <h4 class="tg">Como vocês vão assistir?</h4>
       <div class="tr tiles">
         <button id="bLink" class="tile" data-hint="YouTube, Vimeo, Twitch, Kick, vídeo direto ou Jellyfin"><i data-ic="link"></i> Colar link</button>
+        <button id="bFenix" type="button" class="sec tile hide"><i data-ic="film"></i> FenixFlix</button>
         <button id="bFile" class="sec tile" data-hint="Cada pessoa precisa ter o mesmo vídeo"><i data-ic="folder"></i> Arquivo compartilhado</button>
         <button id="bCast" class="sec tile" data-hint="Só você precisa ter o vídeo"><i data-ic="cast"></i> Transmitir meu arquivo</button>
         <button id="bShare" class="sec tile" data-hint="Mostre uma aba, janela ou tela"><i data-ic="screen"></i> Compartilhar tela</button>
@@ -2338,6 +2339,23 @@ function applySource(src, noOffer) {
 sock.on('source', src => applySource(src));
 
 $('eLink').onclick = () => $('bLink').click();
+function submitRoomSource(src, queue, error, submit) {
+  const sourceRoom = room;
+  submit.disabled = true;
+  sock.timeout(6000).emit(queue ? 'queue-add' : 'source', src, (err, result) => {
+    if (!roomReady || room !== sourceRoom) return;
+    if (err || !result?.ok) {
+      if (error.isConnected) {
+        error.textContent = result?.error || 'Não foi possível confirmar a fonte. Tente novamente.';
+        submit.disabled = false;
+      }
+      return;
+    }
+    if (!queue) { wantFile = false; pendingCtl = null; applySource(result.src); revealWatch(); }
+    if (error.isConnected) closeModal();
+    if (queue) toast('Adicionado à fila.');
+  });
+}
 function openSourcePicker(queue=false){
   modal('<h3>'+(queue?'Adicionar à fila':'Adicionar vídeo')+'</h3><form id="videoSourceForm" class="source-form"><label>Fonte<select id="videoSourceKind"><option value="auto">Detectar automaticamente</option><option value="video">Link direto MP4, WebM ou HLS</option><option value="vimeo">Vimeo</option>'+(jellyfinBase?'<option value="jellyfin">Jellyfin (servidor próprio)</option>':'')+'</select></label><label>Link do vídeo<input id="videoSourceUrl" type="url" placeholder="https://…" maxlength="500" required autocomplete="off"></label><p id="videoSourceHint" class="small"></p><p class="small">O link será compartilhado com a sala. Use conteúdo autorizado; não cole senhas, chaves de API ou links privados com token.</p><p id="videoSourceError" class="err" role="alert"></p><button id="videoSourceSubmit" type="submit">'+(queue?'Adicionar à fila':'Abrir vídeo')+'</button></form>');
   const select=$('videoSourceKind'),input=$('videoSourceUrl'),hint=$('videoSourceHint'),error=$('videoSourceError'),submit=$('videoSourceSubmit');
@@ -2360,17 +2378,81 @@ function openSourcePicker(queue=false){
     }
     if(!src){const direct=CineSources.direct(value);if(!direct||/\.torrent$/i.test(u.pathname)){error.textContent='Use um link de vídeo direto, sem credenciais ou tokens.';return;}src={kind:'url',url:direct};}
     if(src.error){error.textContent=src.error;return;}
-    submit.disabled=true;
-    sock.timeout(6000).emit(queue?'queue-add':'source',src,(err,result)=>{
-      if(err||!result?.ok){if(error.isConnected){error.textContent=result?.error||'Não foi possível confirmar a fonte. Tente novamente.';submit.disabled=false;}return;}
-      if(!queue){wantFile=false;pendingCtl=null;applySource(result.src);revealWatch();}
-      if(error.isConnected)closeModal();
-      if(queue)toast('Adicionado à fila.');
-    });
+    submitRoomSource(src,queue,error,submit);
   };
   input.focus();
 }
 $('bLink').onclick=()=>openSourcePicker(false);
+$('bFenix').onclick = () => {
+  const searchRoom = room;
+  modal('<h3>FenixFlix</h3><form id="fenixForm" class="source-form"><label>Título ou código IMDb<input name="query" required minlength="2" maxlength="80" placeholder="Ex.: Duna ou tt1160419"></label><label>Tipo<select name="type"><option value="movie">Filme</option><option value="series">Série</option></select></label><div id="fenixEpisode" class="tr hide"><label>Temporada<input name="season" type="number" min="0" max="999" value="1"></label><label>Episódio<input name="episode" type="number" min="1" max="9999" value="1"></label></div><button type="submit">Buscar no FenixFlix</button><p class="small" role="status" id="fenixStatus"></p><p class="err" role="alert" id="fenixError"></p><div class="source-form" id="fenixResults"></div></form>');
+  const form = $('fenixForm'), status = $('fenixStatus'), error = $('fenixError'), results = $('fenixResults');
+  const {query, type, season, episode} = form.elements;
+  const submit = form.querySelector('button[type="submit"]');
+  const active = () => form.isConnected && roomReady && room === searchRoom && !$('modal').matches('.hide,.out');
+  const showEpisode = () => {
+    const isSeries = type.value === 'series';
+    $('fenixEpisode').classList.toggle('hide', !isSeries);
+    season.disabled = episode.disabled = !isSeries;
+    season.required = episode.required = isSeries;
+  };
+  showEpisode();
+  type.onchange = showEpisode;
+  form.oninput = () => { results.replaceChildren(); error.textContent = ''; if (!submit.disabled) status.textContent = ''; };
+  const addResult = (label, action, detail = '') => {
+    const button = document.createElement('button');
+    button.type = 'button'; button.className = 'sec'; button.textContent = label;
+    if (detail) {
+      const caption = document.createElement('small'); caption.textContent = detail;
+      button.append(document.createElement('br'), caption);
+    }
+    button.onclick = () => { if (active()) action(button); };
+    results.append(button);
+  };
+  form.onsubmit = async event => {
+    event.preventDefault();
+    if (!active() || submit.disabled) return;
+    const term = query.value.trim(), mediaType = type.value;
+    if (term.length < 2) { error.textContent = 'Informe pelo menos dois caracteres.'; return; }
+    const fields = [query.value, mediaType, season.value, episode.value];
+    const current = () => active() && fields.every((value, i) => value === [query.value, type.value, season.value, episode.value][i]);
+    const isId = /^tt\d{7,9}$/i.test(term);
+    error.textContent = ''; results.replaceChildren(); submit.disabled = true;
+    status.textContent = isId ? 'Buscando fontes…' : 'Buscando títulos…';
+    try {
+      if (!isId) {
+        const {movies} = await api('GET', '/api/movies/voice?type=' + mediaType + '&q=' + encodeURIComponent(term));
+        if (!current()) return;
+        status.textContent = movies.length ? 'Escolha um título.' : 'Nenhum título encontrado. Você também pode usar o código IMDb.';
+        for (const movie of movies) {
+          addResult(movie.title + (movie.year ? ' · ' + movie.year : ''), () => {
+            query.value = 'tt' + String(movie.id).padStart(7, '0');
+            results.replaceChildren();
+            if (mediaType === 'movie') form.requestSubmit();
+            else { status.textContent = 'Informe a temporada e o episódio.'; season.focus(); }
+          });
+        }
+        return;
+      }
+      const id = term.toLowerCase() + (mediaType === 'series' ? ':' + season.valueAsNumber + ':' + episode.valueAsNumber : '');
+      const {streams} = await api('GET', '/api/fenixflix/streams/' + mediaType + '/' + encodeURIComponent(id));
+      if (!current()) return;
+      status.textContent = streams.length ? 'Escolha uma fonte para abrir no player da sala.' : 'Nenhuma fonte compatível com o player para este título.';
+      for (const stream of streams) {
+        addResult(stream.name, button => {
+          if (results.querySelector('button:disabled')) return;
+          error.textContent = '';
+          submitRoomSource({kind:'url',url:stream.url}, false, error, button);
+        }, stream.detail);
+      }
+    } catch (e) {
+      if (current()) { status.textContent = ''; error.textContent = e.message; }
+    } finally {
+      if (active()) { submit.disabled = false; if (!current()) status.textContent = ''; }
+    }
+  };
+  query.focus();
+};
 $('bFile').onclick = () => { wantFile = false; $('file').click(); };
 $('file').onchange = e => {
   const f = e.target.files[0]; if (!f) return;
@@ -2427,7 +2509,7 @@ v.onerror = () => toast('Não foi possível abrir o vídeo. Confira se o link é
 function applyLock() {
   const me = isMod(sock.id), host = sock.id === hostId, lock = locked && !me;
   v.controls = !lock; $('ytbox').style.pointerEvents = lock ? 'none' : '';
-  ['bLink', 'bFile', 'bCast', 'bShare', 'bQNext', 'bSync', 'bBreak', 'bSched', 'bGo', 'sessionStart', 'sessionBreak'].forEach(i => $(i).disabled = lock);
+  ['bLink', 'bFenix', 'bFile', 'bCast', 'bShare', 'bQNext', 'bSync', 'bBreak', 'bSched', 'bGo', 'sessionStart', 'sessionBreak'].forEach(i => $(i).disabled = lock);
   if($('breakCancel')) $('breakCancel').disabled=lock;
   $('bLock').classList.toggle('hide', !host); $('bBans').classList.toggle('hide', !me); $('bBet').classList.toggle('hide', !me); $('bRecap').classList.toggle('hide', !me);
   $('bLock').textContent = locked ? 'Liberar controles' : 'Só eu controlo';
@@ -4461,6 +4543,7 @@ async function showProfile(tab) {
 (async () => {
   try {
     const c = await api('GET', '/api/config'); AUTH.on = c.accounts; AUTH.avatars = c.avatars; jellyfinBase=CineSources.base(c.jellyfinBase||'');
+    $('bFenix').classList.toggle('hide', !c.fenixflix);
     if (AUTH.on) { try { AUTH.user = (await api('GET', '/api/me')).user; } catch (e) {} }
   } catch (e) {}
   renderAcct(); loadTop();
