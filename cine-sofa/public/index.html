@@ -2222,6 +2222,8 @@ const TMDB_IMG = 'https://m.media-amazon.com/images/M/', posterOk = x => typeof 
 const fmtAvg = a => String(a).replace('.', ',');
 const poster = (m,c) => {
   const economy=isEconomy();
+  if (!economy && /^https:\/\/image\.tmdb\.org\/t\/p\/w185\/[\w-]+\.(jpg|png|webp)$/.test(m.poster || ''))
+    return '<img class="'+c+'" loading="lazy" decoding="async" alt="" src="'+m.poster+'">';
   if(posterOk(m.poster)&&!economy&&!failedCatalogPosters.has(m.poster))return '<img class="'+c+'" loading="lazy" decoding="async" alt="" src="'+TMDB_IMG+m.poster+'">';
   return c==='cat-image'?'<div class="'+c+' np poster-empty" aria-hidden="true"><span>'+(economy?'Modo economia':'Capa indisponível')+'</span></div>':'<div class="'+c+' np">🎬</div>';
 };
@@ -2857,13 +2859,39 @@ $('bTheme').onclick = $('bLook').onclick = abrirAparencia;
 $('bSrt').onclick = () => openIntegrationSubtitles();
 let subsRequest=0;
 let roomCaption=null;
-function clearSubs(){subsRequest++;roomCaption=null;v.querySelectorAll('track').forEach(x=>{if(x.src.startsWith('blob:'))URL.revokeObjectURL(x.src);x.remove();});}
+let captionTrack = null, captionTimings = [], captionOffset = 0;
+try { captionOffset = Math.max(-30, Math.min(30, Number(localStorage.getItem('cs-subtitle-offset')) || 0)); } catch (_) {}
+function shiftCaptions() {
+  for (const {cue, start, end} of captionTimings) {
+    cue.startTime = Math.max(0, start + captionOffset);
+    cue.endTime = Math.max(0, end + captionOffset);
+  }
+}
+function setCaptionOffset(seconds) {
+  captionOffset = Math.max(-30, Math.min(30, Number(seconds) || 0));
+  try { localStorage.setItem('cs-subtitle-offset', String(captionOffset)); } catch (_) {}
+  shiftCaptions();
+}
+function clearSubs(){
+  subsRequest++;roomCaption=null;captionTrack=null;captionTimings=[];
+  v.querySelectorAll('track').forEach(x=>{if(x.src.startsWith('blob:'))URL.revokeObjectURL(x.src);x.remove();});
+}
 function applyVtt(vtt, caption) {
   clearSubs();
-  roomCaption=caption;
-  const tr = document.createElement('track'); tr.kind = 'subtitles'; tr.label = 'Legenda'; tr.default = true;
-  tr.src = URL.createObjectURL(new Blob([vtt], { type: 'text/vtt' })); v.appendChild(tr);
-  setTimeout(() => { if (v.textTracks[0]) v.textTracks[0].mode = 'showing'; }, 200);
+  roomCaption = caption;
+  const tr = document.createElement('track');
+  captionTrack = tr;
+  tr.kind = 'subtitles';
+  tr.label = 'Legenda';
+  tr.addEventListener('load', () => {
+    if (captionTrack !== tr) return;
+    captionTimings = Array.from(tr.track.cues || [], cue => ({cue, start:cue.startTime, end:cue.endTime}));
+    shiftCaptions();
+    tr.track.mode = 'showing';
+  }, {once:true});
+  tr.src = URL.createObjectURL(new Blob([vtt], {type:'text/vtt'}));
+  v.appendChild(tr);
+  tr.track.mode = 'hidden';
 }
 async function loadSubs(sb, by) { // baixa a legenda que a sala esta usando
   try {
@@ -2979,11 +3007,13 @@ $('bSug').onclick = () => {
   const filterUI = document.createElement('section');
   filterUI.className='source-form';
   filterUI.innerHTML='<details><summary>Meus serviços de streaming</summary><p class="small">A sala recebe os serviços em comum entre quem respondeu.</p><div id="voteServices" class="voice-prompts"></div><button type="button" class="sec" id="voteSaveServices">Confirmar meus serviços</button></details>' +
-    '<label>Onde assistir<select id="voteProviderFilter"><option value="all">Qualquer opção</option><option value="common">Assinatura em comum</option><option value="free">Grátis ou com anúncios</option><option value="rent">Aluguel</option><option value="buy">Compra</option></select></label><p id="voteCoverage" class="small" role="status"></p>';
+    '<label>Onde assistir<select id="voteProviderFilter"><option value="all">Qualquer opção</option><option value="common">Assinatura em comum</option><option value="free">Grátis ou com anúncios</option><option value="rent">Aluguel</option><option value="buy">Compra</option></select></label><p id="voteCoverage" class="small" role="status"></p><button type="button" class="sec" id="voteDiscover" disabled>Sugerir filmes para todos</button>';
   result.before(filterUI);
   let selections;
   try { selections = JSON.parse(localStorage.getItem('cs-streaming-services')); } catch (_) {}
-  let availability = {}, visibleMovies = [], coverage = null, loadingAvailability = false;
+  let availability = {}, visibleMovies = [], coverage = null, loadingAvailability = false, discoveryKey = null;
+  const coverageKey = value => value && value.count===value.total && value.common.length ? JSON.stringify([...value.common].sort()) : null;
+  const discover = $('voteDiscover');
   const filter = $('voteProviderFilter'), coverageText = $('voteCoverage');
   $('voteServices').innerHTML=preferredServices.map(name=>'<label><input type="checkbox" value="'+esc(name)+'"'+(Array.isArray(selections)&&selections.includes(name)?' checked':'')+'> '+esc(name)+'</label>').join('');
   function movieKey(movie) {return (movie.type==='series'?'series':'movie')+':tt'+String(movie.id).padStart(7,'0');}
@@ -2997,8 +3027,9 @@ $('bSug').onclick = () => {
   function drawResults() {
     if (!filterUI.isConnected) return;
     const common=coverage?.common || [];
+    discover.disabled = !coverageKey(coverage) || (discoveryKey !== null && loadingAvailability);
     coverageText.textContent = loadingAvailability ? 'Consultando disponibilidade no Brasil…' : coverage
-      ? coverage.count+' de '+coverage.total+' pessoas responderam.' + (common.length ? ' Em comum: '+common.join(', ')+'.' : '')
+      ? coverage.count+' de '+coverage.total+' pessoas responderam.' + (common.length ? ' Em comum: '+common.join(', ')+'.' : coverage.count===coverage.total ? ' A sala não tem assinaturas em comum.' : '')
       : 'Confirme os seus serviços para comparar com a sala.';
     const shown=visibleMovies.filter(matches);
     result.innerHTML=shown.map(m=>{
@@ -3012,7 +3043,17 @@ $('bSug').onclick = () => {
     syncVoiceRoomVotes();
   }
   function refreshCoverage(preferences) {
-    sock.timeout(4000).emit('poll-streaming',preferences ?? null,(err,value)=>{if(!err){coverage=value;drawResults();}});
+    sock.timeout(4000).emit('poll-streaming',preferences ?? null,(err,value)=>{
+      if (err || !filterUI.isConnected) return;
+      coverage=value;
+      if (discoveryKey !== null && discoveryKey !== coverageKey(coverage)) {
+        ++seq; discoveryKey=null; visibleMovies=[]; availability={}; loadingAvailability=false;
+        result.setAttribute('aria-busy','false');
+        reply.textContent='Os serviços em comum mudaram. Busque novas sugestões.';
+        voiceMood(root,'empty');
+      }
+      drawResults();
+    });
   }
   $('voteSaveServices').onclick=()=>{
     selections=[...$('voteServices').querySelectorAll(':checked')].map(input=>input.value);
@@ -3025,10 +3066,11 @@ $('bSug').onclick = () => {
   refreshCoverage(Array.isArray(selections)?selections:null);
   const current=()=> $('wq')===input&&!$('modal').classList.contains('hide');
   const go=async(random=false,offset=0)=>{
-    const t=input.value.trim(), my=++seq;
+    const t=input.value.trim();
     if(!random&&t.length<2){reply.textContent='Digite pelo menos dois caracteres.';return;}
-    lastQuery=t;visibleMovies=[];availability={};loadingAvailability=false;next=null;$('wMore').classList.add('hide');voiceMood(root,'thinking');
-    reply.textContent='Já vou escolher algumas opções para a turma…';result.innerHTML='';result.setAttribute('aria-busy','true');
+    const my=++seq;
+    lastQuery=t;discoveryKey=null;visibleMovies=[];availability={};loadingAvailability=false;next=null;$('wMore').classList.add('hide');voiceMood(root,'thinking');
+    reply.textContent='Já vou escolher algumas opções para a turma…';drawResults();result.setAttribute('aria-busy','true');
     try {
       const r=await api('GET','/api/movies/voice?q='+encodeURIComponent(t)+'&type=all'+(random?'&random=1&exclude='+lastPick:'')+(offset?'&offset='+offset:''));
       if(my!==seq||!current())return;
@@ -3051,6 +3093,26 @@ $('bSug').onclick = () => {
       syncVoiceRoomVotes();voiceMood(root,movies.length?'ready':'empty');
     }catch(e){if(my===seq&&current()){reply.textContent=e.message;voiceMood(root,'empty');}}
     finally{if(my===seq&&current())result.setAttribute('aria-busy','false');}
+  };
+  discover.onclick=()=>{
+    const key=coverageKey(coverage);
+    if (!key) return;
+    const my=++seq;
+    discoveryKey=key; visibleMovies=[]; availability={}; next=null; loadingAvailability=true;
+    filter.value='common'; $('wMore').classList.add('hide');
+    reply.textContent='Buscando filmes que todos conseguem assistir…';
+    result.setAttribute('aria-busy','true');
+    voiceMood(root,'thinking'); drawResults();
+    sock.timeout(18000).emit('poll-discover',(err,data)=>{
+      if (my!==seq || !current()) return;
+      loadingAvailability=false;
+      result.setAttribute('aria-busy','false');
+      visibleMovies=Array.isArray(data?.movies) ? data.movies : [];
+      availability=Object.fromEntries(visibleMovies.map(movie=>[movieKey(movie),{groups:[{label:'Assinatura',names:movie.providers}]}]));
+      reply.textContent=visibleMovies.length ? 'Filmes nas assinaturas em comum. Disponibilidade no Brasil via JustWatch.'
+        : data?.error || (err ? 'A consulta demorou. Tente novamente.' : 'Não encontrei filmes nessas assinaturas.');
+      voiceMood(root,visibleMovies.length?'ready':'empty'); drawResults();
+    });
   };
   $('voiceRoomForm').onsubmit=e=>{e.preventDefault();go();};
   $('wRandom').onclick=()=>go(true);
@@ -4096,7 +4158,8 @@ function openEvent(e) {
     + '<div class="evgo" aria-label="Quem vai">' + (ev.going.length ? ev.going.map(n => '<span>' + esc(n) + '</span>').join('') : '<span>ninguém ainda</span>') + '</div>'
     + '<label class="fld">Seu nome<span class="inp"><input id="evn" maxlength="24" value="' + esc(nm) + '"' + (AUTH.user ? ' readonly' : '') + '></span></label>'
     + '<div class="evbtns"><button type="button" id="evYes">' + (ev.me ? 'Presença confirmada' : 'Eu vou!') + '</button>' + (ev.me ? '<button type="button" id="evNo" class="sec">Não vou mais</button>' : '') + '<button type="button" id="evEnter" class="sec">Entrar na sala</button></div>'
-    + '<div class="evbtns"><button type="button" id="evCopy" class="sec">Copiar convite</button>' + (ev.canDiscord ? '<button type="button" id="evDiscord" class="sec">Enviar ao Discord</button>' : '') + '<button type="button" id="evIcs" class="sec">Adicionar à agenda</button><button type="button" id="evRem" class="sec" aria-pressed="' + (remOn(ev.id) ? 'true' : 'false') + '">' + remLabel(ev.id) + '</button></div><p class="small" id="evRemNote">O lembrete avisa 15 minutos antes e na hora, com o site aberto (mesmo em outra aba).</p>';
+    + (ev.discordEvent ? '<p><a href="' + esc(ev.discordEvent) + '" target="_blank" rel="noopener noreferrer">Confirmar presença e receber lembretes no Discord</a></p>' : '')
+    + '<div class="evbtns"><button type="button" id="evCopy" class="sec">Copiar convite</button>' + (ev.canLinkDiscord ? '<button type="button" id="evDiscordEvent" class="sec">Evento no Discord</button>' : '') + (ev.canDiscord ? '<button type="button" id="evDiscord" class="sec">Enviar ao Discord</button>' : '') + '<button type="button" id="evIcs" class="sec">Adicionar à agenda</button><button type="button" id="evRem" class="sec" aria-pressed="' + (remOn(ev.id) ? 'true' : 'false') + '">' + remLabel(ev.id) + '</button></div><p class="small" id="evRemNote">O lembrete avisa 15 minutos antes e na hora, com o site aberto (mesmo em outra aba).</p>';
   const wire = ev => {
     EVC[ev.id] = ev; const ids = evIds(); if (!ids.includes(ev.id)) evSaveIds([ev.id, ...ids]); renderSched();
     $('evYes').onclick = async () => { const n = $('evn').value.trim(); if (!n) { toast('Diga seu nome para confirmar.'); return $('evn').focus(); } try { const r = await api('PUT', '/api/events/' + ev.id + '/rsvp', { tok: EVTOK, name: n, yes: true }); if (!AUTH.user && !$('name').value) $('name').value = n; modal(draw(r.event)); wire(r.event); toast('Presença confirmada!'); if (remPref(ev.id) === null) remSet(ev.id, true, true); } catch (x) { toast(x.message); } };
@@ -4104,6 +4167,7 @@ function openEvent(e) {
     $('evEnter').onclick = () => { const n = $('evn').value.trim(); if (!n) { toast('Diga seu nome para entrar.'); return $('evn').focus(); } closeModal(); if (!AUTH.user) $('name').value = n; $('code').value = ev.room; $('enter').click(); };
     $('evCopy').onclick = () => navigator.clipboard.writeText(evLink(ev.id)).then(() => toast('Convite copiado!'), () => toast(evLink(ev.id)));
     $('evIcs').onclick = () => icsFor(ev);
+    if ($('evDiscordEvent')) $('evDiscordEvent').onclick=()=>openDiscordEvent(ev);
     if ($('evDiscord')) $('evDiscord').onclick=()=>openDiscordInvite(ev);
     $('evRem').onclick = async () => { const on = !remOn(ev.id); await remSet(ev.id, on); $('evRem').textContent = remLabel(ev.id); $('evRem').setAttribute('aria-pressed', remOn(ev.id) ? 'true' : 'false'); };
     clearInterval(evTimer); evTimer = setInterval(() => { const c = $('evcd'); if (!c) return clearInterval(evTimer); c.textContent = cdText(+c.dataset.at); }, 20000);
@@ -5842,8 +5906,8 @@ function stopShare(){
 <script defer src="/cine-guide.js"></script>
 <script defer src="/vendor/web-vitals-6.2.3.js"></script>
 <script defer src="/quality.js?v=1"></script>
-<script defer src="/mobile-media.js?v=1"></script>
-<script src="/integrations.js?v=2"></script>
+<script defer src="/mobile-media.js?v=2"></script>
+<script src="/integrations.js?v=3"></script>
 <script src="/google-cast.js?v=2"></script>
 </body>
 </html>

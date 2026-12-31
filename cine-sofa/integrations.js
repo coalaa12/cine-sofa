@@ -2,6 +2,7 @@ const crypto = require('node:crypto');
 const imdb = /^tt\d{7,10}$/;
 const catalogCache = new Map();
 const tmdbMatches = new Map();
+const sharedMovieCache = new Map();
 const clevelandWorks = require('./museum-cleveland.json');
 const worksById = new Map(clevelandWorks.map(work=>[work.id,work]));
 const museumWorks = require('./museum-open-access.json').map(([id,title,artist]) => ({
@@ -64,7 +65,7 @@ function cached(map,key) {
 function configuration() {
   return {
     tmdb:!!process.env.TMDB_READ_TOKEN, subtitles:!!process.env.OPENSUBTITLES_API_KEY,
-    discord:!!discordWebhook(), simkl:!!(process.env.SIMKL_CLIENT_ID && process.env.SIMKL_CLIENT_SECRET && https(process.env.SIMKL_REDIRECT_URI)),
+    discord:!!discordWebhook(), discordScheduled:!!discordScheduleSettings(), simkl:!!(process.env.SIMKL_CLIENT_ID && process.env.SIMKL_CLIENT_SECRET && https(process.env.SIMKL_REDIRECT_URI)),
     addonHosts:[...addonHosts()]
   };
 }
@@ -99,6 +100,49 @@ async function providers(type,id) {
     groups:Object.entries(groups).map(([key,label])=>({label,names:list(result?.[key]).map(x=>clean(x?.provider_name,60)).filter(Boolean).slice(0,20)})).filter(x=>x.names.length)
   },21600000);
 }
+const streamingServiceName = name => ({
+  'Amazon Prime Video with Ads':'Amazon Prime Video',
+  'Netflix Standard with Ads':'Netflix',
+  'Apple TV Plus':'Apple TV'
+})[name] || name;
+const tmdbJson = path => json('https://api.themoviedb.org/3/' + path,
+  {headers:{Authorization:'Bearer ' + process.env.TMDB_READ_TOKEN}});
+
+async function sharedMovies(services) {
+  if (!configuration().tmdb) throw new ServiceError(503,'TMDB indisponível.');
+  const names = [...new Set(services)].sort();
+  if (!names.length) return [];
+  const key = names.join('|');
+  const previous = cached(sharedMovieCache,key);
+  if (previous) return previous;
+  const pending = (async () => {
+    const providers = cached(sharedMovieCache,'providers') || cache(sharedMovieCache,'providers',
+      list((await tmdbJson('watch/providers/movie?watch_region=BR&language=pt-BR')).results),21600000);
+    const ids = providers.filter(item=>names.includes(streamingServiceName(item.provider_name))).map(item=>item.provider_id);
+    if (!ids.length) return [];
+    const query = new URLSearchParams({language:'pt-BR',watch_region:'BR',with_watch_providers:ids.join('|'),
+      with_watch_monetization_types:'flatrate',sort_by:'popularity.desc',include_adult:'false','vote_count.gte':'25'});
+    const found = await tmdbJson('discover/movie?' + query);
+    const movies = await Promise.all(list(found.results).slice(0,12).filter(movie=>Number.isSafeInteger(movie.id)).map(async movie=>{
+      const details = await tmdbJson('movie/' + movie.id + '?language=pt-BR&append_to_response=watch%2Fproviders');
+      const title = clean(details.title,150);
+      const available = [...new Set(list(details['watch/providers']?.results?.BR?.flatrate)
+        .map(item=>streamingServiceName(item.provider_name)).filter(name=>names.includes(name)))];
+      if (!title || !imdb.test(details.imdb_id || '') || !available.length) return null;
+      const poster = /^\/[\w-]+\.(jpg|png|webp)$/.test(details.poster_path || '')
+        ? 'https://image.tmdb.org/t/p/w185' + details.poster_path : null;
+      return {id:Number(details.imdb_id.slice(2)),title,year:clean(details.release_date,4),poster,providers:available};
+    }));
+    return movies.filter(Boolean);
+  })();
+  cache(sharedMovieCache,key,pending,15*60000);
+  try { return await pending; }
+  catch (err) {
+    if (cached(sharedMovieCache,key) === pending) sharedMovieCache.delete(key);
+    throw err;
+  }
+}
+
 function museum(page,collection) {
   const works=collection==='cleveland' ? clevelandWorks : museumWorks;
   const end = page * 24;
@@ -153,6 +197,22 @@ async function postInvite({title,at,link,webhook}) {
   if (!target) throw new ServiceError(400,'Informe um webhook válido do Discord.');
   const content = '🎬 **' + title.replace(/[\\*_~\x60|<>[\]]/g,'') + '**\n<t:' + Math.floor(at/1000) + ':F>\n' + link;
   await request(target,post({content,allowed_mentions:{parse:[]}}),4096);
+}
+function discordScheduleSettings() {
+  const {DISCORD_BOT_TOKEN:token,DISCORD_GUILD_ID:guild}=process.env;
+  return token && /^[0-9]{17,22}$/.test(guild || '') ? {token,guild} : null;
+}
+
+async function createDiscordEvent({title,at,link}) {
+  const settings=discordScheduleSettings();
+  if (!settings) throw new ServiceError(503,'O bot de eventos do Discord ainda não foi configurado.');
+  const event=await json('https://discord.com/api/v10/guilds/'+settings.guild+'/scheduled-events',post({
+    name:title,privacy_level:2,entity_type:3,
+    entity_metadata:{location:link},description:'Entre na sessão pelo CineSofá: '+link,
+    scheduled_start_time:new Date(at).toISOString(),scheduled_end_time:new Date(at+3*3600000).toISOString()
+  },{Authorization:'Bot '+settings.token}),8192);
+  if (!/^[0-9]{17,22}$/.test(event.id || '')) throw new ServiceError(502,'O Discord não confirmou o evento.');
+  return 'https://discord.com/events/'+settings.guild+'/'+event.id;
 }
 const simklAgent = {'User-Agent':'cine-sofa/1.0'};
 const simklParams = () => new URLSearchParams({client_id:process.env.SIMKL_CLIENT_ID,'app-name':'cine-sofa','app-version':'1.0'});
@@ -229,4 +289,4 @@ function addonMeta(x) {
     description:clean(x?.description,600),year:clean(String(x?.releaseInfo || x?.year || ''),35)};
 }
 module.exports = {ServiceError,clean,configuration,imdb,providers,localizedDetails,museum,museumItem,findSubtitles,downloadSubtitle,toVtt,
-  postInvite,simklAuth,simklToken,simklList,simklProgress,simklWatched,revokeSimkl,addonUrl,addonPart,addonManifest,addonResource,addonMeta,request,https};
+  postInvite,createDiscordEvent,sharedMovies,simklAuth,simklToken,simklList,simklProgress,simklWatched,revokeSimkl,addonUrl,addonPart,addonManifest,addonResource,addonMeta,request,https};

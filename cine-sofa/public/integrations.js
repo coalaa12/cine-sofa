@@ -26,10 +26,21 @@ async function showWhere(movie, output) {
 
 function openIntegrationSubtitles(id = '') {
   modal('<h3>Legendas da sala</h3><div class="evbtns"><button type="button" id="integrationSubtitleFile" class="sec">Enviar arquivo SRT ou VTT</button></div>' +
+    '<div class="source-form"><label>Ajuste neste aparelho<input id="captionOffset" type="range" min="-30" max="30" step="0.25"></label>' +
+    '<output id="captionTiming" class="small" for="captionOffset" aria-live="polite"></output><button id="captionReset" class="sec" type="button">Restaurar sincronização</button></div>' +
     '<form id="integrationSubtitleSearch" class="source-form"><label>Código IMDb<input name="imdb" placeholder="tt0816692" value="' + esc(id) + '" required pattern="tt[0-9]{7,10}"></label>' +
     '<div class="evrow"><label>Temporada (série)<input name="season" type="number" min="0" max="999"></label><label>Episódio (série)<input name="episode" type="number" min="1" max="9999"></label></div>' +
     '<button>Buscar em português no OpenSubtitles</button>' + integrationStatus + '<div class="source-form" data-integration-results></div></form>');
   $('integrationSubtitleFile').onclick = ()=>{ closeModal(); $('srt').click(); };
+  const offset=$('captionOffset'), timing=$('captionTiming');
+  const updateTiming = () => {
+    offset.value=captionOffset;
+    timing.textContent=captionOffset ? (captionOffset>0?'Atrasada ':'Adiantada ') + Math.abs(captionOffset).toLocaleString('pt-BR') + ' s' : 'Sem ajuste';
+    offset.setAttribute('aria-valuetext',timing.textContent);
+  };
+  offset.oninput=()=>{setCaptionOffset(offset.valueAsNumber);updateTiming();};
+  $('captionReset').onclick=()=>{setCaptionOffset(0);updateTiming();};
+  updateTiming();
   const form=$('integrationSubtitleSearch'), status=form.querySelector('[role=status]'), results=form.querySelector('[data-integration-results]');
   form.onsubmit=async event=>{
     event.preventDefault();
@@ -90,6 +101,36 @@ function openDiscordInvite(event) {
       setIntegrationMessage(status,'Convite publicado no Discord.');
     } catch(e) { setIntegrationMessage(status,e.message); button.disabled=false; }
   };
+}
+function openDiscordEvent(event) {
+  modal('<h3>Evento no Discord</h3><p>' + esc(event.title) + ' · ' + esc(evWhen(event.at)) + '</p>' +
+    (event.canScheduleDiscord ? '<button type="button" id="discordPublish">Criar no servidor do Discord</button>' : '') +
+    '<form id="discordEventForm" class="source-form"><p class="small">Ao criar o evento no Discord, escolha “Em outro lugar” e cole o convite no campo de local.</p>' +
+    '<button type="button" id="discordCopyLocation" class="sec">Copiar convite do CineSofá</button>' +
+    '<label>Link do evento no Discord<input type="url" name="url" required maxlength="150" placeholder="https://discord.com/events/…"></label>' +
+    '<button type="submit">Vincular evento</button></form>' + integrationStatus +
+    '<button id="discordEventBack" class="sec" type="button">Voltar à sessão</button>');
+  const form=$('discordEventForm'), status=$('modal').querySelector('[data-integration-status]');
+  const submit=form.querySelector('[type=submit]'), publish=$('discordPublish');
+  $('discordCopyLocation').onclick=()=>navigator.clipboard.writeText(evLink(event.id)).then(()=>toast('Convite copiado.'),()=>toast(evLink(event.id)));
+  $('discordEventBack').onclick=()=>openEvent(event);
+  const save=async body=>{
+    submit.disabled=true;
+    if (publish) publish.disabled=true;
+    status.textContent='Salvando evento…';
+    try {
+      const {url}=await api('POST','/api/events/' + event.id + '/discord-event',{tok:EVTOK,...body});
+      event.discordEvent=url;
+      event.canLinkDiscord=event.canScheduleDiscord=false;
+      if (form.isConnected) openEvent(event);
+    } catch(error) {
+      setIntegrationMessage(status,error.message);
+      submit.disabled=false;
+      if (publish) publish.disabled=false;
+    }
+  };
+  form.onsubmit=e=>{e.preventDefault();save({url:form.elements.url.value.trim()});};
+  if (publish) publish.onclick=()=>save({});
 }
 function openIntegrationHub(message='') {
   modal('<h3>Integrações</h3><div class="source-form"><button id="intSimkl" class="sec" type="button">Simkl</button>' +

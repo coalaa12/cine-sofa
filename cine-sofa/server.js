@@ -432,6 +432,12 @@ const pub = r => ({ host: r.host, mods: r.mods ? [...r.mods] : [], locked: r.loc
 const pl = r => r.poll.map(o => ({ id: o.id, mid:o.mid||null, title: o.title, by: o.by, n: o.voters.length, voters: o.voters, year: o.year || '', poster: o.poster || null }));
 const qv = r => ({ ...r.quick, cinema:r.cinema?.quick===r.quick, teams:r.teamScore, counts: r.quick.opts.map((_, i) => Object.values(r.quick.votes).filter(v => v === i).length), score: r.score });
 const readyView = (r, room) => users(room).filter(u => r.readyUsers?.has(u.id)).map(u => u.id);
+function roomStreaming(code) {
+  const members = users(code);
+  const preferences = members.map(({id})=>io.sockets.sockets.get(id)?.pollProviders).filter(Array.isArray);
+  const common = preferences[0]?.filter(name=>preferences.every(items=>items.includes(name))) || [];
+  return {common,count:preferences.length,total:members.length};
+}
 const can = s => { const r = rooms[s.room]; return r && (!r.locked || isMod(r, s.id)); };
 
 /* ---------- Jam: fila de musicas da sala, tocando em sincronia (YouTube) ---------- */
@@ -893,7 +899,7 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
     return {id,title:txt(m.Title,150),year:/^\d{4}/.test(m.Year||'')?String(m.Year).slice(0,4):'',poster:p?p[1]:knownMoviePosters.get(id)||null};
   };
   /* ---------- sessoes marcadas: evento com link, contagem e confirmacao de presenca ---------- */
-  const evOut = (e, tok) => ({ id: e.id, title: e.title, room: e.room, at: e.at, by: e.by, canDiscord:!!(tok && tok===e.creator && !e.discordSent), going: Object.values(e.rsvp).filter(r => r.y).map(r => r.n), me: !!(tok && e.rsvp[tok] && e.rsvp[tok].y) });
+  const evOut = (e, tok, user) => ({ id: e.id, title: e.title, room: e.room, at: e.at, by: e.by, canDiscord:!!(tok && tok===e.creator && !e.discordSent), canLinkDiscord:!!(tok && tok===e.creator && !e.discordEvent && e.at>Date.now()), canScheduleDiscord:!!(tok && tok===e.creator && isAdmin(user) && !e.discordEvent && integrations.configuration().discordScheduled), discordEvent:e.discordEvent || null, going: Object.values(e.rsvp).filter(r => r.y).map(r => r.n), me: !!(tok && e.rsvp[tok] && e.rsvp[tok].y) });
   const evSave = e => { if (pool && dbOk) pool.query('INSERT INTO events(id, data, start_at) VALUES($1, $2::jsonb, to_timestamp($3 / 1000.0)) ON CONFLICT (id) DO UPDATE SET data = $2::jsonb', [e.id, JSON.stringify(e), e.at]).catch(() => {}); };
   const TOK = /^[a-z0-9]{12,40}$/i, EVID = /^[a-z0-9]{6,12}$/;
   if (pool) ready.then(async () => { if (!dbOk) return; try { const r = await pool.query("SELECT data FROM events WHERE start_at > now() - interval '1 day'"); for (const row of (r && r.rows) || []) if (row.data && EVID.test(row.data.id || '')) events.set(row.data.id, row.data); } catch (e) {} });
@@ -910,13 +916,13 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
     if (events.size >= 3000) return res.status(503).json({ error: 'Muitas sessões agora. Tente mais tarde.' });
     let id; do { id = crypto.randomBytes(5).toString('hex').slice(0, 8); } while (events.has(id));
     const e = { id, title, room, at: Math.round(at), by, creator:tok, rsvp: { [tok]: { n: by, y: true } } };
-    events.set(id, e); evSave(e); res.json({ event: evOut(e, tok) });
+    events.set(id, e); evSave(e); res.json({ event: evOut(e, tok, req.user) });
   });
   api.get('/events/:id', (req, res) => {
     if (!limitIp(req.ip, 'evget', 120, 60000)) return res.status(429).json({ error: 'Calma, tente em instantes.' });
     const e = EVID.test(req.params.id) && events.get(req.params.id);
     if (!e) return res.status(404).json({ error: 'Sessão não encontrada ou já passou.' });
-    res.json({ event: evOut(e, String(req.query.tok || '')) });
+    res.json({ event: evOut(e, String(req.query.tok || ''), req.user) });
   });
   const discordSending = new Set();
   api.post('/events/:id/discord', integrationRoutes.respond(async req=>{
@@ -935,6 +941,32 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
       return {ok:true};
     } finally { discordSending.delete(e.id); }
   }));
+  api.post('/events/:id/discord-event', integrationRoutes.respond(async req=>{
+    integrationRate(req,'discord-event',6);
+    const e=EVID.test(req.params.id) && events.get(req.params.id);
+    if (!e?.creator || e.creator!==req.body?.tok)
+      throw integrationRoutes.error(403,'Só quem criou a sessão pode vinculá-la ao Discord.');
+    if (e.discordEvent) return {url:e.discordEvent};
+    if (discordSending.has(e.id)) throw integrationRoutes.error(409,'Já existe uma publicação em andamento.');
+    if (e.at <= Date.now()) throw integrationRoutes.error(400,'Escolha uma sessão futura.');
+    if (req.body?.url !== undefined) {
+      const url=typeof req.body.url==='string' && req.body.url.trim();
+      if (!url || !/^https:\/\/discord\.com\/events\/\d{17,22}\/\d{17,22}\/?$/.test(url))
+        throw integrationRoutes.error(400,'Cole um link de evento do Discord.');
+      e.discordEvent=url;
+      evSave(e);
+      return {url};
+    }
+    if (!isAdmin(req.user)) throw integrationRoutes.error(403,'A publicação pelo bot exige uma conta de administrador.');
+    const base=integrations.https(process.env.RENDER_EXTERNAL_URL) || new URL('https://cine-sofa.onrender.com');
+    const link=new URL('/?evento='+e.id,base).href;
+    discordSending.add(e.id);
+    try {
+      e.discordEvent=await integrations.createDiscordEvent({title:e.title,at:e.at,link});
+      evSave(e);
+      return {url:e.discordEvent};
+    } finally { discordSending.delete(e.id); }
+  }));
   api.put('/events/:id/rsvp', (req, res) => {
     if (!limitIp(req.ip, 'evrsvp', 60, 60000)) return res.status(429).json({ error: 'Calma, tente em instantes.' });
     const e = EVID.test(req.params.id) && events.get(req.params.id), b = req.body || {}, tok = String(b.tok || ''), n = txt(b.name, 24);
@@ -943,7 +975,7 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
     if (b.yes && !n) return res.status(400).json({ error: 'Diga seu nome para confirmar.' });
     if (!e.rsvp[tok] && Object.keys(e.rsvp).length >= 60) return res.status(400).json({ error: 'A lista de presença está cheia.' });
     if (b.yes) e.rsvp[tok] = { n, y: true }; else delete e.rsvp[tok];
-    evSave(e); res.json({ event: evOut(e, tok) });
+    evSave(e); res.json({ event: evOut(e, tok, req.user) });
   });
 
   /* ---------- mural de capas da tela inicial (fica em cache; 1 consulta por filme, uma vez por dia) ---------- */
@@ -1564,10 +1596,22 @@ io.on('connection', s => {
       s.pollProviders = [...new Set(providers.slice(0,30).filter(name => typeof name === 'string' && name.length <= 60))];
       s.to(s.room).emit('poll-streaming-changed');
     }
-    const members = users(s.room);
-    const preferences = members.map(({id}) => io.sockets.sockets.get(id)?.pollProviders).filter(Array.isArray);
-    const common = preferences[0]?.filter(name => preferences.every(list => list.includes(name))) || [];
-    if (typeof ack === 'function') ack({common,count:preferences.length,total:members.length});
+    if (typeof ack === 'function') ack(roomStreaming(s.room));
+  });
+  s.on('poll-discover',async ack=>{
+    if (typeof ack !== 'function' || !rooms[s.room] || !limit(s,'poll-discover',6,60000)) return;
+    const code=s.room, r=rooms[code], coverage=roomStreaming(code);
+    if (coverage.count!==coverage.total) return ack({error:'Espere todos confirmarem seus serviços.'});
+    if (!coverage.common.length) return ack({error:'A sala não tem uma assinatura em comum.'});
+    try {
+      const movies=await integrations.sharedMovies(coverage.common);
+      const after=roomStreaming(code);
+      if (s.room!==code || rooms[code]!==r || after.count!==after.total ||
+          after.common.slice().sort().join('|')!==coverage.common.slice().sort().join('|'))
+        return ack({error:'As assinaturas em comum mudaram. Busque novamente.'});
+      r.sharedMovies=new Map(movies.map(movie=>[movie.id,movie]));
+      ack({movies});
+    } catch (err) { ack({error:err instanceof integrations.ServiceError ? err.message : 'Não consegui buscar sugestões agora.'}); }
   });
 
   s.on('lock', v => {
@@ -1664,8 +1708,8 @@ io.on('connection', s => {
     const dup = r.poll.find(x => x.mid === id);
     if (dup) { if (!dup.voters.includes(s.id)) dup.voters.push(s.id); io.to(s.room).emit('poll', pl(r)); return cb({ ok: true, dup: true }); }
     if (r.poll.length >= 12) return cb({ error: 'A lista já tem 12 filmes. Peça ao anfitrião para limpar.' });
-    let o=laVoice.titles.get(id);
-    if(omdbOn())try{const details=await catalogDetails(id);o=o?{...details,title:o.title}:details;}catch(_){}
+    let o=r.sharedMovies?.get(id) || laVoice.titles.get(id);
+    if(omdbOn()&&!r.sharedMovies?.has(id))try{const details=await catalogDetails(id);o=o?{...details,title:o.title}:details;}catch(_){}
     if(!o)return cb({error:'Não consegui consultar o título agora. Tente de novo ou adicione pelo nome.'});
     if (!o.title || o.id !== id) return cb({ error: 'Filme não encontrado.' });
     const rr = rooms[s.room]; if (rr !== r) return cb({error:'Você saiu da sala.'}); if(rr.poll.length >= 12)return cb({error:'A lista já tem 12 filmes.'}); const existing=rr.poll.find(x=>x.mid===id); if(existing){if(!existing.voters.includes(s.id))existing.voters.push(s.id);io.to(s.room).emit('poll',pl(rr));return cb({ok:true,dup:true});}
