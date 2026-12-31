@@ -24,6 +24,8 @@ test('the room shares a puzzle with current and late participants', async ({brow
       tiles => tiles.map(tile => Number(tile.getAttribute('aria-label')?.split(' ')[1]))
     );
 
+    await expect(host.locator('#puzzleChoices input[type="radio"]')).toHaveCount(4);
+    await host.getByRole('radio', {name: 'Drive-in retrô'}).check();
     await host.getByRole('button', {name: 'Começar partida'}).click();
     await expect(guest.locator('#puzzleBoard')).toBeVisible();
     const order = await tileOrder(guest);
@@ -31,6 +33,11 @@ test('the room shares a puzzle with current and late participants', async ({brow
 
     const lateGuest = await join('Carol');
     await expect.poll(() => tileOrder(lateGuest)).toEqual(order);
+    for (const page of [host, guest, lateGuest]) {
+      await expect(page.getByRole('group', {name: 'Tabuleiro do quebra-cabeça: Drive-in retrô'})).toBeVisible();
+      await expect(page.locator('#puzzleBoard button').first()).toHaveCSS('background-image', /retro\.webp/);
+      await expect(page.locator('#puzzleChoices')).toBeHidden();
+    }
     for (let position = 0; position < order.length; position++) {
       if (order[position] === position + 1) continue;
       const other = order.indexOf(position + 1);
@@ -43,8 +50,12 @@ test('the room shares a puzzle with current and late participants', async ({brow
     for (const page of [host, guest, lateGuest]) {
       await expect(page.getByRole('status').filter({hasText: 'Vocês montaram o quebra-cabeça'})).toBeVisible();
     }
-    await lateGuest.getByRole('button', {name: 'Nova partida'}).click();
-    await expect(guest.locator('#puzzleStatus')).toContainText('de 9 peças no lugar');
+    await guest.getByRole('radio', {name: 'Noir'}).check();
+    await guest.getByRole('button', {name: 'Nova partida'}).click();
+    for (const page of [host, guest, lateGuest]) {
+      await expect(page.getByRole('group', {name: 'Tabuleiro do quebra-cabeça: Noir'})).toBeVisible();
+      await expect(page.locator('#puzzleStatus')).toContainText('de 9 peças no lugar');
+    }
   } finally {
     await Promise.all(pages.map(page => page.close()));
     server.closeAllConnections();

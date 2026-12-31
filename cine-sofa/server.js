@@ -1710,17 +1710,18 @@ io.on('connection', s => {
     const r=rooms[s.room]; if(!r||!can(s)||!limit(s,'go321',2,10000))return;
     startRoomCount(r,s.room,s.id);
   });
-  s.on('puzzle-start', revision => {
+  s.on('puzzle-start', choice => {
     const r = rooms[s.room];
+    const {revision, cover} = choice ?? {};
     if (!r || (r.puzzle?.revision ?? 0) !== revision || (r.puzzle && !r.puzzle.solved) ||
-        !limit(s, 'puzzle-start', 4, 10000)) return;
+        !clubCovers.has(cover) || !limit(s, 'puzzle-start', 4, 10000)) return;
     const tiles = Array.from({length: 9}, (_, index) => index);
     for (let index = tiles.length - 1; index > 0; index--) {
       const other = crypto.randomInt(index + 1);
       [tiles[index], tiles[other]] = [tiles[other], tiles[index]];
     }
     if (tiles.every((tile, index) => tile === index)) [tiles[0], tiles[1]] = [tiles[1], tiles[0]];
-    r.puzzle = {tiles, revision: revision + 1, moves: 0, solved: false};
+    r.puzzle = {cover, tiles, revision: revision + 1, moves: 0, solved: false};
     io.to(s.room).emit('puzzle', r.puzzle);
   });
   s.on('puzzle-swap', move => {

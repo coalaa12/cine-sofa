@@ -194,7 +194,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;padding:.6em
 #bingo .c{background:var(--bg);border:1px solid var(--line);color:var(--ink);font-size:.8rem;padding:.5em;min-height:3.4em;font-weight:400}
 #bingo .c.on{background:var(--lamp);color:#fff}
 .puzzle-board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-block:12px}
-.puzzle-board .puzzle-tile{aspect-ratio:16/9;min-height:0;padding:0;border:2px solid transparent;border-radius:5px;background-image:url('/club-covers/cosmos.webp');background-size:300% 300%;background-color:#242239;box-shadow:none}
+.puzzle-board .puzzle-tile{aspect-ratio:16/9;min-height:0;padding:0;border:2px solid transparent;border-radius:5px;background-image:var(--puzzle-image);background-size:300% 300%;background-color:#242239;box-shadow:none}
 .puzzle-board .puzzle-tile[aria-pressed="true"]{border-color:var(--lamp);outline:1px solid var(--lamp)}
 .puzzle-board .puzzle-tile:focus-visible{outline-offset:2px}
 .puzzle-board .puzzle-tile:disabled{opacity:1;cursor:default}
@@ -3333,8 +3333,10 @@ sock.on('disconnect', () => {
   renderRoomPuzzle?.();
 });
 $('bPuzzle').onclick = () => {
-  modal('<h3>Quebra-cabeça</h3><p class="small">Escolha duas peças para trocar de lugar. Todos na sala podem jogar.</p><p id="puzzleStatus" role="status"></p><div id="puzzleBoard" class="puzzle-board hide" role="group" aria-label="Tabuleiro do quebra-cabeça"></div><details><summary>Ver imagem de referência</summary><img class="puzzle-preview" src="/club-covers/cosmos.webp" width="640" height="360" alt="Ilustração com tema espacial"></details><button id="puzzleStart" type="button">Começar partida</button>');
+  modal('<h3>Quebra-cabeça</h3><p class="small">Escolha duas peças para trocar de lugar. Todos na sala podem jogar.</p><p id="puzzleStatus" role="status"></p><div id="puzzleBoard" class="puzzle-board hide" role="group" aria-label="Tabuleiro do quebra-cabeça"></div><details id="puzzleReference" class="hide"><summary>Ver imagem de referência</summary><img class="puzzle-preview" width="640" height="360" alt=""></details><div id="puzzleChoices">' + coverChoices(roomPuzzle?.cover ?? 'cosmos', 'Imagem da próxima partida') + '</div><button id="puzzleStart" type="button">Começar partida</button>');
   const board = $('puzzleBoard'), status = $('puzzleStatus'), start = $('puzzleStart');
+  const choices = $('puzzleChoices'), reference = $('puzzleReference');
+  const preview = reference.querySelector('img');
   let selected = null;
   const tiles = Array.from({length: 9}, (_, position) => {
     const tile = document.createElement('button');
@@ -3354,19 +3356,30 @@ $('bPuzzle').onclick = () => {
     return tile;
   });
   start.onclick = () => {
-    if (roomReady) sock.emit('puzzle-start', roomPuzzle?.revision ?? 0);
+    const cover = choices.querySelector('input:checked')?.value;
+    if (roomReady && cover) sock.emit('puzzle-start', {revision: roomPuzzle?.revision ?? 0, cover});
   };
   renderRoomPuzzle = () => {
     if (!board.isConnected) return;
     selected = null;
     const state = roomPuzzle;
     const focus = document.activeElement;
+    const playing = !!state && !state.solved;
     board.classList.toggle('hide', !state);
-    start.classList.toggle('hide', !!state && !state.solved);
+    reference.classList.toggle('hide', !state);
+    choices.classList.toggle('hide', playing);
+    start.classList.toggle('hide', playing);
     start.disabled = !roomReady;
     start.textContent = state?.solved ? 'Nova partida' : 'Começar partida';
     status.textContent = !roomReady ? 'Aguardando conexão com a sala.' : '';
     if (!state) return;
+    const [cover, title] = CLUB_COVERS.find(([key]) => key === state.cover) ?? CLUB_COVERS[3];
+    const image = '/club-covers/' + cover + '.webp';
+    board.style.setProperty('--puzzle-image', 'url("' + image + '")');
+    board.setAttribute('aria-label', 'Tabuleiro do quebra-cabeça: ' + title);
+    reference.querySelector('summary').textContent = 'Ver imagem de referência: ' + title;
+    preview.src = image;
+    preview.alt = title;
     const correct = state.tiles.filter((piece, index) => piece === index).length;
     status.textContent = state.solved ? 'Vocês montaram o quebra-cabeça! Trocas feitas: ' + state.moves + '.' : correct + ' de 9 peças no lugar.';
     tiles.forEach((tile, position) => {
@@ -3376,7 +3389,7 @@ $('bPuzzle').onclick = () => {
       tile.setAttribute('aria-pressed', 'false');
       tile.disabled = state.solved;
     });
-    if (focus === start && !state.solved) tiles[0].focus();
+    if ((focus === start || choices.contains(focus)) && playing) tiles[0].focus();
     if (board.contains(focus) && state.solved) start.focus();
   };
   renderRoomPuzzle();
