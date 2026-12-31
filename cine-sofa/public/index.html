@@ -197,11 +197,20 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;padding:.6em
 .puzzle-settings{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr));gap:8px 12px;margin-block:12px}
 .puzzle-settings select{display:block;width:100%;margin-top:4px}
 #puzzleChoices .club-cover-options{grid-template-columns:repeat(auto-fill,minmax(min(105px,100%),1fr))}
-.puzzle-board{display:grid;grid-template-columns:repeat(var(--puzzle-size,3),minmax(0,1fr));gap:3px;margin-block:12px}
-.puzzle-board .puzzle-tile{aspect-ratio:16/9;min-height:0;padding:0;border:0;border-radius:4px;background-image:var(--puzzle-image);background-size:var(--puzzle-scale) var(--puzzle-scale);background-color:#242239;box-shadow:none}
-.puzzle-board .puzzle-tile[aria-pressed="true"]{outline:3px solid var(--lamp);outline-offset:-3px}
-.puzzle-board .puzzle-tile:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
-.puzzle-board .puzzle-tile:disabled{opacity:1;cursor:default}
+.puzzle-board{display:grid;grid-template-columns:repeat(var(--puzzle-size),minmax(0,1fr));grid-template-rows:repeat(var(--puzzle-size),minmax(0,1fr));width:min(100%,calc(42vh * var(--puzzle-ratio,1.7778)));aspect-ratio:var(--puzzle-ratio,1.7778);margin:8px auto 12px;background:#151420;border:1px solid var(--line);border-radius:4px;isolation:isolate}
+.puzzle-board .puzzle-slot,.puzzle-tray .puzzle-piece{position:relative;min-height:0;min-width:0;padding:0;border:0;box-shadow:none;margin:0;background:none}
+.puzzle-board .puzzle-slot{border-radius:0;border:1px dashed var(--line)}
+.puzzle-board .puzzle-slot:hover:not(:disabled),.puzzle-board .puzzle-slot:focus-visible{background:var(--card);z-index:2}
+.puzzle-board .puzzle-slot[data-placed]{opacity:1;border-color:transparent;z-index:1;cursor:default}
+.puzzle-slot svg,.puzzle-piece svg{width:100%;height:100%;display:block;overflow:visible;pointer-events:none}
+.puzzle-slot svg{position:absolute;inset:-1px;width:calc(100% + 2px);height:calc(100% + 2px)}
+.puzzle-tray-controls{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-block:8px 4px}
+.puzzle-tray-controls button{font-size:.83rem;margin:0}
+.puzzle-tray{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,auto);grid-auto-columns:clamp(64px,12vw,96px);gap:4px;overflow-x:auto;overscroll-behavior-inline:contain;padding:4px;margin-bottom:12px;min-height:60px}
+.puzzle-tray .puzzle-piece{aspect-ratio:var(--puzzle-ratio,1.7778);cursor:grab;touch-action:none}
+.puzzle-piece[aria-pressed="true"],.puzzle-piece:focus-visible{outline:2px solid var(--lamp);outline-offset:-2px}
+.puzzle-piece.is-dragging{opacity:.35}
+.puzzle-drag-ghost{position:fixed;z-index:11000;pointer-events:none;opacity:.92;filter:drop-shadow(0 3px 5px #000b);overflow:visible}
 .puzzle-preview{width:100%;height:auto;max-width:240px;border-radius:6px;margin-block:8px}
 .cine aside,.cine .top{display:none}.cine #room{grid-template-columns:1fr}.cine .stage{max-height:82vh;margin:auto}
 @media (pointer:coarse){button,select,input{min-height:44px}#tabs button{padding:.7em 1.1em}#reacts button{padding:.4em .8em}.x{min-height:38px;min-width:38px}}
@@ -1215,7 +1224,8 @@ input[type=date],input[type=time]{color-scheme:dark}
 <script src="/livekit-share.js?v=1"></script>
 <script src="/share-recovery.js?v=1"></script>
 <script src="/voice-speech.js?v=1"></script>
-<script src="/puzzle-catalog.js?v=1"></script>
+<script src="/puzzle-catalog.js?v=2"></script>
+<script src="/puzzle-pieces.js?v=1"></script>
 <script>
 const $ = id => document.getElementById(id);
 const sock = io();
@@ -3328,7 +3338,7 @@ $('bQuick').onclick = () => newQuick(false);
 $('bBet').onclick = () => newQuick(true);
 
 let roomPuzzle = null;
-let renderRoomPuzzle;
+let renderRoomPuzzle, cancelRoomPuzzleDrag;
 sock.on('puzzle', state => {
   roomPuzzle = state;
   renderRoomPuzzle?.();
@@ -3339,10 +3349,23 @@ sock.on('disconnect', () => {
 });
 $('bPuzzle').onclick = () => {
   const {groups, sizes, images} = CinePuzzles;
-  modal(`<h3>Quebra-cabeça</h3><p class="small">Escolha duas peças para trocar de lugar. Todos na sala podem jogar.</p>
+  modal(`<h3>Quebra-cabeça</h3><p class="small">Arraste uma peça até o encaixe. Você também pode selecionar a peça e tocar no tabuleiro.</p>
     <p id="puzzleStatus" role="status"></p>
-    <div id="puzzleBoard" class="puzzle-board hide" role="group"></div>
-    <details id="puzzleReference" class="hide"><summary></summary><img class="puzzle-preview" width="640" height="360" alt=""></details>
+    <div id="puzzlePlay" class="hide">
+      <div id="puzzleBoard" class="puzzle-board" role="group"></div>
+      <div id="puzzleTrayArea">
+        <div class="puzzle-tray-controls">
+          <strong>Peças soltas</strong>
+          <div>
+            <button id="puzzleTrayPrev" class="sec" type="button" aria-label="Peças anteriores">←</button>
+            <button id="puzzleTrayNext" class="sec" type="button" aria-label="Mais peças">→</button>
+          </div>
+        </div>
+        <div id="puzzleTray" class="puzzle-tray" role="group" aria-label="Peças soltas"></div>
+        <p id="puzzleFeedback" class="small" aria-live="polite"></p>
+      </div>
+    </div>
+    <details id="puzzleReference" class="hide"><summary></summary><img class="puzzle-preview" width="640" height="360" alt=""><p class="small hide"><a target="_blank" rel="noopener noreferrer"></a></p></details>
     <div id="puzzleChoices">
       <div class="puzzle-settings">
         <label>Categoria <select id="puzzleCategory">${groups.map((group, index) => `<option value="${index}">${group.name} (${group.images.length})</option>`).join('')}</select></label>
@@ -3355,6 +3378,7 @@ $('bPuzzle').onclick = () => {
   const choices = $('puzzleChoices'), reference = $('puzzleReference');
   const category = $('puzzleCategory'), sizeSelect = $('puzzleSize'), options = $('puzzleImages');
   const preview = reference.querySelector('img');
+  const credit = reference.querySelector('a');
   const initialCover = roomPuzzle?.cover ?? 'cosmos';
   category.value = String(Math.max(0, groups.findIndex(group => group.images.some(image => image.id === initialCover))));
   sizeSelect.value = String(roomPuzzle?.size ?? 3);
@@ -3368,24 +3392,81 @@ $('bPuzzle').onclick = () => {
   }
   category.onchange = () => showImages();
   showImages(initialCover);
-  let selected = null;
-  let tiles = [];
-  const createTile = (_, position) => {
-    const tile = document.createElement('button');
-    tile.type = 'button';
-    tile.className = 'puzzle-tile';
-    tile.onclick = () => {
-      if (!roomReady || !roomPuzzle || roomPuzzle.solved) return;
-      if (selected !== null && selected !== position) {
-        sock.emit('puzzle-swap', {first: selected, second: position, revision: roomPuzzle.revision});
-        selected = null;
-      } else {
-        selected = selected === position ? null : position;
-      }
-      tiles.forEach((button, index) => button.setAttribute('aria-pressed', String(index === selected)));
+  const play = $('puzzlePlay'), tray = $('puzzleTray'), trayArea = $('puzzleTrayArea');
+  const feedback = $('puzzleFeedback');
+  $('puzzleTrayPrev').onclick = () => tray.scrollBy({left: -tray.clientWidth, behavior: 'smooth'});
+  $('puzzleTrayNext').onclick = () => tray.scrollBy({left: tray.clientWidth, behavior: 'smooth'});
+  let selected = null, drag = null, round = null, slots = [];
+
+  function selectPiece(piece) {
+    selected = piece;
+    for (const button of tray.children) button.setAttribute('aria-pressed', String(Number(button.dataset.puzzlePiece) === selected));
+  }
+  function place(piece, slot) {
+    if (!roomReady || roomPuzzle?.round !== round || selected === null || roomPuzzle.placed[piece]) return;
+    if (piece !== slot) {
+      feedback.textContent = 'Essa peça não encaixa aqui.';
+      return;
+    }
+    feedback.textContent = '';
+    sock.emit('puzzle-place', {round, piece, slot});
+  }
+  function stopDrag() {
+    if (!drag) return;
+    drag.button.classList.remove('is-dragging');
+    drag.ghost?.remove();
+    drag = null;
+  }
+  cancelRoomPuzzleDrag = stopDrag;
+
+  function addTrayPiece(piece, size, url) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'puzzle-piece';
+    button.dataset.puzzlePiece = piece;
+    button.setAttribute('aria-label', 'Peça ' + (piece + 1));
+    button.setAttribute('aria-pressed', 'false');
+    button.append(CinePuzzlePieces.draw(piece, size, url, true));
+    let dragged = false;
+    button.onclick = () => {
+      if (dragged) return;
+      feedback.textContent = '';
+      selectPiece(selected === piece ? null : piece);
+      if (selected !== null) slots.find(slot => !slot.disabled)?.focus({preventScroll: true});
     };
-    return tile;
-  };
+    button.onpointerdown = event => {
+      if (!event.isPrimary || event.button !== 0 || drag) return;
+      drag = {button, id: event.pointerId, x: event.clientX, y: event.clientY, ghost: null};
+      button.setPointerCapture(event.pointerId);
+    };
+    button.onpointermove = event => {
+      if (drag?.id !== event.pointerId || drag.button !== button) return;
+      if (!drag.ghost) {
+        if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 6) return;
+        selectPiece(piece);
+        feedback.textContent = '';
+        drag.ghost = CinePuzzlePieces.draw(piece, size, url);
+        drag.ghost.classList.add('puzzle-drag-ghost');
+        drag.ghost.style.width = board.clientWidth / size + 'px';
+        drag.ghost.style.height = board.clientHeight / size + 'px';
+        $('modal').append(drag.ghost);
+        button.classList.add('is-dragging');
+      }
+      drag.ghost.style.left = event.clientX - board.clientWidth / size / 2 + 'px';
+      drag.ghost.style.top = event.clientY - board.clientHeight / size / 2 + 'px';
+    };
+    button.onpointerup = event => {
+      if (drag?.id !== event.pointerId || drag.button !== button) return;
+      dragged = !!drag.ghost;
+      stopDrag();
+      if (!dragged) return;
+      const target = document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-puzzle-slot]');
+      if (target && board.contains(target)) place(piece, Number(target.dataset.puzzleSlot));
+      setTimeout(() => { dragged = false; }, 0);
+    };
+    button.onlostpointercapture = () => { if (drag?.button === button) stopDrag(); };
+    return button;
+  }
   start.onclick = () => {
     const cover = options.querySelector('input:checked')?.value;
     const size = Number(sizeSelect.value);
@@ -3393,43 +3474,70 @@ $('bPuzzle').onclick = () => {
   };
   renderRoomPuzzle = () => {
     if (!board.isConnected) return;
-    selected = null;
     const state = roomPuzzle;
     const focus = document.activeElement;
     const playing = !!state && !state.solved;
-    board.classList.toggle('hide', !state);
+    play.classList.toggle('hide', !state);
+    trayArea.classList.toggle('hide', !playing);
     reference.classList.toggle('hide', !state);
     choices.classList.toggle('hide', playing);
     start.classList.toggle('hide', playing);
     start.disabled = !roomReady;
     start.textContent = state?.solved ? 'Nova partida' : 'Começar partida';
     status.textContent = !roomReady ? 'Aguardando conexão com a sala.' : '';
-    if (!state) return;
-    const size = state.size ?? 3;
-    const {title, url} = images.get(state.cover) ?? images.get('cosmos');
-    if (tiles.length !== state.tiles.length) {
-      tiles = Array.from({length: state.tiles.length}, createTile);
-      board.replaceChildren(...tiles);
+    if (!state) {
+      round = null;
+      stopDrag();
+      return;
     }
-    board.style.setProperty('--puzzle-size', size);
-    board.style.setProperty('--puzzle-scale', size * 100 + '%');
-    board.style.setProperty('--puzzle-image', 'url("' + url + '")');
+    const {size, tiles, placed} = state;
+    const {title, url, artist, source, ratio = 16 / 9} = images.get(state.cover) ?? images.get('cosmos');
+    if (round !== state.round) {
+      stopDrag();
+      round = state.round;
+      selected = null;
+      feedback.textContent = '';
+      play.style.setProperty('--puzzle-ratio', ratio);
+      board.style.setProperty('--puzzle-size', size);
+      slots = tiles.map((_, index) => {
+        const slot = document.createElement('button');
+        slot.type = 'button';
+        slot.className = 'puzzle-slot';
+        slot.dataset.puzzleSlot = index;
+        slot.setAttribute('aria-label', 'Encaixe ' + (index + 1));
+        slot.onclick = () => { if (selected !== null) place(selected, index); };
+        return slot;
+      });
+      board.replaceChildren(...slots);
+      tray.replaceChildren(...tiles.filter(piece => !placed[piece]).map(piece => addTrayPiece(piece, size, url)));
+      tray.scrollLeft = 0;
+      credit.parentElement.classList.toggle('hide', !source);
+      if (source) {
+        credit.href = source;
+        credit.textContent = artist + ' · The Met';
+      }
+    }
     board.setAttribute('aria-label', 'Tabuleiro do quebra-cabeça: ' + title);
     reference.querySelector('summary').textContent = 'Ver imagem de referência: ' + title;
     if (preview.getAttribute('src') !== url) preview.src = url;
     preview.alt = title;
-    const correct = state.tiles.filter((piece, index) => piece === index).length;
-    status.textContent = state.solved ? 'Vocês montaram o quebra-cabeça! Trocas feitas: ' + state.moves + '.' : correct + ' de ' + state.tiles.length + ' peças no lugar.';
-    tiles.forEach((tile, position) => {
-      const piece = state.tiles[position];
-      const step = 100 / (size - 1);
-      tile.style.backgroundPosition = (piece % size) * step + '% ' + Math.floor(piece / size) * step + '%';
-      tile.setAttribute('aria-label', 'Peça ' + (piece + 1) + ' na posição ' + (position + 1));
-      tile.setAttribute('aria-pressed', 'false');
-      tile.disabled = state.solved;
+    status.textContent = state.solved ? 'Vocês montaram o quebra-cabeça!' : state.count + ' de ' + tiles.length + ' peças encaixadas.';
+    const focusInGame = play.contains(focus);
+    slots.forEach((slot, piece) => {
+      if (!placed[piece] || slot.disabled) return;
+      slot.disabled = true;
+      slot.dataset.placed = '';
+      slot.setAttribute('aria-label', 'Peça ' + (piece + 1) + ' encaixada');
+      slot.append(CinePuzzlePieces.draw(piece, size, url));
+      const button = tray.querySelector('[data-puzzle-piece="' + piece + '"]');
+      if (drag?.button === button) stopDrag();
+      button?.remove();
     });
-    if ((focus === start || choices.contains(focus)) && playing) tiles[0].focus();
-    if (board.contains(focus) && state.solved) start.focus();
+    if (selected !== null && placed[selected]) selectPiece(null);
+    if (playing && (focus === start || choices.contains(focus) || (focusInGame && (!focus.isConnected || focus.disabled)))) {
+      tray.firstElementChild?.focus({preventScroll: true});
+    }
+    if (focusInGame && state.solved) start.focus();
   };
   renderRoomPuzzle();
 };
@@ -4081,6 +4189,7 @@ async function api(method, path, body) {
 const reconnect = () => { sock.disconnect(); sock.connect(); };
 let modalReturnFocus=null;
 const modal = h => {
+  cancelRoomPuzzleDrag?.();
   const m=$('modal');if(m.classList.contains('hide')) modalReturnFocus=document.activeElement;
   clearVeyraPrivateVideo();
   clearTimeout(closeModal.t);$('mbody').innerHTML=h;$('mbody').scrollTop=0;m.classList.remove('hide','out');
@@ -4091,6 +4200,7 @@ const modal = h => {
 };
 
 const closeModal = () => {
+  cancelRoomPuzzleDrag?.();
   const m = $('modal'); if (m.classList.contains('hide') || m.classList.contains('out')) return;
   clearVeyraPrivateVideo();
   m.classList.add('out'); closeModal.t = setTimeout(() => { m.classList.add('hide'); m.classList.remove('out');if(modalReturnFocus?.isConnected && modalReturnFocus.getClientRects().length)modalReturnFocus.focus({preventScroll:true});modalReturnFocus=null; }, 180);

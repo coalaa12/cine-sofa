@@ -38,13 +38,35 @@
         'Relógios e engrenagens', 'Festival de lanternas', 'Baleia nas nuvens', 'Jardim de borboletas',
         'Dirigível ao pôr do sol', 'Almoço colorido', 'Cidade de brinquedo', 'Raposa no outono'
       ])
+    },
+    {
+      name: 'Quadros famosos',
+      images: [
+        ['grande-onda', 'A Grande Onda de Kanagawa', 'Katsushika Hokusai', 45434, 600, 403],
+        ['girassois-van-gogh', 'Girassóis', 'Vincent van Gogh', 436524, 599, 423],
+        ['autorretrato-van-gogh', 'Autorretrato com chapéu de palha', 'Vincent van Gogh', 436532, 502, 625],
+        ['passeio-de-barco', 'Passeio de barco', 'Édouard Manet', 436947, 599, 457],
+        ['aula-de-danca', 'A aula de dança', 'Edgar Degas', 438817, 579, 624],
+        ['campos-de-trigo', 'Campos de trigo', 'Jacob van Ruisdael', 437549, 599, 464],
+        ['travessia-delaware', 'Washington cruzando o Delaware', 'Emanuel Leutze', 11417, 599, 351]
+      ].map(([id, title, artist, metId, width, height]) => ({
+        id, title, artist, url: '/puzzles/' + id + '.jpg', ratio: width / height,
+        source: 'https://www.metmuseum.org/art/collection/search/' + metId
+      }))
+    },
+    {
+      name: 'Desenhos',
+      images: illustrations('desenhos', [
+        'Panda-vermelho carteiro', 'Capivara feiticeira', 'Chá dos fantasmas', 'Ursinho cozinheiro',
+        'Pinguim de balão', 'Gato bibliotecário', 'Foguete de papelão', 'Dragão arco-íris'
+      ], 1)
     }
   ];
 
-  function illustrations(collection, titles) {
+  function illustrations(collection, titles, ratio = 16 / 9) {
     return titles.map((title, index) => {
       const id = collection + '-' + (index + 1);
-      return {id, title, url: '/puzzles/' + id + '.jpg'};
+      return {id, title, url: '/puzzles/' + id + '.jpg', ratio};
     });
   }
 

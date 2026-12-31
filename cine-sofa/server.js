@@ -1722,21 +1722,20 @@ io.on('connection', s => {
       const other = crypto.randomInt(index + 1);
       [tiles[index], tiles[other]] = [tiles[other], tiles[index]];
     }
-    if (tiles.every((tile, index) => tile === index)) [tiles[0], tiles[1]] = [tiles[1], tiles[0]];
-    r.puzzle = {cover, size, tiles, revision: revision + 1, moves: 0, solved: false};
+    const round = revision + 1;
+    r.puzzle = {cover, size, tiles, round, revision: round, placed: Array(tiles.length).fill(false), count: 0, solved: false};
     io.to(s.room).emit('puzzle', r.puzzle);
   });
-  s.on('puzzle-swap', move => {
+  s.on('puzzle-place', move => {
     const puzzle = rooms[s.room]?.puzzle;
-    if (!puzzle || puzzle.solved || move?.revision !== puzzle.revision ||
-        !limit(s, 'puzzle-swap', 20, 5000)) return;
-    const {first, second} = move;
-    if (!Number.isInteger(first) || !Number.isInteger(second) || first === second ||
-        puzzle.tiles[first] === undefined || puzzle.tiles[second] === undefined) return;
-    [puzzle.tiles[first], puzzle.tiles[second]] = [puzzle.tiles[second], puzzle.tiles[first]];
-    puzzle.moves++;
+    if (!puzzle || puzzle.solved || move?.round !== puzzle.round ||
+        !limit(s, 'puzzle-place', 20, 5000)) return;
+    const {piece, slot} = move;
+    if (!Number.isInteger(piece) || piece !== slot || puzzle.placed[piece] !== false) return;
+    puzzle.placed[piece] = true;
+    puzzle.count++;
     puzzle.revision++;
-    puzzle.solved = puzzle.tiles.every((tile, index) => tile === index);
+    puzzle.solved = puzzle.count === puzzle.tiles.length;
     io.to(s.room).emit('puzzle', puzzle);
   });
   s.on('quick-new', q => {
