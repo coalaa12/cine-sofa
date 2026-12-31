@@ -1401,6 +1401,7 @@ io.on('connection', s => {
     s.emit('joined', { id: s.id, state, users: users(room), host: r.host, mods: r.mods ? [...r.mods] : [], locked: r.locked, pw: !!r.pass, public: !!r.public, club:!!r.club, info:roomInfo(r.info), subs: r.subs ? { name: r.subs.name, key: r.subs.key } : null, jam: jamView(r, room), chat: r.chat, queue: ql(r), poll: r.poll, quick: r.quick ? qv(r) : null, voice: [...r.voice], sharer: r.sharer, shareTransport: r.livekitRoom ? 'livekit' : 'p2p', laVoice:voiceState(r) });
     io.to(room).emit('room-ready', readyView(r, room));
     if (r.breakState?.endsAt > Date.now()) s.emit('break', {...r.breakState, serverNow: Date.now()});
+    s.emit('puzzle', r.puzzle ?? null);
     s.to(room).emit('user-joined', { id: s.id, name: s.name, av: s.user ? AVATARS[+s.user.avatar] || AVATARS[0] : '', ph: photoUrl(s.user), acct: !!s.user });
     if (s.user && pool) pool.query('INSERT INTO history(user_id, room) VALUES($1, $2) RETURNING id', [s.user.id, room]).then(r => { s.hid = r.rows[0]?.id;if(s.hid&&!s.connected)return pool.query('UPDATE history SET left_at=now() WHERE id=$1',[s.hid]); }).catch(() => {});
   });
@@ -1708,6 +1709,32 @@ io.on('connection', s => {
   s.on('go321', () => {
     const r=rooms[s.room]; if(!r||!can(s)||!limit(s,'go321',2,10000))return;
     startRoomCount(r,s.room,s.id);
+  });
+  s.on('puzzle-start', revision => {
+    const r = rooms[s.room];
+    if (!r || (r.puzzle?.revision ?? 0) !== revision || (r.puzzle && !r.puzzle.solved) ||
+        !limit(s, 'puzzle-start', 4, 10000)) return;
+    const tiles = Array.from({length: 9}, (_, index) => index);
+    for (let index = tiles.length - 1; index > 0; index--) {
+      const other = crypto.randomInt(index + 1);
+      [tiles[index], tiles[other]] = [tiles[other], tiles[index]];
+    }
+    if (tiles.every((tile, index) => tile === index)) [tiles[0], tiles[1]] = [tiles[1], tiles[0]];
+    r.puzzle = {tiles, revision: revision + 1, moves: 0, solved: false};
+    io.to(s.room).emit('puzzle', r.puzzle);
+  });
+  s.on('puzzle-swap', move => {
+    const puzzle = rooms[s.room]?.puzzle;
+    if (!puzzle || puzzle.solved || move?.revision !== puzzle.revision ||
+        !limit(s, 'puzzle-swap', 20, 5000)) return;
+    const {first, second} = move;
+    if (!Number.isInteger(first) || !Number.isInteger(second) || first === second ||
+        puzzle.tiles[first] === undefined || puzzle.tiles[second] === undefined) return;
+    [puzzle.tiles[first], puzzle.tiles[second]] = [puzzle.tiles[second], puzzle.tiles[first]];
+    puzzle.moves++;
+    puzzle.revision++;
+    puzzle.solved = puzzle.tiles.every((tile, index) => tile === index);
+    io.to(s.room).emit('puzzle', puzzle);
   });
   s.on('quick-new', q => {
     const r = rooms[s.room]; if (!r || !q || !Array.isArray(q.opts)) return;

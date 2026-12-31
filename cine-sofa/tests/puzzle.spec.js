@@ -1,0 +1,53 @@
+const {test, expect} = require('@playwright/test');
+const build = require('../server');
+
+test('the room shares a puzzle with current and late participants', async ({browser}) => {
+  const server = build(null);
+  const pages = [];
+  try {
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    const base = 'http://127.0.0.1:' + server.address().port;
+    const join = async name => {
+      const page = await browser.newPage();
+      pages.push(page);
+      await page.route('**/*', route => route.request().url().startsWith(base + '/') ? route.continue() : route.abort());
+      await page.goto(base + '/?sala=puzzle-test');
+      await page.locator('#name').fill(name);
+      await page.locator('#enter').click();
+      await page.getByRole('button', {name: 'Diversão', exact: true}).click();
+      await page.getByRole('button', {name: 'Quebra-cabeça', exact: true}).click();
+      return page;
+    };
+    const host = await join('Alice');
+    const guest = await join('Bob');
+    const tileOrder = page => page.locator('#puzzleBoard button').evaluateAll(
+      tiles => tiles.map(tile => Number(tile.getAttribute('aria-label')?.split(' ')[1]))
+    );
+
+    await host.getByRole('button', {name: 'Começar partida'}).click();
+    await expect(guest.locator('#puzzleBoard')).toBeVisible();
+    const order = await tileOrder(guest);
+    expect(order.slice().sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+
+    const lateGuest = await join('Carol');
+    await expect.poll(() => tileOrder(lateGuest)).toEqual(order);
+    for (let position = 0; position < order.length; position++) {
+      if (order[position] === position + 1) continue;
+      const other = order.indexOf(position + 1);
+      const tiles = guest.locator('#puzzleBoard button');
+      await tiles.nth(position).click();
+      await tiles.nth(other).click();
+      [order[position], order[other]] = [order[other], order[position]];
+      for (const page of [host, guest, lateGuest]) await expect.poll(() => tileOrder(page)).toEqual(order);
+    }
+    for (const page of [host, guest, lateGuest]) {
+      await expect(page.getByRole('status').filter({hasText: 'Vocês montaram o quebra-cabeça'})).toBeVisible();
+    }
+    await lateGuest.getByRole('button', {name: 'Nova partida'}).click();
+    await expect(guest.locator('#puzzleStatus')).toContainText('de 9 peças no lugar');
+  } finally {
+    await Promise.all(pages.map(page => page.close()));
+    server.closeAllConnections();
+    server.close();
+  }
+});

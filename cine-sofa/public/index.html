@@ -193,6 +193,12 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;padding:.6em
 #bingo .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
 #bingo .c{background:var(--bg);border:1px solid var(--line);color:var(--ink);font-size:.8rem;padding:.5em;min-height:3.4em;font-weight:400}
 #bingo .c.on{background:var(--lamp);color:#fff}
+.puzzle-board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-block:12px}
+.puzzle-board .puzzle-tile{aspect-ratio:16/9;min-height:0;padding:0;border:2px solid transparent;border-radius:5px;background-image:url('/club-covers/cosmos.webp');background-size:300% 300%;background-color:#242239;box-shadow:none}
+.puzzle-board .puzzle-tile[aria-pressed="true"]{border-color:var(--lamp);outline:1px solid var(--lamp)}
+.puzzle-board .puzzle-tile:focus-visible{outline-offset:2px}
+.puzzle-board .puzzle-tile:disabled{opacity:1;cursor:default}
+.puzzle-preview{width:100%;height:auto;max-width:240px;border-radius:6px;margin-block:8px}
 .cine aside,.cine .top{display:none}.cine #room{grid-template-columns:1fr}.cine .stage{max-height:82vh;margin:auto}
 @media (pointer:coarse){button,select,input{min-height:44px}#tabs button{padding:.7em 1.1em}#reacts button{padding:.4em .8em}.x{min-height:38px;min-width:38px}}
 #mtabs{display:none;flex:none;gap:4px;border-bottom:1px solid var(--line)}
@@ -1138,6 +1144,7 @@ input[type=date],input[type=time]{color-scheme:dark}
       <div class="tr">
         <button id="bBet" class="sec hide">🎯 Palpite</button>
         <button id="bBingo" class="sec">🎲 Bingo de clichês</button>
+        <button id="bPuzzle" class="sec">Quebra-cabeça</button>
       </div>
     </div>
     <div class="tools hide" data-g="tela">
@@ -3314,6 +3321,66 @@ function newQuick(scored) {
 }
 $('bQuick').onclick = () => newQuick(false);
 $('bBet').onclick = () => newQuick(true);
+
+let roomPuzzle = null;
+let renderRoomPuzzle;
+sock.on('puzzle', state => {
+  roomPuzzle = state;
+  renderRoomPuzzle?.();
+});
+sock.on('disconnect', () => {
+  roomPuzzle = null;
+  renderRoomPuzzle?.();
+});
+$('bPuzzle').onclick = () => {
+  modal('<h3>Quebra-cabeça</h3><p class="small">Escolha duas peças para trocar de lugar. Todos na sala podem jogar.</p><p id="puzzleStatus" role="status"></p><div id="puzzleBoard" class="puzzle-board hide" role="group" aria-label="Tabuleiro do quebra-cabeça"></div><details><summary>Ver imagem de referência</summary><img class="puzzle-preview" src="/club-covers/cosmos.webp" width="640" height="360" alt="Ilustração com tema espacial"></details><button id="puzzleStart" type="button">Começar partida</button>');
+  const board = $('puzzleBoard'), status = $('puzzleStatus'), start = $('puzzleStart');
+  let selected = null;
+  const tiles = Array.from({length: 9}, (_, position) => {
+    const tile = document.createElement('button');
+    tile.type = 'button';
+    tile.className = 'puzzle-tile';
+    tile.onclick = () => {
+      if (!roomReady || !roomPuzzle || roomPuzzle.solved) return;
+      if (selected !== null && selected !== position) {
+        sock.emit('puzzle-swap', {first: selected, second: position, revision: roomPuzzle.revision});
+        selected = null;
+      } else {
+        selected = selected === position ? null : position;
+      }
+      tiles.forEach((button, index) => button.setAttribute('aria-pressed', String(index === selected)));
+    };
+    board.append(tile);
+    return tile;
+  });
+  start.onclick = () => {
+    if (roomReady) sock.emit('puzzle-start', roomPuzzle?.revision ?? 0);
+  };
+  renderRoomPuzzle = () => {
+    if (!board.isConnected) return;
+    selected = null;
+    const state = roomPuzzle;
+    const focus = document.activeElement;
+    board.classList.toggle('hide', !state);
+    start.classList.toggle('hide', !!state && !state.solved);
+    start.disabled = !roomReady;
+    start.textContent = state?.solved ? 'Nova partida' : 'Começar partida';
+    status.textContent = !roomReady ? 'Aguardando conexão com a sala.' : '';
+    if (!state) return;
+    const correct = state.tiles.filter((piece, index) => piece === index).length;
+    status.textContent = state.solved ? 'Vocês montaram o quebra-cabeça! Trocas feitas: ' + state.moves + '.' : correct + ' de 9 peças no lugar.';
+    tiles.forEach((tile, position) => {
+      const piece = state.tiles[position];
+      tile.style.backgroundPosition = (piece % 3) * 50 + '% ' + Math.floor(piece / 3) * 50 + '%';
+      tile.setAttribute('aria-label', 'Peça ' + (piece + 1) + ' na posição ' + (position + 1));
+      tile.setAttribute('aria-pressed', 'false');
+      tile.disabled = state.solved;
+    });
+    if (focus === start && !state.solved) tiles[0].focus();
+    if (board.contains(focus) && state.solved) start.focus();
+  };
+  renderRoomPuzzle();
+};
 
 const CLICHES = ['"Fica calmo!"', 'Explosão', 'Perseguição de carro', 'O carro não pega', 'Alguém some sem explicação', 'Plot twist', 'Luz piscando', 'Tiro que erra tudo', 'Beijo no final', 'Morte boba', 'Música dramática', '"Não vá lá!"', 'Vai ter sequência', 'Cena de hacker', 'Cachorro aparece', 'Cena na chuva', '"Temos que nos separar"', 'Narração em off', 'Flashback', 'Vilão explica o plano', 'Câmera lenta', 'Celular sem sinal', 'Todos falam inglês perfeito', 'Cena pós-créditos'];
 const LINES = [[0,1,2,3],[4,5,6,7],[8,9,10,11],[12,13,14,15],[0,4,8,12],[1,5,9,13],[2,6,10,14],[3,7,11,15],[0,5,10,15],[3,6,9,12]];
