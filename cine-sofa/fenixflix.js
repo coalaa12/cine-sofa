@@ -1,5 +1,19 @@
 const { direct } = require('./public/player-sources');
 
+class RateLimitError extends Error {
+  constructor(retryAt) {
+    super('O FenixFlix limitou as consultas temporariamente. Aguarde e tente novamente.');
+    this.retryAt = retryAt;
+  }
+}
+
+function rateLimitError(response) {
+  const retryAfter = response.headers.get('retry-after');
+  const now = Date.now();
+  const retryAt = /^\d+$/.test(retryAfter || '') ? now + Number(retryAfter) * 1000 : Date.parse(retryAfter);
+  return new RateLimitError(Number.isFinite(retryAt) && retryAt >= now ? retryAt : now + 60000);
+}
+
 function manifestUrl(value) {
   try {
     const url = new URL((value || '').trim().replace(/^stremio:\/\//i, 'https://'));
@@ -26,6 +40,7 @@ async function streams(manifest, type, id) {
     redirect: 'error',
     signal: AbortSignal.timeout(12000)
   });
+  if (response.status === 429) throw rateLimitError(response);
   if (!response.ok) throw new Error('FenixFlix indisponível');
   const data = await response.json();
   if (!Array.isArray(data?.streams)) throw new Error('Resposta inválida do FenixFlix');
@@ -42,7 +57,32 @@ async function streams(manifest, type, id) {
     });
     if (sources.size >= 24) break;
   }
+  if (!sources.size && data.streams.some(entry => entry?.externalUrl &&
+      /muitas requisições/i.test(sourceLabel(entry.name, 120)))) {
+    throw rateLimitError(response);
+  }
   return [...sources.values()];
 }
 
-module.exports = { manifestUrl, streamId, streams };
+function createStreamLookup(manifest) {
+  const pending = new Map();
+  let retryAt = 0;
+  return async (type, id) => {
+    if (Date.now() < retryAt) throw new RateLimitError(retryAt);
+
+    const key = type + '/' + id;
+    const existing = pending.get(key);
+    if (existing) return existing;
+
+    const lookup = streams(manifest, type, id)
+      .catch(error => {
+        if (error instanceof RateLimitError) retryAt = Math.max(retryAt, error.retryAt);
+        throw error;
+      })
+      .finally(() => pending.delete(key));
+    pending.set(key, lookup);
+    return lookup;
+  };
+}
+
+module.exports = { manifestUrl, streamId, createStreamLookup, RateLimitError };

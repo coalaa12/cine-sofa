@@ -8,9 +8,13 @@ test('FenixFlix finds movies, shares direct sources and looks up episodes', asyn
   const video = 'https://media.example.test/film.mp4';
   const manifest = origin + '/test-config/manifest.json';
   const upstream = [];
+  let providerLimited = false;
   global.fetch = (url, options) => {
     if (!String(url).startsWith(origin + '/')) return originalFetch(url, options);
     upstream.push(new URL(url).pathname);
+    if (providerLimited) return Promise.resolve(Response.json({ streams: [
+      { name: '⏳ Muitas Requisições', externalUrl: origin }
+    ] }, { headers: { 'Retry-After': '120' } }));
     return Promise.resolve(Response.json({ streams: [
       { url: video, name: 'Fonte de teste', description: '720p', behaviorHints: { notWebReady: true } },
       { url: video, name: 'Duplicada' },
@@ -57,6 +61,18 @@ test('FenixFlix finds movies, shares direct sources and looks up episodes', asyn
     await host.getByRole('button', { name: 'Buscar no FenixFlix' }).click();
     await expect(host.getByRole('button', { name: 'Fonte de teste 720p' })).toBeVisible();
     expect(upstream).toEqual(['/test-config/stream/movie/tt1160419.json', '/test-config/stream/series/tt0903747%3A2%3A3.json']);
+
+    providerLimited = true;
+    await host.getByLabel('Título ou código IMDb').fill('tt0816692');
+    await host.locator('#fenixForm select[name="type"]').selectOption('movie');
+    const limited = host.waitForResponse(response => response.url().endsWith('/api/fenixflix/streams/movie/tt0816692'));
+    await host.getByRole('button', { name: 'Buscar no FenixFlix' }).click();
+    const response = await limited;
+    expect(response.status()).toBe(429);
+    expect(Number(response.headers()['retry-after'])).toBeGreaterThan(115);
+    await expect(host.locator('#fenixError')).toContainText('O FenixFlix limitou as consultas temporariamente.');
+    expect((await request.get(base + '/api/fenixflix/streams/movie/tt1160419')).status()).toBe(429);
+    expect(upstream).toHaveLength(3);
   } finally {
     await Promise.all([host?.close(), guest?.close()]);
     server?.closeAllConnections();

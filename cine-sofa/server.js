@@ -91,6 +91,7 @@ async function ytTitle(id) { // so consulta o endereco fixo do YouTube, com o co
 function build(pool) {
   const livekit = createLiveKitShare();
   const fenixManifest = fenixflix.manifestUrl(process.env.FENIXFLIX_MANIFEST_URL);
+  const lookupFenixStreams = fenixManifest && fenixflix.createStreamLookup(fenixManifest);
 
 const app = express();
 const measurements=quality();
@@ -555,8 +556,14 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
     if (!limitIp(req.ip,'fenixflix-streams',20,60000)) return res.status(429).json({error:'Muitas consultas. Tente novamente em instantes.'});
     const {type,id} = req.params;
     if (!fenixflix.streamId(type,id)) return res.status(400).json({error:'Informe um código IMDb e, para séries, a temporada e o episódio.'});
-    try { res.json({streams:await fenixflix.streams(fenixManifest,type,id)}); }
-    catch (_) { res.status(502).json({error:'FenixFlix indisponível. Tente novamente em instantes.'}); }
+    try { res.json({streams:await lookupFenixStreams(type,id)}); }
+    catch (error) {
+      if (error instanceof fenixflix.RateLimitError) {
+        const seconds = Math.max(0, Math.ceil((error.retryAt - Date.now()) / 1000));
+        return res.set('Retry-After', String(seconds)).status(429).json({error:error.message});
+      }
+      res.status(502).json({error:'FenixFlix indisponível. Tente novamente em instantes.'});
+    }
   }));
   api.get('/movies/discover', wrap(async (req,res) => {
     if (!limitIp(req.ip,'discover',20,60000)) return res.status(429).json({error:'Espere um pouco para atualizar.'});
