@@ -166,6 +166,7 @@ aside{background:var(--panel);border-radius:16px;display:flex;flex-direction:col
 .mbox{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;width:min(520px,100%);max-height:90vh;overflow:auto}
 #mclose{position:absolute;top:10px;right:10px}
 .mbox h3{margin:0 40px 12px 0}.mbox label{display:block;color:var(--mute);font-size:.85rem;margin-bottom:10px}.mbox label input,.mbox textarea{margin-top:4px}
+#veyraPrivateVideo{display:block;width:100%;max-height:60vh;aspect-ratio:16/9;background:#000;border-radius:12px}
 textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:.6em .8em;width:100%;resize:vertical}
 .err{color:#ff8a9b;min-height:1.2em;margin:.4em 0}.small{color:var(--mute);font-size:.8rem;display:block;margin:6px 0}
 .avs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.avs button{font-size:1.3rem;padding:.2em .4em}
@@ -2413,14 +2414,42 @@ async function lookupVeyra(manifest, type, id) {
     ? value.replace(/\s+/g, ' ').trim().slice(0, max) : '';
   const sources = new Map();
   for (const entry of data.streams) {
-    const video = CineSources.direct(entry?.url);
-    if (!video?.startsWith('https://') || entry.behaviorHints?.proxyHeaders || containsPrivatePart(video) || sources.has(video)) continue;
-    const media = new URL(video);
-    if (media.origin === manifest.origin || media.search) continue;
-    sources.set(video, { url:video, name:cleanLabel(entry.name, 120)||'Veyra', detail:cleanLabel(entry.description||entry.title, 220) });
+    const media = CineSources.url(entry?.url);
+    if (media?.protocol !== 'https:' || media.hash || /\.torrent$/i.test(media.pathname) ||
+        entry.behaviorHints?.proxyHeaders || sources.has(media.href)) continue;
+    const privatePlayback = media.origin === manifest.origin;
+    if (!privatePlayback && (media.search || containsPrivatePart(media.href) || !CineSources.direct(media.href))) continue;
+    sources.set(media.href, { url:media.href, privatePlayback, name:cleanLabel(entry.name, 120)||'Veyra', detail:cleanLabel(entry.description||entry.title, 220) });
     if (sources.size >= 24) break;
   }
   return {streams:[...sources.values()]};
+}
+
+function clearVeyraPrivateVideo() {
+  const video = $('veyraPrivateVideo');
+  if (!video) return;
+  video.pause();
+  video.removeAttribute('src');
+  video.load();
+}
+
+function playVeyraPrivateVideo(url, form, sourceButton) {
+  const panel = document.createElement('section');
+  panel.innerHTML = '<p class="small">Reprodução só nesta aba, sem sincronização com a sala.</p><video id="veyraPrivateVideo" controls playsinline disableRemotePlayback controlslist="nodownload noremoteplayback" aria-label="Player privado do Veyra"></video><p class="err" role="alert"></p><button type="button" class="sec">Voltar às fontes</button>';
+  const video = panel.querySelector('video');
+  const back = panel.querySelector('button');
+  video.onerror = () => { panel.querySelector('[role="alert"]').textContent = 'O navegador não conseguiu reproduzir esta fonte. Volte à lista e tente outra.'; };
+  back.onclick = () => {
+    clearVeyraPrivateVideo();
+    panel.remove();
+    form.classList.remove('hide');
+    sourceButton.focus();
+  };
+  form.classList.add('hide');
+  form.after(panel);
+  video.src = url;
+  video.play().catch(() => {});
+  back.focus();
 }
 
 function openAddonSearch(provider) {
@@ -2483,13 +2512,14 @@ function openAddonSearch(provider) {
       const {streams} = personal ? await lookupVeyra(veyraManifest, mediaType, id)
         : await api('GET', '/api/fenixflix/streams/' + mediaType + '/' + encodeURIComponent(id));
       if (!current()) return;
-      status.textContent = streams.length ? 'Escolha uma fonte para abrir no player da sala.' : 'Nenhuma fonte compatível com o player para este título.';
+      status.textContent = streams.length ? 'Escolha uma fonte.' : 'Nenhuma fonte compatível com o player para este título.';
       for (const stream of streams) {
         addResult(stream.name, button => {
           if (results.querySelector('button:disabled')) return;
           error.textContent = '';
+          if (stream.privatePlayback) { playVeyraPrivateVideo(stream.url, form, button); return; }
           submitRoomSource({kind:'url',url:stream.url}, false, error, button);
-        }, stream.detail);
+        }, stream.privatePlayback ? [stream.detail, 'Só nesta aba'].filter(Boolean).join(' · ') : stream.detail);
       }
     } catch (e) {
       if (current()) { status.textContent = ''; error.textContent = e.message; }
@@ -3926,6 +3956,7 @@ const reconnect = () => { sock.disconnect(); sock.connect(); };
 let modalReturnFocus=null;
 const modal = h => {
   const m=$('modal');if(m.classList.contains('hide')) modalReturnFocus=document.activeElement;
+  clearVeyraPrivateVideo();
   clearTimeout(closeModal.t);$('mbody').innerHTML=h;$('mbody').scrollTop=0;m.classList.remove('hide','out');
   const box=m.querySelector('.mbox'),title=$('mbody').querySelector('h2,h3');
   if(title){if(!title.id)title.id='csDialogTitle';box.setAttribute('aria-labelledby',title.id);box.removeAttribute('aria-label');}
@@ -3935,6 +3966,7 @@ const modal = h => {
 
 const closeModal = () => {
   const m = $('modal'); if (m.classList.contains('hide') || m.classList.contains('out')) return;
+  clearVeyraPrivateVideo();
   m.classList.add('out'); closeModal.t = setTimeout(() => { m.classList.add('hide'); m.classList.remove('out');if(modalReturnFocus?.isConnected && modalReturnFocus.getClientRects().length)modalReturnFocus.focus({preventScroll:true});modalReturnFocus=null; }, 180);
 };
 $('mclose').onclick = closeModal;

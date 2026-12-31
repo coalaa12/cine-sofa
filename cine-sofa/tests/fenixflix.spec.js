@@ -83,7 +83,7 @@ test('FenixFlix finds movies, shares direct sources and looks up episodes', asyn
   }
 });
 
-test('Veyra keeps personal settings in the browser and shares a compatible source', async ({ browser }) => {
+test('Veyra plays private sources in one tab and keeps public sources shareable', async ({ browser }) => {
   const server = build(null);
   let host, guest;
   try {
@@ -92,10 +92,15 @@ test('Veyra keeps personal settings in the browser and shares a compatible sourc
     const token = 'temporary-test-credential';
     const video = 'https://media.example.test/public-video.mp4';
     const address = 'https://veyra.shardweb.app/' + token + '/manifest.json';
+    const privateVideo = 'https://veyra.shardweb.app/movie/test?access=private-playback-token';
     host = await browser.newPage();
     guest = await browser.newPage();
     const roomRequests = [];
     for (const [page, name] of [[host, 'Alice'], [guest, 'Bob']]) {
+      page.on('websocket', socket => {
+        socket.on('framesent', ({payload}) => roomRequests.push(String(payload)));
+        socket.on('framereceived', ({payload}) => roomRequests.push(String(payload)));
+      });
       await page.route('**/*', route => {
         const req = route.request();
         if (!req.url().startsWith(base + '/')) return route.abort();
@@ -111,11 +116,26 @@ test('Veyra keeps personal settings in the browser and shares a compatible sourc
       expect(new URL(route.request().url()).pathname).toBe('/' + token + '/stream/movie/tt0816692.json');
       return route.fulfill({ headers:{'Access-Control-Allow-Origin':'*'}, json:{streams:[
         { url:video, name:'Vídeo de teste' },
-        { url:'https://veyra.shardweb.app/bytes', name:'Proxy privado' },
+        { url:privateVideo, name:'Fonte privada' },
         { url:'https://media.example.test/' + token + '/film.mp4', name:'Caminho privado' },
         { url:video + '?opaque=signed-value', name:'Endereço assinado' }
       ]} });
     });
+    // Four seconds of synthetic silence for exercising the browser's media controls.
+    const silence = Buffer.alloc(44 + 64000);
+    silence.write('RIFF', 0);
+    silence.writeUInt32LE(silence.length - 8, 4);
+    silence.write('WAVEfmt ', 8);
+    silence.writeUInt32LE(16, 16);
+    silence.writeUInt16LE(1, 20);
+    silence.writeUInt16LE(1, 22);
+    silence.writeUInt32LE(8000, 24);
+    silence.writeUInt32LE(16000, 28);
+    silence.writeUInt16LE(2, 32);
+    silence.writeUInt16LE(16, 34);
+    silence.write('data', 36);
+    silence.writeUInt32LE(silence.length - 44, 40);
+    await host.route(privateVideo, route => route.fulfill({contentType:'audio/wav', body:silence}));
     await host.getByRole('button', { name:'Veyra', exact:true }).click();
     const input = host.getByLabel('Endereço pessoal do Veyra');
     await input.fill('https://veyra.shardweb.app/manifest.json');
@@ -124,10 +144,26 @@ test('Veyra keeps personal settings in the browser and shares a compatible sourc
     await expect(host.locator('#fenixError')).toContainText('Use o endereço pessoal');
     await input.fill(address.replace('https://', 'stremio://'));
     await host.getByRole('button', { name:'Buscar no Veyra' }).click();
-    await expect(host.locator('#fenixResults button')).toHaveCount(1);
+    await expect(host.locator('#fenixResults button')).toHaveCount(2);
+    await host.getByRole('button', { name:'Fonte privada Só nesta aba' }).click();
+    const privatePlayer = host.getByLabel('Player privado do Veyra');
+    await expect(privatePlayer).toHaveAttribute('src', privateVideo);
+    await expect.poll(() => privatePlayer.evaluate(video => video.currentTime)).toBeGreaterThan(0.25);
+    await expect(guest.locator('#veyraPrivateVideo')).toHaveCount(0);
+    await expect(guest.locator('#v')).not.toHaveAttribute('src', privateVideo);
+    await host.getByRole('button', { name:'Voltar às fontes' }).click();
+    await expect(privatePlayer).toHaveCount(0);
+    await host.getByRole('button', { name:'Fonte privada Só nesta aba' }).click();
+    await host.getByRole('button', { name:'Fechar', exact:true }).click();
+    await expect(privatePlayer).not.toHaveAttribute('src', privateVideo);
+    await host.getByRole('button', { name:'Veyra', exact:true }).click();
+    await expect(input).toHaveValue(address);
+    await host.getByLabel('Título ou código IMDb').fill('tt0816692');
+    await host.getByRole('button', { name:'Buscar no Veyra' }).click();
     await host.getByRole('button', { name:'Vídeo de teste' }).click();
     for (const page of [host, guest]) await expect(page.locator('#v')).toHaveAttribute('src', video);
     expect(roomRequests.join(' ')).not.toContain(token);
+    expect(roomRequests.join(' ')).not.toContain('private-playback-token');
     await host.getByRole('button', { name:'Veyra', exact:true }).click();
     await expect(input).toHaveValue(address);
     await guest.getByRole('button', { name:'Veyra', exact:true }).click();
