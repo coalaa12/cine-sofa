@@ -69,6 +69,7 @@ const ql = r => r.queue.map(x => ({ qid: x.qid, kind: x.src.kind, type: x.src.ty
 function srcTitle(src) { // nome curto para fila e lista de salas
   if (!src) return '';
   if (src.kind === 'url') return titleFromUrl(src.url);
+  if (src.kind === 'veyra') return 'Veyra';
   if (src.kind === 'twitch') return 'Twitch: ' + (src.type === 'channel' ? 'canal ' : src.type === 'video' ? 'VOD ' : 'clipe ') + src.id;
   if (src.kind === 'kick') return 'Kick: ' + src.id;
   if (src.kind === 'vimeo') return 'Vimeo: '+src.id;
@@ -395,6 +396,12 @@ function cleanSrc(src, allowFile) {
   if (src.kind === 'vimeo') return playerSources.vimeoSrc(src);
   if (src.kind === 'jellyfin') return playerSources.jellyfin(src.url,JELLYFIN_BASE);
   if (src.kind === 'url') { const u=playerSources.direct(src.url); return u?{kind:'url',url:u}:null; }
+  if (allowFile && src.kind === 'veyra') {
+    const u = playerSources.url(src.url);
+    return u?.origin === 'https://veyra.shardweb.app' && !u.hash &&
+      !/(?:\/manifest\.json$|\/stream\/|\.torrent$)/i.test(u.pathname)
+      ? {kind:'veyra', url:u.href} : null;
+  }
   if (allowFile && src.kind === 'file') { const n = String(src.name || '').replace(/[\r\n]/g, ' ').slice(0, 120); return n ? { kind: 'file', name: n } : null; }
   return null;
 }
@@ -444,7 +451,7 @@ function jamNext(r) { // proxima musica da fila (ou silencio)
   function snapRoom(r) {
     const now = Date.now(), st = r.state, j = r.jam, c = j && j.cur;
     return {
-      state: st ? { ...st, time: st.playing ? st.time + (now - st.at) / 1000 : st.time, playing: false, at: now } : null,
+      state: st && st.src?.kind !== 'veyra' ? { ...st, time: st.playing ? st.time + (now - st.at) / 1000 : st.time, playing: false, at: now } : null,
       locked: !!r.locked, public: !!r.public, info:roomInfo(r.info), pass: r.pass ? r.pass.toString('hex') : null,
       chat: r.chat.filter(m => !m.im && !m.au).slice(-50), queue: r.queue, poll: r.poll, score: r.score, stats: r.stats,
       jam: j ? { q: j.q, cur: c ? { ...c, playing: false, pos: c.playing ? c.pos + (now - c.at) / 1000 : c.pos, at: now } : null } : null,
@@ -1545,7 +1552,8 @@ io.on('connection', s => {
     if (!can(s)) return ack({error:'Controles reservados ao anfitrião.'});
     src = cleanSrc(src, true); if (!src) return ack({error:'Fonte inválida ou não autorizada.'});
     const r = rooms[s.room];
-    r.state = { src, playing: false, time: 0, at: Date.now() }; r.stats.watched.push(src);
+    r.state = { src, playing: false, time: 0, at: Date.now() };
+    r.stats.watched.push(src.kind === 'veyra' ? {kind:'veyra'} : src);
     s.to(s.room).emit('source', src);ack({ok:true,src});
   });
   s.on('ctl', c => {

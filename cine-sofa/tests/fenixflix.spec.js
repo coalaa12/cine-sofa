@@ -83,7 +83,7 @@ test('FenixFlix finds movies, shares direct sources and looks up episodes', asyn
   }
 });
 
-test('Veyra plays private sources in one tab and keeps public sources shareable', async ({ browser }) => {
+test('Veyra shares a personal playback URL only after confirmation', async ({ browser }) => {
   const server = build(null);
   let host, guest;
   try {
@@ -168,6 +168,29 @@ test('Veyra plays private sources in one tab and keeps public sources shareable'
     await expect(input).toHaveValue(address);
     await guest.getByRole('button', { name:'Veyra', exact:true }).click();
     await expect(guest.getByLabel('Endereço pessoal do Veyra')).toHaveValue('');
+    await guest.getByRole('button', { name:'Fechar', exact:true }).click();
+
+    await host.getByLabel('Título ou código IMDb').fill('tt0816692');
+    await host.getByRole('button', { name:'Buscar no Veyra' }).click();
+    await host.getByRole('button', { name:'Fonte privada Só nesta aba' }).click();
+    await guest.route(privateVideo, route => route.fulfill({contentType:'audio/wav', body:silence}));
+    host.once('dialog', dialog => dialog.dismiss());
+    await host.getByRole('button', { name:'Abrir no player da sala' }).click();
+    await expect(guest.locator('#v')).toHaveAttribute('src', video);
+    expect(roomRequests.join(' ')).not.toContain('private-playback-token');
+
+    host.once('dialog', dialog => dialog.accept());
+    await host.getByRole('button', { name:'Abrir no player da sala' }).click();
+    const hostPlayer = host.locator('#v');
+    const guestPlayer = guest.locator('#v');
+    for (const player of [hostPlayer, guestPlayer]) await expect(player).toHaveAttribute('src', privateVideo);
+    await expect(privatePlayer).toBeHidden();
+    await expect(privatePlayer).not.toHaveAttribute('src', privateVideo);
+    await hostPlayer.evaluate(video => video.play());
+    await expect.poll(() => guestPlayer.evaluate(video => video.currentTime)).toBeGreaterThan(0.25);
+    await hostPlayer.evaluate(video => video.pause());
+    await expect.poll(() => guestPlayer.evaluate(video => video.paused)).toBe(true);
+    expect(roomRequests.join(' ')).not.toContain(token);
   } finally {
     await Promise.all([host?.close(), guest?.close()]);
     server.closeAllConnections();

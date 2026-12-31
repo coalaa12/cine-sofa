@@ -59,8 +59,9 @@ VEYRA
 Na sala, abra Assistir > Veyra. Entre no site oficial do Veyra com Discord,
 copie o endereco pessoal do add-on e cole no campo da sala. O navegador
 consulta o Veyra diretamente e mantem o endereco apenas na aba aberta.
-As fontes marcadas "So nesta aba" abrem num player privado. Para assistir
-em conjunto, escolha uma fonte HTTPS direta com permissao para compartilhar.
+As fontes marcadas "So nesta aba" abrem num player privado. Use "Abrir no
+player da sala" e confirme para compartilhar o link de reproducao com a sala.
+Esse link pode conter um token. Compartilhe apenas fontes autorizadas.
 
 TRANSMITIR ARQUIVO (so voce tem o filme)
 ----------------------------------------

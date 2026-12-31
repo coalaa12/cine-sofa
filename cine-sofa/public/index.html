@@ -2330,7 +2330,7 @@ function applySource(src, noOffer) {
     curSrc = src; note(''); showYt(src.id);
   } else if (src.kind === 'twitch' || src.kind === 'kick' || src.kind === 'vimeo' || src.kind === 'jellyfin') {
     curSrc = src; wantFile = false; if(src.kind==='vimeo'||src.kind==='jellyfin')pendingCtl=null; note(''); showExt(src);
-  } else if (src.kind === 'url') {
+  } else if (src.kind === 'url' || src.kind === 'veyra') {
     curSrc = src; note(''); setVideoSource(src.url); showPlayer();
   } else {
     resetMedia();curSrc = src; wantFile = true;
@@ -2435,10 +2435,17 @@ function clearVeyraPrivateVideo() {
 
 function playVeyraPrivateVideo(url, form, sourceButton) {
   const panel = document.createElement('section');
-  panel.innerHTML = '<p class="small">Reprodução só nesta aba, sem sincronização com a sala.</p><video id="veyraPrivateVideo" controls playsinline disableRemotePlayback controlslist="nodownload noremoteplayback" aria-label="Player privado do Veyra"></video><p class="err" role="alert"></p><button type="button" class="sec">Voltar às fontes</button>';
+  panel.innerHTML = '<p class="small">Reprodução só nesta aba, sem sincronização com a sala.</p><video id="veyraPrivateVideo" controls playsinline disableRemotePlayback controlslist="nodownload noremoteplayback" aria-label="Player privado do Veyra"></video><p class="err" role="alert"></p><button type="button" data-veyra-back class="sec">Voltar às fontes</button> <button type="button" data-veyra-share>Abrir no player da sala</button>';
   const video = panel.querySelector('video');
-  const back = panel.querySelector('button');
-  video.onerror = () => { panel.querySelector('[role="alert"]').textContent = 'O navegador não conseguiu reproduzir esta fonte. Volte à lista e tente outra.'; };
+  const back = panel.querySelector('[data-veyra-back]');
+  const share = panel.querySelector('[data-veyra-share]');
+  const error = panel.querySelector('[role="alert"]');
+  video.onerror = () => { error.textContent = 'O navegador não conseguiu reproduzir esta fonte. Volte à lista e tente outra.'; };
+  share.onclick = () => {
+    if (!roomReady || !confirm('O link de reprodução do Veyra pode conter um token. Quem estiver na sala ou entrar enquanto essa fonte estiver aberta poderá acessar esse link. Compartilhe apenas se tiver permissão. Abrir no player da sala?')) return;
+    error.textContent = '';
+    submitRoomSource({kind:'veyra', url}, false, error, share);
+  };
   back.onclick = () => {
     clearVeyraPrivateVideo();
     panel.remove();
@@ -2850,7 +2857,7 @@ $('srt').onchange = async e => {
 };
 
 /* ---------- Fila, votacao, sons, chat no video, app ---------- */
-const srcName = x => x.kind === 'yt' ? 'YouTube: ' + x.id : x.kind === 'twitch' ? 'Twitch: ' + x.id : x.kind === 'kick' ? 'Kick: ' + x.id : x.kind === 'file' ? x.name : (x.url || '').split('/').pop().slice(0, 40);
+const srcName = x => x.kind === 'yt' ? 'YouTube: ' + x.id : x.kind === 'twitch' ? 'Twitch: ' + x.id : x.kind === 'kick' ? 'Kick: ' + x.id : x.kind === 'file' ? x.name : x.kind === 'veyra' ? 'Veyra' : (x.url || '').split('/').pop().slice(0, 40);
 function renderQueue(q) {
   lastQ = q; const el = $('queue'); if (!q.length) return el.classList.add('hide');
   el.classList.remove('hide');
