@@ -30,6 +30,15 @@ function archiveEntry(data) {
   const title=text(data.title);
   return title&&l?{id,title,license:l.name,direct:l.direct,page:archivePage(id),credit:text(data.creator,100)}:null;
 }
+function commonsPublicUrl(value){
+  let u;try{u=new URL(value);}catch{return null;}
+  if(u.protocol!=='https:'||u.hostname!=='upload.wikimedia.org'||u.username||u.password||u.port||u.hash||
+    !/\.(webm|ogv|ogg|mp4)$/i.test(u.pathname)||[...u.searchParams.keys()].some(k=>!['utm_source','utm_campaign','utm_content'].includes(k)))return null;
+  // Commons adds public attribution/analytics parameters to imageinfo URLs.
+  // Only those known non-credential parameters may be removed.
+  u.search='';
+  return u.href.length<=500?u.href:null;
+}
 function commonsEntry(data) {
   const id=String(data?.pageid||'');
   if(!commonsId.test(id)||typeof data.title!=='string'||!data.title.startsWith('File:'))return null;
@@ -37,7 +46,7 @@ function commonsEntry(data) {
   if(!i||!(/^(video\/|application\/ogg$)/.test(i.mime||'')))return null;
   const l=license(m.LicenseUrl?.value,m.LicenseShortName?.value);
   if(!l)return null;
-  return {id,title:text(data.title.slice(5).replace(/\.(webm|ogv|ogg|mp4)$/i,''),150),license:l.name,direct:l.direct,
+  return {id,title:text(data.title.slice(5).replace(/\.(webm|ogv|ogg|mp4)$/i,''),150),license:l.name,direct:l.direct&&!!commonsPublicUrl(i.url),
     page:'https://commons.wikimedia.org/wiki/Special:Redirect/page/'+id,credit:text(m.Artist?.value,100)};
 }
 function archiveMedia(data,id){
@@ -51,9 +60,8 @@ function archiveMedia(data,id){
 function commonsMedia(data,id){
   const item=commonsEntry(data);
   if(!item||item.id!==id||!item.direct)return null;
-  let u;try{u=new URL(data.imageinfo[0].url);}catch{return null;}
-  if(u.protocol!=='https:'||u.hostname!=='upload.wikimedia.org'||u.username||u.password||u.port||u.search||u.hash||! /\.(webm|ogv|ogg|mp4)$/i.test(u.pathname))return null;
-  return {...item,url:u.href};
+  const url=commonsPublicUrl(data.imageinfo[0].url);
+  return url?{...item,url}:null;
 }
 function createOpenCinema(json,ServiceError){
   const cache=new Map();
