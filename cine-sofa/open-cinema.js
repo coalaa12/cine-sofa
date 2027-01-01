@@ -72,7 +72,13 @@ function createOpenCinema(json,ServiceError){
         if(!Array.isArray(r?.response?.docs))throw new ServiceError(502,'O Internet Archive não concluiu a consulta.');
         return r.response.docs.map(archiveEntry).filter(Boolean).slice(0,20);
       }
-      const r=await commons({generator:'search',gsrsearch:'filetype:video '+phrase,gsrnamespace:'6',gsrlimit:'20'});
+      const params={generator:'search',gsrsearch:'filetype:video '+phrase,gsrnamespace:'6',gsrlimit:'15'};
+      let r=await commons(params);
+      if(r?.error?.code==='cirrussearch-too-busy-error'){
+        await new Promise(resolve=>setTimeout(resolve,1200));
+        r=await commons({...params,gsrlimit:'8'});
+      }
+      if(r?.error?.code==='cirrussearch-too-busy-error')throw new ServiceError(503,'O Wikimedia Commons está ocupado. Aguarde um pouco ou procure outro título.');
       if(r?.error)throw new ServiceError(502,'O Wikimedia Commons não concluiu a consulta.');
       return (Array.isArray(r?.query?.pages)?r.query.pages:[]).map(commonsEntry).filter(Boolean).slice(0,20);
     });
