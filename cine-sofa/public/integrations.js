@@ -445,56 +445,89 @@ async function viewAddon(addon, back = null) {
 }
 
 // Only confirmed publisher-provided embeds can be selected as a room source.
-function openOfficialTV(back){
+function watchNav(active){
+  return '<nav class="watch-nav" aria-label="O que assistir">'+[['movie','Filmes'],['series','Séries'],['tv','TV ao vivo']].map(([id,label])=>'<button type="button" data-watch-tab="'+id+'" aria-pressed="'+(id===active)+'">'+label+'</button>').join('')+'</nav><div class="watch-tools"><button type="button" class="watch-aux" data-watch-tab="addons">Meus add-ons ↗</button></div>';
+}
+function bindWatchNav(active,action){
+  $('mbody').querySelectorAll('[data-watch-tab]').forEach(button=>button.onclick=()=>{if(button.dataset.watchTab!==active)action(button.dataset.watchTab);});
+}
+function watchFromTV(next,back,draft={}){
+  if(next==='addons')openPrivateAddons(back);
+  else if(next==='movie'||next==='series')openAddonSearch(lastMovieProvider,{...draft,type:next});
+}
+function tvSourceNav(active){
+  return '<div class="watch-source" aria-label="Fonte de TV"><button type="button" class="sec" id="watchPublicTV" aria-pressed="'+(active==='public')+'">Canais oficiais</button><button type="button" class="sec" id="watchPrivateTV" aria-pressed="'+(active==='veyra')+'">Veyra</button></div>';
+}
+function openVeyraTVConnect(back,draft={}){
+  const address=veyraManifest||savedVeyraAddress();
+  if(address)return openVeyraTV(address,back,draft);
+  modal('<h3>Assistir</h3>'+watchNav('tv')+tvSourceNav('veyra')+'<form id="tvConnectForm" class="source-form"><label>Endereço pessoal do Veyra<input name="address" type="password" maxlength="2048" required autocomplete="off" spellcheck="false"></label><label class="veyra-tv-fav"><input name="save" type="checkbox">Salvar neste navegador</label><a href="https://veyra.shardweb.app/" target="_blank" rel="noopener noreferrer">Obter endereço no Veyra</a><button type="submit">Abrir canais</button><p class="err" role="alert"></p></form>');
+  const official=()=>openOfficialTV(back,draft);
+  $('watchPublicTV').onclick=official;
+  bindWatchNav('tv',next=>watchFromTV(next,()=>openVeyraTVConnect(back,draft),draft));
+  const form=$('tvConnectForm');
+  form.onsubmit=e=>{
+    e.preventDefault();
+    const error=form.querySelector('[role=alert]');
+    try{
+      const address=parseVeyraManifest(form.elements.address.value);veyraManifest=address;
+      if(form.elements.save.checked){try{localStorage.setItem(VEYRA_ADDRESS_KEY,address.href);}catch{toast('Endereço disponível somente nesta aba.');}}
+      openVeyraTV(address,back,draft);
+    }catch(e){error.textContent=e.message;}
+  };
+}
+function openOfficialTV(back,draft={}){
   const openedRoom=room;
-  modal('<h3>TV ao vivo</h3><button id="officialTVBack" type="button" class="sec">Voltar</button><div id="officialTVPanel" class="source-form"><label>Buscar canal<input id="officialTVSearch" placeholder="Ex.: Cultura, esportes…" maxlength="80" autocomplete="off"></label><label>Categoria<select id="officialTVCategory"><option value="">Todas</option></select></label><div id="officialTVResults" class="source-form"></div><button id="officialTVMore" type="button" class="sec">Ver mais canais públicos (IPTV-org)</button><p id="officialTVStatus" class="small" role="status"></p><p class="small">O selo “Na sala” indica um player incorporável oficial; os outros canais abrem no site da emissora. A disponibilidade depende de cada emissora.</p></div>');
-  $('officialTVBack').onclick=back;
-  const panel=$('officialTVPanel'),search=$('officialTVSearch'),category=$('officialTVCategory'),results=$('officialTVResults'),more=$('officialTVMore'),status=$('officialTVStatus');
+  modal('<h3>Assistir</h3>'+watchNav('tv')+tvSourceNav('public')+'<div id="officialTVPanel" class="source-form"><div class="watch-filter"><label>Buscar canal<input id="officialTVSearch" placeholder="Ex.: Cultura, esportes…" maxlength="80" autocomplete="off"></label><label>Categoria<select id="officialTVCategory"><option value="">Todas</option></select></label></div><label class="veyra-tv-fav"><input type="checkbox" id="officialTVRoomOnly">Somente canais que abrem na sala</label><p class="watch-tv-count" id="officialTVCount" aria-live="polite"></p><div id="officialTVResults" class="watch-tv-list"></div><p id="officialTVStatus" class="small" role="status"></p><button id="officialTVMore" type="button" class="sec hide">Tentar carregar mais canais</button><p class="small">“Na sala” indica um player oficial incorporável. Os demais abrem na emissora, que controla a disponibilidade.</p></div>');
+  const returnHere=()=>openOfficialTV(back,draft);
+  $('watchPrivateTV').onclick=()=>openVeyraTVConnect(back,draft);
+  bindWatchNav('tv',next=>watchFromTV(next,returnHere,draft));
+  const panel=$('officialTVPanel'),search=$('officialTVSearch'),category=$('officialTVCategory'),results=$('officialTVResults'),more=$('officialTVMore'),status=$('officialTVStatus'),count=$('officialTVCount'),roomOnly=$('officialTVRoomOnly');
   const active=()=>panel.isConnected&&roomReady&&room===openedRoom&&!$('modal').matches('.hide,.out');
   const norm=v=>String(v).toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
   let entries=[...CineSources.tvChannels];
   function refreshCategories(){
-    const selected=category.value;category.replaceChildren(new Option('Todas',''));for(const name of [...new Set(entries.map(x=>x.category))])category.add(new Option(name,name));category.value=[...category.options].some(o=>o.value===selected)?selected:'';
+    const selected=category.value;category.replaceChildren(new Option('Todas',''));for(const name of [...new Set(entries.map(x=>x.category))].sort((a,b)=>a.localeCompare(b,'pt-BR')))category.add(new Option(name,name));category.value=[...category.options].some(o=>o.value===selected)?selected:'';
   }
   function render(){
-    results.replaceChildren();const q=norm(search.value),items=entries.filter(x=>(!category.value||x.category===category.value)&&(!q||norm(x.name+' '+x.category).includes(q)));
+    results.replaceChildren();const q=norm(search.value),items=entries.filter(x=>(!roomOnly.checked||x.embed)&&(!category.value||x.category===category.value)&&(!q||norm(x.name+' '+x.category).includes(q))).sort((a,b)=>Number(!!b.embed)-Number(!!a.embed)||a.name.localeCompare(b.name,'pt-BR'));
+    count.textContent=items.length+' '+(items.length===1?'canal':'canais');
     if(!items.length){const p=document.createElement('p');p.className='small';p.textContent='Nenhum canal encontrado.';results.append(p);}
     for(const item of items){
       const row=document.createElement('div');row.className='official-tv-row';
       const info=document.createElement('div');const name=document.createElement('b');name.textContent=item.name;
       const detail=document.createElement('small');detail.textContent=item.category+(item.embed?' · Na sala':item.scheduled?' · Transmissões por horário':' · Site oficial');info.append(name,detail);row.append(info);
       if(item.embed){
-        const b=integrationButton('Assistir na sala',event=>{
-          if(active())submitRoomSource({kind:'official-tv',id:item.id},false,status,event.currentTarget);
-        });row.append(b);
+        const b=integrationButton('Assistir na sala',event=>{if(active())submitRoomSource({kind:'official-tv',id:item.id},false,status,event.currentTarget);});row.append(b);
       }else{
-        const link=document.createElement('a');link.href=item.website;link.target='_blank';link.rel='noopener noreferrer';link.textContent=item.scheduled?'Ver transmissões':'Abrir site oficial';row.append(link);
+        const link=document.createElement('a');link.href=item.website;link.target='_blank';link.rel='noopener noreferrer';link.textContent=item.scheduled?'Ver transmissões ↗':'Abrir emissora ↗';row.append(link);
       }
       results.append(row);
     }
   }
-  search.oninput=render;category.onchange=render;
-  more.onclick=async()=>{
-    more.disabled=true;status.textContent='Consultando catálogo público IPTV-org…';
+  search.oninput=render;category.onchange=render;roomOnly.onchange=render;
+  async function loadDirectory(){
+    more.disabled=true;status.textContent='Carregando mais canais públicos…';
     try{
       const data=await api('GET','/api/integrations/iptv-directory');
       if(!active())return;
       for(const item of data.items||[]){
-        if(typeof item.name!=='string'||typeof item.category!=='string'||entries.some(x=>norm(x.name)===norm(item.name)))continue;
+        if(typeof item.name!=='string'||typeof item.category!=='string'||entries.some(x=>norm(x.name)===norm(item.name)||x.website===item.website))continue;
         let u;try{u=new URL(item.website);}catch{continue;}
         if(u.protocol!=='https:'||u.username||u.password||u.port||u.search||u.hash)continue;
         entries.push({id:'iptv-'+item.id,name:item.name,category:item.category,website:u.href,scheduled:!!item.scheduled});
       }
-      refreshCategories();render();more.remove();status.textContent='IPTV-org · páginas de transmissão ou agendas oficiais. Alguns canais só transmitem em horários específicos.';
-    }catch(e){if(active()){status.textContent=e.message||'O catálogo externo está indisponível.';more.disabled=false;}}
-  };
-  refreshCategories();render();search.focus();
+      refreshCategories();render();more.classList.add('hide');status.textContent='';
+    }catch(e){if(active()){status.textContent='Não foi possível carregar a lista complementar. Os canais principais continuam disponíveis.';more.disabled=false;more.classList.remove('hide');}}
+  }
+  more.onclick=loadDirectory;
+  refreshCategories();render();loadDirectory();
 }
-async function openVeyraTV(address, back) {
+async function openVeyraTV(address, back,draft={}) {
   const openedRoom=room;
-  modal('<h3>Veyra · TV ao vivo</h3><button id="veyraTVBack" class="sec" type="button">Voltar a filmes e séries</button><button id="veyraOfficialTV" type="button" class="sec">Canais oficiais (sem Veyra)</button><form id="veyraTVForm" class="source-form"><p class="small">Apenas transmissões autorizadas e compatíveis com o navegador. Canais privados não serão compartilhados na sala.</p><label>Catálogo<select name="catalog"></select></label><label>Categoria<select name="genre"></select></label><label>Buscar canal<input name="term" maxlength="80" autocomplete="off" placeholder="Nome do canal"></label><button type="submit">Buscar canais</button><label class="veyra-tv-fav"><input type="checkbox" name="favorites"> Mostrar favoritos</label><p class="small" role="status"></p><div class="source-form" data-tv-results></div></form>');
-  $('veyraTVBack').onclick=back;
-  $('veyraOfficialTV').onclick=()=>openOfficialTV(()=>openVeyraTV(address,back));
+  modal('<h3>Assistir</h3>'+watchNav('tv')+tvSourceNav('veyra')+'<form id="veyraTVForm" class="source-form"><p class="small">Apenas transmissões autorizadas e compatíveis com o navegador. Canais privados não serão compartilhados na sala.</p><label>Catálogo<select name="catalog"></select></label><label>Categoria<select name="genre"></select></label><label>Buscar canal<input name="term" maxlength="80" autocomplete="off" placeholder="Nome do canal"></label><button type="submit">Buscar canais</button><label class="veyra-tv-fav"><input type="checkbox" name="favorites"> Mostrar favoritos</label><p class="small" role="status"></p><div class="source-form" data-tv-results></div></form>');
+  $('watchPublicTV').onclick=()=>openOfficialTV(back,draft);
+  bindWatchNav('tv',next=>watchFromTV(next,()=>openVeyraTV(address,back,draft),draft));
   const form=$('veyraTVForm'),{catalog,genre,term,favorites}=form.elements,status=form.querySelector('[role=status]'),results=form.querySelector('[data-tv-results]'),submit=form.querySelector('button[type=submit]');
   const active=()=>form.isConnected&&roomReady&&room===openedRoom&&!$('modal').matches('.hide,.out');
   const get=async url=>{
