@@ -32,5 +32,17 @@
     return {kind:'jellyfin',url:target+'#!/details?id='+id.toLowerCase()+(serverId?'&serverId='+serverId.toLowerCase():'')};
   }
   function direct(value){const u=url(value);return u&&!u.hash&&!secret(u)&&! /\.torrent$/i.test(u.pathname)?u.href:null;}
-  return {url,base,vimeo,vimeoSrc,jellyfin,direct};
+  // Official publisher-provided embeds only. A room sends an ID, never an arbitrary iframe URL.
+  const tvChannels=Object.freeze([
+    {id:'tv-camara',name:'TV Câmara',category:'Notícias e cidadania',website:'https://www2.camara.leg.br/camaranoticias/tv/aoVivo.html',embed:'https://www2.camara.leg.br/camaranoticias/tv/embedAoVivo.html'},
+    {id:'tv-cultura',name:'TV Cultura',category:'Cultura e entretenimento',website:'https://cultura.uol.com.br/aovivo/',embed:'https://culturaplay.tvcultura.com.br/embeds/13643-01-tv-cultura-ao-vivo/embed'},
+    {id:'cultura-fast',name:'Cultura Fast',category:'Cultura e entretenimento',website:'https://culturaplay.tvcultura.com.br/channels/53',embed:'https://culturaplay.tvcultura.com.br/embeds/13644-03-cultura-fast/embed'},
+    {id:'tv-brasil',name:'TV Brasil',category:'Cultura e entretenimento',website:'https://tvbrasil.ebc.com.br/webtv/'},
+    {id:'caze-tv',name:'CazéTV',category:'Esportes',website:'https://www.youtube.com/@CazeTV/streams'},
+    {id:'tv-senado',name:'TV Senado',category:'Notícias e cidadania',website:'https://www12.senado.leg.br/tv'},
+    {id:'tv-justica',name:'TV Justiça',category:'Notícias e cidadania',website:'https://www.youtube.com/@STF/streams'},
+    {id:'canal-gov',name:'Canal Gov',category:'Notícias e cidadania',website:'https://canalgov.ebc.com.br/'}
+  ].map(Object.freeze));
+  function officialTV(id){return typeof id==='string'?tvChannels.find(c=>c.id===id&&c.embed)||null:null;}
+  return {url,base,vimeo,vimeoSrc,jellyfin,direct,officialTV,tvChannels};
 });
