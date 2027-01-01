@@ -1099,7 +1099,7 @@ input[type=date],input[type=time]{color-scheme:dark}
     <div class="tools" data-g="assistir">
       <h4 class="tg">Como vocês vão assistir?</h4>
       <div class="tr tiles">
-        <button id="bMovieSources" type="button" class="sec tile"><i data-ic="film"></i> Filmes e séries</button>
+        <button id="bMovieSources" type="button" class="sec tile"><i data-ic="film"></i> Filmes, séries e TV</button>
         <button id="bLink" class="tile" data-hint="YouTube, Vimeo, Twitch, Kick, vídeo direto ou Jellyfin"><i data-ic="link"></i> Colar link</button>
         <button id="bFile" class="sec tile" data-hint="Cada pessoa precisa ter o mesmo vídeo"><i data-ic="folder"></i> Arquivo compartilhado</button>
         <button id="bCast" class="sec tile" data-hint="Só você precisa ter o vídeo"><i data-ic="cast"></i> Transmitir meu arquivo</button>
@@ -2205,7 +2205,7 @@ function showExt(src) { // Twitch (live/VOD/clipe) e Kick (live)
     }
   });
 }
-const noSync = () => mode === 'ext' || (mode === 'tw' && !(twVod && twReady));
+const noSync = () => mode === 'ext' || (mode === 'tw' && !(twVod && twReady)) || (mode === 'v' && !!curSrc?.live);
 
 /* ---------- Fonte atual e histórico de filmes ---------- */
 let curSrc = null;
@@ -2329,7 +2329,7 @@ function historyTick(force) {
     if (vd.video_id && vd.video_id !== curSrc.id) return;
     t = ytp.getCurrentTime(); p = ytp.getPlayerState() === 1; d = ytp.getDuration(); title = vd.title || '';
   } else if (mode === 'tw' && curSrc.kind === 'twitch' && twVod && twReady && twp) { t = twp.getCurrentTime(); p = !twp.isPaused(); d = twp.getDuration(); }
-  else if (mode === 'v' && (curSrc.kind === 'url' || curSrc.kind === 'file') && v.src) { t = v.currentTime; p = !v.paused; d = v.duration; }
+  else if (mode === 'v' && !curSrc.live && (curSrc.kind === 'url' || curSrc.kind === 'file') && v.src) { t = v.currentTime; p = !v.paused; d = v.duration; }
   else return;
   if (!force && !p) return;
   t = Math.floor(t); if (!Number.isFinite(t) || t < 30) return;
@@ -2358,7 +2358,8 @@ function applySource(src, noOffer) {
   } else if (src.kind === 'twitch' || src.kind === 'kick' || src.kind === 'vimeo' || src.kind === 'jellyfin') {
     curSrc = src; wantFile = false; if(src.kind==='vimeo'||src.kind==='jellyfin')pendingCtl=null; note(''); showExt(src);
   } else if (src.kind === 'url' || src.kind === 'veyra') {
-    curSrc = src; note(''); setVideoSource(src.url); showPlayer();
+    curSrc = src; note(src.live?'TV ao vivo · cada aparelho reproduz a transmissão em tempo real.':''); setVideoSource(src.url); showPlayer();
+    if(src.live)v.addEventListener('canplay',()=>{if(curSrc===src)v.play().catch(()=>toast('Clique no vídeo para iniciar a TV ao vivo.'));},{once:true});
   } else {
     resetMedia();curSrc = src; wantFile = true;
     note('Seu amigo escolheu o arquivo <b>' + esc(src.name) + '</b>. Escolha o mesmo arquivo no seu PC para assistirem juntos. <button id="pick">Escolher arquivo</button>');
@@ -2475,7 +2476,7 @@ async function lookupVeyra(manifest, type, id) {
   for (const entry of data.streams) {
     const media = CineSources.url(entry?.url);
     if (media?.protocol !== 'https:' || media.hash || /\.torrent$/i.test(media.pathname) ||
-        entry.behaviorHints?.proxyHeaders || sources.has(media.href)) continue;
+        entry.behaviorHints?.proxyHeaders || (type==='tv'&&entry.behaviorHints?.notWebReady) || sources.has(media.href)) continue;
     const privatePlayback = media.origin === manifest.origin;
     if (!privatePlayback && (media.search || containsPrivatePart(media.href) || !CineSources.direct(media.href))) continue;
     sources.set(media.href, { url:media.href, privatePlayback, name:cleanLabel(entry.name, 120)||'Veyra', detail:cleanLabel(entry.description||entry.title, 220) });
@@ -2484,7 +2485,10 @@ async function lookupVeyra(manifest, type, id) {
   return {streams:[...sources.values()]};
 }
 
+let veyraPrivateHls=null,veyraPrivateSerial=0;
 function clearVeyraPrivateVideo() {
+  veyraPrivateSerial++;
+  if(veyraPrivateHls){veyraPrivateHls.destroy();veyraPrivateHls=null;}
   const video = $('veyraPrivateVideo');
   if (!video) return;
   video.pause();
@@ -2492,13 +2496,14 @@ function clearVeyraPrivateVideo() {
   video.load();
 }
 
-function playVeyraPrivateVideo(url, form, sourceButton) {
+function playVeyraPrivateVideo(url, form, sourceButton, live = false) {
   const panel = document.createElement('section');
   panel.innerHTML = '<p class="small">Reprodução só nesta aba, sem sincronização com a sala.</p><video id="veyraPrivateVideo" controls playsinline disableRemotePlayback controlslist="nodownload noremoteplayback" aria-label="Player privado do Veyra"></video><p class="err" role="alert"></p><button type="button" data-veyra-back class="sec">Voltar às fontes</button> <button type="button" data-veyra-share>Abrir no player da sala</button>';
   const video = panel.querySelector('video');
   const back = panel.querySelector('[data-veyra-back]');
   const share = panel.querySelector('[data-veyra-share]');
   const error = panel.querySelector('[role="alert"]');
+  if(live)share.remove();
   video.onerror = () => { error.textContent = 'O navegador não conseguiu reproduzir esta fonte. Volte à lista e tente outra.'; };
   share.onclick = () => {
     if (!roomReady || !confirm('O link de reprodução do Veyra pode conter um token. Quem estiver na sala ou entrar enquanto essa fonte estiver aberta poderá acessar esse link. Compartilhe apenas se tiver permissão. Abrir no player da sala?')) return;
@@ -2513,8 +2518,17 @@ function playVeyraPrivateVideo(url, form, sourceButton) {
   };
   form.classList.add('hide');
   form.after(panel);
-  video.src = url;
-  video.play().catch(() => {});
+  const privateSerial=++veyraPrivateSerial;
+  if (/\.m3u8$/i.test(new URL(url).pathname) && !video.canPlayType('application/vnd.apple.mpegurl')) {
+    lazyVendor('/vendor/hls-1.7.5.js').then(()=>{
+      if(!video.isConnected||privateSerial!==veyraPrivateSerial)return;
+      if(!window.Hls||!Hls.isSupported()){video.src=url;return;}
+      const player=veyraPrivateHls=new Hls({maxBufferLength:12,maxMaxBufferLength:24});
+      player.on(Hls.Events.ERROR,(_,info)=>{if(info.fatal&&video.isConnected){error.textContent='Não foi possível abrir a transmissão HLS neste navegador.';player.destroy();if(veyraPrivateHls===player)veyraPrivateHls=null;}});
+      player.on(Hls.Events.MANIFEST_PARSED,()=>video.play().catch(()=>{}));
+      player.loadSource(url);player.attachMedia(video);
+    }).catch(()=>{if(video.isConnected)error.textContent='Não foi possível carregar o player HLS.';});
+  } else {video.src = url;video.play().catch(() => {});}
   back.focus();
 }
 
@@ -2528,11 +2542,11 @@ function openAddonSearch(provider, draft = {}) {
   const where = provider === 'Onde assistir';
   const catalogSource = provider === 'Internet Archive' ? 'archive' : 'commons';
   const searchRoom = room;
-  const accountField = personal ? '<label>Endereço pessoal do Veyra<input data-veyra-address type="password" required maxlength="2048" autocomplete="off" spellcheck="false"></label><div class="tr"><button type="button" class="sec" data-veyra-save>Salvar neste navegador</button><button type="button" class="sec" data-veyra-forget>Esquecer endereço</button></div><p class="small" data-veyra-saved role="status"></p><p class="small"><a href="https://veyra.shardweb.app/" target="_blank" rel="noopener noreferrer">Obter endereço no Veyra</a>. Salve apenas em um navegador de confiança: o endereço fica neste perfil do navegador, não na conta nem na sala.</p>' : '';
+  const accountField = personal ? '<label>Endereço pessoal do Veyra<input data-veyra-address type="password" required maxlength="2048" autocomplete="off" spellcheck="false"></label><div class="tr"><button type="button" class="sec" data-veyra-save>Salvar neste navegador</button><button type="button" class="sec" data-veyra-forget>Esquecer endereço</button></div><button type="button" class="sec" data-veyra-tv>📺 TV ao vivo</button><p class="small" data-veyra-saved role="status"></p><p class="small"><a href="https://veyra.shardweb.app/" target="_blank" rel="noopener noreferrer">Obter endereço no Veyra</a>. Salve apenas em um navegador de confiança: o endereço fica neste perfil do navegador, não na conta nem na sala.</p>' : '';
   const sourceChoices = ['FenixFlix','Veyra','Internet Archive','Wikimedia Commons','Onde assistir'];
   const providerField = '<label>Fonte<select name="provider">' + sourceChoices.map(name => '<option value="'+name+'"'+(name===provider?' selected':'')+(name==='FenixFlix'&&!fenixConfigured?' disabled':'')+'>'+name+(name==='FenixFlix'&&!fenixConfigured?' (indisponível)':'')+'</option>').join('') + '<option value="private-addons">Meus add-ons</option></select></label>';
   const sourceHint = openCatalog ? '<p class="small">Catálogo de obras com licença declarada. Domínio público e CC0 podem abrir no player; outras licenças levam à página original.</p>' : where ? '<p class="small">Consulte as plataformas disponíveis no Brasil. A reprodução acontece no serviço oficial, na sua conta.</p>' : '';
-  modal('<h3>Filmes e séries</h3><form id="fenixForm" class="source-form">' + providerField + (locked && !isMod(sock.id) ? '<p class="small">Você pode consultar as fontes e add-ons. Apenas o anfitrião ou co-anfitrião pode trocar o vídeo.</p>' : '') + sourceHint + accountField + '<label>'+(openCatalog?'Título ou assunto':'Título ou código IMDb')+'<input name="query" required minlength="2" maxlength="80" placeholder="'+(openCatalog?'Ex.: school, documentário, cinema':'Ex.: Duna ou tt1160419')+'"></label><label'+(openCatalog?' class="hide"':'')+'>Tipo<select name="type"><option value="movie">Filme</option><option value="series">Série</option></select></label><div id="fenixEpisode" class="tr hide"><label>Temporada<input name="season" type="number" min="0" max="999" value="1"></label><label>Episódio<input name="episode" type="number" min="1" max="9999" value="1"></label></div><button type="submit">Buscar no ' + provider + '</button><p class="small" role="status" id="fenixStatus"></p><p class="err" role="alert" id="fenixError"></p><div class="source-form" id="fenixResults"></div></form>');
+  modal('<h3>Filmes, séries e TV</h3><form id="fenixForm" class="source-form">' + providerField + (locked && !isMod(sock.id) ? '<p class="small">Você pode consultar as fontes e add-ons. Apenas o anfitrião ou co-anfitrião pode trocar o vídeo.</p>' : '') + sourceHint + accountField + '<label>'+(openCatalog?'Título ou assunto':'Título ou código IMDb')+'<input name="query" required minlength="2" maxlength="80" placeholder="'+(openCatalog?'Ex.: school, documentário, cinema':'Ex.: Duna ou tt1160419')+'"></label><label'+(openCatalog?' class="hide"':'')+'>Tipo<select name="type"><option value="movie">Filme</option><option value="series">Série</option></select></label><div id="fenixEpisode" class="tr hide"><label>Temporada<input name="season" type="number" min="0" max="999" value="1"></label><label>Episódio<input name="episode" type="number" min="1" max="9999" value="1"></label></div><button type="submit">Buscar no ' + provider + '</button><p class="small" role="status" id="fenixStatus"></p><p class="err" role="alert" id="fenixError"></p><div class="source-form" id="fenixResults"></div></form>');
   const form = $('fenixForm'), status = $('fenixStatus'), error = $('fenixError'), results = $('fenixResults');
   const {query, type, season, episode} = form.elements;
   query.value = draft.query || '';
@@ -2568,6 +2582,15 @@ function openAddonSearch(provider, draft = {}) {
           error.textContent = valid ? 'O navegador não permitiu salvar. O endereço fica somente nesta aba.' : 'Use o endereço pessoal do add-on Veyra, disponível na sua conta.';
         }
       }
+    };
+    form.querySelector('[data-veyra-tv]').onclick = () => {
+      error.textContent='';
+      try {
+        const address=parseVeyraManifest(manifest.value);
+        veyraManifest=address;
+        const state={query:query.value,type:type.value,season:season.value,episode:episode.value};
+        openVeyraTV(address,()=>openAddonSearch('Veyra',state));
+      } catch(e){error.textContent=e.message;manifest.focus();}
     };
     form.querySelector('[data-veyra-forget]').onclick = () => {
       error.textContent = '';
@@ -6029,7 +6052,8 @@ function stopShare(){
 <script defer src="/vendor/web-vitals-6.2.3.js"></script>
 <script defer src="/quality.js?v=1"></script>
 <script defer src="/mobile-media.js?v=2"></script>
-<script src="/integrations.js?v=4"></script>
+<script src="/stremio-catalog.js?v=1"></script>
+<script src="/integrations.js?v=5"></script>
 <script src="/google-cast.js?v=2"></script>
 </body>
 </html>
