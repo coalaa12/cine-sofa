@@ -137,7 +137,7 @@ function openIntegrationHub(message='') {
     '<button id="intAddons" class="sec" type="button">Meus add-ons</button><button id="intCredits" class="sec" type="button">Créditos</button></div>' +
     (message ? '<p role="status">' + esc(message) + '</p>' : ''));
   $('intSimkl').onclick=()=>openSimkl();
-  $('intAddons').onclick=openPrivateAddons;
+  $('intAddons').onclick=()=>openPrivateAddons(()=>openIntegrationHub());
   $('intCredits').onclick=openIntegrationCredits;
 }
 function openIntegrationCredits() {
@@ -297,10 +297,17 @@ async function openResume() {
 }
 $('bResume').onclick=openResume;
 
-async function openPrivateAddons() {
-  if (!accountForIntegration('Meus add-ons')) return;
-  modal('<h3>Meus add-ons</h3><form id="privateAddonForm" class="source-form"><label>Endereço de instalação<input name="manifest" type="password" maxlength="2048" placeholder="https://v3-cinemeta.strem.io/manifest.json" required autocomplete="off" spellcheck="false"></label>' +
+async function openPrivateAddons(back = null) {
+  const backButton = typeof back === 'function' ? '<button id="privateAddonBack" class="sec" type="button">Voltar</button>' : '';
+  const bindBack = () => { if ($('privateAddonBack')) $('privateAddonBack').onclick=back; };
+  if (!AUTH.user) {
+    modal('<h3>Meus add-ons</h3><p>Entre na sua conta do CineSofá para gerenciar seus add-ons.</p>' + backButton);
+    bindBack();
+    return;
+  }
+  modal('<h3>Meus add-ons</h3>' + backButton + '<form id="privateAddonForm" class="source-form"><label>Endereço de instalação<input name="manifest" type="password" maxlength="2048" placeholder="https://v3-cinemeta.strem.io/manifest.json" required autocomplete="off" spellcheck="false"></label>' +
     '<p class="small" id="addonHosts"></p><button>Adicionar ao meu perfil</button>' + integrationStatus + '</form><div id="privateAddonList" class="source-form"></div>');
+  bindBack();
   const form=$('privateAddonForm'),status=form.querySelector('[role=status]'),results=$('privateAddonList');
   const uid=AUTH.user.id;
   const active=()=>form.isConnected && AUTH.user?.id===uid;
@@ -312,7 +319,7 @@ async function openPrivateAddons() {
     for (const addon of items) {
       const row=document.createElement('div');
       row.className='evbtns';
-      row.append(integrationButton(addon.name + ' · ' + addon.host,()=>viewAddon(addon)),
+      row.append(integrationButton(addon.name + ' · ' + addon.host,()=>viewAddon(addon, back)),
         integrationButton('Remover ' + addon.name,async ()=>{
           try {
             await api('DELETE',integrationsUrl + '/addons/' + addon.id);
@@ -337,11 +344,11 @@ async function openPrivateAddons() {
   };
   try { await refresh(); } catch(e) { setIntegrationMessage(status,e.message); }
 }
-async function viewAddon(addon) {
+async function viewAddon(addon, back = null) {
   if (!AUTH.user) return;
   modal('<h3>' + esc(addon.name) + '</h3><button id="addonReturn" class="sec" type="button">Meus add-ons</button><div id="addonView" class="source-form">' +
     integrationStatus + '<div class="evbtns" data-addon-tools></div><div class="source-form" data-addon-results></div></div>');
-  $('addonReturn').onclick=openPrivateAddons;
+  $('addonReturn').onclick=()=>openPrivateAddons(back);
   const root=$('addonView'),status=root.querySelector('[role=status]'),tools=root.querySelector('[data-addon-tools]'),results=root.querySelector('[data-addon-results]');
   const path='/addons/' + addon.id, uid=AUTH.user.id;
   const active=()=>root.isConnected && AUTH.user?.id===uid;
@@ -391,7 +398,6 @@ async function viewAddon(addon) {
 }
 
 $('cineIntegrations').onclick=()=>openIntegrationHub();
-$('roomAddons').onclick=openPrivateAddons;
 const simklReturn = new URLSearchParams(location.search).get('simkl');
 if (simklReturn) {
   const url = new URL(location.href);
