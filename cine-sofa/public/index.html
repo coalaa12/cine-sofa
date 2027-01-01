@@ -851,6 +851,7 @@ input[type=date],input[type=time]{color-scheme:dark}
 .pw button.x{flex:none}
 .wsp{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 .puzzle-remote-move { position:absolute; inset:auto 2px 2px; z-index:2; border-radius:4px; padding:2px; background:#132c29; color:#b6f5e6; font-size:clamp(8px,1.5vw,12px); overflow:hidden; text-overflow:ellipsis; pointer-events:none; }
+.official-tv-row{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--border,rgba(128,128,128,.25));padding:10px 0;min-width:0}.official-tv-row>div{min-width:0;flex:1;overflow-wrap:anywhere}.official-tv-row small{display:block;color:var(--muted,#9aabba);margin-top:4px}.official-tv-row>button,.official-tv-row>a{flex-shrink:0;text-align:center}.veyra-tv-fav{display:flex!important;align-items:center;gap:8px}.veyra-tv-fav input{width:auto!important;min-width:0!important;flex:0 0 auto;margin:0!important}@media(max-width:460px){.official-tv-row{flex-wrap:wrap}.official-tv-row>div{flex-basis:100%}.official-tv-row>button,.official-tv-row>a{width:100%;text-align:left}}
 </style>
 <link rel="stylesheet" href="/redesign.css?v=mobile-4">
 <link rel="stylesheet" href="/vendor/swiper-14.5.0.css">
@@ -1222,7 +1223,7 @@ input[type=date],input[type=time]{color-scheme:dark}
 <script src="/socket.io/socket.io.js"></script>
 <script src="/vendor/purify-3.5.2.js"></script>
 <script src="/visual-effects.js?v=4"></script>
-<script src="/player-sources.js?v=1"></script>
+<script src="/player-sources.js?v=2"></script>
 <script src="/rtc-health.js?v=1"></script>
 <script src="/livekit-share.js?v=1"></script>
 <script src="/share-recovery.js?v=1"></script>
@@ -2164,6 +2165,13 @@ function showExt(src) { // Twitch (live/VOD/clipe) e Kick (live)
   lastExt = src; stopExt(); mode = 'ext'; clearHls(); v.pause(); v.classList.add('hide'); scr.classList.add('hide'); $('empty').classList.add('hide');
   if (ytp && ytp.pauseVideo) ytp.pauseVideo(); $('ytbox').classList.add('hide');
   const box = $('extbox'); box.classList.remove('hide');
+  if(src.kind==='official-tv'){
+    const channel=CineSources.officialTV(src.id);if(!channel)return note('Canal oficial indisponível.');
+    const frame=document.createElement('iframe');frame.src=channel.embed;frame.title=channel.name+' · player oficial';
+    frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation');
+    frame.allow='autoplay; fullscreen; picture-in-picture';frame.allowFullscreen=true;frame.referrerPolicy='strict-origin-when-cross-origin';box.appendChild(frame);
+    return note('TV ao vivo · '+esc(channel.name)+'. Cada pessoa dá play no player oficial. Se não carregar, <a href="'+esc(channel.website)+'" target="_blank" rel="noopener noreferrer">abra no site da emissora</a>.');
+  }
   if(src.kind==='vimeo'){
     const safe=CineSources.vimeoSrc(src);if(!safe)return note('Link Vimeo inválido.');
     const frame=document.createElement('iframe');
@@ -2355,8 +2363,8 @@ function applySource(src, noOffer) {
   if(localFileURL){URL.revokeObjectURL(localFileURL);localFileURL=null;}
   if (src.kind === 'yt') {
     curSrc = src; note(''); showYt(src.id);
-  } else if (src.kind === 'twitch' || src.kind === 'kick' || src.kind === 'vimeo' || src.kind === 'jellyfin') {
-    curSrc = src; wantFile = false; if(src.kind==='vimeo'||src.kind==='jellyfin')pendingCtl=null; note(''); showExt(src);
+  } else if (src.kind === 'twitch' || src.kind === 'kick' || src.kind === 'vimeo' || src.kind === 'jellyfin' || src.kind === 'official-tv') {
+    curSrc = src; wantFile = false; if(src.kind==='vimeo'||src.kind==='jellyfin'||src.kind==='official-tv')pendingCtl=null; note(''); showExt(src);
   } else if (src.kind === 'url' || src.kind === 'veyra') {
     curSrc = src; note(src.live?'TV ao vivo · cada aparelho reproduz a transmissão em tempo real.':''); setVideoSource(src.url); showPlayer();
     if(src.live)v.addEventListener('canplay',()=>{if(curSrc===src)v.play().catch(()=>toast('Clique no vídeo para iniciar a TV ao vivo.'));},{once:true});
@@ -2544,7 +2552,7 @@ function openAddonSearch(provider, draft = {}) {
   const searchRoom = room;
   const accountField = personal ? '<label>Endereço pessoal do Veyra<input data-veyra-address type="password" required maxlength="2048" autocomplete="off" spellcheck="false"></label><div class="tr"><button type="button" class="sec" data-veyra-save>Salvar neste navegador</button><button type="button" class="sec" data-veyra-forget>Esquecer endereço</button></div><button type="button" class="sec" data-veyra-tv>📺 TV ao vivo</button><p class="small" data-veyra-saved role="status"></p><p class="small"><a href="https://veyra.shardweb.app/" target="_blank" rel="noopener noreferrer">Obter endereço no Veyra</a>. Salve apenas em um navegador de confiança: o endereço fica neste perfil do navegador, não na conta nem na sala.</p>' : '';
   const sourceChoices = ['FenixFlix','Veyra','Internet Archive','Wikimedia Commons','Onde assistir'];
-  const providerField = '<label>Fonte<select name="provider">' + sourceChoices.map(name => '<option value="'+name+'"'+(name===provider?' selected':'')+(name==='FenixFlix'&&!fenixConfigured?' disabled':'')+'>'+name+(name==='FenixFlix'&&!fenixConfigured?' (indisponível)':'')+'</option>').join('') + '<option value="private-addons">Meus add-ons</option></select></label>';
+  const providerField = '<label>Fonte<select name="provider">' + sourceChoices.map(name => '<option value="'+name+'"'+(name===provider?' selected':'')+(name==='FenixFlix'&&!fenixConfigured?' disabled':'')+'>'+name+(name==='FenixFlix'&&!fenixConfigured?' (indisponível)':'')+'</option>').join('') + '<option value="official-tv">TV ao vivo · Canais oficiais</option><option value="private-addons">Meus add-ons</option></select></label>';
   const sourceHint = openCatalog ? '<p class="small">Catálogo de obras com licença declarada. Domínio público e CC0 podem abrir no player; outras licenças levam à página original.</p>' : where ? '<p class="small">Consulte as plataformas disponíveis no Brasil. A reprodução acontece no serviço oficial, na sua conta.</p>' : '';
   modal('<h3>Filmes, séries e TV</h3><form id="fenixForm" class="source-form">' + providerField + (locked && !isMod(sock.id) ? '<p class="small">Você pode consultar as fontes e add-ons. Apenas o anfitrião ou co-anfitrião pode trocar o vídeo.</p>' : '') + sourceHint + accountField + '<label>'+(openCatalog?'Título ou assunto':'Título ou código IMDb')+'<input name="query" required minlength="2" maxlength="80" placeholder="'+(openCatalog?'Ex.: school, documentário, cinema':'Ex.: Duna ou tt1160419')+'"></label><label'+(openCatalog?' class="hide"':'')+'>Tipo<select name="type"><option value="movie">Filme</option><option value="series">Série</option></select></label><div id="fenixEpisode" class="tr hide"><label>Temporada<input name="season" type="number" min="0" max="999" value="1"></label><label>Episódio<input name="episode" type="number" min="1" max="9999" value="1"></label></div><button type="submit">Buscar no ' + provider + '</button><p class="small" role="status" id="fenixStatus"></p><p class="err" role="alert" id="fenixError"></p><div class="source-form" id="fenixResults"></div></form>');
   const form = $('fenixForm'), status = $('fenixStatus'), error = $('fenixError'), results = $('fenixResults');
@@ -2558,6 +2566,8 @@ function openAddonSearch(provider, draft = {}) {
     const savedDraft = {query:query.value, type:type.value, season:season.value, episode:episode.value};
     if (next === 'private-addons') {
       openPrivateAddons(() => openAddonSearch(provider, savedDraft));
+    } else if(next==='official-tv') {
+      openOfficialTV(()=>openAddonSearch(provider,savedDraft));
     } else openAddonSearch(next, savedDraft);
   };
   const manifest = form.querySelector('[data-veyra-address]');
@@ -3062,7 +3072,7 @@ $('srt').onchange = async e => {
 };
 
 /* ---------- Fila, votacao, sons, chat no video, app ---------- */
-const srcName = x => x.kind === 'yt' ? 'YouTube: ' + x.id : x.kind === 'twitch' ? 'Twitch: ' + x.id : x.kind === 'kick' ? 'Kick: ' + x.id : x.kind === 'file' ? x.name : x.kind === 'veyra' ? 'Veyra' : (x.url || '').split('/').pop().slice(0, 40);
+const srcName = x => x.kind === 'yt' ? 'YouTube: ' + x.id : x.kind === 'twitch' ? 'Twitch: ' + x.id : x.kind === 'kick' ? 'Kick: ' + x.id : x.kind === 'file' ? x.name : x.kind === 'veyra' ? 'Veyra' : x.kind==='official-tv' ? (CineSources.officialTV(x.id)?.name||'TV ao vivo') : (x.url || '').split('/').pop().slice(0, 40);
 function renderQueue(q) {
   lastQ = q; const el = $('queue'); if (!q.length) return el.classList.add('hide');
   el.classList.remove('hide');
@@ -6053,7 +6063,7 @@ function stopShare(){
 <script defer src="/quality.js?v=1"></script>
 <script defer src="/mobile-media.js?v=2"></script>
 <script src="/stremio-catalog.js?v=1"></script>
-<script src="/integrations.js?v=5"></script>
+<script src="/integrations.js?v=6"></script>
 <script src="/google-cast.js?v=2"></script>
 </body>
 </html>
