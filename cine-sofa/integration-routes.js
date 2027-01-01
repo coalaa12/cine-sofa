@@ -216,17 +216,26 @@ function profileRoutes(api,{q,need,rate}) {
     if (!url) throw error(404,'Add-on indisponível.');
     const manifest = await svc.addonManifest(url);
     const {resource,type,id} = req.query;
-    if (!resource) return {name:manifest.name,catalogs:manifest.catalogs,subtitles:manifest.subtitles};
-    if (typeof type!=='string' || !/^[a-z]{1,20}$/.test(type) || typeof id!=='string' || !svc.addonPart.test(id)) {
+    if (!resource) return {name:manifest.name,catalogs:manifest.catalogs,subtitles:manifest.subtitles,streams:manifest.streams && url.hostname!=='veyra.shardweb.app'};
+    if (typeof type!=='string' || !/^[a-z]{1,20}$/.test(type) || !svc.addonProtocol.validPart(id)) {
       throw error(400,'Informe um tipo e código válidos.');
     }
-    if (resource==='catalog' && manifest.catalogs.some(c=>c.type===type && c.id===id)) {
-      const data = await svc.addonResource(url,resource,type,id);
-      return {items:(Array.isArray(data?.metas) ? data.metas : []).slice(0,50).map(svc.addonMeta).filter(x=>x.id && x.name)};
+    if (resource==='catalog') {
+      const catalog=manifest.catalogs.find(c=>c.type===type && c.id===id);
+      if (!catalog) throw error(404,'Catálogo indisponível.');
+      const extra=svc.addonProtocol.extras(catalog,req.query);
+      if (!extra) throw error(400,'Escolha os filtros aceitos pelo catálogo.');
+      const data = await svc.addonResource(url,resource,type,id,extra);
+      const items=(Array.isArray(data?.metas) ? data.metas : []).slice(0,100).map(svc.addonMeta).filter(x=>x?.id && x.name);
+      return {items,next:catalog.skip && items.length>0 ? Number(extra.skip||0)+items.length : null};
     }
     if (resource==='meta' && manifest.supports(resource,type,id)) {
       const data = await svc.addonResource(url,resource,type,id);
-      return {item:data?.meta ? svc.addonMeta(data.meta) : null};
+      return {item:data?.meta ? svc.addonMeta(data.meta) : null,videos:svc.addonProtocol.videos(data?.meta)};
+    }
+    if (resource==='stream' && url.hostname!=='veyra.shardweb.app' && manifest.supports(resource,type,id)) {
+      const data=await svc.addonResource(url,resource,type,id);
+      return {items:svc.addonProtocol.publicStreams(data,url)};
     }
     if (resource==='subtitles' && manifest.supports(resource,type,id)) {
       const data = await svc.addonResource(url,resource,type,id);
