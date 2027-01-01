@@ -347,54 +347,180 @@ async function openPrivateAddons(back = null) {
 async function viewAddon(addon, back = null) {
   if (!AUTH.user) return;
   modal('<h3>' + esc(addon.name) + '</h3><button id="addonReturn" class="sec" type="button">Meus add-ons</button><div id="addonView" class="source-form">' +
-    integrationStatus + '<div class="evbtns" data-addon-tools></div><div class="source-form" data-addon-results></div></div>');
+    integrationStatus + '<div class="source-form" data-addon-tools></div><div class="source-form" data-addon-results></div></div>');
   $('addonReturn').onclick=()=>openPrivateAddons(back);
   const root=$('addonView'),status=root.querySelector('[role=status]'),tools=root.querySelector('[data-addon-tools]'),results=root.querySelector('[data-addon-results]');
-  const path='/addons/' + addon.id, uid=AUTH.user.id;
-  const active=()=>root.isConnected && AUTH.user?.id===uid;
-  let seq=0;
-  async function load(resource, type, id) {
-    const serial=++seq;
-    results.replaceChildren();
-    status.textContent='Consultando ' + addon.name + '…';
-    try {
-      const data=await getIntegration(path,{resource,type,id});
-      if (!active() || seq!==serial) return;
-      if (resource==='meta') {
-        setIntegrationMessage(status,data.item ? [data.item.name,data.item.year,data.item.description].filter(Boolean).join(' · ') : 'Detalhes indisponíveis.');
-        return;
+  const path='/addons/' + addon.id, uid=AUTH.user.id, openedRoom=room;
+  const active=()=>root.isConnected && AUTH.user?.id===uid && !$('modal').matches('.hide,.out');
+  const roomActive=()=>active()&&roomReady&&room===openedRoom;
+  let seq=0,streams=false;
+  function begin(message){results.replaceChildren();status.textContent=message;return ++seq;}
+  async function showStreams(type,id,restore){
+    const serial=begin('Buscando fontes compatíveis…');
+    try{
+      const {items}=await getIntegration(path,{resource:'stream',type,id});
+      if(!active()||seq!==serial)return;
+      status.textContent=items.length?'Selecione uma fonte que você tem autorização para compartilhar.':'Nenhuma fonte HTTPS direta disponível para este vídeo.';
+      for(const item of items){
+        const url=CineSources.direct(item.url);
+        if(!url||!roomActive())continue;
+        results.append(integrationButton(item.name,event=>{
+          if(!roomActive()||!confirm('Você possui autorização para compartilhar esta transmissão com os participantes da sala?'))return;
+          const button=event.currentTarget;
+          submitRoomSource({kind:'url',url,...(type==='tv'?{live:true}:{})},false,status,button);
+        }));
       }
-      status.textContent=data.items.length ? '' : 'Nenhum resultado.';
-      for (const item of data.items) {
-        if (resource==='subtitles') {
-          const link=document.createElement('a');
-          link.href=item.url;
-          link.target='_blank'; link.rel='noopener noreferrer';
-          link.textContent='Abrir legenda · ' + (item.language || 'Idioma não informado');
-          results.append(link);
-        } else {
-          results.append(integrationButton([item.name,item.year].filter(Boolean).join(' · '),()=>load('meta',type,item.id)));
+    }catch(e){if(active()&&seq===serial)setIntegrationMessage(status,e.message);}
+    if(active()&&seq===serial)results.append(integrationButton('Voltar',restore));
+  }
+  async function showDetails(type,item,restore){
+    const serial=begin('Consultando detalhes…');
+    let info=item, videos=[];
+    try{
+      const data=await getIntegration(path,{resource:'meta',type,id:item.id});
+      if(!active()||seq!==serial)return;
+      info=data.item||item; videos=data.videos||[];
+    }catch(e){if(!active()||seq!==serial)return;}
+    status.textContent=[info.name,info.year,info.description].filter(Boolean).join(' · ');
+    if(streams&&roomActive()){
+      if(type==='tv'||type==='movie'||(!videos.length&&type==='other')){
+        results.append(integrationButton(type==='tv'?'Abrir canal ao vivo':'Buscar fontes',()=>showStreams(type,item.id,()=>showDetails(type,item,restore))));
+      }else if(videos.length){
+        const filter=document.createElement('input');filter.placeholder='Filtrar episódios…';filter.setAttribute('aria-label','Filtrar episódios');
+        const list=document.createElement('div');list.className='source-form';
+        const render=()=>{list.replaceChildren();const term=filter.value.toLocaleLowerCase('pt-BR');for(const v of videos){const label=[v.season!==null&&v.episode!==null?'T'+v.season+' E'+v.episode:'',v.name].filter(Boolean).join(' · ');if(label.toLocaleLowerCase('pt-BR').includes(term))list.append(integrationButton(label,()=>showStreams(type,v.id,()=>showDetails(type,item,restore))));}};
+        filter.oninput=render;results.append(filter,list);render();
+      }
+    }
+    results.append(integrationButton('Voltar ao catálogo',restore));
+  }
+  function catalogPanel(c){
+    ++seq;status.textContent='';results.replaceChildren();tools.replaceChildren();
+    tools.append(integrationButton('Todos os catálogos',showCatalogs));
+    const form=document.createElement('form');form.className='source-form';form.innerHTML='<label>Pesquisar neste catálogo<input name="term" placeholder="Título ou canal" maxlength="80" autocomplete="off"></label>';
+    const term=form.elements.term;term.required=!!c.searchRequired;
+    let genre;
+    if(c.genres?.length){
+      const label=document.createElement('label');label.textContent='Categoria';genre=document.createElement('select');genre.name='genre';
+      if(!c.genreRequired)genre.add(new Option('Todas',''));for(const value of c.genres)genre.add(new Option(value,value));label.append(genre);form.append(label);
+    }
+    const submit=document.createElement('button');submit.textContent='Buscar';form.append(submit);tools.append(form);
+    let shown=[],next=null;
+    const norm=v=>v.toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+    function render(){
+      ++seq;submit.disabled=false;results.replaceChildren();const q=norm(term.value.trim()),items=shown.filter(x=>c.search||!q||norm(x.name).includes(q));
+      status.textContent=items.length?items.length+' título(s) nesta lista.':'Nenhum resultado nesta lista.';
+      for(const item of items)results.append(integrationButton([item.name,item.year].filter(Boolean).join(' · '),()=>showDetails(c.type,item,render)));
+      if(next!==null&&next<=5000)results.append(integrationButton('Carregar mais',()=>loadPage(next)));
+    }
+    async function loadPage(skip=0){
+      const serial=begin('Buscando catálogo…');submit.disabled=true;
+      try{
+        const data=await getIntegration(path,{resource:'catalog',type:c.type,id:c.id,...(c.search&&term.value.trim()?{search:term.value.trim()}:{}),...(genre?.value?{genre:genre.value}:{}),...(skip?{skip}: {})});
+        if(!active()||seq!==serial)return;
+        shown=skip?[...shown,...data.items].filter((v,i,a)=>a.findIndex(x=>x.id===v.id)===i).slice(0,500):data.items;
+        next=data.next>skip&&shown.length<500?data.next:null;render();
+      }catch(e){if(active()&&seq===serial)setIntegrationMessage(status,e.message);}
+      finally{if(active()&&seq===serial)submit.disabled=false;}
+    }
+    form.onsubmit=e=>{e.preventDefault();loadPage();};
+    if(!c.searchRequired)loadPage();else term.focus();
+  }
+  let catalogs=[],subtitles=false;
+  function showCatalogs(){
+    ++seq;tools.replaceChildren();results.replaceChildren();status.textContent=catalogs.length||subtitles?'Escolha um catálogo.':'Este add-on não oferece catálogos ou legendas compatíveis.';
+    if(addon.host==='veyra.shardweb.app'&&roomActive())tools.append(integrationButton('Abrir Veyra (endereço pessoal neste navegador)',()=>openAddonSearch('Veyra')));
+    for(const c of catalogs)tools.append(integrationButton(c.name+(c.type==='tv'?' · Ao vivo':''),()=>catalogPanel(c)));
+    if(subtitles){
+      const form=document.createElement('form');form.className='source-form';
+      form.innerHTML='<label>Código IMDb para legenda<input name="imdb" required placeholder="tt0816692 ou tt0944947:1:1" pattern="tt[0-9]{7,10}(:[0-9]{1,3}:[0-9]{1,4})?"></label><button>Buscar legenda</button>';
+      form.onsubmit=async e=>{
+        e.preventDefault();const id=form.elements.imdb.value,serial=begin('Buscando legendas…');
+        try{const data=await getIntegration(path,{resource:'subtitles',type:id.includes(':')?'series':'movie',id});if(!active()||seq!==serial)return;status.textContent=data.items.length?'Escolha uma legenda.':'Nenhuma legenda disponível.';for(const item of data.items){const link=document.createElement('a');link.href=item.url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Abrir legenda · '+(item.language||'Idioma não informado');results.append(link);}}catch(e){if(active()&&seq===serial)setIntegrationMessage(status,e.message);}
+      };tools.append(form);
+    }
+  }
+  try {const data=await getIntegration(path);if(!active())return;catalogs=data.catalogs||[];subtitles=data.subtitles;streams=!!data.streams;showCatalogs();}
+  catch(e){if(active())setIntegrationMessage(status,e.message);}
+}
+
+async function openVeyraTV(address, back) {
+  const openedRoom=room;
+  modal('<h3>Veyra · TV ao vivo</h3><button id="veyraTVBack" class="sec" type="button">Voltar a filmes e séries</button><form id="veyraTVForm" class="source-form"><p class="small">Apenas transmissões autorizadas e compatíveis com o navegador. Canais privados não serão compartilhados na sala.</p><label>Catálogo<select name="catalog"></select></label><label>Categoria<select name="genre"></select></label><label>Buscar canal<input name="term" maxlength="80" autocomplete="off" placeholder="Nome do canal"></label><button type="submit">Buscar canais</button><label><input type="checkbox" name="favorites"> Mostrar favoritos</label><p class="small" role="status"></p><div class="source-form" data-tv-results></div></form>');
+  $('veyraTVBack').onclick=back;
+  const form=$('veyraTVForm'),{catalog,genre,term,favorites}=form.elements,status=form.querySelector('[role=status]'),results=form.querySelector('[data-tv-results]'),submit=form.querySelector('button[type=submit]');
+  const active=()=>form.isConnected&&roomReady&&room===openedRoom&&!$('modal').matches('.hide,.out');
+  const get=async url=>{
+    let r;try{r=await fetch(url,{credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',cache:'no-store',signal:AbortSignal.timeout(12000)});}catch{throw Error('O Veyra não respondeu à consulta no navegador.');}
+    if(!r.ok)throw Error(r.status===401||r.status===403?'Confira seu endereço pessoal do Veyra.':r.status===429?'Limite de consultas. Tente novamente em instantes.':'Catálogo indisponível no Veyra.');
+    const body=await r.text();if(body.length>1500000)throw Error('A resposta do catálogo é muito grande.');try{return JSON.parse(body);}catch{throw Error('Resposta inválida do Veyra.');}
+  };
+  const key='cs-veyra-tv-favorites-v1';let saved=[];
+  try{const value=JSON.parse(localStorage.getItem(key)||'[]');if(Array.isArray(value))saved=value.filter(x=>CineStremio.validPart(x?.id)&&typeof x.name==='string').slice(0,100);}catch{}
+  const isFavorite=id=>saved.some(x=>x.id===id);
+  function toggle(item){saved=isFavorite(item.id)?saved.filter(x=>x.id!==item.id):[...saved,{id:item.id,name:item.name}].slice(-100);try{localStorage.setItem(key,JSON.stringify(saved));}catch{toast('Não foi possível salvar o favorito neste navegador.');}render();}
+  const norm=v=>v.toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  let lists=[],items=[],next=null,seq=0,description=null;
+  async function choose(item){
+    const serial=++seq;results.replaceChildren();status.textContent='Buscando fontes do canal…';
+    try{
+      const {streams}=await lookupVeyra(address,'tv',item.id);
+      if(!active()||seq!==serial)return;
+      status.textContent=streams.length?item.name+' · escolha uma fonte autorizada.':'Nenhuma fonte compatível com o navegador.';
+      for(const source of streams){
+        if(source.privatePlayback){
+          const button=integrationButton(source.name+' · Só neste aparelho',event=>{if(active())playVeyraPrivateVideo(source.url,form,event.currentTarget,true);});results.append(button);
+        }else{
+          // Only recognized video files without tokens are eligible for room playback.
+          const url=CineStremio.publicStreams({streams:[{url:source.url,name:source.name}]},address)[0]?.url;
+          if(!url)continue;
+          results.append(integrationButton(source.name+' · Assistir na sala',event=>{
+            if(!active()||!confirm('Você possui autorização para compartilhar este canal com os participantes da sala?'))return;
+            submitRoomSource({kind:'url',url,live:true},false,status,event.currentTarget);
+          }));
         }
       }
-    } catch(e) { if (active() && seq===serial) setIntegrationMessage(status,e.message); }
+      if(!results.children.length)status.textContent='Nenhuma fonte direta autorizável para o player.';
+    }catch(e){if(active()&&seq===serial)status.textContent=e.message;}
+    if(active()&&seq===serial)results.append(integrationButton('Voltar aos canais',render));
   }
-  try {
-    const {catalogs,subtitles}=await getIntegration(path);
-    if (!active()) return;
-    status.textContent=catalogs.length || subtitles ? '' : 'Este manifesto não oferece catálogos ou legendas compatíveis.';
-    for (const c of catalogs) tools.append(integrationButton(c.name,()=>load('catalog',c.type,c.id)));
-    if (subtitles) {
-      const form=document.createElement('form');
-      form.className='source-form';
-      form.innerHTML='<label>Código IMDb para legenda<input name="imdb" required placeholder="tt0816692 ou tt0944947:1:1" pattern="tt[0-9]{7,10}(:[0-9]{1,3}:[0-9]{1,4})?"></label><button>Buscar legenda</button>';
-      form.onsubmit=e=>{
-        e.preventDefault();
-        const id=form.elements.imdb.value;
-        load('subtitles',id.includes(':')?'series':'movie',id);
-      };
-      tools.append(form);
+  function render(){
+    ++seq;results.replaceChildren();const q=norm(term.value.trim()),c=lists[Number(catalog.value)];
+    let visible=(favorites.checked?saved:items).filter(x=>!q||(!favorites.checked&&c?.search)||norm(x.name).includes(q));
+    status.textContent=visible.length?visible.length+' canal(is) na lista.':'Nenhum canal nesta lista.';
+    for(const item of visible){
+      const row=document.createElement('div');row.className='evbtns';const tune=integrationButton(item.name,()=>choose(item));const star=integrationButton(isFavorite(item.id)?'★':'☆',()=>toggle(item));star.setAttribute('aria-label',(isFavorite(item.id)?'Remover dos favoritos: ':'Favoritar: ')+item.name);row.append(tune,star);results.append(row);
     }
-  } catch(e) { if (active()) setIntegrationMessage(status,e.message); }
+    if(!favorites.checked&&next!==null&&next<=5000)results.append(integrationButton('Carregar mais',()=>load(next)));
+    submit.disabled=false;
+  }
+  async function load(skip=0){
+    if(!active())return;if(favorites.checked){render();return;}
+    const c=lists[Number(catalog.value)];if(!c)return;
+    const extra=CineStremio.extras(c,{search:c.search?term.value:'',genre:genre.value,skip});
+    if(!extra){status.textContent='Informe a pesquisa ou categoria obrigatória.';return;}
+    const serial=++seq;submit.disabled=true;status.textContent='Buscando canais…';results.replaceChildren();
+    try{
+      const data=await get(CineStremio.resourceURL(address,'catalog','tv',c.id,extra));if(!active()||seq!==serial)return;
+      const page=(Array.isArray(data?.metas)?data.metas:[]).slice(0,100).map(CineStremio.meta).filter(x=>x?.name&&(!x.type||x.type==='tv'));
+      items=(skip?[...items,...page]:page).filter((x,i,a)=>a.findIndex(y=>y.id===x.id)===i).slice(0,500);
+      next=c.skip&&page.length&&items.length<500?skip+page.length:null;render();
+    }catch(e){if(active()&&seq===serial)status.textContent=e.message;}
+    finally{if(active()&&seq===serial)submit.disabled=false;}
+  }
+  function changeCatalog(){
+    const c=lists[Number(catalog.value)];genre.replaceChildren();if(!c)return;
+    if(!c.genreRequired)genre.add(new Option('Todas',''));for(const option of c.genres)genre.add(new Option(option,option));genre.disabled=!c.genres.length;term.required=c.searchRequired;items=[];next=null;
+    if(c.searchRequired&&!term.value.trim()){++seq;results.replaceChildren();status.textContent='Digite o nome do canal e clique em Buscar.';submit.disabled=false;}else load();
+  }
+  catalog.onchange=changeCatalog;genre.onchange=()=>load();favorites.onchange=()=>favorites.checked?render():load();form.onsubmit=e=>{e.preventDefault();load();};
+  submit.disabled=true;status.textContent='Consultando catálogos do seu Veyra…';
+  try{
+    description=CineStremio.describe(await get(address));if(!active())return;
+    lists=description?.catalogs.filter(c=>c.type==='tv')||[];
+    if(!lists.length){status.textContent='Seu endereço não anunciou um catálogo TV ao vivo compatível. Confira as configurações do Veyra.';return;}
+    for(let i=0;i<lists.length;i++)catalog.add(new Option(lists[i].name,String(i)));changeCatalog();
+  }catch(e){if(active())status.textContent=e.message;}
 }
 
 $('cineIntegrations').onclick=()=>openIntegrationHub();
