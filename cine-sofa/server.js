@@ -79,6 +79,7 @@ function srcTitle(src) { // nome curto para fila e lista de salas
   if (src.kind === 'kick') return 'Kick: ' + src.id;
   if (src.kind === 'vimeo') return 'Vimeo: '+src.id;
   if (src.kind === 'jellyfin') return 'Vídeo do Jellyfin';
+  if (src.kind === 'official-tv') return playerSources.officialTV(src.id)?.name || 'TV ao vivo';
   return '';
 }
 function titleFromUrl(u) {
@@ -403,6 +404,7 @@ function cleanSrc(src, allowFile) {
   }
   if (src.kind === 'kick') { const id = String(src.id || ''); return /^[\w-]{3,30}$/.test(id) ? { kind: 'kick', id } : null; }
   if (src.kind === 'vimeo') return playerSources.vimeoSrc(src);
+  if (src.kind === 'official-tv') {const channel=playerSources.officialTV(src.id);return channel?{kind:'official-tv',id:channel.id}:null;}
   if (src.kind === 'jellyfin') return playerSources.jellyfin(src.url,JELLYFIN_BASE);
   if (src.kind === 'url') { const u=playerSources.direct(src.url); return u?{kind:'url',url:u,...(src.live===true?{live:true}:{})}:null; }
   if (allowFile && src.kind === 'veyra') {
