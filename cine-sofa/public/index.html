@@ -852,6 +852,22 @@ input[type=date],input[type=time]{color-scheme:dark}
 .wsp{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 .puzzle-remote-move { position:absolute; inset:auto 2px 2px; z-index:2; border-radius:4px; padding:2px; background:#132c29; color:#b6f5e6; font-size:clamp(8px,1.5vw,12px); overflow:hidden; text-overflow:ellipsis; pointer-events:none; }
 .official-tv-row{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--border,rgba(128,128,128,.25));padding:10px 0;min-width:0}.official-tv-row>div{min-width:0;flex:1;overflow-wrap:anywhere}.official-tv-row small{display:block;color:var(--muted,#9aabba);margin-top:4px}.official-tv-row>button,.official-tv-row>a{flex-shrink:0;text-align:center}.veyra-tv-fav{display:flex!important;align-items:center;gap:8px}.veyra-tv-fav input{width:auto!important;min-width:0!important;flex:0 0 auto;margin:0!important}@media(max-width:460px){.official-tv-row{flex-wrap:wrap}.official-tv-row>div{flex-basis:100%}.official-tv-row>button,.official-tv-row>a{width:100%;text-align:left}}
+
+/* Watch hub — Stitch: flat surfaces, 8px radius, 44px targets; adapt its palette to the selected site theme. */
+.mbox:has(.watch-nav){width:min(680px,100%);max-height:calc(100dvh - 32px);border-radius:16px}
+.mbox:has(.watch-nav) h3{font-size:24px;line-height:30px;letter-spacing:-.25px;font-weight:600}
+.watch-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:var(--card);border:1px solid var(--line);padding:4px;border-radius:12px;margin:0 0 4px}
+.watch-nav button{min-width:0;min-height:44px;padding:8px 4px;font-size:.9rem;white-space:normal;border:1px solid transparent;border-radius:8px;margin:0;background:transparent;color:var(--mute);box-shadow:none;transition:background .12s ease-out,color .12s ease-out,border-color .12s ease-out}
+.watch-nav button[aria-pressed=true]{background:color-mix(in srgb,var(--hi) 12%,var(--panel));color:var(--hi);border-color:color-mix(in srgb,var(--hi) 42%,var(--line))}
+.watch-nav button:focus-visible,.watch-aux:focus-visible,.watch-source button:focus-visible,.watch-tv-list a:focus-visible{outline:2px solid var(--hi);outline-offset:2px}
+.watch-tools{display:flex;justify-content:flex-end;margin:0 0 8px}.watch-aux{min-height:44px;font-size:.8rem;background:transparent;color:var(--mute);padding:4px 8px;border:0;box-shadow:none}
+.watch-config{padding:12px;border:1px solid var(--line);border-radius:12px;margin:0 0 12px}.watch-config summary{cursor:pointer;font-size:.85rem;color:var(--ink);min-height:28px}.watch-config[open] summary{margin-bottom:12px}
+.watch-source{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}.watch-source button{min-width:0;min-height:44px;border-radius:8px;white-space:normal;padding:10px 8px;margin:0}.watch-source button[aria-pressed=true]{background:color-mix(in srgb,var(--hi) 10%,var(--panel));border-color:var(--hi);color:var(--hi)}
+.watch-filter{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:8px}.watch-filter label{min-width:0}.watch-filter input,.watch-filter select{width:100%;min-width:0;min-height:44px;border-radius:8px}
+.watch-tv-count{color:var(--mute);font-size:.8rem;margin:0 0 4px}.watch-tv-list{display:grid;grid-template-columns:1fr;gap:0;min-width:0}.watch-tv-list .official-tv-row{padding:10px 0;min-height:64px}.watch-tv-list .official-tv-row b{font-size:.93rem}.watch-tv-list .official-tv-row small{color:var(--mute)}.watch-tv-list .official-tv-row>a{color:var(--hi);display:flex;align-items:center;min-height:44px;font-size:.85rem;text-decoration:none}.watch-tv-list .official-tv-row>button{min-height:44px;border-radius:8px;font-size:.85rem}
+.watch-form .tr>*{min-width:0}.watch-form input,.watch-form select{width:100%;min-width:0;min-height:44px;border-radius:8px}
+@media(max-width:480px){.mbox:has(.watch-nav){padding:16px;max-height:calc(100dvh - 24px)}.mbox:has(.watch-nav) h3{font-size:20px;line-height:26px}.watch-filter{grid-template-columns:1fr}.watch-nav button{font-size:.82rem}.watch-tv-list .official-tv-row{gap:8px;flex-wrap:nowrap}.watch-tv-list .official-tv-row>div{flex:1;min-width:0}.watch-tv-list .official-tv-row>button,.watch-tv-list .official-tv-row>a{width:auto;max-width:124px;white-space:normal;text-align:center;padding:8px}}
+@media(prefers-reduced-motion:reduce){.watch-nav button{transition:none}}
 </style>
 <link rel="stylesheet" href="/redesign.css?v=mobile-4">
 <link rel="stylesheet" href="/vendor/swiper-14.5.0.css">
@@ -1223,7 +1239,7 @@ input[type=date],input[type=time]{color-scheme:dark}
 <script src="/socket.io/socket.io.js"></script>
 <script src="/vendor/purify-3.5.2.js"></script>
 <script src="/visual-effects.js?v=4"></script>
-<script src="/player-sources.js?v=3"></script>
+<script src="/player-sources.js?v=4"></script>
 <script src="/rtc-health.js?v=1"></script>
 <script src="/livekit-share.js?v=1"></script>
 <script src="/share-recovery.js?v=1"></script>
@@ -2558,36 +2574,37 @@ function openAddonSearch(provider, draft = {}) {
   if (fenixConfigured) allowed.unshift('FenixFlix');
   provider = allowed.includes(provider) ? provider : (fenixConfigured ? 'FenixFlix' : 'Veyra');
   lastMovieProvider = provider;
+  const mediaTab = draft.type === 'series' ? 'series' : 'movie';
   const personal = provider === 'Veyra';
   const openCatalog = provider === 'Internet Archive' || provider === 'Wikimedia Commons';
   const where = provider === 'Onde assistir';
   const catalogSource = provider === 'Internet Archive' ? 'archive' : 'commons';
   const searchRoom = room;
-  const accountField = personal ? '<label>Endereço pessoal do Veyra<input data-veyra-address type="password" required maxlength="2048" autocomplete="off" spellcheck="false"></label><div class="tr"><button type="button" class="sec" data-veyra-save>Salvar neste navegador</button><button type="button" class="sec" data-veyra-forget>Esquecer endereço</button></div><button type="button" class="sec" data-veyra-tv>📺 TV ao vivo</button><p class="small" data-veyra-saved role="status"></p><p class="small"><a href="https://veyra.shardweb.app/" target="_blank" rel="noopener noreferrer">Obter endereço no Veyra</a>. Salve apenas em um navegador de confiança: o endereço fica neste perfil do navegador, não na conta nem na sala.</p>' : '';
+  const accountField = personal ? '<label>Endereço pessoal do Veyra<input data-veyra-address type="password" required maxlength="2048" autocomplete="off" spellcheck="false"></label><div class="tr"><button type="button" class="sec" data-veyra-save>Salvar neste navegador</button><button type="button" class="sec" data-veyra-forget>Esquecer endereço</button></div><p class="small" data-veyra-saved role="status"></p><p class="small"><a href="https://veyra.shardweb.app/" target="_blank" rel="noopener noreferrer">Obter endereço no Veyra</a>. Salve apenas em um navegador de confiança: o endereço fica neste perfil do navegador, não na conta nem na sala.</p>' : '';
   const sourceChoices = ['FenixFlix','Veyra','Internet Archive','Wikimedia Commons','Onde assistir'];
-  const providerField = '<label>Fonte<select name="provider">' + sourceChoices.map(name => '<option value="'+name+'"'+(name===provider?' selected':'')+(name==='FenixFlix'&&!fenixConfigured?' disabled':'')+'>'+name+(name==='FenixFlix'&&!fenixConfigured?' (indisponível)':'')+'</option>').join('') + '<option value="official-tv">TV ao vivo · Canais oficiais</option><option value="private-addons">Meus add-ons</option></select></label>';
+  const providerField = '<label>Fonte<select name="provider">' + sourceChoices.map(name => '<option value="'+name+'"'+(name===provider?' selected':'')+(name==='FenixFlix'&&!fenixConfigured?' disabled':'')+'>'+name+(name==='FenixFlix'&&!fenixConfigured?' (indisponível)':'')+'</option>').join('') + '</select></label>';
   const sourceHint = openCatalog ? '<p class="small">Catálogo de obras com licença declarada. Domínio público e CC0 podem abrir no player; outras licenças levam à página original.</p>' : where ? '<p class="small">Consulte as plataformas disponíveis no Brasil. A reprodução acontece no serviço oficial, na sua conta.</p>' : '';
-  modal('<h3>Filmes, séries e TV</h3><form id="fenixForm" class="source-form">' + providerField + (locked && !isMod(sock.id) ? '<p class="small">Você pode consultar as fontes e add-ons. Apenas o anfitrião ou co-anfitrião pode trocar o vídeo.</p>' : '') + sourceHint + accountField + '<label>'+(openCatalog?'Título ou assunto':'Título ou código IMDb')+'<input name="query" required minlength="2" maxlength="80" placeholder="'+(openCatalog?'Ex.: school, documentário, cinema':'Ex.: Duna ou tt1160419')+'"></label><label'+(openCatalog?' class="hide"':'')+'>Tipo<select name="type"><option value="movie">Filme</option><option value="series">Série</option></select></label><div id="fenixEpisode" class="tr hide"><label>Temporada<input name="season" type="number" min="0" max="999" value="1"></label><label>Episódio<input name="episode" type="number" min="1" max="9999" value="1"></label></div><button type="submit">Buscar no ' + provider + '</button><p class="small" role="status" id="fenixStatus"></p><p class="err" role="alert" id="fenixError"></p><div class="source-form" id="fenixResults"></div></form>');
+  modal('<h3>Assistir</h3>'+watchNav(mediaTab)+'<form id="fenixForm" class="source-form watch-form">' + providerField + (locked && !isMod(sock.id) ? '<p class="small">Você pode consultar as fontes e add-ons. Apenas o anfitrião ou co-anfitrião pode trocar o vídeo.</p>' : '') + sourceHint + (personal ? '<details id="watchVeyraConfig" class="watch-config"><summary>Configurar Veyra</summary>'+accountField+'</details>' : '') + '<label>'+(openCatalog?'Título ou assunto':'Título ou código IMDb')+'<input name="query" required minlength="2" maxlength="80" placeholder="'+(openCatalog?'Ex.: school, documentário, cinema':'Ex.: Duna ou tt1160419')+'"></label><input type="hidden" name="type" value="'+mediaTab+'"><div id="fenixEpisode" class="tr hide"><label>Temporada<input name="season" type="number" min="0" max="999" value="1"></label><label>Episódio<input name="episode" type="number" min="1" max="9999" value="1"></label></div><button type="submit">Buscar no ' + provider + '</button><p class="small" role="status" id="fenixStatus"></p><p class="err" role="alert" id="fenixError"></p><div class="source-form" id="fenixResults"></div></form>');
   const form = $('fenixForm'), status = $('fenixStatus'), error = $('fenixError'), results = $('fenixResults');
   const {query, type, season, episode} = form.elements;
   query.value = draft.query || '';
-  if (draft.type === 'series') type.value = 'series';
+  type.value = mediaTab;
   season.value = draft.season || '1';
   episode.value = draft.episode || '1';
-  form.elements.provider.onchange = () => {
-    const next = form.elements.provider.value;
-    const savedDraft = {query:query.value, type:type.value, season:season.value, episode:episode.value};
-    if (next === 'private-addons') {
-      openPrivateAddons(() => openAddonSearch(provider, savedDraft));
-    } else if(next==='official-tv') {
-      openOfficialTV(()=>openAddonSearch(provider,savedDraft));
-    } else openAddonSearch(next, savedDraft);
-  };
+  const savedDraft = () => ({query:query.value, type:type.value, season:season.value, episode:episode.value});
+  form.elements.provider.onchange = () => openAddonSearch(form.elements.provider.value, savedDraft());
+  bindWatchNav(mediaTab, next=>{
+    const state=savedDraft();
+    if(next==='tv')openOfficialTV(()=>openAddonSearch(provider,state),state);
+    else if(next==='addons')openPrivateAddons(()=>openAddonSearch(provider,state));
+    else openAddonSearch(provider,{...state,type:next});
+  });
   const manifest = form.querySelector('[data-veyra-address]');
   if (personal) {
     const saved = savedVeyraAddress();
     if (!veyraManifest && saved) veyraManifest = saved;
     if (veyraManifest) manifest.value = veyraManifest.href;
+    const config=$('watchVeyraConfig');config.open=!manifest.value;manifest.addEventListener('invalid',()=>{config.open=true;});
     const notice = form.querySelector('[data-veyra-saved]');
     notice.textContent = saved ? 'Endereço salvo neste navegador.' : 'Ainda não salvo. Sem salvar, fica apenas nesta aba.';
     form.querySelector('[data-veyra-save]').onclick = () => {
@@ -2605,15 +2622,6 @@ function openAddonSearch(provider, draft = {}) {
           error.textContent = valid ? 'O navegador não permitiu salvar. O endereço fica somente nesta aba.' : 'Use o endereço pessoal do add-on Veyra, disponível na sua conta.';
         }
       }
-    };
-    form.querySelector('[data-veyra-tv]').onclick = () => {
-      error.textContent='';
-      try {
-        const address=parseVeyraManifest(manifest.value);
-        veyraManifest=address;
-        const state={query:query.value,type:type.value,season:season.value,episode:episode.value};
-        openVeyraTV(address,()=>openAddonSearch('Veyra',state));
-      } catch(e){error.textContent=e.message;manifest.focus();}
     };
     form.querySelector('[data-veyra-forget]').onclick = () => {
       error.textContent = '';
@@ -2635,7 +2643,7 @@ function openAddonSearch(provider, draft = {}) {
     season.required = episode.required = isSeries;
   };
   showEpisode();
-  type.onchange = showEpisode;
+
   form.oninput = () => { results.replaceChildren(); error.textContent = ''; if (!submit.disabled) status.textContent = ''; };
   const addResult = (label, action, detail = '') => {
     const button = document.createElement('button');
@@ -6076,7 +6084,7 @@ function stopShare(){
 <script defer src="/quality.js?v=1"></script>
 <script defer src="/mobile-media.js?v=2"></script>
 <script src="/stremio-catalog.js?v=2"></script>
-<script src="/integrations.js?v=7"></script>
+<script src="/integrations.js?v=8"></script>
 <script src="/google-cast.js?v=2"></script>
 </body>
 </html>
