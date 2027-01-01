@@ -1,5 +1,6 @@
 const crypto = require('node:crypto');
 const {createOpenCinema}=require('./open-cinema');
+const addonProtocol=require('./public/stremio-catalog');
 const imdb = /^tt\d{7,10}$/;
 const catalogCache = new Map();
 const tmdbMatches = new Map();
@@ -264,31 +265,20 @@ function addonUrl(value) {
 }
 const addonPart = /^[\w.:-]{1,150}$/;
 async function addonManifest(url) {
-  const data = await json(url);
-  const name = clean(data?.name,80);
-  if (!name || !Array.isArray(data?.resources)) throw new ServiceError(400,'Manifesto inválido.');
-  const supports = (name,type,id) => data.resources.some(r=>r === name || (r?.name === name &&
-    (!list(r.types).length || r.types.includes(type)) &&
-    (!list(r.idPrefixes).length || r.idPrefixes.some(prefix=>typeof prefix === 'string' && id.startsWith(prefix)))));
-  const catalogs = list(data.catalogs).filter(x=>['movie','series','anime','tv','other'].includes(x?.type) &&
-    addonPart.test(x?.id || '') && !list(x.extra).some(e=>e?.isRequired)).slice(0,40)
-    .map(x=>({type:x.type,id:x.id,name:clean(x.name,80)||x.id}));
-  return {name,catalogs,supports,subtitles:data.resources.some(r=>r==='subtitles'||r?.name==='subtitles')};
+  const data=addonProtocol.describe(await json(url));
+  if (!data) throw new ServiceError(400,'Manifesto inválido.');
+  return data;
 }
-function addonResource(base,resource,type,id) {
-  const u = new URL(base);
+function addonResource(base,resource,type,id,extra={}) {
+  const u=addonProtocol.resourceURL(base,resource,type,id,extra);
   // Cinemeta serves these public catalogs from a separate official host.
-  if (u.href==='https://v3-cinemeta.strem.io/manifest.json' && resource==='catalog' &&
+  if (base.href==='https://v3-cinemeta.strem.io/manifest.json' && resource==='catalog' &&
       ['movie','series'].includes(type) && ['top','year','imdbRating'].includes(id)) {
-    return json('https://cinemeta-catalogs.strem.io/' + id + '/catalog/' + type + '/' + id + '.json');
+    return json('https://cinemeta-catalogs.strem.io/' + id + u.pathname);
   }
-  u.pathname = u.pathname.replace(/manifest\.json$/,resource + '/' + encodeURIComponent(type) + '/' + encodeURIComponent(id) + '.json');
   return json(u);
 }
-function addonMeta(x) {
-  return {id:clean(x?.id,150),type:clean(x?.type,20),name:clean(x?.name || x?.title,120),
-    description:clean(x?.description,600),year:clean(String(x?.releaseInfo || x?.year || ''),35)};
-}
+const addonMeta=addonProtocol.meta;
 const openCinema=createOpenCinema(json,ServiceError);
 module.exports = {openCinema,ServiceError,clean,configuration,imdb,providers,localizedDetails,museum,museumItem,findSubtitles,downloadSubtitle,toVtt,
-  postInvite,createDiscordEvent,sharedMovies,simklAuth,simklToken,simklList,simklProgress,simklWatched,revokeSimkl,addonUrl,addonPart,addonManifest,addonResource,addonMeta,request,https};
+  postInvite,createDiscordEvent,sharedMovies,simklAuth,simklToken,simklList,simklProgress,simklWatched,revokeSimkl,addonUrl,addonPart,addonManifest,addonResource,addonMeta,addonProtocol,request,https};
