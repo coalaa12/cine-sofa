@@ -444,10 +444,57 @@ async function viewAddon(addon, back = null) {
   catch(e){if(active())setIntegrationMessage(status,e.message);}
 }
 
+// Only confirmed publisher-provided embeds can be selected as a room source.
+function openOfficialTV(back){
+  const openedRoom=room;
+  modal('<h3>TV ao vivo</h3><button id="officialTVBack" type="button" class="sec">Voltar</button><div id="officialTVPanel" class="source-form"><label>Buscar canal<input id="officialTVSearch" placeholder="Ex.: Cultura, esportes…" maxlength="80" autocomplete="off"></label><label>Categoria<select id="officialTVCategory"><option value="">Todas</option></select></label><div id="officialTVResults" class="source-form"></div><button id="officialTVMore" type="button" class="sec">Ver mais canais públicos (IPTV-org)</button><p id="officialTVStatus" class="small" role="status"></p><p class="small">O selo “Na sala” indica um player incorporável oficial; os outros canais abrem no site da emissora. A disponibilidade depende de cada emissora.</p></div>');
+  $('officialTVBack').onclick=back;
+  const panel=$('officialTVPanel'),search=$('officialTVSearch'),category=$('officialTVCategory'),results=$('officialTVResults'),more=$('officialTVMore'),status=$('officialTVStatus');
+  const active=()=>panel.isConnected&&roomReady&&room===openedRoom&&!$('modal').matches('.hide,.out');
+  const norm=v=>String(v).toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
+  let entries=[...CineSources.tvChannels];
+  function refreshCategories(){
+    const selected=category.value;category.replaceChildren(new Option('Todas',''));for(const name of [...new Set(entries.map(x=>x.category))])category.add(new Option(name,name));category.value=[...category.options].some(o=>o.value===selected)?selected:'';
+  }
+  function render(){
+    results.replaceChildren();const q=norm(search.value),items=entries.filter(x=>(!category.value||x.category===category.value)&&(!q||norm(x.name+' '+x.category).includes(q)));
+    if(!items.length){const p=document.createElement('p');p.className='small';p.textContent='Nenhum canal encontrado.';results.append(p);}
+    for(const item of items){
+      const row=document.createElement('div');row.className='official-tv-row';
+      const info=document.createElement('div');const name=document.createElement('b');name.textContent=item.name;
+      const detail=document.createElement('small');detail.textContent=item.category+(item.embed?' · Na sala':' · Site oficial');info.append(name,detail);row.append(info);
+      if(item.embed){
+        const b=integrationButton('Assistir na sala',event=>{
+          if(active())submitRoomSource({kind:'official-tv',id:item.id},false,status,event.currentTarget);
+        });row.append(b);
+      }else{
+        const link=document.createElement('a');link.href=item.website;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Abrir site oficial';row.append(link);
+      }
+      results.append(row);
+    }
+  }
+  search.oninput=render;category.onchange=render;
+  more.onclick=async()=>{
+    more.disabled=true;status.textContent='Consultando catálogo público IPTV-org…';
+    try{
+      const data=await api('GET','/api/integrations/iptv-directory');
+      if(!active())return;
+      for(const item of data.items||[]){
+        if(typeof item.name!=='string'||typeof item.category!=='string'||entries.some(x=>norm(x.name)===norm(item.name)))continue;
+        let u;try{u=new URL(item.website);}catch{continue;}
+        if(u.protocol!=='https:'||u.username||u.password||u.port||u.search||u.hash)continue;
+        entries.push({id:'iptv-'+item.id,name:item.name,category:item.category,website:u.href});
+      }
+      refreshCategories();render();more.remove();status.textContent='Catálogo IPTV-org · emissoras públicas, sem importar links de transmissão não verificados.';
+    }catch(e){if(active()){status.textContent=e.message||'O catálogo externo está indisponível.';more.disabled=false;}}
+  };
+  refreshCategories();render();search.focus();
+}
 async function openVeyraTV(address, back) {
   const openedRoom=room;
-  modal('<h3>Veyra · TV ao vivo</h3><button id="veyraTVBack" class="sec" type="button">Voltar a filmes e séries</button><form id="veyraTVForm" class="source-form"><p class="small">Apenas transmissões autorizadas e compatíveis com o navegador. Canais privados não serão compartilhados na sala.</p><label>Catálogo<select name="catalog"></select></label><label>Categoria<select name="genre"></select></label><label>Buscar canal<input name="term" maxlength="80" autocomplete="off" placeholder="Nome do canal"></label><button type="submit">Buscar canais</button><label><input type="checkbox" name="favorites"> Mostrar favoritos</label><p class="small" role="status"></p><div class="source-form" data-tv-results></div></form>');
+  modal('<h3>Veyra · TV ao vivo</h3><button id="veyraTVBack" class="sec" type="button">Voltar a filmes e séries</button><button id="veyraOfficialTV" type="button" class="sec">Canais oficiais (sem Veyra)</button><form id="veyraTVForm" class="source-form"><p class="small">Apenas transmissões autorizadas e compatíveis com o navegador. Canais privados não serão compartilhados na sala.</p><label>Catálogo<select name="catalog"></select></label><label>Categoria<select name="genre"></select></label><label>Buscar canal<input name="term" maxlength="80" autocomplete="off" placeholder="Nome do canal"></label><button type="submit">Buscar canais</button><label class="veyra-tv-fav"><input type="checkbox" name="favorites"> Mostrar favoritos</label><p class="small" role="status"></p><div class="source-form" data-tv-results></div></form>');
   $('veyraTVBack').onclick=back;
+  $('veyraOfficialTV').onclick=()=>openOfficialTV(()=>openVeyraTV(address,back));
   const form=$('veyraTVForm'),{catalog,genre,term,favorites}=form.elements,status=form.querySelector('[role=status]'),results=form.querySelector('[data-tv-results]'),submit=form.querySelector('button[type=submit]');
   const active=()=>form.isConnected&&roomReady&&room===openedRoom&&!$('modal').matches('.hide,.out');
   const get=async url=>{
