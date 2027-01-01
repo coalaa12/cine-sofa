@@ -404,7 +404,7 @@ function cleanSrc(src, allowFile) {
   if (src.kind === 'kick') { const id = String(src.id || ''); return /^[\w-]{3,30}$/.test(id) ? { kind: 'kick', id } : null; }
   if (src.kind === 'vimeo') return playerSources.vimeoSrc(src);
   if (src.kind === 'jellyfin') return playerSources.jellyfin(src.url,JELLYFIN_BASE);
-  if (src.kind === 'url') { const u=playerSources.direct(src.url); return u?{kind:'url',url:u}:null; }
+  if (src.kind === 'url') { const u=playerSources.direct(src.url); return u?{kind:'url',url:u,...(src.live===true?{live:true}:{})}:null; }
   if (allowFile && src.kind === 'veyra') {
     const u = playerSources.url(src.url);
     return u?.origin === 'https://veyra.shardweb.app' && !u.hash &&
