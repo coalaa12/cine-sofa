@@ -2515,13 +2515,20 @@ function playVeyraPrivateVideo(url, form, sourceButton) {
 }
 
 function openAddonSearch(provider, draft = {}) {
-  provider = provider === 'FenixFlix' && fenixConfigured ? 'FenixFlix' : 'Veyra';
+  const allowed = ['Veyra','Internet Archive','Wikimedia Commons','Onde assistir'];
+  if (fenixConfigured) allowed.unshift('FenixFlix');
+  provider = allowed.includes(provider) ? provider : (fenixConfigured ? 'FenixFlix' : 'Veyra');
   lastMovieProvider = provider;
   const personal = provider === 'Veyra';
+  const openCatalog = provider === 'Internet Archive' || provider === 'Wikimedia Commons';
+  const where = provider === 'Onde assistir';
+  const catalogSource = provider === 'Internet Archive' ? 'archive' : 'commons';
   const searchRoom = room;
   const accountField = personal ? '<label>Endereço pessoal do Veyra<input data-veyra-address type="password" required maxlength="2048" autocomplete="off" spellcheck="false"></label><div class="tr"><button type="button" class="sec" data-veyra-save>Salvar neste navegador</button><button type="button" class="sec" data-veyra-forget>Esquecer endereço</button></div><p class="small" data-veyra-saved role="status"></p><p class="small"><a href="https://veyra.shardweb.app/" target="_blank" rel="noopener noreferrer">Obter endereço no Veyra</a>. Salve apenas em um navegador de confiança: o endereço fica neste perfil do navegador, não na conta nem na sala.</p>' : '';
-  const providerField = '<label>Fonte<select name="provider"><option value="FenixFlix"' + (fenixConfigured ? '' : ' disabled') + (personal ? '' : ' selected') + '>FenixFlix' + (fenixConfigured ? '' : ' (indisponível)') + '</option><option value="Veyra"' + (personal ? ' selected' : '') + '>Veyra</option></select></label>';
-  modal('<h3>Filmes e séries</h3><form id="fenixForm" class="source-form">' + providerField + accountField + '<label>Título ou código IMDb<input name="query" required minlength="2" maxlength="80" placeholder="Ex.: Duna ou tt1160419"></label><label>Tipo<select name="type"><option value="movie">Filme</option><option value="series">Série</option></select></label><div id="fenixEpisode" class="tr hide"><label>Temporada<input name="season" type="number" min="0" max="999" value="1"></label><label>Episódio<input name="episode" type="number" min="1" max="9999" value="1"></label></div><button type="submit">Buscar no ' + provider + '</button><p class="small" role="status" id="fenixStatus"></p><p class="err" role="alert" id="fenixError"></p><div class="source-form" id="fenixResults"></div></form>');
+  const sourceChoices = ['FenixFlix','Veyra','Internet Archive','Wikimedia Commons','Onde assistir'];
+  const providerField = '<label>Fonte<select name="provider">' + sourceChoices.map(name => '<option value="'+name+'"'+(name===provider?' selected':'')+(name==='FenixFlix'&&!fenixConfigured?' disabled':'')+'>'+name+(name==='FenixFlix'&&!fenixConfigured?' (indisponível)':'')+'</option>').join('') + '</select></label>';
+  const sourceHint = openCatalog ? '<p class="small">Catálogo de obras com licença declarada. Domínio público e CC0 podem abrir no player; outras licenças levam à página original.</p>' : where ? '<p class="small">Consulte as plataformas disponíveis no Brasil. A reprodução acontece no serviço oficial, na sua conta.</p>' : '';
+  modal('<h3>Filmes e séries</h3><form id="fenixForm" class="source-form">' + providerField + sourceHint + accountField + '<label>'+(openCatalog?'Título ou assunto':'Título ou código IMDb')+'<input name="query" required minlength="2" maxlength="80" placeholder="'+(openCatalog?'Ex.: school, documentário, cinema':'Ex.: Duna ou tt1160419')+'"></label><label'+(openCatalog?' class="hide"':'')+'>Tipo<select name="type"><option value="movie">Filme</option><option value="series">Série</option></select></label><div id="fenixEpisode" class="tr hide"><label>Temporada<input name="season" type="number" min="0" max="999" value="1"></label><label>Episódio<input name="episode" type="number" min="1" max="9999" value="1"></label></div><button type="submit">Buscar no ' + provider + '</button><p class="small" role="status" id="fenixStatus"></p><p class="err" role="alert" id="fenixError"></p><div class="source-form" id="fenixResults"></div></form>');
   const form = $('fenixForm'), status = $('fenixStatus'), error = $('fenixError'), results = $('fenixResults');
   const {query, type, season, episode} = form.elements;
   query.value = draft.query || '';
@@ -2567,7 +2574,7 @@ function openAddonSearch(provider, draft = {}) {
   const submit = form.querySelector('button[type="submit"]');
   const active = () => form.isConnected && roomReady && room === searchRoom && !$('modal').matches('.hide,.out');
   const showEpisode = () => {
-    const isSeries = type.value === 'series';
+    const isSeries = !openCatalog && !where && type.value === 'series';
     $('fenixEpisode').classList.toggle('hide', !isSeries);
     season.disabled = episode.disabled = !isSeries;
     season.required = episode.required = isSeries;
@@ -2585,6 +2592,12 @@ function openAddonSearch(provider, draft = {}) {
     button.onclick = () => { if (active()) action(button); };
     results.append(button);
   };
+  const addOriginal = (value,label='Página original e licença') => {
+    let u; try { u=new URL(value); } catch (_) { return; }
+    if(u.protocol!=='https:' || !['archive.org','commons.wikimedia.org','www.themoviedb.org'].includes(u.hostname) || u.username || u.password || u.port) return;
+    const a=document.createElement('a'); a.href=u.href; a.target='_blank'; a.rel='noopener noreferrer'; a.className='small'; a.textContent=label;
+    results.append(a);
+  };
   form.onsubmit = async event => {
     event.preventDefault();
     if (!active() || submit.disabled) return;
@@ -2596,6 +2609,41 @@ function openAddonSearch(provider, draft = {}) {
     error.textContent = ''; results.replaceChildren(); submit.disabled = true;
     status.textContent = isId ? 'Buscando fontes…' : 'Buscando títulos…';
     try {
+      if (openCatalog) {
+        const {items} = await api('GET','/api/integrations/open-cinema?source='+catalogSource+'&q='+encodeURIComponent(term));
+        if (!current()) return;
+        status.textContent = items.length ? 'Escolha um vídeo. Confira a licença na página original.' : 'Nenhum vídeo com licença identificada. Tente outro termo, inclusive em inglês.';
+        for (const item of items) {
+          const detail=[item.license, item.credit].filter(Boolean).join(' · ');
+          if (item.direct) {
+            addResult(item.title, async button => {
+              if (button.disabled) return;
+              button.disabled=true; error.textContent=''; status.textContent='Verificando arquivo e licença…';
+              try {
+                const source=await api('GET','/api/integrations/open-cinema/source?source='+catalogSource+'&id='+encodeURIComponent(item.id));
+                if (!current()) return;
+                const url=CineSources.direct(source.url);
+                if (!url) throw new Error('Arquivo não compatível com o player.');
+                status.textContent='Abrindo vídeo…';
+                submitRoomSource({kind:'url',url}, false, error, button);
+              } catch (e) { if(current()){error.textContent=e.message;status.textContent='';} }
+              finally { if(button.isConnected)button.disabled=false; }
+            }, detail);
+          } else {
+            const label=document.createElement('div');label.textContent=item.title+' · '+detail;results.append(label);
+          }
+          addOriginal(item.page);
+        }
+        return;
+      }
+      if (where && isId) {
+        const data=await api('GET','/api/integrations/where/'+mediaType+'/'+encodeURIComponent(term.toLowerCase()));
+        if(!current())return;
+        status.textContent=data.groups.length?'Disponibilidade no Brasil':'Nenhuma plataforma informada para este título.';
+        for(const group of data.groups){const row=document.createElement('div');row.textContent=group.label+': '+group.names.join(', ');results.append(row);}
+        if(data.link)addOriginal(data.link,'Ver opções oficiais no TMDB');
+        return;
+      }
       if (personal) veyraManifest = parseVeyraManifest(manifest.value);
       if (!isId) {
         const {movies} = await api('GET', '/api/movies/voice?type=' + mediaType + '&q=' + encodeURIComponent(term));
@@ -2605,7 +2653,7 @@ function openAddonSearch(provider, draft = {}) {
           addResult(movie.title + (movie.year ? ' · ' + movie.year : ''), () => {
             query.value = 'tt' + String(movie.id).padStart(7, '0');
             results.replaceChildren();
-            if (mediaType === 'movie') form.requestSubmit();
+            if (where || mediaType === 'movie') form.requestSubmit();
             else { status.textContent = 'Informe a temporada e o episódio.'; season.focus(); }
           });
         }

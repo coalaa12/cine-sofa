@@ -18,6 +18,14 @@ function publicRoutes(api,{limitIp,roomSocket,can,putSubtitle}) {
     if (!limitIp(req.ip,'integrations-' + key,n,60000)) throw error(429,'Espere um pouco antes de consultar novamente.');
   };
   api.get('/integrations',respond(async () => svc.configuration()));
+  api.get('/integrations/open-cinema',respond(async req=>{
+    rate(req,'open-cinema-search',15);
+    return {items:await svc.openCinema.search(req.query.source,req.query.q)};
+  }));
+  api.get('/integrations/open-cinema/source',respond(async req=>{
+    rate(req,'open-cinema-source',10);
+    return svc.openCinema.resolve(req.query.source,req.query.id);
+  }));
   api.get('/integrations/where/:type/:id',respond(async req => {
     rate(req,'where',25);
     if (!svc.configuration().tmdb) throw error(503,'Consulta automática do TMDB aguardando configuração.');

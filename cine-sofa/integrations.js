@@ -1,4 +1,5 @@
 const crypto = require('node:crypto');
+const {createOpenCinema}=require('./open-cinema');
 const imdb = /^tt\d{7,10}$/;
 const catalogCache = new Map();
 const tmdbMatches = new Map();
@@ -288,5 +289,6 @@ function addonMeta(x) {
   return {id:clean(x?.id,150),type:clean(x?.type,20),name:clean(x?.name || x?.title,120),
     description:clean(x?.description,600),year:clean(String(x?.releaseInfo || x?.year || ''),35)};
 }
-module.exports = {ServiceError,clean,configuration,imdb,providers,localizedDetails,museum,museumItem,findSubtitles,downloadSubtitle,toVtt,
+const openCinema=createOpenCinema(json,ServiceError);
+module.exports = {openCinema,ServiceError,clean,configuration,imdb,providers,localizedDetails,museum,museumItem,findSubtitles,downloadSubtitle,toVtt,
   postInvite,createDiscordEvent,sharedMovies,simklAuth,simklToken,simklList,simklProgress,simklWatched,revokeSimkl,addonUrl,addonPart,addonManifest,addonResource,addonMeta,request,https};
