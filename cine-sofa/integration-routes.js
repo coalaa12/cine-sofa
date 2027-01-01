@@ -18,6 +18,7 @@ function publicRoutes(api,{limitIp,roomSocket,can,putSubtitle}) {
     if (!limitIp(req.ip,'integrations-' + key,n,60000)) throw error(429,'Espere um pouco antes de consultar novamente.');
   };
   api.get('/integrations',respond(async () => svc.configuration()));
+  api.get('/integrations/iptv-directory',respond(async req=>{rate(req,'iptv-directory',12);return {items:await svc.iptvDirectory()};}));
   api.get('/integrations/open-cinema',respond(async req=>{
     rate(req,'open-cinema-search',15);
     return {items:await svc.openCinema.search(req.query.source,req.query.q)};
