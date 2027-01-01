@@ -282,21 +282,31 @@ const addonMeta=addonProtocol.meta;
 // IPTV-org is used only as a metadata directory for official Brazilian public sites.
 // No playlist, media, proxy headers or private credentials are imported or fetched.
 let iptvDirectoryCache=null,iptvDirectoryAt=0,iptvDirectoryRetry=0,iptvDirectoryPending=null;
+// IPTV-org lists general websites as well as live services. Only display entries
+// whose live page or official schedule was independently identified.
+const verifiedLivePages=new Map([
+ ['TVALBA.br',{name:'TV ALBA',website:'https://www.youtube.com/@tvalba/streams',category:'Notícias e cidadania',scheduled:true}],
+ ['TVAlese.br',{name:'TV Alese',website:'https://al.se.leg.br/tvalese/',category:'Notícias e cidadania',scheduled:true}],
+ ['TVALESP.br',{name:'TV ALESP',website:'https://www.youtube.com/@AlespOficial/streams',category:'Notícias e cidadania',scheduled:true}],
+ ['TVAssembleiaCeara.br',{name:'Alece TV',website:'https://aleceplay.al.ce.gov.br/',category:'Notícias e cidadania',scheduled:true}],
+ ['TVAssembleiaPiaui.br',{name:'TV Alepi',website:'https://www.al.pi.leg.br/tv',category:'Notícias e cidadania',scheduled:true}],
+ ['TVBrasil.br',{name:'TV Brasil',website:'https://tvbrasil.ebc.com.br/webtv/',category:'Cultura e entretenimento'}],
+ ['TVBrasilCentral.br',{name:'TV Brasil Central',website:'https://www.youtube.com/@tvbrasilcentral/streams',category:'Cultura e entretenimento',scheduled:true}],
+ ['TVCamara.br',{name:'TV Câmara',website:'https://www.camara.leg.br/tv',category:'Notícias e cidadania'}],
+ ['TVCamaraSalvador.br',{name:'TV Câmara Salvador',website:'https://www.cms.ba.gov.br/tv-camara',category:'Notícias e cidadania',scheduled:true}],
+ ['TVCeara.br',{name:'TV Ceará',website:'https://www.youtube.com/channel/UCWiwMQn0k84wn0952b5kcKw/streams',category:'Cultura e entretenimento',scheduled:true}],
+ ['TVCultura.br',{name:'TV Cultura',website:'https://cultura.uol.com.br/aovivo/',category:'Cultura e entretenimento'}],
+ ['TVEducativaES.br',{name:'TV Educativa ES',website:'https://www.youtube.com/@tveespiritosanto/streams',category:'Cultura e entretenimento',scheduled:true}]
+]);
 function officialChannelDirectory(data){
-  if(!Array.isArray(data))throw new ServiceError(502,'Catálogo IPTV-org inválido.');
-  const known=new Set(['tvbrasil.ebc.com.br','canalgov.ebc.com.br','cultura.uol.com.br','tvcultura.com.br','www.tvcultura.com.br','culturaplay.tvcultura.com.br','tvjustica.jus.br','www.tvjustica.jus.br']);
-  const result=new Map();
-  for(const item of data){
-    if(item?.country!=='BR'||item.is_nsfw!==false||item.closed||item.replaced_by)continue;
-    const link=https(item.website);if(!link||link.search||link.href.length>450)continue;
-    const host=link.hostname;
-    if(!known.has(host)&&!['gov.br','leg.br','jus.br','edu.br'].some(suffix=>host.endsWith('.'+suffix)))continue;
-    const name=clean(item.name,100),id=clean(item.id,100);if(!name||!id)continue;
-    const cats=list(item.categories);
-    const category=cats.includes('education')?'Educação':cats.includes('news')||cats.includes('legislative')?'Notícias e cidadania':'TV pública e educativa';
-    result.set(id,{id,name,category,website:link.href});
-  }
-  return [...result.values()].sort((a,b)=>a.name.localeCompare(b.name,'pt-BR')).slice(0,100);
+ if(!Array.isArray(data))throw new ServiceError(502,'Catálogo IPTV-org inválido.');
+ const result=new Map();
+ for(const item of data){
+  if(item?.country!=='BR'||item.is_nsfw!==false||item.closed||item.replaced_by)continue;
+  const verified=verifiedLivePages.get(item.id);
+  if(verified)result.set(item.id,{id:item.id,...verified});
+ }
+ return [...result.values()].sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
 }
 async function iptvDirectory(){
  const now=Date.now();
