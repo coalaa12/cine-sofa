@@ -1223,7 +1223,7 @@ input[type=date],input[type=time]{color-scheme:dark}
 <script src="/socket.io/socket.io.js"></script>
 <script src="/vendor/purify-3.5.2.js"></script>
 <script src="/visual-effects.js?v=4"></script>
-<script src="/player-sources.js?v=2"></script>
+<script src="/player-sources.js?v=3"></script>
 <script src="/rtc-health.js?v=1"></script>
 <script src="/livekit-share.js?v=1"></script>
 <script src="/share-recovery.js?v=1"></script>
@@ -2473,6 +2473,7 @@ async function lookupVeyra(manifest, type, id) {
   if (response.status === 401 || response.status === 403) throw new Error('O Veyra recusou este endereço. Confira o link pessoal na sua conta.');
   if (response.status === 429) throw new Error('O Veyra limitou as consultas. Aguarde e tente novamente.');
   if (!Array.isArray(data?.streams)) throw new Error('O Veyra está indisponível. Tente novamente em instantes.');
+  if(type==='tv')return CineStremio.veyraLiveStreams(data,manifest);
 
   const decode = value => { try { return decodeURIComponent(value); } catch (_) { return value; } };
   const privateParts = [...manifest.pathname.split('/').slice(0, -1).map(decode), ...manifest.searchParams.values()]
@@ -2512,9 +2513,30 @@ function playVeyraPrivateVideo(url, form, sourceButton, live = false) {
   const share = panel.querySelector('[data-veyra-share]');
   const error = panel.querySelector('[role="alert"]');
   if(live)share.remove();
-  video.onerror = () => { error.textContent = 'O navegador não conseguiu reproduzir esta fonte. Volte à lista e tente outra.'; };
+  const privateSerial=++veyraPrivateSerial;
+  const path=new URL(url).pathname;
+  const nativeHls=!!video.canPlayType('application/vnd.apple.mpegurl');
+  const hlsFile=/\.m3u8$/i.test(path);
+  const canTryHls=hlsFile||(live&&!/\.(?:mp4|webm|ogv|ogg)$/i.test(path));
+  let triedHls=false;
+  const current=()=>video.isConnected&&privateSerial===veyraPrivateSerial;
+  const failed=()=>{if(current())error.textContent='Não foi possível reproduzir esta fonte. Ela pode estar fora do ar, exigir outro formato ou bloquear o navegador. Volte e tente outra.';};
+  const startHls=()=>{
+    if(triedHls||!current())return failed();triedHls=true;
+    lazyVendor('/vendor/hls-1.7.5.js').then(()=>{
+      if(!current())return;
+      if(!window.Hls||!Hls.isSupported()){if(hlsFile&&!nativeHls){video.src=url;}else failed();return;}
+      video.removeAttribute('src');video.load();
+      const player=veyraPrivateHls=new Hls({maxBufferLength:12,maxMaxBufferLength:24,manifestLoadingTimeOut:12000});
+      player.on(Hls.Events.ERROR,(_,info)=>{if(info.fatal&&current()){failed();player.destroy();if(veyraPrivateHls===player)veyraPrivateHls=null;}});
+      player.on(Hls.Events.MANIFEST_PARSED,()=>{if(current()){error.textContent='';video.play().catch(()=>{});}});
+      player.loadSource(url);player.attachMedia(video);
+    }).catch(failed);
+  };
+  video.onplaying=()=>{if(current())error.textContent='';};
+  video.onerror=()=>{if(canTryHls&&!triedHls)startHls();else failed();};
   share.onclick = () => {
-    if (!roomReady || !confirm('O link de reprodução do Veyra pode conter um token. Quem estiver na sala ou entrar enquanto essa fonte estiver aberta poderá acessar esse link. Compartilhe apenas se tiver permissão. Abrir no player da sala?')) return;
+    if (live || !roomReady || !confirm('O link de reprodução do Veyra pode conter um token. Quem estiver na sala ou entrar enquanto essa fonte estiver aberta poderá acessar esse link. Compartilhe apenas se tiver permissão. Abrir no player da sala?')) return;
     error.textContent = '';
     submitRoomSource({kind:'veyra', url}, false, error, share);
   };
@@ -2526,17 +2548,8 @@ function playVeyraPrivateVideo(url, form, sourceButton, live = false) {
   };
   form.classList.add('hide');
   form.after(panel);
-  const privateSerial=++veyraPrivateSerial;
-  if (/\.m3u8$/i.test(new URL(url).pathname) && !video.canPlayType('application/vnd.apple.mpegurl')) {
-    lazyVendor('/vendor/hls-1.7.5.js').then(()=>{
-      if(!video.isConnected||privateSerial!==veyraPrivateSerial)return;
-      if(!window.Hls||!Hls.isSupported()){video.src=url;return;}
-      const player=veyraPrivateHls=new Hls({maxBufferLength:12,maxMaxBufferLength:24});
-      player.on(Hls.Events.ERROR,(_,info)=>{if(info.fatal&&video.isConnected){error.textContent='Não foi possível abrir a transmissão HLS neste navegador.';player.destroy();if(veyraPrivateHls===player)veyraPrivateHls=null;}});
-      player.on(Hls.Events.MANIFEST_PARSED,()=>video.play().catch(()=>{}));
-      player.loadSource(url);player.attachMedia(video);
-    }).catch(()=>{if(video.isConnected)error.textContent='Não foi possível carregar o player HLS.';});
-  } else {video.src = url;video.play().catch(() => {});}
+  if(hlsFile&&!nativeHls)startHls();
+  else{video.src=url;video.play().catch(e=>{if(current()&&e.name==='NotSupportedError'&&canTryHls&&!triedHls)startHls();});}
   back.focus();
 }
 
@@ -6062,8 +6075,8 @@ function stopShare(){
 <script defer src="/vendor/web-vitals-6.2.3.js"></script>
 <script defer src="/quality.js?v=1"></script>
 <script defer src="/mobile-media.js?v=2"></script>
-<script src="/stremio-catalog.js?v=1"></script>
-<script src="/integrations.js?v=6"></script>
+<script src="/stremio-catalog.js?v=2"></script>
+<script src="/integrations.js?v=7"></script>
 <script src="/google-cast.js?v=2"></script>
 </body>
 </html>
