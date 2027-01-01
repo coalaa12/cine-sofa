@@ -462,13 +462,13 @@ function openOfficialTV(back){
     for(const item of items){
       const row=document.createElement('div');row.className='official-tv-row';
       const info=document.createElement('div');const name=document.createElement('b');name.textContent=item.name;
-      const detail=document.createElement('small');detail.textContent=item.category+(item.embed?' · Na sala':' · Site oficial');info.append(name,detail);row.append(info);
+      const detail=document.createElement('small');detail.textContent=item.category+(item.embed?' · Na sala':item.scheduled?' · Transmissões por horário':' · Site oficial');info.append(name,detail);row.append(info);
       if(item.embed){
         const b=integrationButton('Assistir na sala',event=>{
           if(active())submitRoomSource({kind:'official-tv',id:item.id},false,status,event.currentTarget);
         });row.append(b);
       }else{
-        const link=document.createElement('a');link.href=item.website;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Abrir site oficial';row.append(link);
+        const link=document.createElement('a');link.href=item.website;link.target='_blank';link.rel='noopener noreferrer';link.textContent=item.scheduled?'Ver transmissões':'Abrir site oficial';row.append(link);
       }
       results.append(row);
     }
@@ -483,9 +483,9 @@ function openOfficialTV(back){
         if(typeof item.name!=='string'||typeof item.category!=='string'||entries.some(x=>norm(x.name)===norm(item.name)))continue;
         let u;try{u=new URL(item.website);}catch{continue;}
         if(u.protocol!=='https:'||u.username||u.password||u.port||u.search||u.hash)continue;
-        entries.push({id:'iptv-'+item.id,name:item.name,category:item.category,website:u.href});
+        entries.push({id:'iptv-'+item.id,name:item.name,category:item.category,website:u.href,scheduled:!!item.scheduled});
       }
-      refreshCategories();render();more.remove();status.textContent='Catálogo IPTV-org · emissoras públicas, sem importar links de transmissão não verificados.';
+      refreshCategories();render();more.remove();status.textContent='IPTV-org · páginas de transmissão ou agendas oficiais. Alguns canais só transmitem em horários específicos.';
     }catch(e){if(active()){status.textContent=e.message||'O catálogo externo está indisponível.';more.disabled=false;}}
   };
   refreshCategories();render();search.focus();
@@ -511,12 +511,12 @@ async function openVeyraTV(address, back) {
   async function choose(item){
     const serial=++seq;results.replaceChildren();status.textContent='Buscando fontes do canal…';
     try{
-      const {streams}=await lookupVeyra(address,'tv',item.id);
+      const {streams,blocked=0,total=0}=await lookupVeyra(address,'tv',item.id);
       if(!active()||seq!==serial)return;
-      status.textContent=streams.length?item.name+' · escolha uma fonte autorizada.':'Nenhuma fonte compatível com o navegador.';
+      status.textContent=streams.length?item.name+' · '+streams.length+' fonte(s) para tentar'+(blocked?' · '+blocked+' incompatível(is)':'')+'. Fontes privadas não são compartilhadas.':total?'As fontes retornadas exigem um formato ou acesso que o navegador não suporta.':'O Veyra não devolveu nenhuma fonte para este canal.';
       for(const source of streams){
         if(source.privatePlayback){
-          const button=integrationButton(source.name+' · Só neste aparelho',event=>{if(active())playVeyraPrivateVideo(source.url,form,event.currentTarget,true);});results.append(button);
+          const button=integrationButton(source.name+' · Testar neste aparelho',event=>{if(active())playVeyraPrivateVideo(source.url,form,event.currentTarget,true);});results.append(button);
         }else{
           // Only recognized video files without tokens are eligible for room playback.
           const url=CineStremio.publicStreams({streams:[{url:source.url,name:source.name}]},address)[0]?.url;
@@ -527,7 +527,7 @@ async function openVeyraTV(address, back) {
           }));
         }
       }
-      if(!results.children.length)status.textContent='Nenhuma fonte direta autorizável para o player.';
+      if(!results.children.length&&streams.length)status.textContent='Nenhuma fonte compatível com o player. Tente outro canal ou os canais oficiais.';
     }catch(e){if(active()&&seq===serial)status.textContent=e.message;}
     if(active()&&seq===serial)results.append(integrationButton('Voltar aos canais',render));
   }
