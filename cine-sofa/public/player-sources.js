@@ -42,6 +42,12 @@
     {id:'tv-senado',name:'TV Senado',category:'Notícias e cidadania',website:'https://www12.senado.leg.br/tv'},
     {id:'tv-justica',name:'TV Justiça',category:'Notícias e cidadania',website:'https://www.youtube.com/@RadioeTVJustica/streams',scheduled:true},
     {id:'canal-gov',name:'Canal Gov',category:'Notícias e cidadania',website:'https://canalgov.ebc.com.br/'}
+    ,{"id":"tv-alerj","name":"TV ALERJ","category":"Notícias e cidadania","website":"https://www.youtube.com/@tvalerjcanal/streams","scheduled":true},
+    {"id":"tv-gazeta","name":"TV Gazeta","category":"Cultura e entretenimento","website":"https://www.tvgazeta.com.br/aovivo/"},
+    {"id":"canal-educacao","name":"Canal Educação","category":"Educação e ciência","website":"https://canaleducacao.ebc.com.br/ao-vivo"},
+    {"id":"canal-saude","name":"Canal Saúde (Fiocruz)","category":"Educação e ciência","website":"https://www.canalsaude.fiocruz.br/channels/50"},
+    {"id":"tv-aparecida","name":"TV Aparecida","category":"Religião","website":"https://a12.com/tv/tv-ao-vivo/"},
+    {"id":"rio-tv-camara","name":"Rio TV Câmara","category":"Notícias e cidadania","website":"https://www.youtube.com/@tvcamarario/streams","scheduled":true}
   ].map(Object.freeze));
   function officialTV(id){return typeof id==='string'?tvChannels.find(c=>c.id===id&&c.embed)||null:null;}
   return {url,base,vimeo,vimeoSrc,jellyfin,direct,officialTV,tvChannels};
