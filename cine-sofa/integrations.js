@@ -279,6 +279,40 @@ function addonResource(base,resource,type,id,extra={}) {
   return json(u);
 }
 const addonMeta=addonProtocol.meta;
+// IPTV-org is used only as a metadata directory for official Brazilian public sites.
+// No playlist, media, proxy headers or private credentials are imported or fetched.
+let iptvDirectoryCache=null,iptvDirectoryAt=0,iptvDirectoryRetry=0,iptvDirectoryPending=null;
+function officialChannelDirectory(data){
+  if(!Array.isArray(data))throw new ServiceError(502,'Catálogo IPTV-org inválido.');
+  const known=new Set(['tvbrasil.ebc.com.br','canalgov.ebc.com.br','cultura.uol.com.br','tvcultura.com.br','www.tvcultura.com.br','culturaplay.tvcultura.com.br','tvjustica.jus.br','www.tvjustica.jus.br']);
+  const result=new Map();
+  for(const item of data){
+    if(item?.country!=='BR'||item.is_nsfw!==false||item.closed||item.replaced_by)continue;
+    const link=https(item.website);if(!link||link.search||link.href.length>450)continue;
+    const host=link.hostname;
+    if(!known.has(host)&&!['gov.br','leg.br','jus.br','edu.br'].some(suffix=>host.endsWith('.'+suffix)))continue;
+    const name=clean(item.name,100),id=clean(item.id,100);if(!name||!id)continue;
+    const cats=list(item.categories);
+    const category=cats.includes('education')?'Educação':cats.includes('news')||cats.includes('legislative')?'Notícias e cidadania':'TV pública e educativa';
+    result.set(id,{id,name,category,website:link.href});
+  }
+  return [...result.values()].sort((a,b)=>a.name.localeCompare(b.name,'pt-BR')).slice(0,100);
+}
+async function iptvDirectory(){
+ const now=Date.now();
+ if(iptvDirectoryCache&&now-iptvDirectoryAt<21600000)return iptvDirectoryCache;
+ if(iptvDirectoryPending)return iptvDirectoryPending;
+ if(now<iptvDirectoryRetry){if(iptvDirectoryCache)return iptvDirectoryCache;throw new ServiceError(503,'Catálogo IPTV-org temporariamente indisponível.');}
+ iptvDirectoryPending=(async()=>{
+   try{
+     const data=await json('https://iptv-org.github.io/api/channels.json',undefined,12*1024*1024);
+     iptvDirectoryCache=officialChannelDirectory(data);iptvDirectoryAt=Date.now();
+     return iptvDirectoryCache;
+   }catch(e){iptvDirectoryRetry=Date.now()+60000;if(iptvDirectoryCache)return iptvDirectoryCache;throw new ServiceError(503,'Catálogo IPTV-org temporariamente indisponível.');}
+   finally{iptvDirectoryPending=null;}
+ })();
+ return iptvDirectoryPending;
+}
 const openCinema=createOpenCinema(json,ServiceError);
-module.exports = {openCinema,ServiceError,clean,configuration,imdb,providers,localizedDetails,museum,museumItem,findSubtitles,downloadSubtitle,toVtt,
+module.exports = {iptvDirectory,officialChannelDirectory,openCinema,ServiceError,clean,configuration,imdb,providers,localizedDetails,museum,museumItem,findSubtitles,downloadSubtitle,toVtt,
   postInvite,createDiscordEvent,sharedMovies,simklAuth,simklToken,simklList,simklProgress,simklWatched,revokeSimkl,addonUrl,addonPart,addonManifest,addonResource,addonMeta,addonProtocol,request,https};
