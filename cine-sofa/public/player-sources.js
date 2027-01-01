@@ -38,9 +38,9 @@
     {id:'tv-cultura',name:'TV Cultura',category:'Cultura e entretenimento',website:'https://cultura.uol.com.br/aovivo/',embed:'https://culturaplay.tvcultura.com.br/embeds/13643-01-tv-cultura-ao-vivo/embed'},
     {id:'cultura-fast',name:'Cultura Fast',category:'Cultura e entretenimento',website:'https://culturaplay.tvcultura.com.br/channels/53',embed:'https://culturaplay.tvcultura.com.br/embeds/13644-03-cultura-fast/embed'},
     {id:'tv-brasil',name:'TV Brasil',category:'Cultura e entretenimento',website:'https://tvbrasil.ebc.com.br/webtv/'},
-    {id:'caze-tv',name:'CazéTV',category:'Esportes',website:'https://www.youtube.com/@CazeTV/streams'},
+    {id:'caze-tv',name:'CazéTV',category:'Esportes',website:'https://www.youtube.com/@CazeTV/streams',scheduled:true},
     {id:'tv-senado',name:'TV Senado',category:'Notícias e cidadania',website:'https://www12.senado.leg.br/tv'},
-    {id:'tv-justica',name:'TV Justiça',category:'Notícias e cidadania',website:'https://www.youtube.com/@STF/streams'},
+    {id:'tv-justica',name:'TV Justiça',category:'Notícias e cidadania',website:'https://www.youtube.com/@RadioeTVJustica/streams',scheduled:true},
     {id:'canal-gov',name:'Canal Gov',category:'Notícias e cidadania',website:'https://canalgov.ebc.com.br/'}
   ].map(Object.freeze));
   function officialTV(id){return typeof id==='string'?tvChannels.find(c=>c.id===id&&c.embed)||null:null;}
