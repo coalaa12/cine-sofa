@@ -1240,7 +1240,7 @@ input[type=date],input[type=time]{color-scheme:dark}
 <script src="/socket.io/socket.io.js"></script>
 <script src="/vendor/purify-3.5.2.js"></script>
 <script src="/visual-effects.js?v=4"></script>
-<script src="/player-sources.js?v=4"></script>
+<script src="/player-sources.js?v=5"></script>
 <script src="/rtc-health.js?v=1"></script>
 <script src="/livekit-share.js?v=1"></script>
 <script src="/share-recovery.js?v=1"></script>
@@ -2480,11 +2480,11 @@ function applySource(src, noOffer) {
   if(localFileURL){URL.revokeObjectURL(localFileURL);localFileURL=null;}
   if (src.kind === 'yt') {
     curSrc = src; note(''); showYt(src.id);
-  } else if (src.kind === 'twitch' || src.kind === 'kick' || src.kind === 'vimeo' || src.kind === 'jellyfin' || src.kind === 'official-tv') {
+  } else if (src.kind === 'twitch' || src.kind === 'kick' || src.kind === 'vimeo' || src.kind === 'jellyfin' || (src.kind === 'official-tv' && !src.live)) {
     curSrc = src; wantFile = false; if(src.kind==='vimeo'||src.kind==='jellyfin'||src.kind==='official-tv')pendingCtl=null; note(''); showExt(src);
   } else if(src.kind==='veyra-title'){
     openVeyraRoomSource(src);
-  } else if (src.kind === 'url' || src.kind === 'veyra') {
+  } else if (src.kind === 'url' || src.kind === 'veyra' || src.kind === 'official-tv') {
     curSrc = src; note(src.live?'TV ao vivo · cada aparelho reproduz a transmissão em tempo real.':''); setVideoSource(src.url,true); showPlayer();
     if(src.live)startLiveRoomPlayback(src);
   } else {
@@ -6292,7 +6292,7 @@ function stopShare(){
 <script defer src="/quality.js?v=1"></script>
 <script defer src="/mobile-media.js?v=2"></script>
 <script src="/stremio-catalog.js?v=3"></script>
-<script src="/integrations.js?v=12"></script>
+<script src="/integrations.js?v=13"></script>
 <script src="/google-cast.js?v=2"></script>
 </body>
 </html>

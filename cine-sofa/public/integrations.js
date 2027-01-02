@@ -494,7 +494,7 @@ function openVeyraTVConnect(back,draft={},force=false){
 }
 function openOfficialTV(back,draft={}){
   const openedRoom=room;
-  modal('<h3>Assistir</h3>'+watchNav('tv')+tvSourceNav('public')+freePlatformsHTML('tv')+'<div id="officialTVPanel" class="source-form"><div class="watch-filter"><label>Buscar canal<input id="officialTVSearch" placeholder="Ex.: Cultura, esportes…" maxlength="80" autocomplete="off"></label><label>Categoria<select id="officialTVCategory"><option value="">Todas</option></select></label></div><label class="veyra-tv-fav"><input type="checkbox" id="officialTVRoomOnly">Somente canais que abrem na sala</label><p class="watch-tv-count" id="officialTVCount" aria-live="polite"></p><div id="officialTVResults" class="watch-tv-list"></div><p id="officialTVStatus" class="small" role="status"></p><button id="officialTVMore" type="button" class="sec hide">Tentar carregar mais canais</button><p class="small">“Na sala” indica um player oficial incorporável. Os demais abrem na emissora, que controla a disponibilidade.</p></div>');
+  modal('<h3>Assistir</h3>'+watchNav('tv')+tvSourceNav('public')+freePlatformsHTML('tv')+'<div id="officialTVPanel" class="source-form"><div class="watch-filter"><label>Buscar canal<input id="officialTVSearch" type="search" placeholder="Ex.: Cultura, esportes…" maxlength="80" autocomplete="off"></label><label>Categoria<select id="officialTVCategory"><option value="">Todas</option></select></label></div><label class="veyra-tv-fav"><input type="checkbox" id="officialTVRoomOnly">Somente canais que abrem na sala</label><p class="watch-tv-count" id="officialTVCount" aria-live="polite"></p><div id="officialTVResults" class="watch-tv-list"></div><p id="officialTVStatus" class="small" role="status"></p><button id="officialTVMore" type="button" class="sec hide">Tentar carregar mais canais</button></div>');
   const returnHere=()=>openOfficialTV(back,draft);
   $('watchPrivateTV').onclick=()=>openVeyraTVConnect(back,draft);
   bindWatchNav('tv',next=>watchFromTV(next,returnHere,draft));
@@ -502,25 +502,59 @@ function openOfficialTV(back,draft={}){
   const active=()=>panel.isConnected&&roomReady&&room===openedRoom&&!$('modal').matches('.hide,.out');
   const norm=v=>String(v).toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
   let entries=[...CineSources.tvChannels];
+  let programming;
+  const inRoom = item => Boolean(item.embed || item.stream);
+  function renderProgramming() {
+    const guide = results.querySelector('[data-tv-programming]');
+    if (!guide) return;
+    guide.replaceChildren();
+    if (!programming?.now) {
+      const message = document.createElement('small');
+      message.textContent = programming === undefined ? 'Consultando programação…' : 'Programação atual indisponível.';
+      guide.append(message);
+      return;
+    }
+    for (const [label, program] of [['Agora', programming.now], ['A seguir', programming.next]]) {
+      if (!program) continue;
+      const line = document.createElement('small');
+      line.textContent = label + ' · ' + program.time + ' · ' + program.title;
+      guide.append(line);
+    }
+  }
   const pageKey=value=>{try{const u=new URL(value);return u.origin+u.pathname.replace(/\/+$/,'');}catch{return '';}};
   function refreshCategories(){
     const selected=category.value;category.replaceChildren(new Option('Todas',''));for(const name of [...new Set(entries.map(x=>x.category))].sort((a,b)=>a.localeCompare(b,'pt-BR')))category.add(new Option(name,name));category.value=[...category.options].some(o=>o.value===selected)?selected:'';
   }
   function render(){
-    results.replaceChildren();const q=norm(search.value),items=entries.filter(x=>(!roomOnly.checked||x.embed)&&(!category.value||x.category===category.value)&&(!q||norm(x.name+' '+x.category).includes(q))).sort((a,b)=>Number(!!b.embed)-Number(!!a.embed)||a.name.localeCompare(b.name,'pt-BR'));
+    results.replaceChildren();const q=norm(search.value),items=entries.filter(x=>(!roomOnly.checked||inRoom(x))&&(!category.value||x.category===category.value)&&(!q||norm(x.name+' '+x.category).includes(q))).sort((a,b)=>Number(inRoom(b))-Number(inRoom(a))||a.name.localeCompare(b.name,'pt-BR'));
     count.textContent=items.length+' '+(items.length===1?'canal':'canais');
     if(!items.length){const p=document.createElement('p');p.className='small';p.textContent='Nenhum canal encontrado.';results.append(p);}
     for(const item of items){
       const row=document.createElement('div');row.className='official-tv-row';
       const info=document.createElement('div');const name=document.createElement('b');name.textContent=item.name;
-      const detail=document.createElement('small');detail.textContent=item.category+(item.embed?' · Na sala':item.scheduled?' · Transmissões por horário':' · Site oficial');info.append(name,detail);row.append(info);
-      if(item.embed){
+      const detail=document.createElement('small');detail.textContent=item.category+(inRoom(item)?' · Na sala':item.scheduled?' · Transmissões por horário':' · Site oficial');info.append(name,detail);row.append(info);
+      if (item.liveGuide) {
+        const guide = document.createElement('div');
+        guide.dataset.tvProgramming = '';
+        info.append(guide);
+      }
+      if (item.guide) {
+        const link = document.createElement('a');
+        link.href = item.guide;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = 'Ver programação';
+        link.setAttribute('aria-label', 'Ver programação da ' + item.name);
+        info.append(link);
+      }
+      if(inRoom(item)){
         const b=integrationButton('Assistir na sala',event=>{if(active())submitRoomSource({kind:'official-tv',id:item.id},false,status,event.currentTarget);});row.append(b);
       }else{
         const link=document.createElement('a');link.href=item.website;link.target='_blank';link.rel='noopener noreferrer';link.textContent=item.scheduled?'Ver transmissões ↗':'Abrir emissora ↗';row.append(link);
       }
       results.append(row);
     }
+    renderProgramming();
   }
   search.oninput=render;category.onchange=render;roomOnly.onchange=render;
   async function loadDirectory(){
@@ -539,6 +573,16 @@ function openOfficialTV(back,draft={}){
   }
   more.onclick=loadDirectory;
   refreshCategories();render();loadDirectory();
+  async function loadProgramming() {
+    try {
+      const response = await fetch('/api/integrations/tv-programming');
+      programming = response.ok ? await response.json() : null;
+    } catch {
+      programming = null;
+    }
+    if (active()) renderProgramming();
+  }
+  loadProgramming();
 }
 async function openVeyraTV(address, back,draft={}) {
   const openedRoom=room;

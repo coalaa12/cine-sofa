@@ -32,14 +32,14 @@
     return {kind:'jellyfin',url:target+'#!/details?id='+id.toLowerCase()+(serverId?'&serverId='+serverId.toLowerCase():'')};
   }
   function direct(value){const u=url(value);return u&&!u.hash&&!secret(u)&&! /\.torrent$/i.test(u.pathname)?u.href:null;}
-  // Official publisher-provided embeds only. A room sends an ID, never an arbitrary iframe URL.
+  // Official publisher-provided embeds and streams. Room sources are validated by channel ID.
   const tvChannels=Object.freeze([
-    {id:'tv-camara',name:'TV Câmara',category:'Notícias e cidadania',website:'https://www2.camara.leg.br/camaranoticias/tv/aoVivo.html',embed:'https://www2.camara.leg.br/camaranoticias/tv/embedAoVivo.html'},
+    {id:'tv-camara',name:'TV Câmara',category:'Notícias e cidadania',website:'https://www2.camara.leg.br/camaranoticias/tv/aoVivo.html',embed:'https://www2.camara.leg.br/camaranoticias/tv/embedAoVivo.html',guide:'https://www.camara.leg.br/tv/programacao-semanal'},
     {id:'tv-cultura',name:'TV Cultura',category:'Cultura e entretenimento',website:'https://cultura.uol.com.br/aovivo/',embed:'https://culturaplay.tvcultura.com.br/embeds/13643-01-tv-cultura-ao-vivo/embed'},
     {id:'cultura-fast',name:'Cultura Fast',category:'Cultura e entretenimento',website:'https://culturaplay.tvcultura.com.br/channels/53',embed:'https://culturaplay.tvcultura.com.br/embeds/13644-03-cultura-fast/embed'},
-    {id:'tv-brasil',name:'TV Brasil',category:'Cultura e entretenimento',website:'https://tvbrasil.ebc.com.br/webtv/'},
+    {id:'tv-brasil',name:'TV Brasil',category:'Cultura e entretenimento',website:'https://tvbrasil.ebc.com.br/webtv/',stream:'https://tvbrasil-stream.ebc.com.br/index.m3u8',guide:'https://tvbrasil.ebc.com.br/programacao',liveGuide:true},
     {id:'caze-tv',name:'CazéTV',category:'Esportes',website:'https://www.youtube.com/@CazeTV/streams',scheduled:true},
-    {id:'tv-senado',name:'TV Senado',category:'Notícias e cidadania',website:'https://www12.senado.leg.br/tv'},
+    {id:'tv-senado',name:'TV Senado',category:'Notícias e cidadania',website:'https://www12.senado.leg.br/tv',guide:'https://www12.senado.leg.br/tv/programacao#grade'},
     {id:'tv-justica',name:'TV Justiça',category:'Notícias e cidadania',website:'https://www.youtube.com/@RadioeTVJustica/streams',scheduled:true},
     {id:'canal-gov',name:'Canal Gov',category:'Notícias e cidadania',website:'https://canalgov.ebc.com.br/'}
     ,{"id":"tv-alerj","name":"TV ALERJ","category":"Notícias e cidadania","website":"https://www.youtube.com/@tvalerjcanal/streams","scheduled":true},
@@ -49,6 +49,6 @@
     {"id":"tv-aparecida","name":"TV Aparecida","category":"Religião","website":"https://a12.com/tv/tv-ao-vivo/"},
     {"id":"rio-tv-camara","name":"Rio TV Câmara","category":"Notícias e cidadania","website":"https://www.youtube.com/@tvcamarario/streams","scheduled":true}
   ].map(Object.freeze));
-  function officialTV(id){return typeof id==='string'?tvChannels.find(c=>c.id===id&&c.embed)||null:null;}
+  function officialTV(id){return typeof id==='string'?tvChannels.find(c=>c.id===id&&(c.embed||c.stream))||null:null;}
   return {url,base,vimeo,vimeoSrc,jellyfin,direct,officialTV,tvChannels};
 });
