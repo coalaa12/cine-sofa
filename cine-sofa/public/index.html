@@ -2033,33 +2033,65 @@ addEventListener('pointerdown', e => { if (!e.target.closest('#stpick') && !e.ta
 
 /* ---------- Player sincronizado ---------- */
 let ytp = null, mode = 'v', ytTimer = null, lastT = 0;
-let hlsPlayer = null, videoRequest = 0, localFileURL = null;
+let hlsPlayer = null, videoRequest = 0, localFileURL = null, roomHlsFallback = null, roomHlsStarting = false;
+function mediaURLKind(url) {
+  try {
+    const u=new URL(url,location.href);
+    if(u.protocol!=='https:' || u.username || u.password)return 'native';
+    if(/\.m3u8$/i.test(u.pathname))return 'hls';
+    if(/\.(?:mp4|webm|ogv|ogg|mov|m4v|mp3|aac|wav|mkv|avi|ts|mpd|html?|json|zip|torrent|srt|vtt)$/i.test(u.pathname))return 'native';
+    return 'unknown';
+  } catch (_) { return 'native'; }
+}
+function mediaFailureText(info, error) {
+  const status=Number(info?.response?.code||info?.networkDetails?.status||0);
+  if(status===401||status===403)return 'A fonte recusou o acesso (HTTP '+status+'). Confira a autorização no serviço original.';
+  if(status===404||status===410)return 'Fonte indisponível ou removida (HTTP '+status+'). Escolha outra.';
+  if(status===429)return 'A fonte limitou as solicitações (HTTP 429). Tente mais tarde.';
+  if(status>=500)return 'O servidor da fonte respondeu HTTP '+status+'. Tente outra fonte.';
+  if(info?.type==='networkError'||error?.code===2)return 'Não foi possível carregar a fonte. Pode ser uma falha de rede ou uma restrição de acesso do navegador (CORS).';
+  if(error?.code===3||info?.type==='mediaError')return 'O navegador não conseguiu decodificar o vídeo. Experimente outra fonte com formato compatível.';
+  return 'Formato não reconhecido ou fonte indisponível. Volte e tente outra opção.';
+}
 function clearHls() {
-  videoRequest++;
-  if (hlsPlayer) { hlsPlayer.destroy(); hlsPlayer = null; v.removeAttribute('src'); v.load(); }
+  videoRequest++; roomHlsFallback=null; roomHlsStarting=false;
+  if (hlsPlayer) { const old=hlsPlayer; hlsPlayer=null; old.destroy(); v.removeAttribute('src'); v.load(); }
 }
 function setVideoSource(url) {
   clearHls();
-  let hlsUrl = false;
-  try { hlsUrl = /\.m3u8$/i.test(new URL(url, location.href).pathname); } catch (_) {}
-  if (!hlsUrl || v.canPlayType('application/vnd.apple.mpegurl')) { v.src = url; return; }
-  const request = videoRequest;
+  const kind=mediaURLKind(url), request=videoRequest;
+  if(kind==='hls'&&!v.canPlayType('application/vnd.apple.mpegurl')){startRoomHls(url,request,false);return;}
+  if(kind==='unknown'||kind==='hls'){
+    roomHlsFallback={url,request};
+    setTimeout(()=>{
+      if(mode==='v'&&roomHlsFallback?.request===request&&request===videoRequest&&v.readyState<2)startRoomHls(url,request,true);
+    },15000);
+  }
+  v.src=url;
+}
+function startRoomHls(url,request,wasNative) {
+  if(request!==videoRequest)return;
+  roomHlsFallback=null;roomHlsStarting=true;
   v.removeAttribute('src'); v.load();
   lazyVendor('/vendor/hls-1.7.5.js').then(() => {
-    if (request !== videoRequest || mode !== 'v') return;
-    if (!window.Hls || !Hls.isSupported()) { v.src = url; return; }
+    if(request!==videoRequest||mode!=='v')return;
+    roomHlsStarting=false;
+    if(!window.Hls||!Hls.isSupported()){if(!wasNative)v.src=url;else toast('Esta fonte exige um formato não suportado neste navegador.');return;}
     const economy=isEconomy();
-    const hls = hlsPlayer = new Hls({ maxBufferLength: economy?12:25, maxMaxBufferLength: economy?24:45, startLevel:economy?0:-1 });
+    const hls=hlsPlayer=new Hls({maxBufferLength:economy?12:25,maxMaxBufferLength:economy?24:45,startLevel:economy?0:-1,manifestLoadingTimeOut:12000});
     let recoveries=0;
     hls.on(Hls.Events.MANIFEST_PARSED,()=>{if(economy&&hls.levels.length){let best=0;for(let i=0;i<hls.levels.length;i++)if(hls.levels[i].height<=480)best=i;hls.autoLevelCapping=best;}});
-    hls.on(Hls.Events.ERROR, (_, info) => {
-      if (info.fatal && hlsPlayer === hls) {
-        if(recoveries++<2){if(info.type===Hls.ErrorTypes.NETWORK_ERROR){hls.startLoad();return;}if(info.type===Hls.ErrorTypes.MEDIA_ERROR){hls.recoverMediaError();return;}}
-        clearHls(); toast('Não foi possível abrir esta transmissão HLS. Confira o link e a permissão CORS.');
+    hls.on(Hls.Events.ERROR,(_,info)=>{
+      if(!info.fatal||hlsPlayer!==hls||request!==videoRequest)return;
+      const status=Number(info.response?.code||info.networkDetails?.status||0);
+      if(![401,403,404,410,429].includes(status)&&recoveries++<2){
+        if(info.type===Hls.ErrorTypes.NETWORK_ERROR&&status>=500){hls.startLoad();return;}
+        if(info.type===Hls.ErrorTypes.MEDIA_ERROR){hls.recoverMediaError();return;}
       }
+      const message=mediaFailureText(info,v.error);clearHls();toast(message);
     });
-    hls.loadSource(url); hls.attachMedia(v);
-  }).catch(() => { if (request === videoRequest) toast('Não foi possível carregar o player HLS.'); });
+    hls.loadSource(url);hls.attachMedia(v);
+  }).catch(()=>{if(request===videoRequest){roomHlsStarting=false;toast('Não foi possível carregar o player HLS.');}});
 }
 function showPlayer() {
   mode = 'v'; stopExt(); if (ytp && ytp.pauseVideo) ytp.pauseVideo();
@@ -2530,29 +2562,38 @@ function playVeyraPrivateVideo(url, form, sourceButton, live = false) {
   const error = panel.querySelector('[role="alert"]');
   if(live)share.remove();
   const privateSerial=++veyraPrivateSerial;
-  const path=new URL(url).pathname;
+  const kind=mediaURLKind(url);
   const nativeHls=!!video.canPlayType('application/vnd.apple.mpegurl');
-  const hlsFile=/\.m3u8$/i.test(path);
-  const canTryHls=hlsFile||(live&&!/\.(?:mp4|webm|ogv|ogg)$/i.test(path));
+  const hlsFile=kind==='hls';
+  const canTryHls=hlsFile||kind==='unknown';
+  share.disabled=true;
   let triedHls=false;
   const current=()=>video.isConnected&&privateSerial===veyraPrivateSerial;
-  const failed=()=>{if(current())error.textContent='Não foi possível reproduzir esta fonte. Ela pode estar fora do ar, exigir outro formato ou bloquear o navegador. Volte e tente outra.';};
+  let startingHls=false, settled=false;
+  const failed=(info)=>{if(current()){settled=true;share.disabled=true;error.textContent=mediaFailureText(info,video.error);}};
+  const ready=()=>{if(current()){settled=true;error.textContent='';share.disabled=live;}};
+  error.textContent='Carregando fonte…';
+  const watchLoading=()=>setTimeout(()=>{if(current()&&!settled){
+    if(canTryHls&&!triedHls){startHls();watchLoading();}
+    else {share.disabled=true;error.textContent='A fonte está demorando para responder. Você pode aguardar ou voltar e escolher outra.';}
+  }},15000);
+  watchLoading();
   const startHls=()=>{
-    if(triedHls||!current())return failed();triedHls=true;
+    if(triedHls||!current())return;triedHls=true;startingHls=true;error.textContent='Verificando compatibilidade HLS…';
     lazyVendor('/vendor/hls-1.7.5.js').then(()=>{
       if(!current())return;
-      if(!window.Hls||!Hls.isSupported()){if(hlsFile&&!nativeHls){video.src=url;}else failed();return;}
+      if(!window.Hls||!Hls.isSupported()){startingHls=false;if(hlsFile&&!nativeHls){video.src=url;}else failed();return;}
       video.removeAttribute('src');video.load();
       const player=veyraPrivateHls=new Hls({maxBufferLength:12,maxMaxBufferLength:24,manifestLoadingTimeOut:12000});
-      player.on(Hls.Events.ERROR,(_,info)=>{if(info.fatal&&current()){failed();player.destroy();if(veyraPrivateHls===player)veyraPrivateHls=null;}});
-      player.on(Hls.Events.MANIFEST_PARSED,()=>{if(current()){error.textContent='';video.play().catch(()=>{});}});
+      player.on(Hls.Events.ERROR,(_,info)=>{if(info.fatal&&current()&&veyraPrivateHls===player){startingHls=false;failed(info);veyraPrivateHls=null;player.destroy();}});
+      player.on(Hls.Events.MANIFEST_PARSED,()=>{if(current()){startingHls=false;video.play().catch(()=>{});}});
       player.loadSource(url);player.attachMedia(video);
-    }).catch(failed);
+    }).catch(()=>{startingHls=false;failed();});
   };
-  video.onplaying=()=>{if(current())error.textContent='';};
-  video.onerror=()=>{if(canTryHls&&!triedHls)startHls();else failed();};
+  video.oncanplay=ready;video.onplaying=ready;
+  video.onerror=()=>{if(!current()||startingHls||veyraPrivateHls)return;if(canTryHls&&!triedHls&&!settled)startHls();else failed();};
   share.onclick = () => {
-    if (live || !roomReady || !confirm('O link de reprodução do Veyra pode conter um token. Quem estiver na sala ou entrar enquanto essa fonte estiver aberta poderá acessar esse link. Compartilhe apenas se tiver permissão. Abrir no player da sala?')) return;
+    if (share.disabled || live || !roomReady || !confirm('O link de reprodução do Veyra pode conter um token. Quem estiver na sala ou entrar enquanto essa fonte estiver aberta poderá acessar esse link. Compartilhe apenas se tiver permissão. Abrir no player da sala?')) return;
     error.textContent = '';
     submitRoomSource({kind:'veyra', url}, false, error, share);
   };
@@ -2583,7 +2624,7 @@ function openAddonSearch(provider, draft = {}) {
   const accountField = personal ? '<label>Endereço pessoal do Veyra<input data-veyra-address type="password" required maxlength="2048" autocomplete="off" spellcheck="false"></label><div class="tr"><button type="button" class="sec" data-veyra-save>Salvar neste navegador</button><button type="button" class="sec" data-veyra-forget>Esquecer endereço</button></div><p class="small" data-veyra-saved role="status"></p><p class="small"><a href="https://veyra.shardweb.app/" target="_blank" rel="noopener noreferrer">Obter endereço no Veyra</a>. Salve apenas em um navegador de confiança: o endereço fica neste perfil do navegador, não na conta nem na sala.</p>' : '';
   const sourceChoices = ['FenixFlix','Veyra','Internet Archive','Wikimedia Commons','Onde assistir'];
   const providerField = '<label>Fonte<select name="provider">' + sourceChoices.map(name => '<option value="'+name+'"'+(name===provider?' selected':'')+(name==='FenixFlix'&&!fenixConfigured?' disabled':'')+'>'+name+(name==='FenixFlix'&&!fenixConfigured?' (indisponível)':'')+'</option>').join('') + '</select></label>';
-  const sourceHint = openCatalog ? '<p class="small">Catálogo de obras com licença declarada. Domínio público e CC0 podem abrir no player; outras licenças levam à página original.</p>' : where ? '<p class="small">Consulte as plataformas disponíveis no Brasil. A reprodução acontece no serviço oficial, na sua conta.</p>' : '';
+  const sourceHint = openCatalog ? '<p class="small">Catálogo de obras com licença declarada. Domínio público e CC0 podem abrir no player; outras licenças levam à página original.</p>' : where ? '<p class="small">Consulte as plataformas disponíveis no Brasil. A reprodução acontece no serviço oficial, fora da sala.</p>'+freePlatformsHTML(mediaTab) : '';
   modal('<h3>Assistir</h3>'+watchNav(mediaTab)+'<form id="fenixForm" class="source-form watch-form">' + providerField + (locked && !isMod(sock.id) ? '<p class="small">Você pode consultar as fontes e add-ons. Apenas o anfitrião ou co-anfitrião pode trocar o vídeo.</p>' : '') + sourceHint + (personal ? '<details id="watchVeyraConfig" class="watch-config"><summary>Configurar Veyra</summary>'+accountField+'</details>' : '') + '<label>'+(openCatalog?'Título ou assunto':'Título ou código IMDb')+'<input name="query" required minlength="2" maxlength="80" placeholder="'+(openCatalog?'Ex.: school, documentário, cinema':'Ex.: Duna ou tt1160419')+'"></label><input type="hidden" name="type" value="'+mediaTab+'"><div id="fenixEpisode" class="tr hide"><label>Temporada<input name="season" type="number" min="0" max="999" value="1"></label><label>Episódio<input name="episode" type="number" min="1" max="9999" value="1"></label></div><button type="submit">Buscar no ' + provider + '</button><p class="small" role="status" id="fenixStatus"></p><p class="err" role="alert" id="fenixError"></p><div class="source-form" id="fenixResults"></div></form>');
   const form = $('fenixForm'), status = $('fenixStatus'), error = $('fenixError'), results = $('fenixResults');
   const {query, type, season, episode} = form.elements;
@@ -2727,6 +2768,7 @@ function openAddonSearch(provider, draft = {}) {
         : await api('GET', '/api/fenixflix/streams/' + mediaType + '/' + encodeURIComponent(id));
       if (!current()) return;
       status.textContent = streams.length ? 'Escolha uma fonte.' : 'Nenhuma fonte compatível com o player para este título.';
+      if(!streams.length)addResult('Ver opções oficiais',()=>openAddonSearch('Onde assistir',savedDraft()));
       for (const stream of streams) {
         addResult(stream.name, button => {
           if (results.querySelector('button:disabled')) return;
@@ -2794,7 +2836,14 @@ sock.on('ctl', c => {
   if (ready) applyCtl(c); else pendingCtl = c;
 });
 v.onloadedmetadata = () => { if (mode==='v'&&!wantFile&&pendingCtl) { const c=pendingCtl;pendingCtl=null;applyCtl(c); } };
-v.onerror = () => toast('Não foi possível abrir o vídeo. Confira se o link é direto para o arquivo.');
+v.addEventListener('loadeddata',()=>{roomHlsFallback=null;});
+v.onerror=()=>{
+  if(mode!=='v'||roomHlsStarting||hlsPlayer)return;
+  if(roomHlsFallback&&roomHlsFallback.request===videoRequest&&v.error?.code!==1){
+    const {url,request}=roomHlsFallback;startRoomHls(url,request,true);return;
+  }
+  if(v.error&&v.error.code!==1)toast(mediaFailureText(null,v.error));
+};
 
 /* ---------- Anfitriao, reacoes, cinema, tema, legendas ---------- */
 function applyLock() {
@@ -6084,7 +6133,7 @@ function stopShare(){
 <script defer src="/quality.js?v=1"></script>
 <script defer src="/mobile-media.js?v=2"></script>
 <script src="/stremio-catalog.js?v=3"></script>
-<script src="/integrations.js?v=9"></script>
+<script src="/integrations.js?v=10"></script>
 <script src="/google-cast.js?v=2"></script>
 </body>
 </html>
