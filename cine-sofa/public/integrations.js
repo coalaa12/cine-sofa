@@ -1,3 +1,17 @@
+function freePlatformsHTML(type){
+  const live=type==='tv';
+  const links=live?[
+    ['Pluto TV','https://pluto.tv/br/live-tv'],
+    ['Plex','https://watch.plex.tv/pt-BR/live-tv'],
+    ['Runtime','https://www.runtime.tv/pt-br/linear/runtime']
+  ]:[
+    ['Pluto TV','https://pluto.tv/br/on-demand'],
+    ['Plex','https://watch.plex.tv/pt-BR/on-demand'],
+    ['Mercado Play','https://play.mercadolivre.com.br/filtrar/gratuito'],
+    ['Runtime','https://www.runtime.tv/pt-br/collections/destaques']
+  ];
+  return '<details class="watch-config"'+(live?'':' open')+'><summary>Plataformas gratuitas</summary><p class="small">Abrem no serviço oficial, sem sincronização com a sala. O catálogo e os anúncios dependem da plataforma e da região.</p><ul>'+links.map(([name,url])=>'<li><a href="'+url+'" target="_blank" rel="noopener noreferrer">'+name+'</a></li>').join('')+'</ul></details>';
+}
 const integrationsUrl = '/api/integrations';
 let integrationSettings;
 const getIntegrationSettings = () => integrationSettings ||= api('GET',integrationsUrl).catch(error=>{
@@ -478,7 +492,7 @@ function openVeyraTVConnect(back,draft={}){
 }
 function openOfficialTV(back,draft={}){
   const openedRoom=room;
-  modal('<h3>Assistir</h3>'+watchNav('tv')+tvSourceNav('public')+'<div id="officialTVPanel" class="source-form"><div class="watch-filter"><label>Buscar canal<input id="officialTVSearch" placeholder="Ex.: Cultura, esportes…" maxlength="80" autocomplete="off"></label><label>Categoria<select id="officialTVCategory"><option value="">Todas</option></select></label></div><label class="veyra-tv-fav"><input type="checkbox" id="officialTVRoomOnly">Somente canais que abrem na sala</label><p class="watch-tv-count" id="officialTVCount" aria-live="polite"></p><div id="officialTVResults" class="watch-tv-list"></div><p id="officialTVStatus" class="small" role="status"></p><button id="officialTVMore" type="button" class="sec hide">Tentar carregar mais canais</button><p class="small">“Na sala” indica um player oficial incorporável. Os demais abrem na emissora, que controla a disponibilidade.</p></div>');
+  modal('<h3>Assistir</h3>'+watchNav('tv')+tvSourceNav('public')+freePlatformsHTML('tv')+'<div id="officialTVPanel" class="source-form"><div class="watch-filter"><label>Buscar canal<input id="officialTVSearch" placeholder="Ex.: Cultura, esportes…" maxlength="80" autocomplete="off"></label><label>Categoria<select id="officialTVCategory"><option value="">Todas</option></select></label></div><label class="veyra-tv-fav"><input type="checkbox" id="officialTVRoomOnly">Somente canais que abrem na sala</label><p class="watch-tv-count" id="officialTVCount" aria-live="polite"></p><div id="officialTVResults" class="watch-tv-list"></div><p id="officialTVStatus" class="small" role="status"></p><button id="officialTVMore" type="button" class="sec hide">Tentar carregar mais canais</button><p class="small">“Na sala” indica um player oficial incorporável. Os demais abrem na emissora, que controla a disponibilidade.</p></div>');
   const returnHere=()=>openOfficialTV(back,draft);
   $('watchPrivateTV').onclick=()=>openVeyraTVConnect(back,draft);
   bindWatchNav('tv',next=>watchFromTV(next,returnHere,draft));
