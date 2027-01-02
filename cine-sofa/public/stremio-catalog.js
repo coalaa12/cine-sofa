@@ -48,25 +48,38 @@ function publicStreams(data,base){
 }
 // Veyra live URLs may be signed or extensionless. Those stay on the requesting
 // device; only ordinary public video URLs may be sent to the room.
+function hasProxyHeaders(h){
+ if(h==null||h===false)return false;
+ if(typeof h!=='object'||Array.isArray(h))return true;
+ return Object.entries(h).some(([key,value])=>{
+  if(!['request','response'].includes(key))return true;
+  return value!=null&&(typeof value!=='object'||Array.isArray(value)||Object.keys(value).length>0);
+ });
+}
 function veyraLiveStreams(data,base){
  const origin=new URL(base).origin, secrets=privateParts(new URL(base));
  const decode=v=>{try{return decodeURIComponent(v)}catch{return v}};
  const safeLabel=v=>{const t=text(v,120);return secrets.some(p=>decode(t).includes(p))?'':t};
- const out=new Map();let blocked=0,total=0;
+ const out=new Map(),reasons={};let blocked=0,total=0;
+ const reject=reason=>{blocked++;reasons[reason]=(reasons[reason]||0)+1;};
  for(const entry of list(data?.streams).slice(0,100)){
   total++;
-  const value=entry?.url;
-  if(typeof value!=='string'||value.length>2048||/[\u0000-\u0020\u007f]/.test(value)||entry?.behaviorHints?.proxyHeaders||entry?.behaviorHints?.notWebReady){blocked++;continue;}
-  let u;try{u=new URL(value)}catch{blocked++;continue}
-  if(u.protocol!=='https:'||u.username||u.password||u.port||u.hash||!/^([a-z0-9-]+\.)+[a-z][a-z0-9-]+$/i.test(u.hostname)||/\.(?:local|internal|localhost|lan|home|test|onion)$/i.test(u.hostname)||/\.(?:torrent|mp3|aac|flac|wav|exe|apk|zip|html|json)$/i.test(u.pathname)){
-    blocked++;continue;
-  }
+  const value=entry?.url,hints=entry?.behaviorHints;
+  if(hasProxyHeaders(hints?.proxyHeaders)){reject('headers');continue;}
+  if(typeof value!=='string'||!value){reject(entry?.externalUrl?'external':'noVideo');continue;}
+  if(value.length>2048||/[\u0000-\u0020\u007f]/.test(value)){reject('invalid');continue;}
+  let u;try{u=new URL(value)}catch{reject('invalid');continue}
+  if(u.protocol!=='https:'){reject('protocol');continue;}
+  if(u.username||u.password||u.port||u.hash||!/^([a-z0-9-]+\.)+[a-z][a-z0-9-]+$/i.test(u.hostname)||/\.(?:local|internal|localhost|lan|home|test|onion)$/i.test(u.hostname)){reject('invalid');continue;}
+  if(/\.(?:torrent|mp3|aac|flac|wav|exe|apk|zip|html|json|mkv|avi|ts|mpd)$/i.test(u.pathname)){reject('format');continue;}
   if(out.has(u.href))continue;
-  const pub=u.origin!==origin&&publicStreams({streams:[entry]},base).length>0;
-  out.set(u.href,{url:u.href,privatePlayback:!pub,name:safeLabel(entry.name||entry.title)||'Veyra',detail:safeLabel(entry.description)});
+  // notWebReady also marks non-MP4 HTTPS video; try HLS and native video locally.
+  // Never share flagged URLs or ones needing credentials/headers.
+  const pub=!hints?.notWebReady&&u.origin!==origin&&publicStreams({streams:[entry]},base).length>0;
+  out.set(u.href,{url:u.href,privatePlayback:!pub,name:safeLabel(entry.name||entry.title)||'Veyra',detail:safeLabel(entry.description),webHint:!!hints?.notWebReady});
   if(out.size>=24)break;
  }
- return {streams:[...out.values()],blocked,total};
+ return {streams:[...out.values()],blocked,total,reasons};
 }
 return {describe,extras,resourceURL,validPart,meta,videos,publicStreams,veyraLiveStreams};
 });
