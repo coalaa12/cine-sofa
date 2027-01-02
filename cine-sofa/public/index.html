@@ -865,7 +865,7 @@ input[type=date],input[type=time]{color-scheme:dark}
 .watch-source{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}.watch-source button{min-width:0;min-height:44px;border-radius:8px;white-space:normal;padding:10px 8px;margin:0}.watch-source button[aria-pressed=true]{background:color-mix(in srgb,var(--hi) 10%,var(--panel));border-color:var(--hi);color:var(--hi)}
 .watch-filter{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:8px}.watch-filter label{min-width:0}.watch-filter input,.watch-filter select{width:100%;min-width:0;min-height:44px;border-radius:8px}
 .watch-tv-count{color:var(--mute);font-size:.8rem;margin:0 0 4px}.watch-tv-list{display:grid;grid-template-columns:1fr;gap:0;min-width:0}.watch-tv-list .official-tv-row{padding:10px 0;min-height:64px}.watch-tv-list .official-tv-row b{font-size:.93rem}.watch-tv-list .official-tv-row small{color:var(--mute)}.watch-tv-list .official-tv-row>a{color:var(--hi);display:flex;align-items:center;min-height:44px;font-size:.85rem;text-decoration:none}.watch-tv-list .official-tv-row>button{min-height:44px;border-radius:8px;font-size:.85rem}
-.room-media-feedback{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 12px;margin:6px 0;background:var(--panel);border:1px solid var(--line);border-radius:10px;font-size:.85rem;color:var(--ink)}.room-media-feedback.hide{display:none}.room-media-feedback span{flex:1;min-width:120px;overflow-wrap:anywhere}.room-media-feedback button{min-height:44px;white-space:normal;margin:0}.room-media-feedback[data-state=error]{border-color:#bd6262}.watch-unified-results{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0}.watch-unified-results:empty{display:none}.watch-result-group{min-width:0;padding:12px;border:1px solid var(--line);border-radius:12px}.watch-result-group h4{font-size:.9rem;margin:0 0 8px;color:var(--ink)}.watch-result-list{display:grid;gap:8px;min-width:0}.watch-result-button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;width:100%;min-height:44px;white-space:normal;overflow-wrap:anywhere;margin:0}.watch-result-button small{display:block;max-width:100%;white-space:normal;overflow-wrap:anywhere;color:var(--mute)}.watch-catalog-row{display:grid;gap:6px;min-width:0}.watch-result-list p{margin:0;overflow-wrap:anywhere}.watch-form .tr>*{min-width:0}.watch-form input,.watch-form select{width:100%;min-width:0;min-height:44px;border-radius:8px}
+.room-media-feedback{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 12px;margin:6px 0;background:var(--panel);border:1px solid var(--line);border-radius:10px;font-size:.85rem;color:var(--ink)}.room-media-feedback.hide{display:none}.room-media-feedback span{flex:1;min-width:120px;overflow-wrap:anywhere}.room-media-feedback button{min-height:44px;white-space:normal;margin:0}.room-media-feedback[data-state=error]{border-color:#bd6262}.tv-channel-row{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;align-items:stretch;min-width:0}.tv-channel-row button{min-width:0;min-height:44px;white-space:normal;overflow-wrap:anywhere;margin:0}.tv-channel-row button:first-child{text-align:left}.tv-channel-row button:last-child{padding:0;text-align:center}.watch-unified-results{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0}.watch-unified-results:empty{display:none}.watch-result-group{min-width:0;padding:12px;border:1px solid var(--line);border-radius:12px}.watch-result-group h4{font-size:.9rem;margin:0 0 8px;color:var(--ink)}.watch-result-list{display:grid;gap:8px;min-width:0}.watch-result-button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;width:100%;min-height:44px;white-space:normal;overflow-wrap:anywhere;margin:0}.watch-result-button small{display:block;max-width:100%;white-space:normal;overflow-wrap:anywhere;color:var(--mute)}.watch-catalog-row{display:grid;gap:6px;min-width:0}.watch-result-list p{margin:0;overflow-wrap:anywhere}.watch-form .tr>*{min-width:0}.watch-form input,.watch-form select{width:100%;min-width:0;min-height:44px;border-radius:8px}
 @media(max-width:480px){.mbox:has(.watch-nav){padding:16px;max-height:calc(100dvh - 24px)}.mbox:has(.watch-nav) h3{font-size:20px;line-height:26px}.watch-filter{grid-template-columns:1fr}.watch-nav button{font-size:.82rem}.watch-tv-list .official-tv-row{gap:8px;flex-wrap:nowrap}.watch-tv-list .official-tv-row>div{flex:1;min-width:0}.watch-tv-list .official-tv-row>button,.watch-tv-list .official-tv-row>a{width:auto;max-width:124px;white-space:normal;text-align:center;padding:8px}}
 @media(prefers-reduced-motion:reduce){.watch-nav button{transition:none}}
 </style>
@@ -2073,7 +2073,7 @@ $('roomMediaFeedbackAction').onclick=()=>{
   if(action==='retry'){
     const src=curSrc;pendingCtl=null;
     setVideoSource(src.url,true);showPlayer();
-    if(!src.live)sock.emit('sync-to',sock.id);
+    if(!src.live)sock.emit('sync-to',sock.id);else startLiveRoomPlayback(src);
     return;
   }
   const request=videoRequest;
@@ -2275,7 +2275,8 @@ function showExt(src) { // Twitch (live/VOD/clipe) e Kick (live)
     const frame=document.createElement('iframe');frame.src=channel.embed;frame.title=channel.name+' · player oficial';
     frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation');
     frame.allow='autoplay; fullscreen; picture-in-picture';frame.allowFullscreen=true;frame.referrerPolicy='strict-origin-when-cross-origin';box.appendChild(frame);
-    return note('TV ao vivo · '+esc(channel.name)+'. Cada pessoa dá play no player oficial. Se não carregar, <a href="'+esc(channel.website)+'" target="_blank" rel="noopener noreferrer">abra no site da emissora</a>.');
+    note('TV ao vivo · '+esc(channel.name)+'. Cada pessoa dá play no player oficial. <button type="button" id="retryOfficialTV" class="sec">Recarregar neste aparelho</button> ou <a href="'+esc(channel.website)+'" target="_blank" rel="noopener noreferrer">abra no site da emissora</a>.');
+    $('retryOfficialTV').onclick=()=>{if(curSrc===src&&mode==='ext')showExt(src);};return;
   }
   if(src.kind==='vimeo'){
     const safe=CineSources.vimeoSrc(src);if(!safe)return note('Link Vimeo inválido.');
@@ -2461,6 +2462,17 @@ function resetMedia(){
   if(localFileURL){URL.revokeObjectURL(localFileURL);localFileURL=null;}
   v.classList.add('hide');$('ytbox').classList.add('hide');$('empty').classList.remove('hide');
 }
+function startLiveRoomPlayback(src){
+  const request=videoRequest;
+  const play=()=>{
+    if(curSrc!==src||request!==videoRequest||mode!=='v')return;
+    v.play().catch(e=>{if(curSrc!==src||request!==videoRequest||e.name==='AbortError')return;
+      if(e.name==='NotAllowedError')setRoomMediaFeedback('blocked','Toque em reproduzir para iniciar a TV ao vivo.','play');
+      else roomMediaFailure(mediaFailureText(null,v.error));
+    });
+  };
+  if(v.readyState>=2)play();else v.addEventListener('canplay',play,{once:true});
+}
 function applySource(src, noOffer) {
   if(!noOffer)pendingCtl=null;
   if(src.kind==='file'&&noOffer&&curSrc?.kind==='file'&&curSrc.name===src.name&&localFileURL&&v.src===localFileURL){wantFile=false;if(pendingCtl&&v.readyState){const c=pendingCtl;pendingCtl=null;applyCtl(c);}return;}
@@ -2474,7 +2486,7 @@ function applySource(src, noOffer) {
     openVeyraRoomSource(src);
   } else if (src.kind === 'url' || src.kind === 'veyra') {
     curSrc = src; note(src.live?'TV ao vivo · cada aparelho reproduz a transmissão em tempo real.':''); setVideoSource(src.url,true); showPlayer();
-    if(src.live)v.addEventListener('canplay',()=>{if(curSrc===src)v.play().catch(()=>{if(curSrc===src&&!setRoomMediaFeedback('blocked','Toque em reproduzir para iniciar a TV ao vivo.','play'))toast('Clique no vídeo para iniciar a TV ao vivo.');});},{once:true});
+    if(src.live)startLiveRoomPlayback(src);
   } else {
     resetMedia();curSrc = src; wantFile = true;
     note('Seu amigo escolheu o arquivo <b>' + esc(src.name) + '</b>. Escolha o mesmo arquivo no seu PC para assistirem juntos. <button id="pick">Escolher arquivo</button>');
@@ -2665,7 +2677,7 @@ function clearVeyraPrivateVideo() {
   video.load();
 }
 
-function playVeyraPrivateVideo(url, form, sourceButton, live = false, descriptor = null) {
+function playVeyraPrivateVideo(url, form, sourceButton, live = false, descriptor = null, onOutcome = null) {
   const panel = document.createElement('section');
   panel.innerHTML = '<p class="small">Reprodução só nesta aba, sem sincronização com a sala.</p><video id="veyraPrivateVideo" controls playsinline disableRemotePlayback controlslist="nodownload noremoteplayback" aria-label="Player privado do Veyra"></video><p class="err" role="alert"></p><button type="button" data-veyra-back class="sec">Voltar às fontes</button> <button type="button" data-veyra-share>Assistir em grupo</button>';
   const video = panel.querySelector('video');
@@ -2682,12 +2694,12 @@ function playVeyraPrivateVideo(url, form, sourceButton, live = false, descriptor
   let triedHls=false;
   const current=()=>video.isConnected&&privateSerial===veyraPrivateSerial;
   let startingHls=false, settled=false;
-  const failed=(info)=>{if(current()){settled=true;share.disabled=true;error.textContent=mediaFailureText(info,video.error);}};
-  const ready=()=>{if(current()){settled=true;error.textContent='';share.disabled=live||!descriptor;}};
+  const failed=(info)=>{if(current()){settled=true;share.disabled=true;error.textContent=mediaFailureText(info,video.error);onOutcome?.('failed');}};
+  const ready=()=>{if(current()){settled=true;error.textContent='';share.disabled=live||!descriptor;onOutcome?.('ready');}};
   error.textContent='Carregando fonte…';
   const watchLoading=()=>setTimeout(()=>{if(current()&&!settled){
     if(canTryHls&&!triedHls){startHls();watchLoading();}
-    else {share.disabled=true;error.textContent='A fonte está demorando para responder. Você pode aguardar ou voltar e escolher outra.';}
+    else {share.disabled=true;error.textContent='A fonte está demorando para responder. Você pode aguardar ou voltar e escolher outra.';onOutcome?.('slow');}
   }},15000);
   watchLoading();
   const startHls=()=>{
@@ -3779,7 +3791,7 @@ sock.on('disconnect',() => {roomPlayerReports.clear();renderRoomPlayerReports();
 setInterval(reportPlayer,4000);
 $('bRoomPlayer').onclick = () => {
   modal('<h3>Estado do player da sala</h3><ul id="roomPlayerReports"></ul><div class="row"><button type="button" id="roomPlayerSync">Voltar ao tempo da sala</button>' +
-    (curSrc?.kind==='veyra-title'?'<button type="button" class="sec" id="roomVeyraReplace">Trocar minha fonte do Veyra</button>':'')+(isMod(sock.id) ? '<button type="button" class="sec" id="roomPlayerReplace">Trocar fonte e retomar</button>' : '') + '</div><p id="roomPlayerAction" role="status"></p>');
+    (curSrc?.kind==='veyra-title'?'<button type="button" class="sec" id="roomVeyraReplace">Trocar minha fonte do Veyra</button>':'')+(isMod(sock.id) ? '<button type="button" class="sec" id="roomPlayerReplace">Trocar fonte e retomar</button><button type="button" class="sec" id="roomPlayerTest">Testar com vídeo de 20 s</button>' : '') + '</div><p id="roomPlayerAction" role="status"></p>');
   $('roomPlayerSync').onclick = () => {
     if (!curSrc || noSync() || fileCast || currentSharer || stream || wantFile) {
       $('roomPlayerAction').textContent='Abra um vídeo sincronizável para usar este controle.';return;
@@ -3789,6 +3801,7 @@ $('bRoomPlayer').onclick = () => {
   };
   if($('roomVeyraReplace'))$('roomVeyraReplace').onclick=()=>openVeyraRoomChoice(curSrc);
   if ($('roomPlayerReplace')) $('roomPlayerReplace').onclick = () => openSourcePicker(false,true);
+  if($('roomPlayerTest'))$('roomPlayerTest').onclick=()=>{if(curSrc&&!confirm('Substituir o vídeo atual pelo vídeo de diagnóstico sem áudio?'))return;submitRoomSource({kind:'url',url:new URL('/player-test.mp4',location.origin).href},false,$('roomPlayerAction'),$('roomPlayerTest'));};
   renderRoomPlayerReports();
   reportPlayer();
 };
@@ -6279,7 +6292,7 @@ function stopShare(){
 <script defer src="/quality.js?v=1"></script>
 <script defer src="/mobile-media.js?v=2"></script>
 <script src="/stremio-catalog.js?v=3"></script>
-<script src="/integrations.js?v=11"></script>
+<script src="/integrations.js?v=12"></script>
 <script src="/google-cast.js?v=2"></script>
 </body>
 </html>
