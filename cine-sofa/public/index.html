@@ -865,7 +865,7 @@ input[type=date],input[type=time]{color-scheme:dark}
 .watch-source{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}.watch-source button{min-width:0;min-height:44px;border-radius:8px;white-space:normal;padding:10px 8px;margin:0}.watch-source button[aria-pressed=true]{background:color-mix(in srgb,var(--hi) 10%,var(--panel));border-color:var(--hi);color:var(--hi)}
 .watch-filter{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:8px}.watch-filter label{min-width:0}.watch-filter input,.watch-filter select{width:100%;min-width:0;min-height:44px;border-radius:8px}
 .watch-tv-count{color:var(--mute);font-size:.8rem;margin:0 0 4px}.watch-tv-list{display:grid;grid-template-columns:1fr;gap:0;min-width:0}.watch-tv-list .official-tv-row{padding:10px 0;min-height:64px}.watch-tv-list .official-tv-row b{font-size:.93rem}.watch-tv-list .official-tv-row small{color:var(--mute)}.watch-tv-list .official-tv-row>a{color:var(--hi);display:flex;align-items:center;min-height:44px;font-size:.85rem;text-decoration:none}.watch-tv-list .official-tv-row>button{min-height:44px;border-radius:8px;font-size:.85rem}
-.watch-unified-results{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0}.watch-unified-results:empty{display:none}.watch-result-group{min-width:0;padding:12px;border:1px solid var(--line);border-radius:12px}.watch-result-group h4{font-size:.9rem;margin:0 0 8px;color:var(--ink)}.watch-result-list{display:grid;gap:8px;min-width:0}.watch-result-button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;width:100%;min-height:44px;white-space:normal;overflow-wrap:anywhere;margin:0}.watch-result-button small{display:block;max-width:100%;white-space:normal;overflow-wrap:anywhere;color:var(--mute)}.watch-catalog-row{display:grid;gap:6px;min-width:0}.watch-result-list p{margin:0;overflow-wrap:anywhere}.watch-form .tr>*{min-width:0}.watch-form input,.watch-form select{width:100%;min-width:0;min-height:44px;border-radius:8px}
+.room-media-feedback{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 12px;margin:6px 0;background:var(--panel);border:1px solid var(--line);border-radius:10px;font-size:.85rem;color:var(--ink)}.room-media-feedback.hide{display:none}.room-media-feedback span{flex:1;min-width:120px;overflow-wrap:anywhere}.room-media-feedback button{min-height:44px;white-space:normal;margin:0}.room-media-feedback[data-state=error]{border-color:#bd6262}.watch-unified-results{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0}.watch-unified-results:empty{display:none}.watch-result-group{min-width:0;padding:12px;border:1px solid var(--line);border-radius:12px}.watch-result-group h4{font-size:.9rem;margin:0 0 8px;color:var(--ink)}.watch-result-list{display:grid;gap:8px;min-width:0}.watch-result-button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;width:100%;min-height:44px;white-space:normal;overflow-wrap:anywhere;margin:0}.watch-result-button small{display:block;max-width:100%;white-space:normal;overflow-wrap:anywhere;color:var(--mute)}.watch-catalog-row{display:grid;gap:6px;min-width:0}.watch-result-list p{margin:0;overflow-wrap:anywhere}.watch-form .tr>*{min-width:0}.watch-form input,.watch-form select{width:100%;min-width:0;min-height:44px;border-radius:8px}
 @media(max-width:480px){.mbox:has(.watch-nav){padding:16px;max-height:calc(100dvh - 24px)}.mbox:has(.watch-nav) h3{font-size:20px;line-height:26px}.watch-filter{grid-template-columns:1fr}.watch-nav button{font-size:.82rem}.watch-tv-list .official-tv-row{gap:8px;flex-wrap:nowrap}.watch-tv-list .official-tv-row>div{flex:1;min-width:0}.watch-tv-list .official-tv-row>button,.watch-tv-list .official-tv-row>a{width:auto;max-width:124px;white-space:normal;text-align:center;padding:8px}}
 @media(prefers-reduced-motion:reduce){.watch-nav button{transition:none}}
 </style>
@@ -1068,7 +1068,7 @@ input[type=date],input[type=time]{color-scheme:dark}
     </div>
   <section class="theater-column" aria-label="Vídeo e ferramentas">
     <div class="stage">
-      <video id="v" controls playsinline class="hide"></video>
+      <video id="v" controls playsinline preload="auto" class="hide"></video>
       <video id="s" autoplay playsinline controls class="hide"></video>
       <div id="shareOverlay" class="hide" role="status"><strong id="shareOverlayText"></strong><button type="button" id="shareOverlayAction" class="sec">Reconectar transmissão</button></div>
       <div id="ytbox" class="hide"><div id="ytdiv"></div></div>
@@ -1086,6 +1086,7 @@ input[type=date],input[type=time]{color-scheme:dark}
         <button type="button" class="sec" id="tvExit" aria-label="Sair do modo TV" title="Sair do modo TV">Sair da TV</button>
       </div>
     </div>
+    <div id="roomMediaFeedback" class="room-media-feedback hide" role="status" aria-live="polite"><span id="roomMediaFeedbackText"></span><button type="button" class="sec hide" id="roomMediaFeedbackAction"></button></div>
     <div class="watch-toolbar" aria-label="Controles rápidos de exibição">
       <button type="button" class="watch-status sec" id="rdWatchStatus" title="Ver diagnóstico da transmissão" aria-label="Diagnóstico da transmissão"><span class="watch-dot"></span><span id="rdWatchLabel">Aguardando vídeo</span></button>
       <div class="watch-actions">
@@ -2034,6 +2035,58 @@ addEventListener('pointerdown', e => { if (!e.target.closest('#stpick') && !e.ta
 /* ---------- Player sincronizado ---------- */
 let ytp = null, mode = 'v', ytTimer = null, lastT = 0;
 let hlsPlayer = null, videoRequest = 0, localFileURL = null, roomHlsFallback = null, roomHlsStarting = false;
+let remoteMedia=null, localMediaPlay=null, localMediaLoad=false;
+function clearRoomMediaFeedback(){
+  remoteMedia=null;localMediaPlay=null;localMediaLoad=false;
+  $('roomMediaFeedback').classList.add('hide');
+}
+function setRoomMediaFeedback(state,message,action){
+  if(!remoteMedia||mode!=='v')return false;
+  remoteMedia.status=state;
+  const box=$('roomMediaFeedback'),button=$('roomMediaFeedbackAction');
+  box.dataset.state=state;$('roomMediaFeedbackText').textContent=message;
+  button.textContent=action==='play'?'Reproduzir neste aparelho':'Tentar novamente';
+  button.dataset.action=action||'';button.classList.toggle('hide',!action);
+  box.classList.remove('hide');return true;
+}
+function roomMediaFailure(message){
+  if(!setRoomMediaFeedback('error',message,'retry'))toast(message);
+}
+function markRoomMediaReady(){
+  if(!remoteMedia||mode!=='v'||remoteMedia.status==='blocked'&&v.paused)return;
+  remoteMedia.status='ready';localMediaLoad=false;
+  $('roomMediaFeedback').classList.add('hide');
+}
+function startRoomMediaLoad(url){
+  const src=curSrc,request=videoRequest;
+  remoteMedia={src,url,request,status:'loading'};localMediaLoad=true;
+  setRoomMediaFeedback('loading','Fonte recebida. Carregando neste aparelho…');
+  setTimeout(()=>{
+    if(remoteMedia?.request!==request||remoteMedia.src!==src||mode!=='v'||remoteMedia.status!=='loading')return;
+    setRoomMediaFeedback('slow','Esta fonte está demorando para responder neste aparelho.','retry');
+  },30000);
+}
+$('roomMediaFeedbackAction').onclick=()=>{
+  if(!roomReady||!remoteMedia||remoteMedia.src!==curSrc||mode!=='v'||currentSharer||stream||fileCast)return;
+  if($('roomMediaFeedbackAction').dataset.action==='retry'){
+    const src=curSrc;pendingCtl=null;
+    setVideoSource(src.url,true);showPlayer();
+    if(!src.live)sock.emit('sync-to',sock.id);
+    return;
+  }
+  const request=videoRequest;
+  localMediaPlay=request;
+  v.play().then(()=>{
+    if(request!==videoRequest)return;
+    localMediaPlay=null;markRoomMediaReady();
+    if(!curSrc?.live)sock.emit('sync-to',sock.id);
+  }).catch(e=>{
+    if(request!==videoRequest)return;
+    localMediaPlay=null;
+    if(e.name==='NotAllowedError')setRoomMediaFeedback('blocked','Toque em reproduzir para liberar o vídeo neste navegador.','play');
+    else if(remoteMedia?.status!=='error')setRoomMediaFeedback('slow','O vídeo ainda não iniciou. Aguarde ou tente novamente.','retry');
+  });
+};
 function mediaURLKind(url) {
   try {
     const u=new URL(url,location.href);
@@ -2053,13 +2106,15 @@ function mediaFailureText(info, error) {
   if(error?.code===3||info?.type==='mediaError')return 'O navegador não conseguiu decodificar o vídeo. Experimente outra fonte com formato compatível.';
   return 'Formato não reconhecido ou fonte indisponível. Volte e tente outra opção.';
 }
-function clearHls() {
+function clearHls(preserveFeedback=false) {
   videoRequest++; roomHlsFallback=null; roomHlsStarting=false;
+  if(!preserveFeedback)clearRoomMediaFeedback();else localMediaLoad=false;
   if (hlsPlayer) { const old=hlsPlayer; hlsPlayer=null; old.destroy(); v.removeAttribute('src'); v.load(); }
 }
-function setVideoSource(url) {
+function setVideoSource(url, shared=false) {
   clearHls();
   const kind=mediaURLKind(url), request=videoRequest;
+  if(shared){mode='v';startRoomMediaLoad(url);}
   if(kind==='hls'&&!v.canPlayType('application/vnd.apple.mpegurl')){startRoomHls(url,request,false);return;}
   if(kind==='unknown'||kind==='hls'){
     roomHlsFallback={url,request};
@@ -2076,7 +2131,7 @@ function startRoomHls(url,request,wasNative) {
   lazyVendor('/vendor/hls-1.7.5.js').then(() => {
     if(request!==videoRequest||mode!=='v')return;
     roomHlsStarting=false;
-    if(!window.Hls||!Hls.isSupported()){if(!wasNative)v.src=url;else toast('Esta fonte exige um formato não suportado neste navegador.');return;}
+    if(!window.Hls||!Hls.isSupported()){if(!wasNative)v.src=url;else roomMediaFailure('Esta fonte exige um formato não suportado neste navegador.');return;}
     const economy=isEconomy();
     const hls=hlsPlayer=new Hls({maxBufferLength:economy?12:25,maxMaxBufferLength:economy?24:45,startLevel:economy?0:-1,manifestLoadingTimeOut:12000});
     let recoveries=0;
@@ -2088,10 +2143,10 @@ function startRoomHls(url,request,wasNative) {
         if(info.type===Hls.ErrorTypes.NETWORK_ERROR&&status>=500){hls.startLoad();return;}
         if(info.type===Hls.ErrorTypes.MEDIA_ERROR){hls.recoverMediaError();return;}
       }
-      const message=mediaFailureText(info,v.error);clearHls();toast(message);
+      const message=mediaFailureText(info,v.error);clearHls(true);roomMediaFailure(message);
     });
     hls.loadSource(url);hls.attachMedia(v);
-  }).catch(()=>{if(request===videoRequest){roomHlsStarting=false;toast('Não foi possível carregar o player HLS.');}});
+  }).catch(()=>{if(request===videoRequest){roomHlsStarting=false;roomMediaFailure('Não foi possível carregar o player HLS.');}});
 }
 function showPlayer() {
   mode = 'v'; stopExt(); if (ytp && ytp.pauseVideo) ytp.pauseVideo();
@@ -2414,15 +2469,15 @@ function applySource(src, noOffer) {
   } else if (src.kind === 'twitch' || src.kind === 'kick' || src.kind === 'vimeo' || src.kind === 'jellyfin' || src.kind === 'official-tv') {
     curSrc = src; wantFile = false; if(src.kind==='vimeo'||src.kind==='jellyfin'||src.kind==='official-tv')pendingCtl=null; note(''); showExt(src);
   } else if (src.kind === 'url' || src.kind === 'veyra') {
-    curSrc = src; note(src.live?'TV ao vivo · cada aparelho reproduz a transmissão em tempo real.':''); setVideoSource(src.url); showPlayer();
-    if(src.live)v.addEventListener('canplay',()=>{if(curSrc===src)v.play().catch(()=>toast('Clique no vídeo para iniciar a TV ao vivo.'));},{once:true});
+    curSrc = src; note(src.live?'TV ao vivo · cada aparelho reproduz a transmissão em tempo real.':''); setVideoSource(src.url,true); showPlayer();
+    if(src.live)v.addEventListener('canplay',()=>{if(curSrc===src)v.play().catch(()=>{if(curSrc===src&&!setRoomMediaFeedback('blocked','Toque em reproduzir para iniciar a TV ao vivo.','play'))toast('Clique no vídeo para iniciar a TV ao vivo.');});},{once:true});
   } else {
     resetMedia();curSrc = src; wantFile = true;
     note('Seu amigo escolheu o arquivo <b>' + esc(src.name) + '</b>. Escolha o mesmo arquivo no seu PC para assistirem juntos. <button id="pick">Escolher arquivo</button>');
     $('pick').onclick = () => $('file').click();
   }
 }
-sock.on('source', src => applySource(src));
+sock.on('source', src => {applySource(src);revealWatch();});
 
 $('eLink').onclick = () => $('bLink').click();
 function submitRoomSource(src, queue, error, submit, resume = false) {
@@ -2826,9 +2881,9 @@ function send(type) {
   if (!sock.connected || applying || fileCast || currentSharer || stream || wantFile || (mode === 'v' && (!v.src || v.readyState===0)) || noSync()) return;
   const c = cur(); sock.emit('ctl', { playing: c.p, time: c.t, type });
 }
-v.onplay = () => {if(mode==='v')send('play');};
-v.onpause = () => {if(mode==='v')send('pause');};
-v.onseeked = () => {if(mode==='v')send('seek');};
+v.onplay = () => {if(mode==='v'&&localMediaPlay!==videoRequest)send('play');};
+v.onpause = () => {if(mode==='v'&&!localMediaLoad&&!roomHlsStarting)send('pause');};
+v.onseeked = () => {if(mode==='v'&&!localMediaLoad)send('seek');};
 
 let ctlApplySeq=0;
 function applyCtl(c) {
@@ -2843,7 +2898,15 @@ function applyCtl(c) {
     lastT = c.time;
   } else {
     if (Math.abs(v.currentTime - c.time) > 0.7) v.currentTime = c.time;
-    if (c.playing) v.play().catch(() => toast('Clique no vídeo para liberar o play'));
+    if(c.playing){
+      const request=videoRequest;
+      v.play().catch(e=>{
+        if(request!==videoRequest||mode!=='v')return;
+        if(e.name==='NotAllowedError'){
+          if(!setRoomMediaFeedback('blocked','O navegador bloqueou a reprodução automática. Toque em reproduzir para acompanhar a sala.','play'))toast('Clique no vídeo para liberar o play');
+        }else if(e.name!=='AbortError'&&remoteMedia?.status!=='error')roomMediaFailure(mediaFailureText(null,v.error));
+      });
+    }
     else v.pause();
   }
   setTimeout(() => {if(ctlApplySeq===seq)applying=false;}, 800);
@@ -2852,16 +2915,17 @@ sock.on('ctl', c => {
   if(fileCast||currentSharer||stream)return;
   if (mode === 'ext' || (mode === 'tw' && !twVod)) return;
   const ready = !wantFile&&(mode === 'tw' ? twReady : mode === 'yt' ? !!(ytp && ytp.seekTo) : v.readyState > 0);
-  if (ready) applyCtl(c); else pendingCtl = c;
+  if (ready) applyCtl(c); else {pendingCtl=c;if(c.playing&&remoteMedia?.status==='loading')setRoomMediaFeedback('loading','O anfitrião iniciou o vídeo. Se não abrir sozinho, toque em reproduzir.','play');}
 });
 v.onloadedmetadata = () => { if (mode==='v'&&!wantFile&&pendingCtl) { const c=pendingCtl;pendingCtl=null;applyCtl(c); } };
-v.addEventListener('loadeddata',()=>{roomHlsFallback=null;});
+v.addEventListener('loadeddata',()=>{roomHlsFallback=null;markRoomMediaReady();});
+v.addEventListener('playing',markRoomMediaReady);
 v.onerror=()=>{
   if(mode!=='v'||roomHlsStarting||hlsPlayer)return;
   if(roomHlsFallback&&roomHlsFallback.request===videoRequest&&v.error?.code!==1){
     const {url,request}=roomHlsFallback;startRoomHls(url,request,true);return;
   }
-  if(v.error&&v.error.code!==1)toast(mediaFailureText(null,v.error));
+  if(v.error&&v.error.code!==1)roomMediaFailure(mediaFailureText(null,v.error));
 };
 
 /* ---------- Anfitriao, reacoes, cinema, tema, legendas ---------- */
@@ -3643,8 +3707,8 @@ function acceptPlayerReport(report) {
 function reportPlayer() {
   if (!roomReady || !sock.connected || !curSrc || noSync() || fileCast || currentSharer || stream || wantFile) return renderRoomPlayerReports();
   if (mode === 'yt' && !ytp?.getCurrentTime) return;
-  const loading = mode === 'v' && v.readyState < 3 && (!v.paused || pendingCtl?.playing) || mode === 'yt' && ytp.getPlayerState() === 3;
-  const status = mode === 'v' && v.error ? 'error' : loading ? 'loading' : 'ready';
+  const loading = mode === 'v' && (v.readyState < 2 || ['loading','slow','blocked'].includes(remoteMedia?.status) || v.readyState < 3 && (!v.paused || pendingCtl?.playing)) || mode === 'yt' && ytp.getPlayerState() === 3;
+  const status = mode === 'v' && (v.error || remoteMedia?.status==='error') ? 'error' : loading ? 'loading' : 'ready';
   sock.timeout(3500).volatile.emit('player-sample',{time:cur().t,status},(err,report)=>{if(!err)acceptPlayerReport(report);});
 }
 sock.on('player-report',acceptPlayerReport);
@@ -5403,7 +5467,7 @@ function setM(m) {
   if (m !== 'chat') { closeVoicePopup(false);hideMentions();if(document.activeElement===messageField)messageField.blur(); setChatExpanded(false); chatMore(false); }
   if (m === 'tools') $('mtTools').classList.remove('dot');
 }
-function revealWatch(){if(isMob()&&$('room').dataset.m==='tools'){setM('chat');setChatExpanded(false);}}
+function revealWatch(){if(isMob()){if($('room').dataset.m!=='chat')setM('chat');setChatExpanded(false);}}
 function ping() { if (isMob() && $('room').dataset.m !== 'tools') $('mtTools').classList.add('dot'); }
 $('mtabs').onclick = e => { const b = e.target.closest('button'); if (b) setM(b.dataset.m); };
 const chatRoom=$('room'), messageField=$('msg');
