@@ -544,12 +544,17 @@ async function openVeyraTV(address, back,draft={}) {
   async function choose(item){
     const serial=++seq;results.replaceChildren();status.textContent='Buscando fontes do canal…';
     try{
-      const {streams,blocked=0,total=0}=await lookupVeyra(address,'tv',item.id);
+      const {streams,blocked=0,total=0,reasons={}}=await lookupVeyra(address,'tv',item.id);
       if(!active()||seq!==serial)return;
-      status.textContent=streams.length?item.name+' · '+streams.length+' fonte(s) para tentar'+(blocked?' · '+blocked+' incompatível(is)':'')+'. Fontes privadas não são compartilhadas.':total?'As fontes retornadas exigem um formato ou acesso que o navegador não suporta.':'O Veyra não devolveu nenhuma fonte para este canal.';
+      status.textContent=streams.length?item.name+' · '+streams.length+' fonte(s) para tentar'+(blocked?' · '+blocked+' incompatível(is)':'')+'. Fontes privadas não são compartilhadas.':total?'Nenhuma fonte retornada pôde ser aberta pelo navegador.':'O Veyra não devolveu nenhuma fonte para este canal.';
+      if(blocked){
+        const names={headers:'Cabeçalhos especiais exigidos',external:'Página externa (não é vídeo direto)',noVideo:'Sem URL de vídeo direta',invalid:'Endereço incompatível',protocol:'Protocolo diferente de HTTPS',format:'Formato não suportado'};
+        const diag=document.createElement('p');diag.className='small';diag.textContent=Object.entries(reasons).map(([key,value])=>(names[key]||'Incompatível')+': '+value).join(' · ');
+        if(diag.textContent)results.append(diag);
+      }
       for(const source of streams){
         if(source.privatePlayback){
-          const button=integrationButton(source.name+' · Testar neste aparelho',event=>{if(active())playVeyraPrivateVideo(source.url,form,event.currentTarget,true);});results.append(button);
+          const button=integrationButton(source.name+' · Testar neste aparelho'+(source.webHint?' (compatibilidade a confirmar)':''),event=>{if(active())playVeyraPrivateVideo(source.url,form,event.currentTarget,true);});results.append(button);
         }else{
           // Only recognized video files without tokens are eligible for room playback.
           const url=CineStremio.publicStreams({streams:[{url:source.url,name:source.name}]},address)[0]?.url;
@@ -560,7 +565,7 @@ async function openVeyraTV(address, back,draft={}) {
           }));
         }
       }
-      if(!results.children.length&&streams.length)status.textContent='Nenhuma fonte compatível com o player. Tente outro canal ou os canais oficiais.';
+      if(!streams.length){results.append(integrationButton('Tentar novamente',()=>choose(item)),integrationButton('Ver canais oficiais',()=>openOfficialTV(back,draft)));}
     }catch(e){if(active()&&seq===serial)status.textContent=e.message;}
     if(active()&&seq===serial)results.append(integrationButton('Voltar aos canais',render));
   }
