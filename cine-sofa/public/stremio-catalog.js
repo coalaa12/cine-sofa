@@ -32,6 +32,9 @@ function resourceURL(base,resource,type,id,extra={}){
 function videos(data){return list(data?.videos).filter(v=>validPart(v?.id)).slice(0,200).map(v=>({id:v.id,name:text(v.title||v.name,120)||v.id,season:Number.isInteger(v.season)?v.season:null,episode:Number.isInteger(v.episode)?v.episode:null}));}
 function meta(x){return validPart(x?.id)?{id:x.id,type:types.has(x.type)?x.type:'',name:text(x.name||x.title,120),description:text(x.description,600),year:text(String(x.releaseInfo||x.year||''),35),genres:list(x.genres).map(g=>text(g,70)).filter(Boolean).slice(0,10)}:null;}
 function privateParts(base){const decode=v=>{try{return decodeURIComponent(v)}catch{return v}};return [...base.pathname.split('/').slice(0,-1).map(decode),...base.searchParams.values()].filter(v=>v.length>=8);}
+function roomTVId(id,base){
+ return validPart(id)&&!/usr_/i.test(id)&&(!base||!privateParts(new URL(base)).some(secret=>id.includes(secret)));
+}
 function publicStreams(data,base){
  const secrets=privateParts(new URL(base)),decode=v=>{try{return decodeURIComponent(v)}catch{return v}};
  const unsafe=v=>secrets.some(p=>decode(v).includes(p));
@@ -81,5 +84,5 @@ function veyraLiveStreams(data,base){
  }
  return {streams:[...out.values()],blocked,total,reasons};
 }
-return {describe,extras,resourceURL,validPart,meta,videos,publicStreams,veyraLiveStreams};
+return {describe,extras,resourceURL,validPart,meta,videos,publicStreams,veyraLiveStreams,roomTVId};
 });

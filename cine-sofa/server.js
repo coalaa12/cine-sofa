@@ -10,6 +10,7 @@ const { createBackup } = require('./backup');
 const { logger,report,quality }=require('./observability');
 const {createPush}=require('./push-service');
 const playerSources=require('./public/player-sources');
+const {roomTVId}=require('./public/stremio-catalog');
 const tvBrasilGuide = require('./tv-programming');
 const puzzles = require('./public/puzzle-catalog');
 const integrations = require('./integrations');
@@ -427,9 +428,10 @@ function cleanSrc(src, allowFile) {
   }
   if (src.kind === 'jellyfin') return playerSources.jellyfin(src.url,JELLYFIN_BASE);
   if (src.kind === 'url') { const u=playerSources.direct(src.url); return u?{kind:'url',url:u,...(src.live===true?{live:true}:{})}:null; }
-  // Room state carries only a public IMDb identifier. Personal Veyra URLs stay on each device.
+  // Room state carries a title or channel identifier. Veyra URLs stay on each device.
   if (allowFile && src.kind === 'veyra-title') {
     const type=String(src.type||''),id=String(src.id||'');
+    if(type==='tv')return roomTVId(src.id)?{kind:'veyra-title',type,id,live:true}:null;
     const valid=type==='movie'?/^tt\d{7,10}$/.test(id):type==='series'&&/^tt\d{7,10}:(?:0|[1-9]\d{0,2}):[1-9]\d{0,3}$/.test(id);
     return valid?{kind:'veyra-title',type,id}:null;
   }

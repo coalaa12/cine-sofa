@@ -1118,6 +1118,7 @@ input[type=date],input[type=time]{color-scheme:dark}
       <h4 class="tg">Como vocês vão assistir?</h4>
       <div class="tr tiles">
         <button id="bMovieSources" type="button" class="sec tile"><i data-ic="film"></i> Filmes, séries e TV</button>
+        <button id="bVeyraTV" type="button" class="sec tile"><i data-ic="screen"></i> TV ao vivo · Veyra</button>
         <button id="bLink" class="tile" data-hint="YouTube, Vimeo, Twitch, Kick, vídeo direto ou Jellyfin"><i data-ic="link"></i> Colar link</button>
         <button id="bFile" class="sec tile" data-hint="Cada pessoa precisa ter o mesmo vídeo"><i data-ic="folder"></i> Arquivo compartilhado</button>
         <button id="bCast" class="sec tile" data-hint="Só você precisa ter o vídeo"><i data-ic="cast"></i> Transmitir meu arquivo</button>
@@ -2622,21 +2623,22 @@ function openVeyraRoomSource(src){
     loadVeyraRoomLocal(src,veyraLocalChoice.url);return;
   }
   remoteMedia={src,url:null,request:videoRequest,status:'choose'};
-  note('Veyra · filme em grupo. Cada participante usa o próprio endereço pessoal.');
-  setRoomMediaFeedback('choose','O filme foi escolhido. Abra sua fonte do Veyra para acompanhar a sala.','choose');
+  note(src.live?'TV ao vivo · cada participante usa o próprio acesso ao Veyra.':'Veyra · filme em grupo. Cada participante usa o próprio endereço pessoal.');
+  setRoomMediaFeedback('choose',src.live?'Abra sua fonte do Veyra para acompanhar o canal da sala.':'O filme foi escolhido. Abra sua fonte do Veyra para acompanhar a sala.','choose');
 }
 function loadVeyraRoomLocal(src,url){
   if(!roomReady||curSrc!==src)return;
   veyraLocalChoice={room,src,url};
-  note('Veyra · reprodução individual sincronizada com a sala.');
+  note(src.live?'Veyra · TV ao vivo. Cada aparelho sintoniza a transmissão em tempo real.':'Veyra · reprodução individual sincronizada com a sala.');
   pendingCtl=null;setVideoSource(url,true);showPlayer();revealWatch();
-  sock.emit('sync-to',sock.id);
+  if(src.live)startLiveRoomPlayback(src);else sock.emit('sync-to',sock.id);
 }
 function openVeyraRoomChoice(src){
   if(!roomReady||curSrc!==src||src.kind!=='veyra-title')return;
   const chosenRoom=room;
   const stillHere=()=>roomReady&&room===chosenRoom&&curSrc===src;
-  modal('<h3>Assistir com meu Veyra</h3><p class="small">Cada participante usa seu próprio acesso. Apenas o título e o tempo são sincronizados. Escolha a mesma versão e duração do filme.</p><form id="veyraRoomForm" class="source-form"><label>Seu endereço pessoal<input name="address" type="password" maxlength="2048" required autocomplete="off" spellcheck="false"></label><label class="veyra-tv-fav"><input type="checkbox" name="save">Salvar neste navegador</label><a href="https://veyra.shardweb.app/painel" target="_blank" rel="noopener noreferrer">Obter meu endereço no Veyra</a><button type="submit">Buscar minhas fontes</button><p class="small" role="status" aria-live="polite"></p><div class="watch-result-list"></div></form>');
+  const intro=src.live?'Cada participante abre o canal com seu próprio acesso ao Veyra.':'Cada participante usa seu próprio acesso. Apenas o título e o tempo são sincronizados. Escolha a mesma versão e duração do filme.';
+  modal('<h3>Assistir com meu Veyra</h3><p class="small">'+intro+'</p><form id="veyraRoomForm" class="source-form"><label>Seu endereço pessoal<input name="address" type="password" maxlength="2048" required autocomplete="off" spellcheck="false"></label><label class="veyra-tv-fav"><input type="checkbox" name="save">Salvar neste navegador</label><a href="https://veyra.shardweb.app/painel" target="_blank" rel="noopener noreferrer">Obter meu endereço no Veyra</a><button type="submit">Buscar minhas fontes</button><p class="small" role="status" aria-live="polite"></p><div class="watch-result-list"></div></form>');
   const form=$('veyraRoomForm'),field=form.elements.address,status=form.querySelector('[role="status"]'),list=form.querySelector('.watch-result-list'),submit=form.querySelector('button[type="submit"]');
   const stored=savedVeyraAddress(),address=veyraManifest||stored;
   field.value=address?.href||'';form.elements.save.checked=!!stored&&stored.href===address?.href;
@@ -2934,6 +2936,7 @@ function openAddonSearch(_provider, draft = {}) {
   query.focus();
 }
 $('bMovieSources').onclick=()=>openAddonSearch(null);
+$('bVeyraTV').onclick=()=>openVeyraTVConnect();
 $('bFile').onclick = () => { wantFile = false; $('file').click(); };
 $('file').onchange = e => {
   const f = e.target.files[0]; if (!f) return;
@@ -6291,8 +6294,8 @@ function stopShare(){
 <script defer src="/vendor/web-vitals-6.2.3.js"></script>
 <script defer src="/quality.js?v=1"></script>
 <script defer src="/mobile-media.js?v=2"></script>
-<script src="/stremio-catalog.js?v=3"></script>
-<script src="/integrations.js?v=14"></script>
+<script src="/stremio-catalog.js?v=4"></script>
+<script src="/integrations.js?v=15"></script>
 <script src="/google-cast.js?v=2"></script>
 </body>
 </html>

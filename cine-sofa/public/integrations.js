@@ -586,7 +586,7 @@ function openOfficialTV(back,draft={}){
 }
 async function openVeyraTV(address, back,draft={}) {
   const openedRoom=room;
-  modal('<h3>Assistir</h3>'+watchNav('tv')+tvSourceNav('veyra')+'<form id="veyraTVForm" class="source-form"><p class="small">Apenas transmissões autorizadas e compatíveis com o navegador. Canais privados não serão compartilhados na sala.</p><label>Catálogo<select name="catalog"></select></label><label>Categoria<select name="genre"></select></label><label>Buscar canal<input name="term" maxlength="80" autocomplete="off" placeholder="Nome do canal"></label><button type="submit">Buscar canais</button><label class="veyra-tv-fav"><input type="checkbox" name="favorites"> Mostrar favoritos</label><p class="small" role="status"></p><div class="source-form" data-tv-results></div></form>');
+  modal('<h3>Assistir</h3>'+watchNav('tv')+tvSourceNav('veyra')+'<form id="veyraTVForm" class="source-form"><p class="small">Cada pessoa sintoniza com seu próprio acesso ao Veyra. A sala recebe só o identificador do canal.</p><label>Catálogo<select name="catalog"></select></label><label>Categoria<select name="genre"></select></label><label>Buscar canal<input name="term" maxlength="80" autocomplete="off" placeholder="Nome do canal"></label><button type="submit">Buscar canais</button><label class="veyra-tv-fav"><input type="checkbox" name="favorites"> Mostrar favoritos</label><p class="small" role="status"></p><div class="source-form" data-tv-results></div></form>');
   $('watchPublicTV').onclick=()=>openOfficialTV(back,draft);
   bindWatchNav('tv',next=>watchFromTV(next,()=>openVeyraTV(address,back,draft),draft));
   const form=$('veyraTVForm'),{catalog,genre,term,favorites}=form.elements,status=form.querySelector('[role=status]'),results=form.querySelector('[data-tv-results]'),submit=form.querySelector('button[type=submit]');
@@ -609,7 +609,8 @@ async function openVeyraTV(address, back,draft={}) {
     try{
       const {streams,blocked=0,total=0,reasons={}}=await lookupVeyra(address,'tv',item.id);
       if(!active()||seq!==serial)return;
-      status.textContent=streams.length?item.name+' · '+streams.length+' fonte(s) para tentar'+(blocked?' · '+blocked+' incompatível(is)':'')+'. Fontes privadas não são compartilhadas.':total?'Nenhuma fonte retornada pôde ser aberta pelo navegador.':'O Veyra não devolveu nenhuma fonte para este canal.';
+      status.textContent=streams.length?item.name+' · '+streams.length+' fonte(s) para tentar'+(blocked?' · '+blocked+' incompatível(is)':'')+'.':total?'Nenhuma fonte retornada pôde ser aberta pelo navegador.':'O Veyra não devolveu nenhuma fonte para este canal.';
+      const descriptor=CineStremio.roomTVId(item.id,address)?{kind:'veyra-title',type:'tv',id:item.id}:null;
       if(blocked){
         const names={headers:'Cabeçalhos especiais exigidos',external:'Página externa (não é vídeo direto)',noVideo:'Sem URL de vídeo direta',invalid:'Endereço incompatível',protocol:'Protocolo diferente de HTTPS',format:'Formato não suportado'};
         const diag=document.createElement('p');diag.className='small';diag.textContent=Object.entries(reasons).map(([key,value])=>(names[key]||'Incompatível')+': '+value).join(' · ');
@@ -619,24 +620,21 @@ async function openVeyraTV(address, back,draft={}) {
       const priority=source=>({ready:0,slow:2,failed:3}[sourceResults.get(source.url)]??1);
       for(const source of [...streams].sort((a,b)=>priority(a)-priority(b))){
         if(seenSources.has(source.url))continue;seenSources.add(source.url);
-        if(source.privatePlayback){
-          const label=()=>source.name+' · Testar neste aparelho'+(sourceResults.get(source.url)==='ready'?' · Reproduziu neste aparelho':sourceResults.get(source.url)==='failed'?' · Falhou neste aparelho':sourceResults.get(source.url)==='slow'?' · Demorou a responder':source.webHint?' · Compatibilidade a confirmar':'');
-          const button=integrationButton(label(),event=>{
-            if(!active())return;
-            playVeyraPrivateVideo(source.url,form,event.currentTarget,true,null,outcome=>{
-              sourceResults.set(source.url,outcome);if(button.isConnected)button.textContent=label();
-            });
-          });results.append(button);
-        }else{
-          // Only recognized video files without tokens are eligible for room playback.
-          const url=CineStremio.publicStreams({streams:[{url:source.url,name:source.name}]},address)[0]?.url;
-          if(!url)continue;
-          results.append(integrationButton(source.name+' · Assistir na sala',event=>{
-            if(!active()||!confirm('Você possui autorização para compartilhar este canal com os participantes da sala?'))return;
-            submitRoomSource({kind:'url',url,live:true},false,status,event.currentTarget);
-          }));
-        }
+        if(descriptor)results.append(integrationButton(source.name+' · Assistir na sala',event=>{
+          if(!active())return;
+          veyraLocalChoice={room,src:descriptor,url:source.url};
+          submitRoomSource(descriptor,false,status,event.currentTarget);
+        }));
+        const label=()=>source.name+' · Testar neste aparelho'+(sourceResults.get(source.url)==='ready'?' · Reproduziu neste aparelho':sourceResults.get(source.url)==='failed'?' · Falhou neste aparelho':sourceResults.get(source.url)==='slow'?' · Demorou a responder':source.webHint?' · Compatibilidade a confirmar':'');
+        const button=integrationButton(label(),event=>{
+          if(!active())return;
+          playVeyraPrivateVideo(source.url,form,event.currentTarget,true,null,outcome=>{
+            sourceResults.set(source.url,outcome);if(button.isConnected)button.textContent=label();
+          });
+        });
+        results.append(button);
       }
+      if(streams.length&&!descriptor)status.textContent+=' Este canal só pode ser testado neste aparelho.';
       if(!streams.length){results.append(integrationButton('Tentar novamente',()=>choose(item)),integrationButton('Ver canais oficiais',()=>openOfficialTV(back,draft)));}
     }catch(e){if(active()&&seq===serial){status.textContent=e.message;results.append(integrationButton('Tentar novamente',()=>choose(item)),integrationButton('Ver canais oficiais',()=>openOfficialTV(back,draft)));}}
     finally{if(active()&&seq===serial){busy=false;submit.disabled=false;results.append(integrationButton('Voltar aos canais',render));}}
