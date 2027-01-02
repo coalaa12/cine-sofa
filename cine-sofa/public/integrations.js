@@ -443,7 +443,7 @@ async function viewAddon(addon, back = null) {
   let catalogs=[],subtitles=false;
   function showCatalogs(){
     ++seq;tools.replaceChildren();results.replaceChildren();status.textContent=catalogs.length||subtitles?'Escolha um catálogo.':'Este add-on não oferece catálogos ou legendas compatíveis.';
-    if(addon.host==='veyra.shardweb.app'&&roomActive())tools.append(integrationButton('Abrir Veyra (endereço pessoal neste navegador)',()=>openAddonSearch('Veyra')));
+    if(addon.host==='veyra.shardweb.app'&&roomActive())tools.append(integrationButton('Abrir Veyra (endereço pessoal neste navegador)',()=>openAddonSearch(null)));
     for(const c of catalogs)tools.append(integrationButton(c.name+(c.type==='tv'?' · Ao vivo':''),()=>catalogPanel(c)));
     if(subtitles){
       const form=document.createElement('form');form.className='source-form';
@@ -467,7 +467,7 @@ function bindWatchNav(active,action){
 }
 function watchFromTV(next,back,draft={}){
   if(next==='addons')openPrivateAddons(back);
-  else if(next==='movie'||next==='series')openAddonSearch(lastMovieProvider,{...draft,type:next});
+  else if(next==='movie'||next==='series')openAddonSearch(null,{...draft,type:next,selected:null});
 }
 function tvSourceNav(active){
   return '<div class="watch-source" aria-label="Fonte de TV"><button type="button" class="sec" id="watchPublicTV" aria-pressed="'+(active==='public')+'">Canais oficiais</button><button type="button" class="sec" id="watchPrivateTV" aria-pressed="'+(active==='veyra')+'">Veyra</button></div>';
