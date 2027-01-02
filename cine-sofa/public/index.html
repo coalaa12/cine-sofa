@@ -2045,7 +2045,7 @@ function setRoomMediaFeedback(state,message,action){
   remoteMedia.status=state;
   const box=$('roomMediaFeedback'),button=$('roomMediaFeedbackAction');
   box.dataset.state=state;$('roomMediaFeedbackText').textContent=message;
-  button.textContent=action==='play'?'Reproduzir neste aparelho':'Tentar novamente';
+  button.textContent=action==='play'?'Reproduzir neste aparelho':action==='choose'?'Escolher minha fonte':'Tentar novamente';
   button.dataset.action=action||'';button.classList.toggle('hide',!action);
   box.classList.remove('hide');return true;
 }
@@ -2053,7 +2053,7 @@ function roomMediaFailure(message){
   if(!setRoomMediaFeedback('error',message,'retry'))toast(message);
 }
 function markRoomMediaReady(){
-  if(!remoteMedia||mode!=='v'||remoteMedia.status==='blocked'&&v.paused)return;
+  if(!remoteMedia||!remoteMedia.url||mode!=='v'||remoteMedia.status==='blocked'&&v.paused)return;
   remoteMedia.status='ready';localMediaLoad=false;
   $('roomMediaFeedback').classList.add('hide');
 }
@@ -2068,7 +2068,9 @@ function startRoomMediaLoad(url){
 }
 $('roomMediaFeedbackAction').onclick=()=>{
   if(!roomReady||!remoteMedia||remoteMedia.src!==curSrc||mode!=='v'||currentSharer||stream||fileCast)return;
-  if($('roomMediaFeedbackAction').dataset.action==='retry'){
+  const action=$('roomMediaFeedbackAction').dataset.action;
+  if(curSrc.kind==='veyra-title'&&(action==='choose'||action==='retry')){openVeyraRoomChoice(curSrc);return;}
+  if(action==='retry'){
     const src=curSrc;pendingCtl=null;
     setVideoSource(src.url,true);showPlayer();
     if(!src.live)sock.emit('sync-to',sock.id);
@@ -2468,6 +2470,8 @@ function applySource(src, noOffer) {
     curSrc = src; note(''); showYt(src.id);
   } else if (src.kind === 'twitch' || src.kind === 'kick' || src.kind === 'vimeo' || src.kind === 'jellyfin' || src.kind === 'official-tv') {
     curSrc = src; wantFile = false; if(src.kind==='vimeo'||src.kind==='jellyfin'||src.kind==='official-tv')pendingCtl=null; note(''); showExt(src);
+  } else if(src.kind==='veyra-title'){
+    openVeyraRoomSource(src);
   } else if (src.kind === 'url' || src.kind === 'veyra') {
     curSrc = src; note(src.live?'TV ao vivo · cada aparelho reproduz a transmissão em tempo real.':''); setVideoSource(src.url,true); showPlayer();
     if(src.live)v.addEventListener('canplay',()=>{if(curSrc===src)v.play().catch(()=>{if(curSrc===src&&!setRoomMediaFeedback('blocked','Toque em reproduzir para iniciar a TV ao vivo.','play'))toast('Clique no vídeo para iniciar a TV ao vivo.');});},{once:true});
@@ -2497,7 +2501,7 @@ function submitRoomSource(src, queue, error, submit, resume = false) {
       }
       return;
     }
-    if (!queue) { wantFile = false; pendingCtl = null; applySource(result.src); if(result.ctl) pendingCtl=result.ctl; revealWatch(); }
+    if (!queue) { wantFile = false; pendingCtl = result.ctl || null; applySource(result.src,!!result.ctl); revealWatch(); }
     if (error.isConnected) closeModal();
     if (queue) toast('Adicionado à fila.');
   });
@@ -2530,7 +2534,7 @@ function openSourcePicker(queue=false,resume=false){
   input.focus();
 }
 $('bLink').onclick=()=>openSourcePicker(false);
-let veyraManifest;
+let veyraManifest, veyraLocalChoice=null;
 let fenixConfigured = false;
 const VEYRA_ADDRESS_KEY = 'cs-veyra-address-v1';
 function parseVeyraManifest(value) {
@@ -2552,7 +2556,7 @@ window.addEventListener('storage', event => {
   if (event.key !== VEYRA_ADDRESS_KEY && event.key !== null) return;
   let previous = null;
   try { previous = event.oldValue ? parseVeyraManifest(event.oldValue) : null; } catch (_) {}
-  if (event.key === null || (previous && veyraManifest?.href === previous.href)) veyraManifest = undefined;
+  if(event.key===null||(previous&&veyraManifest?.href===previous.href)){veyraManifest=undefined;veyraLocalChoice=null;}
   const form = $('fenixForm'), field = form?.querySelector('[data-veyra-address]');
   if (!field) return;
   let shown = null;
@@ -2591,10 +2595,63 @@ async function lookupVeyra(manifest, type, id) {
         entry.behaviorHints?.proxyHeaders || (type==='tv'&&entry.behaviorHints?.notWebReady) || sources.has(media.href)) continue;
     const privatePlayback = media.origin === manifest.origin;
     if (!privatePlayback && (media.search || containsPrivatePart(media.href) || !CineSources.direct(media.href))) continue;
-    sources.set(media.href, { url:media.href, privatePlayback, name:cleanLabel(entry.name, 120)||'Veyra', detail:cleanLabel(entry.description||entry.title, 220) });
+    sources.set(media.href, { url:media.href, privatePlayback, webHint:entry.behaviorHints?.notWebReady===true, name:cleanLabel(entry.name, 120)||'Veyra', detail:cleanLabel(entry.description||entry.title, 220) });
     if (sources.size >= 24) break;
   }
   return {streams:[...sources.values()]};
+}
+
+// Only the title descriptor is synchronized; the local URL is never emitted.
+function sameVeyraTitle(a,b){return a?.kind==='veyra-title'&&b?.kind==='veyra-title'&&a.type===b.type&&a.id===b.id;}
+function openVeyraRoomSource(src){
+  resetMedia();curSrc=src;mode='v';wantFile=false;showPlayer();
+  localMediaLoad=true;
+  if(veyraLocalChoice?.room===room&&sameVeyraTitle(veyraLocalChoice.src,src)){
+    loadVeyraRoomLocal(src,veyraLocalChoice.url);return;
+  }
+  remoteMedia={src,url:null,request:videoRequest,status:'choose'};
+  note('Veyra · filme em grupo. Cada participante usa o próprio endereço pessoal.');
+  setRoomMediaFeedback('choose','O filme foi escolhido. Abra sua fonte do Veyra para acompanhar a sala.','choose');
+}
+function loadVeyraRoomLocal(src,url){
+  if(!roomReady||curSrc!==src)return;
+  veyraLocalChoice={room,src,url};
+  note('Veyra · reprodução individual sincronizada com a sala.');
+  pendingCtl=null;setVideoSource(url,true);showPlayer();revealWatch();
+  sock.emit('sync-to',sock.id);
+}
+function openVeyraRoomChoice(src){
+  if(!roomReady||curSrc!==src||src.kind!=='veyra-title')return;
+  const chosenRoom=room;
+  const stillHere=()=>roomReady&&room===chosenRoom&&curSrc===src;
+  modal('<h3>Assistir com meu Veyra</h3><p class="small">Cada participante usa seu próprio acesso. Apenas o título e o tempo são sincronizados. Escolha a mesma versão e duração do filme.</p><form id="veyraRoomForm" class="source-form"><label>Seu endereço pessoal<input name="address" type="password" maxlength="2048" required autocomplete="off" spellcheck="false"></label><label class="veyra-tv-fav"><input type="checkbox" name="save">Salvar neste navegador</label><a href="https://veyra.shardweb.app/painel" target="_blank" rel="noopener noreferrer">Obter meu endereço no Veyra</a><button type="submit">Buscar minhas fontes</button><p class="small" role="status" aria-live="polite"></p><div class="watch-result-list"></div></form>');
+  const form=$('veyraRoomForm'),field=form.elements.address,status=form.querySelector('[role="status"]'),list=form.querySelector('.watch-result-list'),submit=form.querySelector('button[type="submit"]');
+  const stored=savedVeyraAddress(),address=veyraManifest||stored;
+  field.value=address?.href||'';form.elements.save.checked=!!stored&&stored.href===address?.href;
+  let seq=0;
+  const active=()=>stillHere()&&form.isConnected&&!$('modal').matches('.hide,.out');
+  form.oninput=()=>{seq++;list.replaceChildren();submit.disabled=false;status.textContent='';};
+  form.onsubmit=async(event)=>{
+    event.preventDefault();if(!active()||submit.disabled)return;
+    const run=++seq;submit.disabled=true;status.textContent='Consultando seu Veyra…';list.replaceChildren();
+    const current=()=>active()&&seq===run;
+    try{
+      const own=parseVeyraManifest(field.value);veyraManifest=own;
+      if(form.elements.save.checked){try{localStorage.setItem(VEYRA_ADDRESS_KEY,own.href);}catch(_){}}
+      const {streams}=await lookupVeyra(own,src.type,src.id);
+      if(!current())return;
+      status.textContent=streams.length?'Escolha a versão para abrir neste aparelho.':'Nenhuma fonte disponível neste acesso. Confira o endereço ou peça outra fonte ao anfitrião.';
+      for(const stream of streams){
+        const button=document.createElement('button');button.type='button';button.className='sec watch-result-button';
+        const title=document.createElement('span');title.textContent=stream.name||'Veyra';button.append(title);
+        if(stream.detail||stream.webHint){const detail=document.createElement('small');detail.textContent=[stream.detail,stream.webHint?'Compatibilidade a confirmar':''].filter(Boolean).join(' · ');button.append(detail);}
+        button.onclick=()=>{if(current()){closeModal();loadVeyraRoomLocal(src,stream.url);}};
+        list.append(button);
+      }
+    }catch(e){if(current())status.textContent=e.message;}
+    finally{if(current())submit.disabled=false;}
+  };
+  if(address)form.requestSubmit();else field.focus();
 }
 
 let veyraPrivateHls=null,veyraPrivateSerial=0;
@@ -2608,14 +2665,14 @@ function clearVeyraPrivateVideo() {
   video.load();
 }
 
-function playVeyraPrivateVideo(url, form, sourceButton, live = false) {
+function playVeyraPrivateVideo(url, form, sourceButton, live = false, descriptor = null) {
   const panel = document.createElement('section');
-  panel.innerHTML = '<p class="small">Reprodução só nesta aba, sem sincronização com a sala.</p><video id="veyraPrivateVideo" controls playsinline disableRemotePlayback controlslist="nodownload noremoteplayback" aria-label="Player privado do Veyra"></video><p class="err" role="alert"></p><button type="button" data-veyra-back class="sec">Voltar às fontes</button> <button type="button" data-veyra-share>Abrir no player da sala</button>';
+  panel.innerHTML = '<p class="small">Reprodução só nesta aba, sem sincronização com a sala.</p><video id="veyraPrivateVideo" controls playsinline disableRemotePlayback controlslist="nodownload noremoteplayback" aria-label="Player privado do Veyra"></video><p class="err" role="alert"></p><button type="button" data-veyra-back class="sec">Voltar às fontes</button> <button type="button" data-veyra-share>Assistir em grupo</button>';
   const video = panel.querySelector('video');
   const back = panel.querySelector('[data-veyra-back]');
   const share = panel.querySelector('[data-veyra-share]');
   const error = panel.querySelector('[role="alert"]');
-  if(live)share.remove();
+  if(live||!descriptor)share.remove();
   const privateSerial=++veyraPrivateSerial;
   const kind=mediaURLKind(url);
   const nativeHls=!!video.canPlayType('application/vnd.apple.mpegurl');
@@ -2626,7 +2683,7 @@ function playVeyraPrivateVideo(url, form, sourceButton, live = false) {
   const current=()=>video.isConnected&&privateSerial===veyraPrivateSerial;
   let startingHls=false, settled=false;
   const failed=(info)=>{if(current()){settled=true;share.disabled=true;error.textContent=mediaFailureText(info,video.error);}};
-  const ready=()=>{if(current()){settled=true;error.textContent='';share.disabled=live;}};
+  const ready=()=>{if(current()){settled=true;error.textContent='';share.disabled=live||!descriptor;}};
   error.textContent='Carregando fonte…';
   const watchLoading=()=>setTimeout(()=>{if(current()&&!settled){
     if(canTryHls&&!triedHls){startHls();watchLoading();}
@@ -2648,9 +2705,12 @@ function playVeyraPrivateVideo(url, form, sourceButton, live = false) {
   video.oncanplay=ready;video.onplaying=ready;
   video.onerror=()=>{if(!current()||startingHls||veyraPrivateHls)return;if(canTryHls&&!triedHls&&!settled)startHls();else failed();};
   share.onclick = () => {
-    if (share.disabled || live || !roomReady || !confirm('O link de reprodução do Veyra pode conter um token. Quem estiver na sala ou entrar enquanto essa fonte estiver aberta poderá acessar esse link. Compartilhe apenas se tiver permissão. Abrir no player da sala?')) return;
-    error.textContent = '';
-    submitRoomSource({kind:'veyra', url}, false, error, share);
+    if(share.disabled||live||!descriptor||!roomReady)return;
+    if(!confirm('Os participantes precisam do próprio endereço Veyra para assistir em grupo. Seu endereço não será compartilhado. Continuar?'))return;
+    error.textContent='';
+    veyraLocalChoice={room,src:descriptor,url};
+    const resume=sameVeyraTitle(curSrc,descriptor);
+    submitRoomSource(descriptor,false,error,share,resume);
   };
   back.onclick = () => {
     clearVeyraPrivateVideo();
@@ -2719,7 +2779,7 @@ function openAddonSearch(_provider, draft = {}) {
       error.textContent = '';
       try { localStorage.removeItem(VEYRA_ADDRESS_KEY); }
       catch (_) { error.textContent = 'Não foi possível remover o endereço salvo. Limpe os dados deste site no navegador.'; return; }
-      veyraManifest = undefined;
+      veyraManifest = undefined;veyraLocalChoice=null;
       manifest.value = '';
       manifest.dispatchEvent(new Event('input', {bubbles:true}));
       notice.textContent = 'Endereço removido deste navegador.';
@@ -2751,20 +2811,22 @@ function openAddonSearch(_provider, draft = {}) {
     results.append(block);
   };
   const message=(target,value)=>{const p=document.createElement('p');p.className='small';p.textContent=value;target.append(p);};
-  const streamGroup=async(name,pending,current)=>{
+  const streamGroup=async(name,pending,current,descriptor=null)=>{
     const {body}=group(name);message(body,'Consultando…');
     try{
       const {streams}=await pending();
       if(!current())return;
       body.replaceChildren();
       if(!Array.isArray(streams)||!streams.length){message(body,'Nenhuma fonte compatível retornada.');return;}
+      const seen=new Set();
       for(const stream of streams){
+        if(!stream?.url||seen.has(stream.url))continue;seen.add(stream.url);
         addResult(body,name+' · '+(stream.name||'Vídeo'),button=>{
           if(!current()||results.querySelector('button[data-play-source]:disabled'))return;
           error.textContent='';
-          if(stream.privatePlayback){playVeyraPrivateVideo(stream.url,form,button);return;}
+          if(stream.privatePlayback){playVeyraPrivateVideo(stream.url,form,button,false,descriptor);return;}
           submitRoomSource({kind:'url',url:stream.url},false,error,button);
-        },[stream.detail,stream.privatePlayback?'Só nesta aba':'Player da sala'].filter(Boolean).join(' · '),true);
+        },[stream.detail,stream.webHint?'Compatibilidade a confirmar':'',stream.privatePlayback?'Prévia · acesso pessoal para assistir em grupo':'Player da sala'].filter(Boolean).join(' · '),true);
       }
     }catch(e){if(current()){body.replaceChildren();message(body,name==='Veyra'?e.message:'Consulta indisponível. Tente novamente.');}}
   };
@@ -2844,7 +2906,7 @@ function openAddonSearch(_provider, draft = {}) {
       if(manifest.value.trim()){
         let address;
         try{address=parseVeyraManifest(manifest.value);veyraManifest=address;}catch(_){message(group('Veyra').body,'Endereço pessoal inválido. Confira a configuração abaixo.');}
-        if(address)tasks.push(streamGroup('Veyra',()=>lookupVeyra(address,mediaTab,fullId),current));
+        if(address)tasks.push(streamGroup('Veyra',()=>lookupVeyra(address,mediaTab,fullId),current,{kind:'veyra-title',type:mediaTab,id:fullId}));
       }else{
         const {body}=group('Veyra');addResult(body,'Configurar meu endereço',()=>{const config=$('watchVeyraConfig');config.open=true;manifest.focus();},'Opcional');
       }
@@ -2914,7 +2976,7 @@ function applyCtl(c) {
 sock.on('ctl', c => {
   if(fileCast||currentSharer||stream)return;
   if (mode === 'ext' || (mode === 'tw' && !twVod)) return;
-  const ready = !wantFile&&(mode === 'tw' ? twReady : mode === 'yt' ? !!(ytp && ytp.seekTo) : v.readyState > 0);
+  const ready = !wantFile&&(mode === 'tw' ? twReady : mode === 'yt' ? !!(ytp && ytp.seekTo) : v.readyState > 0 && (curSrc?.kind!=='veyra-title'||!!remoteMedia?.url));
   if (ready) applyCtl(c); else {pendingCtl=c;if(c.playing&&remoteMedia?.status==='loading')setRoomMediaFeedback('loading','O anfitrião iniciou o vídeo. Se não abrir sozinho, toque em reproduzir.','play');}
 });
 v.onloadedmetadata = () => { if (mode==='v'&&!wantFile&&pendingCtl) { const c=pendingCtl;pendingCtl=null;applyCtl(c); } };
@@ -3707,7 +3769,7 @@ function acceptPlayerReport(report) {
 function reportPlayer() {
   if (!roomReady || !sock.connected || !curSrc || noSync() || fileCast || currentSharer || stream || wantFile) return renderRoomPlayerReports();
   if (mode === 'yt' && !ytp?.getCurrentTime) return;
-  const loading = mode === 'v' && (v.readyState < 2 || ['loading','slow','blocked'].includes(remoteMedia?.status) || v.readyState < 3 && (!v.paused || pendingCtl?.playing)) || mode === 'yt' && ytp.getPlayerState() === 3;
+  const loading = mode === 'v' && (v.readyState < 2 || ['loading','slow','blocked','choose'].includes(remoteMedia?.status) || v.readyState < 3 && (!v.paused || pendingCtl?.playing)) || mode === 'yt' && ytp.getPlayerState() === 3;
   const status = mode === 'v' && (v.error || remoteMedia?.status==='error') ? 'error' : loading ? 'loading' : 'ready';
   sock.timeout(3500).volatile.emit('player-sample',{time:cur().t,status},(err,report)=>{if(!err)acceptPlayerReport(report);});
 }
@@ -3717,7 +3779,7 @@ sock.on('disconnect',() => {roomPlayerReports.clear();renderRoomPlayerReports();
 setInterval(reportPlayer,4000);
 $('bRoomPlayer').onclick = () => {
   modal('<h3>Estado do player da sala</h3><ul id="roomPlayerReports"></ul><div class="row"><button type="button" id="roomPlayerSync">Voltar ao tempo da sala</button>' +
-    (isMod(sock.id) ? '<button type="button" class="sec" id="roomPlayerReplace">Trocar fonte e retomar</button>' : '') + '</div><p id="roomPlayerAction" role="status"></p>');
+    (curSrc?.kind==='veyra-title'?'<button type="button" class="sec" id="roomVeyraReplace">Trocar minha fonte do Veyra</button>':'')+(isMod(sock.id) ? '<button type="button" class="sec" id="roomPlayerReplace">Trocar fonte e retomar</button>' : '') + '</div><p id="roomPlayerAction" role="status"></p>');
   $('roomPlayerSync').onclick = () => {
     if (!curSrc || noSync() || fileCast || currentSharer || stream || wantFile) {
       $('roomPlayerAction').textContent='Abra um vídeo sincronizável para usar este controle.';return;
@@ -3725,6 +3787,7 @@ $('bRoomPlayer').onclick = () => {
     sock.emit('sync-to',sock.id);
     $('roomPlayerAction').textContent='Solicitei o tempo atual da sala.';
   };
+  if($('roomVeyraReplace'))$('roomVeyraReplace').onclick=()=>openVeyraRoomChoice(curSrc);
   if ($('roomPlayerReplace')) $('roomPlayerReplace').onclick = () => openSourcePicker(false,true);
   renderRoomPlayerReports();
   reportPlayer();
