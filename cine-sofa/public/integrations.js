@@ -532,7 +532,7 @@ function openOfficialTV(back,draft={}){
     for(const item of items){
       const row=document.createElement('div');row.className='official-tv-row';
       const info=document.createElement('div');const name=document.createElement('b');name.textContent=item.name;
-      const detail=document.createElement('small');detail.textContent=item.category+(inRoom(item)?' · Na sala':item.scheduled?' · Transmissões por horário':' · Site oficial');info.append(name,detail);row.append(info);
+      const detail=document.createElement('small');detail.textContent=item.category+(inRoom(item)?' · Na sala':item.provider?' · Por assinatura':item.scheduled?' · Transmissões por horário':' · Site oficial');info.append(name,detail);row.append(info);
       if (item.liveGuide) {
         const guide = document.createElement('div');
         guide.dataset.tvProgramming = '';
@@ -550,7 +550,7 @@ function openOfficialTV(back,draft={}){
       if(inRoom(item)){
         const b=integrationButton('Assistir na sala',event=>{if(active())submitRoomSource({kind:'official-tv',id:item.id},false,status,event.currentTarget);});row.append(b);
       }else{
-        const link=document.createElement('a');link.href=item.website;link.target='_blank';link.rel='noopener noreferrer';link.textContent=item.scheduled?'Ver transmissões ↗':'Abrir emissora ↗';row.append(link);
+        const link=document.createElement('a');link.href=item.website;link.target='_blank';link.rel='noopener noreferrer';link.textContent=item.provider?'Abrir na '+item.provider+' ↗':item.scheduled?'Ver transmissões ↗':'Abrir emissora ↗';row.append(link);
       }
       results.append(row);
     }

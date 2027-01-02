@@ -38,6 +38,7 @@
     {id:'tv-cultura',name:'TV Cultura',category:'Cultura e entretenimento',website:'https://cultura.uol.com.br/aovivo/',embed:'https://culturaplay.tvcultura.com.br/embeds/13643-01-tv-cultura-ao-vivo/embed'},
     {id:'cultura-fast',name:'Cultura Fast',category:'Cultura e entretenimento',website:'https://culturaplay.tvcultura.com.br/channels/53',embed:'https://culturaplay.tvcultura.com.br/embeds/13644-03-cultura-fast/embed'},
     {id:'tv-brasil',name:'TV Brasil',category:'Cultura e entretenimento',website:'https://tvbrasil.ebc.com.br/webtv/',stream:'https://tvbrasil-stream.ebc.com.br/index.m3u8',guide:'https://tvbrasil.ebc.com.br/programacao',liveGuide:true},
+    {id:'cartoon-network',name:'Cartoon Network',category:'Infantil',website:'https://www.clarotvmais.com.br/',provider:'Claro tv+',guide:'https://www.claro.com.br/tv-por-assinatura/programacao/grade/programa/cartoon-network/133-1270'},
     {id:'caze-tv',name:'CazéTV',category:'Esportes',website:'https://www.youtube.com/@CazeTV/streams',scheduled:true},
     {id:'tv-senado',name:'TV Senado',category:'Notícias e cidadania',website:'https://www12.senado.leg.br/tv',guide:'https://www12.senado.leg.br/tv/programacao#grade'},
     {id:'tv-justica',name:'TV Justiça',category:'Notícias e cidadania',website:'https://www.youtube.com/@RadioeTVJustica/streams',scheduled:true},
