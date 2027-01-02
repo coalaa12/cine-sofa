@@ -24,8 +24,8 @@ function manifestUrl(value) {
 }
 
 function streamId(type, id) {
-  if (type === 'movie' && /^tt\d{7,9}$/.test(id)) return id;
-  if (type === 'series' && /^tt\d{7,9}:(?:0|[1-9]\d{0,2}):[1-9]\d{0,3}$/.test(id)) return id;
+  if (type === 'movie' && /^tt\d{7,10}$/.test(id)) return id;
+  if (type === 'series' && /^tt\d{7,10}:(?:0|[1-9]\d{0,2}):[1-9]\d{0,3}$/.test(id)) return id;
   return '';
 }
 
@@ -53,7 +53,8 @@ async function streams(manifest, type, id) {
     sources.set(video, {
       url: video,
       name: sourceLabel(entry.name, 120) || 'FenixFlix',
-      detail: sourceLabel(entry.description || entry.title, 220)
+      detail: sourceLabel(entry.description || entry.title, 220),
+      webHint:entry.behaviorHints?.notWebReady === true
     });
     if (sources.size >= 24) break;
   }
