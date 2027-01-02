@@ -472,14 +472,16 @@ function watchFromTV(next,back,draft={}){
 function tvSourceNav(active){
   return '<div class="watch-source" aria-label="Fonte de TV"><button type="button" class="sec" id="watchPublicTV" aria-pressed="'+(active==='public')+'">Canais oficiais</button><button type="button" class="sec" id="watchPrivateTV" aria-pressed="'+(active==='veyra')+'">Veyra</button></div>';
 }
-function openVeyraTVConnect(back,draft={}){
+function openVeyraTVConnect(back,draft={},force=false){
   const address=veyraManifest||savedVeyraAddress();
-  if(address)return openVeyraTV(address,back,draft);
+  if(address&&!force)return openVeyraTV(address,back,draft);
   modal('<h3>Assistir</h3>'+watchNav('tv')+tvSourceNav('veyra')+'<form id="tvConnectForm" class="source-form"><label>Endereço pessoal do Veyra<input name="address" type="password" maxlength="2048" required autocomplete="off" spellcheck="false"></label><label class="veyra-tv-fav"><input name="save" type="checkbox">Salvar neste navegador</label><a href="https://veyra.shardweb.app/" target="_blank" rel="noopener noreferrer">Obter endereço no Veyra</a><button type="submit">Abrir canais</button><p class="err" role="alert"></p></form>');
   const official=()=>openOfficialTV(back,draft);
   $('watchPublicTV').onclick=official;
   bindWatchNav('tv',next=>watchFromTV(next,()=>openVeyraTVConnect(back,draft),draft));
   const form=$('tvConnectForm');
+  if(address)form.elements.address.value=address.href;
+  form.elements.save.checked=!!savedVeyraAddress();
   form.onsubmit=e=>{
     e.preventDefault();
     const error=form.querySelector('[role=alert]');
@@ -500,6 +502,7 @@ function openOfficialTV(back,draft={}){
   const active=()=>panel.isConnected&&roomReady&&room===openedRoom&&!$('modal').matches('.hide,.out');
   const norm=v=>String(v).toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
   let entries=[...CineSources.tvChannels];
+  const pageKey=value=>{try{const u=new URL(value);return u.origin+u.pathname.replace(/\/+$/,'');}catch{return '';}};
   function refreshCategories(){
     const selected=category.value;category.replaceChildren(new Option('Todas',''));for(const name of [...new Set(entries.map(x=>x.category))].sort((a,b)=>a.localeCompare(b,'pt-BR')))category.add(new Option(name,name));category.value=[...category.options].some(o=>o.value===selected)?selected:'';
   }
@@ -526,7 +529,7 @@ function openOfficialTV(back,draft={}){
       const data=await api('GET','/api/integrations/iptv-directory');
       if(!active())return;
       for(const item of data.items||[]){
-        if(typeof item.name!=='string'||typeof item.category!=='string'||entries.some(x=>norm(x.name)===norm(item.name)||x.website===item.website))continue;
+        if(typeof item.name!=='string'||typeof item.category!=='string'||entries.some(x=>norm(x.name).replace(/\s+/g,' ')===norm(item.name).replace(/\s+/g,' ')||pageKey(x.website)===pageKey(item.website)))continue;
         let u;try{u=new URL(item.website);}catch{continue;}
         if(u.protocol!=='https:'||u.username||u.password||u.port||u.search||u.hash)continue;
         entries.push({id:'iptv-'+item.id,name:item.name,category:item.category,website:u.href,scheduled:!!item.scheduled});
@@ -554,9 +557,11 @@ async function openVeyraTV(address, back,draft={}) {
   const isFavorite=id=>saved.some(x=>x.id===id);
   function toggle(item){saved=isFavorite(item.id)?saved.filter(x=>x.id!==item.id):[...saved,{id:item.id,name:item.name}].slice(-100);try{localStorage.setItem(key,JSON.stringify(saved));}catch{toast('Não foi possível salvar o favorito neste navegador.');}render();}
   const norm=v=>v.toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
-  let lists=[],items=[],next=null,seq=0,description=null;
+  let lists=[],items=[],next=null,seq=0,description=null,displayLimit=50,busy=false;
+  const sourceResults=new Map();
+  const channelKey=item=>norm(item.name).replace(/\s+/g,' ').trim();
   async function choose(item){
-    const serial=++seq;results.replaceChildren();status.textContent='Buscando fontes do canal…';
+    if(busy)return;busy=true;const serial=++seq;submit.disabled=true;results.replaceChildren();status.textContent='Buscando fontes do canal…';
     try{
       const {streams,blocked=0,total=0,reasons={}}=await lookupVeyra(address,'tv',item.id);
       if(!active()||seq!==serial)return;
@@ -566,9 +571,18 @@ async function openVeyraTV(address, back,draft={}) {
         const diag=document.createElement('p');diag.className='small';diag.textContent=Object.entries(reasons).map(([key,value])=>(names[key]||'Incompatível')+': '+value).join(' · ');
         if(diag.textContent)results.append(diag);
       }
-      for(const source of streams){
+      const seenSources=new Set();
+      const priority=source=>({ready:0,slow:2,failed:3}[sourceResults.get(source.url)]??1);
+      for(const source of [...streams].sort((a,b)=>priority(a)-priority(b))){
+        if(seenSources.has(source.url))continue;seenSources.add(source.url);
         if(source.privatePlayback){
-          const button=integrationButton(source.name+' · Testar neste aparelho'+(source.webHint?' (compatibilidade a confirmar)':''),event=>{if(active())playVeyraPrivateVideo(source.url,form,event.currentTarget,true);});results.append(button);
+          const label=()=>source.name+' · Testar neste aparelho'+(sourceResults.get(source.url)==='ready'?' · Reproduziu neste aparelho':sourceResults.get(source.url)==='failed'?' · Falhou neste aparelho':sourceResults.get(source.url)==='slow'?' · Demorou a responder':source.webHint?' · Compatibilidade a confirmar':'');
+          const button=integrationButton(label(),event=>{
+            if(!active())return;
+            playVeyraPrivateVideo(source.url,form,event.currentTarget,true,null,outcome=>{
+              sourceResults.set(source.url,outcome);if(button.isConnected)button.textContent=label();
+            });
+          });results.append(button);
         }else{
           // Only recognized video files without tokens are eligible for room playback.
           const url=CineStremio.publicStreams({streams:[{url:source.url,name:source.name}]},address)[0]?.url;
@@ -580,46 +594,48 @@ async function openVeyraTV(address, back,draft={}) {
         }
       }
       if(!streams.length){results.append(integrationButton('Tentar novamente',()=>choose(item)),integrationButton('Ver canais oficiais',()=>openOfficialTV(back,draft)));}
-    }catch(e){if(active()&&seq===serial)status.textContent=e.message;}
-    if(active()&&seq===serial)results.append(integrationButton('Voltar aos canais',render));
+    }catch(e){if(active()&&seq===serial){status.textContent=e.message;results.append(integrationButton('Tentar novamente',()=>choose(item)),integrationButton('Ver canais oficiais',()=>openOfficialTV(back,draft)));}}
+    finally{if(active()&&seq===serial){busy=false;submit.disabled=false;results.append(integrationButton('Voltar aos canais',render));}}
   }
   function render(){
-    ++seq;results.replaceChildren();const q=norm(term.value.trim()),c=lists[Number(catalog.value)];
+    ++seq;busy=false;results.replaceChildren();const q=norm(term.value.trim()),c=lists[Number(catalog.value)];
     let visible=(favorites.checked?saved:items).filter(x=>!q||(!favorites.checked&&c?.search)||norm(x.name).includes(q));
     status.textContent=visible.length?visible.length+' canal(is) na lista.':'Nenhum canal nesta lista.';
-    for(const item of visible){
-      const row=document.createElement('div');row.className='evbtns';const tune=integrationButton(item.name,()=>choose(item));const star=integrationButton(isFavorite(item.id)?'★':'☆',()=>toggle(item));star.setAttribute('aria-label',(isFavorite(item.id)?'Remover dos favoritos: ':'Favoritar: ')+item.name);row.append(tune,star);results.append(row);
+    for(const item of visible.slice(0,displayLimit)){
+      const row=document.createElement('div');row.className='tv-channel-row';const tune=integrationButton(item.name,()=>choose(item));const star=integrationButton(isFavorite(item.id)?'★':'☆',()=>toggle(item));star.setAttribute('aria-label',(isFavorite(item.id)?'Remover dos favoritos: ':'Favoritar: ')+item.name);row.append(tune,star);results.append(row);
     }
-    if(!favorites.checked&&next!==null&&next<=5000)results.append(integrationButton('Carregar mais',()=>load(next)));
+    if(visible.length>displayLimit)results.append(integrationButton('Mostrar mais canais',()=>{displayLimit+=50;render();}));
+    else if(!favorites.checked&&next!==null&&next<=5000)results.append(integrationButton('Carregar mais canais',()=>{displayLimit+=50;load(next);}));
     submit.disabled=false;
   }
   async function load(skip=0){
     if(!active())return;if(favorites.checked){render();return;}
-    const c=lists[Number(catalog.value)];if(!c)return;
+    if(!skip)displayLimit=50;const c=lists[Number(catalog.value)];if(!c)return;
     const extra=CineStremio.extras(c,{search:c.search?term.value:'',genre:genre.value,skip});
-    if(!extra){status.textContent='Informe a pesquisa ou categoria obrigatória.';return;}
-    const serial=++seq;submit.disabled=true;status.textContent='Buscando canais…';results.replaceChildren();
+    if(!extra){++seq;busy=false;submit.disabled=false;results.replaceChildren();status.textContent='Informe a pesquisa ou categoria obrigatória.';return;}
+    const serial=++seq;busy=true;submit.disabled=true;status.textContent='Buscando canais…';results.replaceChildren();
     try{
       const data=await get(CineStremio.resourceURL(address,'catalog','tv',c.id,extra));if(!active()||seq!==serial)return;
-      const page=(Array.isArray(data?.metas)?data.metas:[]).slice(0,100).map(CineStremio.meta).filter(x=>x?.name&&(!x.type||x.type==='tv'));
-      items=(skip?[...items,...page]:page).filter((x,i,a)=>a.findIndex(y=>y.id===x.id)===i).slice(0,500);
-      next=c.skip&&page.length&&items.length<500?skip+page.length:null;render();
-    }catch(e){if(active()&&seq===serial)status.textContent=e.message;}
-    finally{if(active()&&seq===serial)submit.disabled=false;}
+      const raw=Array.isArray(data?.metas)?data.metas:[],page=raw.slice(0,500).map(CineStremio.meta).filter(x=>x?.name&&(!x.type||x.type==='tv'));
+      const previous=skip?items.length:0,ids=new Set(),names=new Set();
+      items=(skip?[...items,...page]:page).filter(x=>{const name=channelKey(x);if(ids.has(x.id)||names.has(name))return false;ids.add(x.id);names.add(name);return true;}).slice(0,500);
+      next=c.skip&&raw.length&&items.length>previous&&items.length<500&&skip+raw.length<=5000?skip+raw.length:null;render();
+    }catch(e){if(active()&&seq===serial){status.textContent=e.message;results.append(integrationButton('Tentar novamente',()=>load(skip)));if(skip&&items.length)results.append(integrationButton('Voltar à lista carregada',render));}}
+    finally{if(active()&&seq===serial){busy=false;submit.disabled=false;}}
   }
   function changeCatalog(){
     const c=lists[Number(catalog.value)];genre.replaceChildren();if(!c)return;
-    if(!c.genreRequired)genre.add(new Option('Todas',''));for(const option of c.genres)genre.add(new Option(option,option));genre.disabled=!c.genres.length;term.required=c.searchRequired;items=[];next=null;
+    if(!c.genreRequired)genre.add(new Option('Todas',''));for(const option of c.genres)genre.add(new Option(option,option));genre.disabled=!c.genres.length;term.required=c.searchRequired;items=[];next=null;displayLimit=50;busy=false;
     if(c.searchRequired&&!term.value.trim()){++seq;results.replaceChildren();status.textContent='Digite o nome do canal e clique em Buscar.';submit.disabled=false;}else load();
   }
-  catalog.onchange=changeCatalog;genre.onchange=()=>load();favorites.onchange=()=>favorites.checked?render():load();form.onsubmit=e=>{e.preventDefault();load();};
+  catalog.onchange=changeCatalog;genre.onchange=()=>load();favorites.onchange=()=>{displayLimit=50;favorites.checked?render():load();};term.oninput=()=>{displayLimit=50;const c=lists[Number(catalog.value)];if(favorites.checked||!c?.search)render();else{++seq;busy=false;submit.disabled=false;results.replaceChildren();status.textContent='Clique em Buscar canais para atualizar a pesquisa.';}};form.onsubmit=e=>{e.preventDefault();load();};
   submit.disabled=true;status.textContent='Consultando catálogos do seu Veyra…';
   try{
     description=CineStremio.describe(await get(address));if(!active())return;
     lists=description?.catalogs.filter(c=>c.type==='tv')||[];
-    if(!lists.length){status.textContent='Seu endereço não anunciou um catálogo TV ao vivo compatível. Confira as configurações do Veyra.';return;}
+    if(!lists.length){status.textContent='Seu endereço não anunciou um catálogo TV ao vivo compatível. Confira as configurações do Veyra.';results.append(integrationButton('Revisar endereço',()=>openVeyraTVConnect(back,draft,true)),integrationButton('Ver canais oficiais',()=>openOfficialTV(back,draft)));return;}
     for(let i=0;i<lists.length;i++)catalog.add(new Option(lists[i].name,String(i)));changeCatalog();
-  }catch(e){if(active())status.textContent=e.message;}
+  }catch(e){if(active()){status.textContent=e.message;results.append(integrationButton('Tentar novamente',()=>openVeyraTV(address,back,draft)),integrationButton('Revisar endereço',()=>openVeyraTVConnect(back,draft,true)),integrationButton('Ver canais oficiais',()=>openOfficialTV(back,draft)));}}
 }
 
 $('cineIntegrations').onclick=()=>openIntegrationHub();
